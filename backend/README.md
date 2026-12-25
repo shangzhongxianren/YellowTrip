@@ -2,13 +2,20 @@
 
 [产品需求](../README.md) · [接口契约](../contract/README.md) · [文章推荐与商户投放](../RECOMMENDATION.md)
 
-已提供 Hono Worker 入口、健康检查与契约错误响应。业务 API、数据库和压测尚未完成。推荐算法、权重、投放价格及资金不变量以推荐文档为准。
+已提供 Hono Worker 入口、健康检查与契约错误响应。已接入 Supabase Data API 和 PostGIS 就绪检查。业务表、业务 API 和压测尚未完成。推荐算法、权重、投放价格及资金不变量以推荐文档为准。
+
+## Supabase 测试环境
+
+- GitHub 的 dev 环境变量为 `SUPABASE_URL`、`SUPABASE_PUBLISHABLE_KEY` 和 `SUPABASE_POOLER_HOST`。数据库密码只保存在环境 Secret `SUPABASE_DB_PASSWORD`，通过 PGPASSWORD 原样传给 psql，不拼接 URI。
+- 后端测试通过后，[迁移脚本](./supabase/migrate.sh) 使用 TLS 验证会话池（5432），按文件名执行 [SQL 迁移](./supabase/migrations/)。新增文件按 UTC 时间命名为 `YYYYMMDDHHMM_description.sql`，每份迁移在单独事务中写入 yellow_trip_internal.migrations。已执行的文件不可改写，用新迁移修正。
+- Worker 只接收项目 URL 和 publishable key。本地在忽略的 backend/.dev.vars.dev 配置这两项，进入 backend 执行 `../ci/node_modules/.bin/wrangler dev --env dev`。GET /ready 调用只读函数 yellow_trip_ready_v1 检查 PostgreSQL 和 PostGIS，仅返回布尔状态，异常返回 503。该函数允许 anon 执行，不读取业务表。业务 RPC 仍需单独授权。
+- 迁移通过后部署 Worker，线上 /ready 成功才记录部署进度。数据库密码轮换时同步修改 dev 环境 Secret。
 
 ## GitHub CI 发布
 
 推送 dev 后，backend 或 contract 等公共依赖变化都必须重新部署。由 [GitHub Actions](../.github/workflows/dev.yml) 生成契约、检查类型、运行测试，再用 [Wrangler dev 配置](./wrangler.jsonc) 发布到 Cloudflare Workers 测试环境。用 `GET /health` 验证进程可用，该接口不检查数据库连接。PostGIS 在 Supabase PostgreSQL 中启用，Worker 负责调用。
 
-生产部署也只能从 GitHub Actions 发起。AWS Lambda、Google Cloud Run 和数据库迁移尚未接入发布流程，dev 不触发生产。见 [CI 发布手册](../ci/README.md)。
+生产部署也只能从 GitHub Actions 发起。AWS Lambda、Google Cloud Run 和生产数据库迁移尚未接入发布流程，dev 不触发生产。见 [CI 发布手册](../ci/README.md)。
 
 ## 1. 必须满足的技术选型
 
