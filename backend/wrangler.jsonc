@@ -7,6 +7,10 @@
       "name": "yellow-trip-api-dev",
       "workers_dev": true,
       "triggers": { "crons": ["* * * * *"] },
+      "vars": { "MEDIA_CDN": "https://media-dev.mewpupu.com" },
+      "r2_buckets": [
+        { "binding": "MEDIA", "bucket_name": "yellow-trip-media-dev" },
+      ],
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "94728ab3904b403e9823f27890b04de4" },
       ],

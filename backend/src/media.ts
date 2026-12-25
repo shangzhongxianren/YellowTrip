@@ -1,5 +1,4 @@
 import { ApiFailure, dbUrl, type Ctx } from "./http.ts";
-import { bearer } from "./auth.ts";
 import { withDatabase } from "./database.ts";
 
 const invalid = () => new ApiFailure(400, "MEDIA");
@@ -38,7 +37,11 @@ export function duration(v: DataView) {
 }
 export async function upload(c: Ctx, adminId: string) {
   if (Number(c.req.header("content-length") ?? 0) > 52430848) throw invalid();
-  const file = (await c.req.formData()).get("file");
+  const file = (
+    await c.req.formData().catch(() => {
+      throw invalid();
+    })
+  ).get("file");
   if (
     !file ||
     typeof file === "string" ||
@@ -46,7 +49,7 @@ export async function upload(c: Ctx, adminId: string) {
     file.size < 16
   )
     throw invalid();
-  const view = new DataView(await file.arrayBuffer());
+  const view = new DataView(await file.slice(0, 16).arrayBuffer());
   const ext =
     view.getUint16(0) === 0xffd8
       ? "jpg"
@@ -58,24 +61,35 @@ export async function upload(c: Ctx, adminId: string) {
             ? "mp4"
             : "";
   if (!ext) throw invalid();
-  const ms = ext === "mp4" ? duration(view) : undefined;
+  const ms =
+    ext === "mp4"
+      ? duration(new DataView(await file.arrayBuffer()))
+      : undefined;
+  const bucket = c.env.MEDIA,
+    origin = c.env.MEDIA_CDN;
+  if (!bucket || !origin || !/^https:\/\/[a-z0-9.-]+$/.test(origin))
+    throw new ApiFailure(503, "STORAGE");
   const key = "trip-media/" + crypto.randomUUID() + "." + ext;
-  const base = c.env.SUPABASE_URL + "/storage/v1/object/";
-  const res = await fetch(base + key, {
-    method: "POST",
-    body: file,
-    redirect: "manual",
-    headers: {
-      apikey: c.env.SUPABASE_PUBLISHABLE_KEY!,
-      Authorization: "Bearer " + bearer(c),
-      "Content-Type":
-        ext === "mp4" ? "video/mp4" : "image/" + (ext === "jpg" ? "jpeg" : ext),
-    },
-  });
-  if (!res.ok) throw new ApiFailure(503, "STORAGE");
-  const url = base + "public/" + key;
-  await withDatabase(dbUrl(c), async (sql) => {
-    await sql`insert into trip.media(url,duration_ms,operator) values(${url},${ms ?? null},${adminId})`;
-  });
+  const url = origin + "/" + key;
+  const contentType =
+    ext === "mp4" ? "video/mp4" : "image/" + (ext === "jpg" ? "jpeg" : ext);
+  try {
+    await bucket.put(key, file.stream(), {
+      httpMetadata: {
+        contentType,
+        cacheControl: "public, max-age=31536000, immutable",
+      },
+    });
+  } catch {
+    throw new ApiFailure(503, "STORAGE");
+  }
+  try {
+    await withDatabase(dbUrl(c), async (sql) => {
+      await sql`insert into trip.media(url,duration_ms,operator) values(${url},${ms ?? null},${adminId})`;
+    });
+  } catch (error) {
+    await bucket.delete(key).catch(() => {});
+    throw error;
+  }
   return c.json({ url, durationMs: ms });
 }

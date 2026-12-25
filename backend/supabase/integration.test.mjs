@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as S from "@yellow-trip/contract/schemas";
@@ -6,7 +7,20 @@ import { createApp } from "../src/app.ts";
 test("email registration, Google sign-in, admin isolation and publishing", async (t) => {
   const port = process.env.TRIP_TEST_PORT;
   assert.match(port, /^\d+$/);
+  const objects = new Map();
   const env = {
+    MEDIA_CDN: "https://media.example.org",
+    MEDIA: {
+      async put(key, body, options) {
+        objects.set(key, {
+          bytes: Buffer.from(await new Response(body).arrayBuffer()),
+          ...options.httpMetadata,
+        });
+      },
+      async delete(key) {
+        objects.delete(key);
+      },
+    },
     SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
     HYPERDRIVE: {
@@ -114,8 +128,47 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     S.AdminData.parse(await call("admin/data", undefined, owner.token));
   const original = (await readAdmin()).articles.find((x) => x.id === "coffee");
   assert.ok(original);
+  async function upload(file, token, status = 200) {
+    const bytes = readFileSync(
+      new URL("../../admin/public/" + file, import.meta.url),
+    );
+    const form = new FormData();
+    form.set("file", new Blob([bytes]), file);
+    const res = await app.request(
+      "/api/v1/admin/media",
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        body: form,
+      },
+      env,
+    );
+    assert.equal(res.status, status);
+    if (status !== 200) return;
+    const saved = S.Upload.parse(await res.json());
+    const url = new URL(saved.url);
+    assert.equal(url.origin, env.MEDIA_CDN);
+    const object = objects.get(url.pathname.slice(1));
+    assert.ok(object.bytes.equals(bytes));
+    assert.equal(
+      object.contentType,
+      file.endsWith(".mp4") ? "video/mp4" : "image/png",
+    );
+    assert.match(object.cacheControl, /immutable/);
+    return saved;
+  }
+  await upload("sample.mp4", session.token, 403);
+  assert.equal(objects.size, 0);
+  const photo = await upload("travel.png", owner.token);
+  const video = await upload("sample.mp4", owner.token);
+  assert.ok(video.durationMs > 0 && video.durationMs <= 900000);
   const draft = {
     ...original,
+    blocks: [
+      { type: "image", value: photo.url },
+      { type: "text", value: "Mixed media" },
+      { type: "video", value: video.url, durationMs: video.durationMs },
+    ],
     id: "integration",
     publish: false,
     title: "Integration",
@@ -132,7 +185,9 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const detail = S.PostDetail.parse(
     await call("posts/integration?lat=22.54&lng=113.93"),
   );
-  assert.deepEqual(detail.blocks, original.blocks);
+  assert.deepEqual(detail.blocks, draft.blocks);
+  assert.equal(detail.cover.url, photo.url);
+  assert.equal(detail.media[1].url, video.url);
   assert.ok(detail.distanceM > 0 && detail.distanceM < 20000);
   for (const action of ["like", "save"]) {
     const update = () =>

@@ -2,6 +2,15 @@ import { errors, type ErrorCode } from "@yellow-trip/contract/schemas";
 import type { Context } from "hono";
 import { routes } from "@yellow-trip/contract/routes";
 export type Bindings = {
+  MEDIA_CDN?: string;
+  MEDIA?: {
+    put(
+      key: string,
+      body: ReadableStream<Uint8Array>,
+      options: { httpMetadata: { contentType: string; cacheControl: string } },
+    ): Promise<unknown>;
+    delete(key: string): Promise<void>;
+  };
   HYPERDRIVE?: { connectionString: string };
   SUPABASE_URL?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;

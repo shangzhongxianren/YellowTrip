@@ -73,7 +73,7 @@ admin.put(route("/api/v1/admin/shops"), async (c) => {
   });
   return c.json({ ok: true });
 });
-export function validatePost(p: S.ArticleDraft, mediaOrigin: string) {
+export function validatePost(p: S.ArticleDraft, cdn?: string, legacy?: string) {
   if ((p.lat === null) !== (p.lng === null)) throw invalid("COORDINATES");
   if (
     p.googleMapsUrl &&
@@ -95,10 +95,14 @@ export function validatePost(p: S.ArticleDraft, mediaOrigin: string) {
     )
       continue;
     if (
-      !b.value.startsWith(
-        mediaOrigin + "/storage/v1/object/public/trip-media/",
-      ) ||
-      !/^[-a-f0-9]{36}\.(jpg|png|webp|mp4)$/.test(b.value.split("/").pop()!)
+      ![cdn, legacy && legacy + "/storage/v1/object/public"].some(
+        (origin) =>
+          origin &&
+          b.value.startsWith(origin + "/trip-media/") &&
+          /^[-a-f0-9]{36}\.(jpg|png|webp|mp4)$/.test(
+            b.value.slice(origin.length + "/trip-media/".length),
+          ),
+      )
     )
       throw invalid("MEDIA_URL");
     if (
@@ -110,7 +114,7 @@ export function validatePost(p: S.ArticleDraft, mediaOrigin: string) {
 }
 admin.put(route("/api/v1/admin/articles"), async (c) => {
   const p = await body(c, S.ArticleInput);
-  validatePost(p, c.env.SUPABASE_URL!);
+  validatePost(p, c.env.MEDIA_CDN, c.env.SUPABASE_URL);
   await withDatabase(dbUrl(c), async (sql) =>
     sql.begin(async (tx) => {
       const media = p.blocks.filter(
