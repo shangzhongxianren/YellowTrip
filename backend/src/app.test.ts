@@ -13,6 +13,7 @@ test("ready probes only the fixed Supabase RPC", async () => {
   const app = createApp(async (url, options) => {
     assert.equal(url, env.SUPABASE_URL + "/rest/v1/rpc/yellow_trip_ready_v1");
     assert.equal(options?.method, "POST");
+    assert.equal(options?.redirect, "manual");
     const headers = new Headers(options?.headers);
     assert.equal(headers.get("apikey"), env.SUPABASE_PUBLISHABLE_KEY);
     assert.equal(headers.has("authorization"), false);
@@ -30,6 +31,7 @@ test("ready probes only the fixed Supabase RPC", async () => {
 test("readiness fails closed and does not expose upstream errors", async () => {
   for (const request of [
     async () => Response.json(false),
+    async () => Response.redirect("https://example.org/"),
     async () => new Response("sensitive", { status: 403 }),
     async () => {
       throw Error("sensitive");

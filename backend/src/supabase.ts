@@ -20,7 +20,8 @@ export async function databaseReady(env: DatabaseEnv, request = fetch) {
       method: "POST",
       headers: { apikey: key, "Content-Type": "application/json" },
       body: "{}",
-      redirect: "error",
+      // Workers supports manual redirects. Reject 3xx via response.ok below.
+      redirect: "manual",
       signal: AbortSignal.timeout(3500),
     });
     return response.ok && (await response.json()) === true;
