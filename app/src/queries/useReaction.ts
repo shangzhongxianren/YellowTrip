@@ -14,7 +14,7 @@ export function useReaction(id: string, type: "like" | "save") {
     mutationFn: (active: boolean) => api.react(id, type, active),
     onMutate: async (active) => {
       await cache.cancelQueries({ queryKey: postKey(id) });
-      const before = cache.getQueryData<Detail>(postKey(id));
+      const before = cache.getQueriesData<Detail>({ queryKey: postKey(id) });
       const update = (p: Card) => ({
         ...p,
         viewer: { ...p.viewer, liked: active },
@@ -33,24 +33,26 @@ export function useReaction(id: string, type: "like" | "save") {
               })),
             },
         );
-      if (before)
+      for (const [key, detail] of before) {
+        if (!detail) continue;
         cache.setQueryData(
-          postKey(id),
+          key,
           type === "like"
-            ? update(before)
+            ? update(detail)
             : {
-                ...before,
+                ...detail,
                 saveCount:
-                  before.saveCount +
+                  detail.saveCount +
                   Number(active) -
-                  Number(before.viewer.saved),
-                viewer: { ...before.viewer, saved: active },
+                  Number(detail.viewer.saved),
+                viewer: { ...detail.viewer, saved: active },
               },
         );
+      }
       return { before, feeds };
     },
     onError: (_, __, ctx) => {
-      if (ctx?.before) cache.setQueryData(postKey(id), ctx.before);
+      ctx?.before.forEach(([key, data]) => cache.setQueryData(key, data));
       ctx?.feeds.forEach(([key, data]) => cache.setQueryData(key, data));
     },
     onSettled: () =>

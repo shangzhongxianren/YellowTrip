@@ -68,12 +68,20 @@ export const Merchant = z.object({
     .object({ amountMinor: Count, currency: z.string().regex(/^[A-Z]{3}$/) })
     .nullable(),
 });
+export const ContentBlock = z.object({
+  type: z.enum(["text", "image", "video"]),
+  value: z.string().max(12000),
+  width: Count.positive().max(30000).optional(),
+  height: Count.positive().max(30000).optional(),
+  durationMs: Count.positive().max(900000).optional(),
+});
 export const PostDetail = PostCard.extend({
   viewId: Id.optional(),
   regionId: Id.optional(),
   googleMapsUrl: url.optional(),
   media: z.array(z.discriminatedUnion("kind", [Picture, Video])).min(1),
   body: z.string(),
+  blocks: z.array(ContentBlock).max(60).optional(),
   publishedAt: z.iso.datetime({ offset: true }),
   publishRegion: z.string().nullable(),
   authorRating: z.number().min(1).max(5).nullable(),
@@ -249,13 +257,6 @@ export const ShopRow = ShopInput.extend({
 export const Upload = z.object({
   url,
   durationMs: Count.max(900000).optional(),
-});
-export const ContentBlock = z.object({
-  type: z.enum(["text", "image", "video"]),
-  value: z.string().max(12000),
-  width: Count.positive().max(30000).optional(),
-  height: Count.positive().max(30000).optional(),
-  durationMs: Count.positive().max(900000).optional(),
 });
 export const ArticleInput = z.object({
   id: Id,

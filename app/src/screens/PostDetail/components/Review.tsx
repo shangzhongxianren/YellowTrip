@@ -36,7 +36,12 @@ export function Review({
 }) {
   const { width, c, size } = useUI(),
     [index, setIndex] = useState(0);
-  const media = p?.media ?? [card.cover],
+  const blocks = p?.blocks;
+  const firstText = blocks?.findIndex((b) => b.type === "text") ?? -1;
+  const inline = firstText > 0 ? blocks?.slice(firstText) : undefined;
+  const media = (inline ? p?.media.slice(0, firstText) : p?.media) ?? [
+      card.cover,
+    ],
     m = p?.merchant;
   return (
     <View>
@@ -82,9 +87,33 @@ export function Review({
         </Label>
         {p && (
           <>
-            <Label size={16} style={{ lineHeight: size(26) }}>
-              {p.body}
-            </Label>
+            {inline ? (
+              inline.map((block, i) =>
+                block.type === "text" ? (
+                  <Label key={i} size={16} style={{ lineHeight: size(26) }}>
+                    {block.value}
+                  </Label>
+                ) : (
+                  <View
+                    key={i}
+                    style={{
+                      width: "100%",
+                      aspectRatio: (block.width ?? 800) / (block.height ?? 800),
+                    }}
+                  >
+                    {block.type === "image" ? (
+                      <Photo uri={block.value} />
+                    ) : (
+                      <Video active url={block.value} />
+                    )}
+                  </View>
+                ),
+              )
+            ) : (
+              <Label size={16} style={{ lineHeight: size(26) }}>
+                {p.body}
+              </Label>
+            )}
             {p.placeName && (
               <Label muted>
                 {p.placeName}

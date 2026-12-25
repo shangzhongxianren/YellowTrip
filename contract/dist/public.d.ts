@@ -1687,6 +1687,14 @@ export interface operations {
                             };
                         })[];
                         body: string;
+                        blocks?: {
+                            /** @enum {string} */
+                            type: "text" | "image" | "video";
+                            value: string;
+                            width?: number;
+                            height?: number;
+                            durationMs?: number;
+                        }[];
                         /** Format: date-time */
                         publishedAt: string;
                         publishRegion: string | null;

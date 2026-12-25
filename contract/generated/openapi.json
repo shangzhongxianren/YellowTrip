@@ -3273,6 +3273,49 @@
                     "body": {
                       "type": "string"
                     },
+                    "blocks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "text",
+                              "image",
+                              "video"
+                            ]
+                          },
+                          "value": {
+                            "type": "string",
+                            "maxLength": 12000
+                          },
+                          "width": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "exclusiveMinimum": 0,
+                            "maximum": 30000
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "exclusiveMinimum": 0,
+                            "maximum": 30000
+                          },
+                          "durationMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "exclusiveMinimum": 0,
+                            "maximum": 900000
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "value"
+                        ]
+                      },
+                      "maxItems": 60
+                    },
                     "publishedAt": {
                       "type": "string",
                       "format": "date-time"

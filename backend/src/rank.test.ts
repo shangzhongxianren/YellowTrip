@@ -39,13 +39,18 @@ test("V1.1 weights, eligibility, freshness and distance", () => {
 test("natural winners are free and paid slots respect both rolling caps", () => {
   const a = { ...post, natural: 50, total: 99, campaignId: "a" },
     b = { ...a, id: "b", natural: 40, total: 65, campaignId: "b" };
+  assert.deepEqual(pick([b, a], { index: 0, last: -5, shops: {} }), {
+    item: a,
+    promoted: false,
+  });
+  const organic = { ...a, total: a.natural, campaignId: null };
   for (const [index, promoted] of [
     [0, true],
     [4, false],
     [5, false],
     [10, true],
   ] as const) {
-    const result = pick([b, a], {
+    const result = pick([b, organic], {
       index,
       last: index === 0 ? -5 : 0,
       shops: index ? { cafe: 0 } : {},

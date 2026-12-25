@@ -60,7 +60,6 @@ export function pick(items: Entry[], history: History) {
   if (history.index - history.last < 5) return { item: first, promoted: false };
   const eligible = items.filter(
     (b) =>
-      b.id !== first.id &&
       b.campaignId &&
       b.shopId &&
       b.total > b.natural &&
@@ -68,7 +67,7 @@ export function pick(items: Entry[], history: History) {
       b.total > first.natural,
   );
   eligible.sort((a, b) => b.total - a.total || tie(a, b));
-  return eligible[0]
+  return eligible[0] && eligible[0].id !== first.id
     ? { item: eligible[0], promoted: true }
     : { item: first, promoted: false };
 }

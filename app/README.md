@@ -176,8 +176,8 @@ pnpm run web
 ### 登录注册预览
 
 - 从「我的 → 登录 / 注册」或游客点击收藏、点赞等操作进入[登录流程](./src/screens/Auth/index.tsx)。手机号按国旗对应地区校验，邮箱使用契约校验。表单通过 `@tanstack/react-form` 在失焦和提交时校验，聚焦清除错误。提交期间禁止重复请求，统一显示 [Spinner](./src/components/Spinner.tsx)。
-- 仅使用测试数据。已有账号 `demo@example.com`，其他有效邮箱或手机号首次验证后填写昵称，点击头像可切换示例。Mock 验证码 `123456`，60 秒可重发，5 分钟过期。使用 `fail@example.com` 体验发送失败。Google 和 Apple 为预留按钮，协议为演示说明。
-- [会话管理](./src/auth/store.ts) 通过 Zustand 恢复会话。原生 MMKV 密钥由 Expo SecureStore 保存，Web 离线预览仅保存模拟登录态。Mock 账号表在内存中，刷新后仅恢复当前会话。上线前须接入真实鉴权、协议和令牌生命周期管理。
+- 邮箱验证码与 Google 通过后端接入 Supabase Auth。首次登录按需补充昵称。只有设置 `EXPO_PUBLIC_MOCK_API=1` 才启用模拟接口和测试验证码。
+- [会话管理](./src/auth/store.ts) 通过 Zustand 恢复会话。原生 MMKV 密钥由 Expo SecureStore 保存，会话过期或服务端返回 401 时清理身份，目前需重新登录。
 - `pnpm run preview` 后运行 `pnpm run test:auth`，使用 Edge 检查守卫、表单、协议、键盘缩小视口、重发、注册、登录恢复和退出。真机另需检查 iOS 和 Android 软键盘、验证码自动填充及系统密钥存储。新增原生依赖后重新构建开发客户端。
 
 ### 当前实现范围
@@ -186,7 +186,7 @@ pnpm run web
 - [首页](./src/screens/Home/index.tsx) 使用 LegendList 分组虚拟化双列卡片，React Query 分页。通过「我的 → 外观」切换主题，城市与主题偏好使用 MMKV 持久化。宽屏 Web 的运营面板用于本地演示。
 - [详情](./src/screens/PostDetail/index.tsx) 通过 Reanimated 对齐卡片和详情封面，支持返回按钮、系统返回及左缘手势。轮播支持图片和视频，当前示例媒体为图片。分享地址使用示例域名。
 - [评论](./src/screens/PostDetail/components/Composer.tsx) 使用 npm 实际发布的 `react-native-promise-portal` 与 `react-native-keyboard-controller`。PortalProvider 托管弹窗，KeyboardStickyView 跟随软键盘。发送失败保留草稿，继续提交同一内容复用幂等键。
-- [API 客户端](./src/api/client.ts) 使用生成的路径类型和 Zod，所有请求经 [内存 Mock](./src/api/mock.ts) 返回，地点与坐标均为示例，不调用真实服务。收藏、关注、评论与未读状态在重启后恢复为初始数据。消息与个人页仅提供本次流程所需的辅助功能。
+- [API 客户端](./src/api/client.ts) 使用生成的路径类型和 Zod，默认连接测试 Worker，可通过 `EXPO_PUBLIC_API_ORIGIN` 切换。附近推荐按需申请前台定位，坐标用于推荐与详情距离。接口错误通过共享业务码映射为中文或英文。
 
 ### Revopush
 
@@ -233,4 +233,3 @@ pnpm run web
 | `expo-video` | 播放视频 |
 | `react-native-pager-view` | 支持个人主页的动态、点赞和评论分页滑动切换 |
 | `react-native-reanimated-carousel` | 实现详情页图片和视频的轮播展示 |
-

@@ -2,7 +2,7 @@
 
 [产品需求](../README.md) · [接口契约](../contract/README.md) · [文章推荐与商户投放](../RECOMMENDATION.md)
 
-已提供 Hono Worker 入口、健康检查与契约错误响应。已接入 Cloudflare Hyperdrive、Supabase PostgreSQL 和 PostGIS 就绪检查。业务表、业务 API 和压测尚未完成。推荐算法、权重、投放价格及资金不变量以推荐文档为准。
+已提供 Hono Worker 入口、健康检查与契约错误响应。已接入 Cloudflare Hyperdrive、Supabase PostgreSQL 和 PostGIS 就绪检查。已实现登录注册、管理员操作、文章推荐、互动和消息接口，尚未完成压测。推荐算法、权重、投放价格及资金不变量以推荐文档为准。
 
 ## Supabase 测试环境
 
@@ -82,7 +82,9 @@ backend/
 
 ### 3.1 Drizzle ORM 使用边界
 
-以下为新增业务代码的开发要求。当前连接池探针使用 postgres.js，Drizzle 和 Supabase Auth 尚未接入运行时代码。
+登录注册通过 Supabase Auth，通用资料读写使用 Drizzle，PostGIS 查询和投放结算使用参数化 SQL。三端共用 [contract](../contract/src/schemas.ts)。接口只返回英文错误信息、稳定业务码和请求 ID，前端通过 businessError 映射中英文，不透传数据库或认证供应商的错误文本。
+
+测试环境首次部署前在 GitHub dev Secrets 配置 BOOTSTRAP_ADMIN_EMAIL。迁移记录邀请，邮箱验证成功后才可授权。Google Web 客户端回调为 Supabase 项目地址加 `/auth/v1/callback`。Supabase 允许的回跳地址为 `https://yellow-trip-admin-dev.pages.dev/` 和 `yellowtrip://auth/callback`。验证码长度设为 6，注册确认和 Magic Link 邮件模板均需显示 `{{ .Token }}`，需先配置 SMTP 才能修改受限模板。
 
 - **常规读写**使用 Drizzle 的 PostgreSQL schema、类型推导和查询构造器，覆盖商户、文章、互动和充值订单等业务。查询放在数据访问层，显式选择字段、限定分页大小和访问范围。对外响应通过 [contract](../contract/src/schemas.ts) 校验，不直接返回数据库行。
 - **连接与事务**使用 `drizzle-orm/postgres-js`，在 [withDatabase](./src/database.ts) 回调内用传入的 sql 客户端创建 Drizzle 实例。禁止另建连接池或全局缓存客户端。事务内只使用当前 tx，禁止在事务中另取连接或调用外部支付接口。
@@ -147,4 +149,3 @@ App 和 Admin 通过 Hono 使用[公共认证路由](../contract/src/routes.ts)�
 | 一致性 | 同一充值请求重放 100 次只入账一次，最后一次曝光额度在 100 个并发预留中最多成功一次。模拟任务中断、重复回调、主库超时和缓存失效，余额不为负，对账差额为零 |
 
 性能不达标时先定位耗时环节，依次评估 SQL 与索引、减少跨网往返、候选预计算、缓存、连接和实例预算、数据库规格。只读副本可承担允许滞后的候选与统计查询。余额、扣费、投放资格和紧急下架以主库为准。
-

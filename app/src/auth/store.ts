@@ -14,6 +14,23 @@ export const useAuthStore = create<State>(() => ({
 }));
 let pending: ((ok: boolean) => void) | undefined;
 let vault: Awaited<ReturnType<typeof openVault>> | undefined;
+let expiry: ReturnType<typeof setTimeout> | undefined;
+function activate(session?: AuthSession) {
+  clearTimeout(expiry);
+  const expire = () => {
+    if (!session || useAuthStore.getState().session?.token !== session.token)
+      return;
+    vault?.clearAll();
+    resetViewer();
+    closeAuth();
+  };
+  setToken(session?.token, expire);
+  if (session)
+    expiry = setTimeout(
+      expire,
+      Math.min(2147483647, Math.max(0, session.expiresAt - Date.now())),
+    );
+}
 async function restore() {
   try {
     vault = await openVault();
@@ -21,7 +38,7 @@ async function restore() {
     if (id) {
       const session = Session.parse(JSON.parse(vault.getString(id) ?? "null"));
       if (session.userId === id && session.expiresAt > Date.now()) {
-        setToken(session.token);
+        activate(session);
         useAuthStore.setState({ session, status: "signedIn" });
         return;
       }
@@ -50,7 +67,7 @@ export function closeAuth(session?: AuthSession) {
     vault.set(session.userId, JSON.stringify(session));
     vault.set("active", session.userId);
   }
-  setToken(session?.token);
+  activate(session);
   const resolve = pending;
   pending = undefined;
   useAuthStore.setState({

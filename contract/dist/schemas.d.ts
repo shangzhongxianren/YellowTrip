@@ -109,6 +109,17 @@ export declare const Merchant: z.ZodObject<{
         currency: z.ZodString;
     }, z.core.$strip>>;
 }, z.core.$strip>;
+export declare const ContentBlock: z.ZodObject<{
+    type: z.ZodEnum<{
+        image: "image";
+        video: "video";
+        text: "text";
+    }>;
+    value: z.ZodString;
+    width: z.ZodOptional<z.ZodNumber>;
+    height: z.ZodOptional<z.ZodNumber>;
+    durationMs: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strip>;
 export declare const PostDetail: z.ZodObject<{
     id: z.ZodString;
     title: z.ZodString;
@@ -156,6 +167,17 @@ export declare const PostDetail: z.ZodObject<{
         }, z.core.$strip>;
     }, z.core.$strip>], "kind">>;
     body: z.ZodString;
+    blocks: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        type: z.ZodEnum<{
+            image: "image";
+            video: "video";
+            text: "text";
+        }>;
+        value: z.ZodString;
+        width: z.ZodOptional<z.ZodNumber>;
+        height: z.ZodOptional<z.ZodNumber>;
+        durationMs: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strip>>>;
     publishedAt: z.ZodISODateTime;
     publishRegion: z.ZodNullable<z.ZodString>;
     authorRating: z.ZodNullable<z.ZodNumber>;
@@ -535,17 +557,6 @@ export declare const ShopRow: z.ZodObject<{
 }, z.core.$strip>;
 export declare const Upload: z.ZodObject<{
     url: z.ZodURL;
-    durationMs: z.ZodOptional<z.ZodNumber>;
-}, z.core.$strip>;
-export declare const ContentBlock: z.ZodObject<{
-    type: z.ZodEnum<{
-        image: "image";
-        video: "video";
-        text: "text";
-    }>;
-    value: z.ZodString;
-    width: z.ZodOptional<z.ZodNumber>;
-    height: z.ZodOptional<z.ZodNumber>;
     durationMs: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strip>;
 export declare const ArticleInput: z.ZodObject<{

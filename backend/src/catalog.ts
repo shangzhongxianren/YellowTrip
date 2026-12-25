@@ -145,6 +145,7 @@ export function detail(a: Row, viewId?: string) {
     regionId: a.region_id,
     googleMapsUrl: a.maps || undefined,
     media: media(a).items,
+    blocks: a.blocks,
     body: a.blocks
       .filter((b) => b.type === "text")
       .map((b) => b.value)

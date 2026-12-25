@@ -28,10 +28,20 @@ async function parse<T>(
   return schema.parse(data);
 }
 let token: string | undefined;
-export function setToken(value?: string) {
+let unauthorized: (() => void) | undefined;
+export function setToken(value?: string, onUnauthorized?: () => void) {
   token = value;
+  unauthorized = onUnauthorized;
 }
 client.use({
+  onResponse({ request, response }) {
+    if (
+      response.status === 401 &&
+      token &&
+      request.headers.get("Authorization") === "Bearer " + token
+    )
+      unauthorized?.();
+  },
   onRequest({ request }) {
     if (token && !/\/auth\/(code|verify|register|google)/.test(request.url))
       request.headers.set("Authorization", "Bearer " + token);

@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.ContentBlock = exports.Upload = exports.ShopRow = exports.ShopInput = exports.Area = exports.Coordinates = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
+exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.Area = exports.Coordinates = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
 exports.errors = exports.EventProof = exports.AdminData = exports.Metric = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
@@ -71,12 +71,20 @@ exports.Merchant = zod_1.z.object({
         .object({ amountMinor: Count, currency: zod_1.z.string().regex(/^[A-Z]{3}$/) })
         .nullable(),
 });
+exports.ContentBlock = zod_1.z.object({
+    type: zod_1.z.enum(["text", "image", "video"]),
+    value: zod_1.z.string().max(12000),
+    width: Count.positive().max(30000).optional(),
+    height: Count.positive().max(30000).optional(),
+    durationMs: Count.positive().max(900000).optional(),
+});
 exports.PostDetail = exports.PostCard.extend({
     viewId: exports.Id.optional(),
     regionId: exports.Id.optional(),
     googleMapsUrl: url.optional(),
     media: zod_1.z.array(zod_1.z.discriminatedUnion("kind", [exports.Picture, exports.Video])).min(1),
     body: zod_1.z.string(),
+    blocks: zod_1.z.array(exports.ContentBlock).max(60).optional(),
     publishedAt: zod_1.z.iso.datetime({ offset: true }),
     publishRegion: zod_1.z.string().nullable(),
     authorRating: zod_1.z.number().min(1).max(5).nullable(),
@@ -235,13 +243,6 @@ exports.ShopRow = exports.ShopInput.extend({
 exports.Upload = zod_1.z.object({
     url,
     durationMs: Count.max(900000).optional(),
-});
-exports.ContentBlock = zod_1.z.object({
-    type: zod_1.z.enum(["text", "image", "video"]),
-    value: zod_1.z.string().max(12000),
-    width: Count.positive().max(30000).optional(),
-    height: Count.positive().max(30000).optional(),
-    durationMs: Count.positive().max(900000).optional(),
 });
 exports.ArticleInput = zod_1.z.object({
     id: exports.Id,
