@@ -139,7 +139,7 @@ admin.put(route("/api/v1/admin/articles"), async (c) => {
       if (active.length && active[0].shop_id !== p.shopId)
         throw conflict("ACTIVE_SHOP");
       await tx`insert into trip.articles(id,title,shop_id,region_id,author_id,place,lat,lng,maps,video,blocks,weight,published_at)
- values(${p.id},${p.title},${p.shopId},${p.regionId},${c.get("adminId")},${p.place},${p.lat},${p.lng},${p.googleMapsUrl},${p.video},${JSON.stringify(p.blocks)}::jsonb,${p.weight},case when ${p.publish} then now() end)
+ values(${p.id},${p.title},${p.shopId},${p.regionId},${c.get("adminId")},${p.place},${p.lat},${p.lng},${p.googleMapsUrl},${p.video},${JSON.stringify(p.blocks)}::text::jsonb,${p.weight},case when ${p.publish} then now() end)
  on conflict(id) do update set title=excluded.title,shop_id=excluded.shop_id,region_id=excluded.region_id,place=excluded.place,
  lat=excluded.lat,lng=excluded.lng,maps=excluded.maps,video=excluded.video,blocks=excluded.blocks,weight=excluded.weight,
  updated_at=now(),published_at=coalesce(trip.articles.published_at,excluded.published_at)`;

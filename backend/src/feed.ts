@@ -166,12 +166,12 @@ feed.get(route("/api/v1/feed"), async (c) => {
       let nextCursor = null;
       if (list.length) {
         const [next] =
-          await tx`insert into trip.snapshots(audience,items) values(${audience},${JSON.stringify({ items: list, history })}::jsonb) returning id`;
+          await tx`insert into trip.snapshots(audience,items) values(${audience},${JSON.stringify({ items: list, history })}::text::jsonb) returning id`;
         nextCursor = next.id;
       }
       const result = S.Feed.parse({ items, nextCursor });
       if (q.cursor)
-        await tx`update trip.snapshots set items=${JSON.stringify({ page: result })}::jsonb where id::text=${q.cursor}`;
+        await tx`update trip.snapshots set items=${JSON.stringify({ page: result })}::text::jsonb where id::text=${q.cursor}`;
       return result;
     });
   });

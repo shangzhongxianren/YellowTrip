@@ -189,7 +189,7 @@ social.put(route("/api/v1/comments/{commentId}/like"), async (c) => {
   const count = await withDatabase(dbUrl(c), (sql) =>
     sql.begin(async (tx) => {
       const [target] =
-        await tx`select id from trip.comments where id::text=${id} for update`;
+        await tx`select m.id from trip.comments m join trip.articles a on a.id=m.post_id join trip.profiles p on p.id=m.user_id where m.id::text=${id} and a.published_at<=now() and p.enabled`;
       if (!target) throw missing();
       if (active)
         await tx`insert into trip.comment_likes values(${id},${user}) on conflict do nothing`;
