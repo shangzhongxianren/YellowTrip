@@ -1,4 +1,5 @@
 import { appendFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { changedPaths, classify } from "./changes.mjs";
 
 const env = process.env;
@@ -26,13 +27,17 @@ if (action === "plan") {
   if (head.object.sha !== env.GITHUB_SHA)
     throw Error("Outdated run. Use latest dev commit.");
   const matrix = [];
+  const deployAll = execFileSync("git", ["log", "-1", "--format=%s"], {
+    encoding: "utf8",
+  }).includes("[deploy all]");
+  if (deployAll) console.log("Full dev deployment requested");
   for (const name of targets) {
     const [last] = await github(
       "/deployments?task=" + task + "&environment=dev-" + name + "&per_page=1",
     );
     const { deploy, native } = classify(name, changedPaths(last?.sha));
     console.log(name, last?.sha ?? "initial", { deploy, native });
-    if (!deploy) continue;
+    if (!deploy && !deployAll) continue;
     const previous =
       typeof last?.payload === "string"
         ? JSON.parse(last.payload)

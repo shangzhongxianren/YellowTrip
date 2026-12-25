@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { Platform, StatusBar, View } from "react-native";
 import {
   initialWindowMetrics,
@@ -24,6 +24,7 @@ import Launch from "./screens/Launch";
 import Home from "./screens/Home";
 import PostDetail from "./screens/PostDetail";
 import { syncUpdates } from "./updates";
+import { startLaunchUpdate, downloadStatus, type UpdateStatus } from "./ota";
 import PreviewAdmin from "../PreviewAdmin";
 const Stack = createStackNavigator<Routes>();
 const client = new QueryClient({
@@ -42,7 +43,20 @@ function Shell() {
   const restoring = useAuthStore((s) => s.status === "restoring");
   const auth = useAuthStore((s) => s.open);
   const showLaunch =
-    Platform.OS === "web" && window.location.hash === "#launch";
+    Platform.OS === "web" && window.location.hash.split("?")[0] === "#launch";
+  const [status, setStatus] = useState<UpdateStatus | undefined>(() => {
+    if (!showLaunch) return;
+    const percent = new URLSearchParams(window.location.hash.split("?")[1]).get(
+      "ota",
+    );
+    if (percent && /^\d{1,3}$/.test(percent))
+      return downloadStatus(Number(percent), 100);
+  });
+  const [navigationReady, setNavigationReady] = useState(false);
+  useEffect(() => {
+    if (!navigationReady) return;
+    return startLaunchUpdate(syncUpdates, setStatus, () => setReady(true));
+  }, [navigationReady]);
   return (
     <View
       style={{
@@ -70,8 +84,7 @@ function Shell() {
             theme={dark ? DarkTheme : DefaultTheme}
             onReady={() =>
               requestAnimationFrame(() => {
-                setReady(true);
-                syncUpdates();
+                setNavigationReady(true);
               })
             }
           >
@@ -98,7 +111,7 @@ function Shell() {
         </SafeAreaView>
       )}
       {auth && <Auth />}
-      {!ready && <Launch onLayout={layout} />}
+      {!ready && <Launch onLayout={layout} status={status} />}
     </View>
   );
 }

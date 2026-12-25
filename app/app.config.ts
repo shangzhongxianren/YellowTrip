@@ -13,8 +13,18 @@ const fixRevopushOnCreate: ConfigPlugin = (config) =>
 
 // Empty keys keep local builds offline. Android autolinking still requires the string resource.
 export default ({ config }: ConfigContext) => {
-  const ios = process.env.REVOPUSH_IOS_KEY?.trim();
-  const android = process.env.REVOPUSH_ANDROID_KEY?.trim();
+  const production = process.env.EXPO_PUBLIC_APP_ENV === "production";
+  const ios = (
+    production
+      ? process.env.REVOPUSH_IOS_PRODUCTION_KEY
+      : (process.env.REVOPUSH_IOS_STAGING_KEY ?? process.env.REVOPUSH_IOS_KEY)
+  )?.trim();
+  const android = (
+    production
+      ? process.env.REVOPUSH_ANDROID_PRODUCTION_KEY
+      : (process.env.REVOPUSH_ANDROID_STAGING_KEY ??
+        process.env.REVOPUSH_ANDROID_KEY)
+  )?.trim();
   const identifier = process.env.APP_IDENTIFIER || "com.yellowtrip.app";
   const native = (key?: string) => ({
     CodePushDeploymentKey: key || "DISABLED",

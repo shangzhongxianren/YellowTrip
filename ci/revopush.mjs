@@ -44,8 +44,9 @@ if (import.meta.main) {
   const key =
     platform === "ios" ? env.REVOPUSH_IOS_KEY : env.REVOPUSH_ANDROID_KEY;
   const token = env.REVOPUSH_ACCESS_KEY;
-  if (!name || !key?.trim() || !token)
-    throw Error("Missing Revopush app, deployment key or access key");
+  if (!name || !key?.trim())
+    throw Error("Missing Revopush app or deployment key");
+  if (!token) throw Error("Missing REVOPUSH_ACCESS_KEY for publishing");
   const url =
     "https://api.revopush.org/apps/" +
     encodeURIComponent(name) +

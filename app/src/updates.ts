@@ -1,2 +1,4 @@
-// Web has no native bundle updater.
-export function syncUpdates() {}
+// Web and unconfigured builds never make OTA requests.
+export function syncUpdates() {
+  return undefined;
+}

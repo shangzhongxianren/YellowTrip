@@ -96,7 +96,7 @@ jobs:
       APP_IDENTIFIER: ${{ vars.APP_IDENTIFIER || 'com.yellowtrip.app' }}
       EXPO_PUBLIC_APP_ENV: test
       REVOPUSH_APP: ${{ vars[matrix.target == 'ios' && 'REVOPUSH_IOS_APP' || 'REVOPUSH_ANDROID_APP'] }}
-      REVOPUSH_DEPLOYMENT_KEY: ${{ secrets[matrix.target == 'ios' && 'REVOPUSH_IOS_KEY' || 'REVOPUSH_ANDROID_KEY'] }}
+      REVOPUSH_DEPLOYMENT_KEY: ${{ secrets[matrix.target == 'ios' && 'REVOPUSH_IOS_STAGING_KEY' || 'REVOPUSH_ANDROID_STAGING_KEY'] }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -112,16 +112,25 @@ jobs:
           else
             echo "REVOPUSH_IOS_KEY=${REVOPUSH_DEPLOYMENT_KEY:?}" >> "$GITHUB_ENV"
           fi
+      - name: Check mobile app
+        run: |
+          pnpm --filter ./ci --filter ./contract --filter "./app" install --frozen-lockfile
+          pnpm -C contract run build
+          pnpm -C app run check
+      - name: Verify bundle when publishing credentials are missing
+        env:
+          HAS_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY != '' }}
+        run: |
+          if [[ "$HAS_ACCESS_KEY" != true ]]; then
+            pnpm -C app exec expo export --platform "$PLATFORM" --output-dir dist-ci --max-workers 2
+            echo "::warning::Bundle verified. Publishing requires REVOPUSH_ACCESS_KEY."
+          fi
       - id: release
         run: node ci/revopush.mjs plan
         env:
           REVOPUSH_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY }}
           NATIVE: ${{ matrix.native }}
           PREVIOUS: ${{ toJSON(matrix.previous) }}
-      - run: |
-          pnpm --filter ./ci --filter ./contract --filter "./app" install --frozen-lockfile
-          pnpm -C contract run build
-          pnpm -C app run check
       - if: steps.release.outputs.mode == 'native' && matrix.target == 'android'
         uses: actions/setup-java@v4
         with:

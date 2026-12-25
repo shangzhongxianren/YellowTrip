@@ -1,9 +1,10 @@
 import Constants from "expo-constants";
 import CodePush from "@revopush/react-native-code-push";
 import { Platform } from "react-native";
+import { downloadStatus, type Report } from "./ota";
 
 let started = false;
-export function syncUpdates() {
+export function syncUpdates(report: Report) {
   if (
     started ||
     __DEV__ ||
@@ -11,9 +12,31 @@ export function syncUpdates() {
   )
     return;
   started = true;
-  // sync acknowledges a successful launch. Apply even mandatory updates on next startup.
-  void CodePush.sync({
-    installMode: CodePush.InstallMode.ON_NEXT_RESTART,
-    mandatoryInstallMode: CodePush.InstallMode.ON_NEXT_RESTART,
-  }).catch(() => console.warn("Revopush 同步失败，继续使用当前版本"));
+  return synchronize(report);
+}
+
+async function synchronize(report: Report) {
+  const status = CodePush.SyncStatus;
+  report({ message: "正在检查更新" });
+  const result = await CodePush.sync(
+    {
+      installMode: CodePush.InstallMode.ON_NEXT_RESTART,
+      mandatoryInstallMode: CodePush.InstallMode.ON_NEXT_RESTART,
+    },
+    (phase) => {
+      if (phase === status.DOWNLOADING_PACKAGE)
+        report({ message: "正在下载更新" });
+      if (phase === status.INSTALLING_UPDATE)
+        report({ message: "正在安装更新" });
+    },
+    ({ receivedBytes, totalBytes }) =>
+      report(downloadStatus(receivedBytes, totalBytes)),
+  );
+  if (result === status.UPDATE_INSTALLED) {
+    report({ message: "更新已就绪，下次启动生效" });
+  } else if (result === status.UP_TO_DATE) {
+    report({ message: "已是最新版本" });
+  } else {
+    report({ message: "继续使用当前版本" });
+  }
 }

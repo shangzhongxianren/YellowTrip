@@ -105,6 +105,23 @@ test("independent checkpoints recover skipped pushes and detect renames", async 
   assert.equal(pending[2].previous.build, "101");
   Object.assign(checkpoints, { admin: second, backend: second, android: sha });
   assert.deepEqual(await plan(), []);
+  git(
+    "-c",
+    "user.name=test",
+    "-c",
+    "user.email=test@example.org",
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+    "--allow-empty",
+    "-qm",
+    "test [deploy all]",
+  );
+  sha = git("rev-parse", "HEAD");
+  assert.deepEqual(
+    (await plan()).map((job) => job.target),
+    ["admin", "backend", "android", "ios"],
+  );
   mkdirSync(join(cwd, "contract"));
   writeFileSync(join(cwd, "contract/routes.ts"), "export {};");
   git("add", "contract");

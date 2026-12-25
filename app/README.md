@@ -192,9 +192,9 @@ pnpm run web
 
 包名默认 `com.yellowtrip.app`。按 [SDK 54 接入说明](https://docs.revopush.org/intro/expo) 使用 Revopush 2.5.4 和配置插件 1.0.1，iOS 最低部署版本 15.5。原生模块需要自定义客户端，不能直接使用 Expo Go。
 
-1. 无部署键时可直接本地开发。对接部署时，复制 [.env.example](./.env.example) 为本机 `.env.local`，按平台设置 `REVOPUSH_IOS_KEY` 和 `REVOPUSH_ANDROID_KEY`。只使用目标部署的 Deployment Key，不填写账号令牌。
+1. 无部署键时可直接本地开发。复制 [.env.example](./.env.example) 为本机 `.env.local`，按平台设置 `REVOPUSH_IOS_STAGING_KEY` 和 `REVOPUSH_ANDROID_STAGING_KEY`。Expo Prebuild 通过插件注入 Info.plist 和 strings.xml。生产构建显式设置 `EXPO_PUBLIC_APP_ENV=production`，只读取对应平台的 PRODUCTION_KEY，缺失时禁用 OTA。部署键随安装包分发，账号发布令牌只供 CI 使用。
 2. 修改键值、应用 ID 或原生依赖后重新执行 prebuild 并重编原生应用。生成的 android、ios 目录不纳入源码。配置插件同时修正该版本插件在 Android 模板中重复插入 super.onCreate 的问题。
-3. [同步入口](./src/updates.native.ts) 在导航就绪后执行。开发模式、Web 或对应平台未配置键时跳过。已配置的 Release 构建在后台检查更新，下次冷启动应用，失败保留当前版本。
+3. [同步入口](./src/updates.native.ts) 在导航就绪后执行。Release 启动屏展示检查、下载百分比、安装和更新结果，最多等待 4 秒。超时进入首页，后台继续同步，安装成功后下次冷启动生效。失败保留当前版本。开发模式、Web 或未配置部署键时跳过检查。Web 预览可使用 `#launch?ota=64` 查看模拟进度。
 4. 实际 OTA 验收需在测试部署上使用签名 Release 包，验证下载、重启生效和失败回退。原生模块变更须重新发包。
 
 ### GitHub CI 与原生基线
