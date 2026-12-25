@@ -4,7 +4,9 @@
 
 ## 触发规则
 
-在 dev 最新提交的标题中加入 `[deploy all]` 可显式触发四端发布。仍按各平台的原生变更和基线选择打包或 OTA。缺少 REVOPUSH_ACCESS_KEY 时，移动端先验证 Expo 打包，再以发布失败结束，不推进发布记录。
+在 dev 最新提交的标题中加入 `[deploy all]` 可显式触发四端发布。仍按各平台的原生变更和基线选择打包或 OTA。缺少 REVOPUSH_ACCESS_KEY 时，Android 生成独立测试 APK，iOS 只验证 Expo 打包。APK 记录不包含基线标识，恢复发布凭证后下次 Android 发布将重建并注册基线。
+
+测试 APK 支持 ARM64 和 ARMv7 手机。打开 GitHub Actions → Deploy dev → 对应运行的 Summary → Artifacts，下载 yellow-trip-android 开头的压缩包并解压安装。保留 30 天，下载需要仓库读取权限。仅 OTA 的更新不重新生成 APK。测试签名仅用于开发环境，勿用于商店发布。
 
 每次推送 dev 都会扫描。首次接入时每个没有成功记录的目标全量构建一次。之后按目标比较上次发布的 SHA 和当前 HEAD，包含新增、删除和重命名。规则见 [changes.mjs](./changes.mjs)。
 

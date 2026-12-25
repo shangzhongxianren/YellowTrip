@@ -93,6 +93,7 @@ jobs:
     environment: dev
     env:
       PLATFORM: ${{ matrix.target }}
+      HAS_REVOPUSH_ACCESS: ${{ secrets.REVOPUSH_ACCESS_KEY != '' }}
       APP_IDENTIFIER: ${{ vars.APP_IDENTIFIER || 'com.yellowtrip.app' }}
       EXPO_PUBLIC_APP_ENV: test
       REVOPUSH_APP: ${{ vars[matrix.target == 'ios' && 'REVOPUSH_IOS_APP' || 'REVOPUSH_ANDROID_APP'] }}
@@ -117,15 +118,13 @@ jobs:
           pnpm --filter ./ci --filter ./contract --filter "./app" install --frozen-lockfile
           pnpm -C contract run build
           pnpm -C app run check
-      - name: Verify bundle when publishing credentials are missing
-        env:
-          HAS_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY != '' }}
+      - name: Check iOS bundle without publishing credentials
+        if: matrix.target == 'ios' && env.HAS_REVOPUSH_ACCESS != 'true'
         run: |
-          if [[ "$HAS_ACCESS_KEY" != true ]]; then
-            pnpm -C app exec expo export --platform "$PLATFORM" --output-dir dist-ci --max-workers 2
-            echo "::warning::Bundle verified. Publishing requires REVOPUSH_ACCESS_KEY."
-          fi
+          pnpm -C app exec expo export --platform ios --output-dir dist-ci --max-workers 2
+          echo "::warning::iOS bundle verified only. Publishing requires REVOPUSH_ACCESS_KEY."
       - id: release
+        if: matrix.target == 'android' || env.HAS_REVOPUSH_ACCESS == 'true'
         run: node ci/revopush.mjs plan
         env:
           REVOPUSH_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY }}
@@ -142,6 +141,8 @@ jobs:
           if [[ -z "$(git ls-files -- "$PLATFORM/")" ]]; then
             pnpm exec expo prebuild --platform "$PLATFORM" --no-install
           fi
+      - if: steps.release.outputs.mode == 'native' && matrix.target == 'android'
+        uses: gradle/actions/setup-gradle@v4
       - if: steps.release.outputs.mode == 'native' && matrix.target == 'android'
         run: bash ci/android.sh
         env:
@@ -162,12 +163,21 @@ jobs:
           IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
           IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
       - if: steps.release.outputs.mode == 'native'
+        id: package
         uses: actions/upload-artifact@v4
         with:
+          retention-days: ${{ matrix.target == 'android' && 30 || 0 }}
+          compression-level: 0
           name: yellow-trip-${{ matrix.target }}-${{ env.APP_VERSION }}-${{ env.NATIVE_BUILD }}
           path: ${{ runner.temp }}/yellow-trip.${{ matrix.target == 'ios' && 'ipa' || 'apk' }}
           if-no-files-found: error
+      - name: Link test APK
+        if: matrix.target == 'android' && steps.package.outcome == 'success'
+        env:
+          APK_URL: ${{ steps.package.outputs.artifact-url }}
+        run: echo "[Download Android APK ($APP_VERSION, build $NATIVE_BUILD)]($APK_URL) · 30 days" >> "$GITHUB_STEP_SUMMARY"
       - name: Register native baseline or publish OTA
+        if: env.HAS_REVOPUSH_ACCESS == 'true'
         working-directory: app
         env:
           REVOPUSH_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY }}
@@ -187,11 +197,12 @@ jobs:
             if [[ -f photos.png && $(wc -c < photos.png) -gt 512000 ]]; then options+=(--force); fi
             "$cli" release-expo "$REVOPUSH_APP" "$PLATFORM" --useHermes --noDuplicateReleaseError "${options[@]}" "${args[@]}"
           fi
-      - if: steps.release.outputs.mode == 'native'
+      - if: env.HAS_REVOPUSH_ACCESS == 'true' && steps.release.outputs.mode == 'native'
         run: node ci/revopush.mjs verify
         env:
           REVOPUSH_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY }}
       - run: node ci/state.mjs record ${{ matrix.target }}
+        if: steps.release.outputs.state != ''
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_STATE: ${{ steps.release.outputs.state }}

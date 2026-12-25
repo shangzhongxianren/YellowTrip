@@ -46,7 +46,10 @@ if (import.meta.main) {
   const token = env.REVOPUSH_ACCESS_KEY;
   if (!name || !key?.trim())
     throw Error("Missing Revopush app or deployment key");
-  if (!token) throw Error("Missing REVOPUSH_ACCESS_KEY for publishing");
+  const apkOnly =
+    !token && platform === "android" && process.argv[2] === "plan";
+  if (!token && !apkOnly)
+    throw Error("Missing REVOPUSH_ACCESS_KEY for publishing");
   const url =
     "https://api.revopush.org/apps/" +
     encodeURIComponent(name) +
@@ -62,13 +65,19 @@ if (import.meta.main) {
     }
     throw Error("Registered baseline not visible");
   }
-  const res = await fetch(url, {
-    headers: headers(token),
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!res.ok) throw Error("Revopush deployment HTTP " + res.status);
-  if ((await res.json()).deployment?.key !== key.trim())
-    throw Error("Staging deployment key mismatch");
+  if (!apkOnly) {
+    const res = await fetch(url, {
+      headers: headers(token),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) throw Error("Revopush deployment HTTP " + res.status);
+    if ((await res.json()).deployment?.key !== key.trim())
+      throw Error("Staging deployment key mismatch");
+  } else {
+    console.log(
+      "::warning::APK only. Revopush publishing disabled without REVOPUSH_ACCESS_KEY.",
+    );
+  }
   const identity = createHash("sha256")
     .update(JSON.stringify([platform, version, url, env.APP_IDENTIFIER, key]))
     .digest("hex");
@@ -76,7 +85,7 @@ if (import.meta.main) {
   const mode = await chooseRelease(
     previous,
     identity,
-    env.NATIVE === "true",
+    apkOnly || env.NATIVE === "true",
     check,
   );
   const build =
@@ -101,7 +110,11 @@ if (import.meta.main) {
     "mode=" +
       mode +
       "\nstate=" +
-      JSON.stringify({ identity, version, build, mode }) +
+      JSON.stringify(
+        apkOnly
+          ? { version, build, mode: "apk-only" }
+          : { identity, version, build, mode },
+      ) +
       "\n",
   );
 }

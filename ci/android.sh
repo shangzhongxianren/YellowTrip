@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd app/android
+export NODE_ENV=production
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 umask 077
 store="$RUNNER_TEMP/upload.jks"
 trap 'rm -f "$store"' EXIT
 printf %s "${ANDROID_KEYSTORE_BASE64:?}" | base64 --decode > "$store"
 chmod +x gradlew
-./gradlew :app:assembleRelease --no-daemon --max-workers=2 \
+./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a \
   "-Pandroid.injected.signing.store.file=$store" \
   "-Pandroid.injected.signing.store.password=${ANDROID_STORE_PASSWORD:?}" \
   "-Pandroid.injected.signing.key.alias=${ANDROID_KEY_ALIAS:?}" \

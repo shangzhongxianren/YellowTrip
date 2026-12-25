@@ -32,6 +32,7 @@ export function classify(target, paths) {
     if (/\.mdx?$/i.test(path) || /\/(README|\.gitignore)$/.test(path))
       return false;
     if (shared.test(path)) return true;
+    if (target === "android" && path === "ci/android.sh") return true;
     if (!mobile) return path.startsWith(target + "/");
     return path.startsWith("app/") && !path.startsWith("app/" + other + "/");
   });
@@ -39,6 +40,7 @@ export function classify(target, paths) {
     mobile &&
     relevant.some(
       (path) =>
+        path === "ci/android.sh" ||
         /^app\/(android|ios|plugins|modules|native|patches)\//.test(path) ||
         /^app\/(app\.config\.|app\.json$|assets\/(icon|mark)\.|react-native\.config\.|expo-module\.config\.)/.test(
           path,
