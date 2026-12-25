@@ -126,6 +126,9 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.equal((await call("auth/me", undefined, owner.token)).admin, true);
   const readAdmin = async () =>
     S.AdminData.parse(await call("admin/data", undefined, owner.token));
+  const preview = S.PostDetail.parse(await call("posts/r2-preview"));
+  assert.equal(preview.media[1].durationMs, 24000);
+  assert.equal(preview.cover.url, "https://media-dev.mewpupu.com/travel.png");
   const original = (await readAdmin()).articles.find((x) => x.id === "coffee");
   assert.ok(original);
   async function upload(file, token, status = 200) {

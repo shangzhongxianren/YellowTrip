@@ -73,6 +73,21 @@ admin.put(route("/api/v1/admin/shops"), async (c) => {
   });
   return c.json({ ok: true });
 });
+// Existing project-owned preview files are not user uploads.
+function preview(b: S.ArticleDraft["blocks"][number], cdn?: string) {
+  if (
+    b.type === "image" &&
+    /^https:\/\/mock\.yellowtrip\.example\/photos\/[0-8]$/.test(b.value)
+  )
+    return true;
+  return (
+    cdn === "https://media-dev.mewpupu.com" &&
+    ((b.type === "image" && b.value === cdn + "/travel.png") ||
+      (b.type === "video" &&
+        b.value === cdn + "/sample.mp4" &&
+        b.durationMs === 24000))
+  );
+}
 export function validatePost(p: S.ArticleDraft, cdn?: string, legacy?: string) {
   if ((p.lat === null) !== (p.lng === null)) throw invalid("COORDINATES");
   if (
@@ -89,11 +104,7 @@ export function validatePost(p: S.ArticleDraft, cdn?: string, legacy?: string) {
     throw invalid("MISSING_MEDIA");
   for (const b of p.blocks) {
     if (b.type === "text") continue;
-    if (
-      b.type === "image" &&
-      /^https:\/\/mock\.yellowtrip\.example\/photos\/[0-8]$/.test(b.value)
-    )
-      continue;
+    if (preview(b, cdn)) continue;
     if (
       ![cdn, legacy && legacy + "/storage/v1/object/public"].some(
         (origin) =>
@@ -118,9 +129,7 @@ admin.put(route("/api/v1/admin/articles"), async (c) => {
   await withDatabase(dbUrl(c), async (sql) =>
     sql.begin(async (tx) => {
       const media = p.blocks.filter(
-        (b) =>
-          b.type !== "text" &&
-          !b.value.startsWith("https://mock.yellowtrip.example/"),
+        (b) => b.type !== "text" && !preview(b, c.env.MEDIA_CDN),
       );
       if (media.length) {
         const allowed =
