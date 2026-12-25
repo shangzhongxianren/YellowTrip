@@ -5,7 +5,8 @@ cd "$(dirname "$0")/migrations"
 export PGUSER="postgres.${BASH_REMATCH[1]}"
 [[ "$PGHOST" =~ ^aws-[0-9]+-[a-z0-9-]+\.pooler\.supabase\.com$ ]] || exit 1
 export PGDATABASE=postgres PGPORT=5432 PGCONNECT_TIMEOUT=15
-export PGSSLMODE=verify-full PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
+# https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt
+export PGSSLMODE=verify-full PGSSLROOTCERT="$PWD/../prod-ca-2021.crt"
 : "${PGPASSWORD:?missing database password}"
 psql -X -v ON_ERROR_STOP=1 <<'SQL'
 create schema if not exists yellow_trip_internal;
