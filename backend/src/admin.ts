@@ -36,12 +36,12 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
     const campaigns =
       await sql`select id,shop_id "shopId",post_id "postId",tier,mode,quantity,remaining,locked_minor "lockedMinor",status from trip.campaigns order by created_at desc`;
     const metrics = await sql`
- with days as (select (now() at time zone 'Asia/Shanghai')::date-i day from generate_series(0,59) i)
- select day::text date,
- (select count(distinct user_id)::int from trip.views where (confirmed_at at time zone 'Asia/Shanghai')::date=day) active,
- (select count(*)::int from trip.views where (confirmed_at at time zone 'Asia/Shanghai')::date=day) views,
- (select count(*)::int from trip.articles where (published_at at time zone 'Asia/Shanghai')::date=day) posts,
- (select count(*)::int from trip.comments where (created_at at time zone 'Asia/Shanghai')::date=day) comments from days order by day`;
+ with days as (select (now() at time zone 'Asia/Shanghai')::date-i as metric_day from generate_series(0,59) i)
+ select metric_day::text as "date",
+ (select count(distinct user_id)::int from trip.views where (confirmed_at at time zone 'Asia/Shanghai')::date=metric_day) active,
+ (select count(*)::int from trip.views where (confirmed_at at time zone 'Asia/Shanghai')::date=metric_day) views,
+ (select count(*)::int from trip.articles where (published_at at time zone 'Asia/Shanghai')::date=metric_day) posts,
+ (select count(*)::int from trip.comments where (created_at at time zone 'Asia/Shanghai')::date=metric_day) comments from days order by metric_day`;
     return S.AdminData.parse({
       articles,
       shops: merchants,

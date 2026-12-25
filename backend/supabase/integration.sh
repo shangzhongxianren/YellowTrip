@@ -31,4 +31,7 @@ insert into auth.users values
 SQL
 for file in migrations/*.sql; do psql_test < "$file"; done
 export TRIP_TEST_PORT=$(docker port "$container" 5432/tcp | cut -d: -f2)
-node --experimental-strip-types --test integration.test.mjs
+if ! node --experimental-strip-types --test integration.test.mjs; then
+  docker logs "$container" 2>&1 | grep 'ERROR:' | tail -10 || true
+  exit 1
+fi

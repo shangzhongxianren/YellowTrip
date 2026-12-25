@@ -73,6 +73,8 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     method = body ? "POST" : "GET",
   ) {
     const headers = { "Content-Type": "application/json" };
+    if (path.endsWith("/comments") && body)
+      headers["Idempotency-Key"] = "test-comment";
     if (token) headers.Authorization = "Bearer " + token;
     const res = await app.request(
       "/api/v1/" + path,
@@ -132,6 +134,34 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   assert.deepEqual(detail.blocks, original.blocks);
   assert.ok(detail.distanceM > 0 && detail.distanceM < 20000);
+  for (const action of ["like", "save"]) {
+    const update = () =>
+      call(
+        "posts/integration/" + action,
+        { active: true },
+        session.token,
+        200,
+        "PUT",
+      );
+    assert.equal((await update()).count, 1);
+    assert.equal((await update()).count, 1);
+  }
+  const send = () =>
+    call("posts/integration/comments", { content: "hello" }, session.token);
+  const posted = S.Posted.parse(await send());
+  assert.equal((await send()).comment.id, posted.comment.id);
+  assert.equal(
+    (
+      await call(
+        "comments/" + posted.comment.id + "/like",
+        { active: true },
+        owner.token,
+        200,
+        "PUT",
+      )
+    ).count,
+    1,
+  );
   const credit = {
     shopId: "coffee",
     ref: "INTEGRATION",
