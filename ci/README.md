@@ -4,7 +4,9 @@
 
 ## 触发规则
 
-在 dev 最新提交的标题中加入 `[deploy all]` 可显式触发四端发布。仍按各平台的原生变更和基线选择打包或 OTA。缺少 REVOPUSH_ACCESS_KEY 时，Android 生成独立测试 APK，iOS 只验证 Expo 打包。APK 记录不包含基线标识，恢复发布凭证后下次 Android 发布将重建并注册基线。
+在 dev 最新提交的标题中加入 `[deploy all]` 可显式触发四端发布。仍按各平台的原生变更和基线选择打包或 OTA。缺少 REVOPUSH_ACCESS_KEY 时仅构建测试包。未注册基线的记录不包含基线标识，恢复凭证后下次发布将重新打包并注册基线。
+
+iOS 需要原生构建但缺少签名配置时，CI 生成与 macOS runner 同架构的模拟器 Release 包，保留 30 天，禁用 OTA，不注册真机基线。从 Artifacts 下载 yellow-trip-ios-simulator 开头的压缩包，解压外层后在 Mac 执行 `ditto -x -k YellowTrip.app.zip .`，启动模拟器并执行 `xcrun simctl install booted YellowTrip.app`。真机 IPA 需要下表的三项签名凭据。配齐后可通过 `[deploy all]` 触发重建。
 
 测试 APK 支持 ARM64 和 ARMv7 手机。打开 GitHub Actions → Deploy dev → 对应运行的 Summary → Artifacts，下载 yellow-trip-android 开头的压缩包并解压安装。保留 30 天，下载需要仓库读取权限。仅 OTA 的更新不重新生成 APK。测试签名仅用于开发环境，勿用于商店发布。
 
@@ -35,7 +37,7 @@
 | Admin | CLOUDFLARE_ACCOUNT_ID、CF_PAGES_PROJECT | CF_PAGES_TOKEN |
 | Backend | CLOUDFLARE_ACCOUNT_ID | CF_WORKERS_TOKEN |
 | App 共用 | APP_IDENTIFIER，默认 com.yellowtrip.app | REVOPUSH_ACCESS_KEY |
-| Android | REVOPUSH_ANDROID_APP = YellowTrip | REVOPUSH_ANDROID_STAGING_KEY、ANDROID_KEYSTORE_BASE64、ANDROID_STORE_PASSWORD、ANDROID_KEY_ALIAS、ANDROID_KEY_PASSWORD |
+| Android | REVOPUSH_ANDROID_APP = YellowTrip-Android | REVOPUSH_ANDROID_STAGING_KEY、ANDROID_KEYSTORE_BASE64、ANDROID_STORE_PASSWORD、ANDROID_KEY_ALIAS、ANDROID_KEY_PASSWORD |
 | iOS | REVOPUSH_IOS_APP = YellowTrip-IOS | REVOPUSH_IOS_STAGING_KEY、IOS_P12_BASE64、IOS_P12_PASSWORD、IOS_PROFILE_BASE64 |
 
 以上配置可使用仓库级 Actions Variables 和 Secrets。dev 仅取当前平台的 Staging 键。生产键 REVOPUSH_ANDROID_PRODUCTION_KEY 和 REVOPUSH_IOS_PRODUCTION_KEY 预留给生产工作流。四个部署键均不能代替 REVOPUSH_ACCESS_KEY。

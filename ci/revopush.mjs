@@ -37,6 +37,10 @@ export async function chooseRelease(previous, identity, native, check) {
   return (await check(previous.build)) ? "ota" : "native";
 }
 
+export function needsSimulator(platform, mode, hasSigning) {
+  return platform === "ios" && mode === "native" && !hasSigning;
+}
+
 if (import.meta.main) {
   const env = process.env;
   const platform = env.PLATFORM;
@@ -46,9 +50,8 @@ if (import.meta.main) {
   const token = env.REVOPUSH_ACCESS_KEY;
   if (!name || !key?.trim())
     throw Error("Missing Revopush app or deployment key");
-  const apkOnly =
-    !token && platform === "android" && process.argv[2] === "plan";
-  if (!token && !apkOnly)
+  const offline = !token && process.argv[2] === "plan";
+  if (!token && !offline)
     throw Error("Missing REVOPUSH_ACCESS_KEY for publishing");
   const url =
     "https://api.revopush.org/apps/" +
@@ -65,7 +68,7 @@ if (import.meta.main) {
     }
     throw Error("Registered baseline not visible");
   }
-  if (!apkOnly) {
+  if (!offline) {
     const res = await fetch(url, {
       headers: headers(token),
       signal: AbortSignal.timeout(20000),
@@ -75,21 +78,27 @@ if (import.meta.main) {
       throw Error("Staging deployment key mismatch");
   } else {
     console.log(
-      "::warning::APK only. Revopush publishing disabled without REVOPUSH_ACCESS_KEY.",
+      "::warning::Revopush publishing disabled without REVOPUSH_ACCESS_KEY.",
     );
   }
   const identity = createHash("sha256")
     .update(JSON.stringify([platform, version, url, env.APP_IDENTIFIER, key]))
     .digest("hex");
   const previous = JSON.parse(env.PREVIOUS);
-  const mode = await chooseRelease(
+  const release = await chooseRelease(
     previous,
     identity,
-    apkOnly || env.NATIVE === "true",
+    offline || env.NATIVE === "true",
     check,
   );
+  const simulator = needsSimulator(platform, release, env.HAS_IOS_SIGNING === "true");
+  const mode = simulator ? "simulator" : release;
+  if (simulator) {
+    console.log("::warning::Missing iOS signing credentials. Building simulator app only.");
+    appendFileSync(env.GITHUB_ENV, "REVOPUSH_IOS_KEY=\n");
+  }
   const build =
-    mode === "native"
+    release === "native"
       ? String(
           Number(env.GITHUB_RUN_NUMBER) * 100 + Number(env.GITHUB_RUN_ATTEMPT),
         )
@@ -97,7 +106,7 @@ if (import.meta.main) {
   if (
     !/^[1-9]\d*$/.test(build) ||
     Number(build) > 2100000000 ||
-    (mode === "native" && Number(build) <= Number(previous.build || 0))
+    (release === "native" && Number(build) <= Number(previous.build || 0))
   )
     throw Error("Invalid or non-increasing native build number");
   console.log(platform, version, build, mode);
@@ -111,8 +120,8 @@ if (import.meta.main) {
       mode +
       "\nstate=" +
       JSON.stringify(
-        apkOnly
-          ? { version, build, mode: "apk-only" }
+        offline || simulator
+          ? { version, build, mode: simulator ? mode : platform === "ios" ? "ipa-only" : "apk-only" }
           : { identity, version, build, mode },
       ) +
       "\n",

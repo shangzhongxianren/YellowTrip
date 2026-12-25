@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
 import { classify } from "./changes.mjs";
-import { chooseRelease, hasBase } from "./revopush.mjs";
+import { chooseRelease, hasBase, needsSimulator } from "./revopush.mjs";
 
 test("only dev push deploys and matrix branches match scanner", () => {
   const workflow = parse(
@@ -22,6 +22,14 @@ test("only dev push deploys and matrix branches match scanner", () => {
 
 const targets = ["admin", "backend", "android", "ios"];
 const affected = (...paths) => targets.filter((t) => classify(t, paths).deploy);
+test("simulator fallback is isolated to unsigned iOS native builds", () => {
+  assert.deepEqual(affected("ci/ios-simulator.sh"), ["ios"]);
+  assert.equal(classify("ios", ["ci/ios-simulator.sh"]).native, true);
+  assert.equal(needsSimulator("ios", "native", false), true);
+  assert.equal(needsSimulator("ios", "native", true), false);
+  assert.equal(needsSimulator("ios", "ota", false), false);
+  assert.equal(needsSimulator("android", "native", false), false);
+});
 test("isolate deployments, including both halves of cross-directory renames", () => {
   assert.deepEqual(affected("admin/src/App.tsx"), ["admin"]);
   assert.deepEqual(affected("backend/src/app.ts"), ["backend"]);

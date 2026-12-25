@@ -94,6 +94,7 @@ jobs:
     env:
       PLATFORM: ${{ matrix.target }}
       HAS_REVOPUSH_ACCESS: ${{ secrets.REVOPUSH_ACCESS_KEY != '' }}
+      HAS_IOS_SIGNING: ${{ secrets.IOS_P12_BASE64 != '' && secrets.IOS_P12_PASSWORD != '' && secrets.IOS_PROFILE_BASE64 != '' }}
       APP_IDENTIFIER: ${{ vars.APP_IDENTIFIER || 'com.yellowtrip.app' }}
       EXPO_PUBLIC_APP_ENV: test
       REVOPUSH_APP: ${{ vars[matrix.target == 'ios' && 'REVOPUSH_IOS_APP' || 'REVOPUSH_ANDROID_APP'] }}
@@ -118,13 +119,7 @@ jobs:
           pnpm --filter ./ci --filter ./contract --filter "./app" install --frozen-lockfile
           pnpm -C contract run build
           pnpm -C app run check
-      - name: Check iOS bundle without publishing credentials
-        if: matrix.target == 'ios' && env.HAS_REVOPUSH_ACCESS != 'true'
-        run: |
-          pnpm -C app exec expo export --platform ios --output-dir dist-ci --max-workers 2
-          echo "::warning::iOS bundle verified only. Publishing requires REVOPUSH_ACCESS_KEY."
       - id: release
-        if: matrix.target == 'android' || env.HAS_REVOPUSH_ACCESS == 'true'
         run: node ci/revopush.mjs plan
         env:
           REVOPUSH_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY }}
@@ -135,7 +130,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - if: steps.release.outputs.mode == 'native'
+      - if: steps.release.outputs.mode != 'ota'
         working-directory: app
         run: |
           if [[ -z "$(git ls-files -- "$PLATFORM/")" ]]; then
@@ -150,6 +145,18 @@ jobs:
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - name: Build iOS Simulator test app
+        if: steps.release.outputs.mode == 'simulator'
+        run: bash ci/ios-simulator.sh
+      - name: Upload iOS Simulator app
+        if: steps.release.outputs.mode == 'simulator'
+        uses: actions/upload-artifact@v4
+        with:
+          name: yellow-trip-ios-simulator-${{ env.APP_VERSION }}-${{ env.NATIVE_BUILD }}
+          path: ${{ runner.temp }}/YellowTrip.app.zip
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
       - if: steps.release.outputs.mode == 'native' && matrix.target == 'ios'
         uses: ruby/setup-ruby@v1
         with:
@@ -180,7 +187,7 @@ jobs:
         if: matrix.target == 'android' && steps.package.outcome == 'success'
         run: bash ci/android.sh verify
       - name: Register native baseline or publish OTA
-        if: env.HAS_REVOPUSH_ACCESS == 'true'
+        if: env.HAS_REVOPUSH_ACCESS == 'true' && steps.release.outputs.mode != 'simulator'
         working-directory: app
         env:
           REVOPUSH_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY }}
