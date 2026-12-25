@@ -68,6 +68,9 @@ jobs:
           PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
       - if: matrix.target == 'backend'
         run: pnpm -C backend run format:check && pnpm -C backend lint && pnpm -C backend run check && pnpm -C backend test
+      - name: Test authentication and publishing against isolated PostGIS
+        if: matrix.target == 'backend'
+        run: bash backend/supabase/integration.sh
       - name: Apply Supabase dev migrations
         if: matrix.target == 'backend'
         run: bash backend/supabase/migrate.sh

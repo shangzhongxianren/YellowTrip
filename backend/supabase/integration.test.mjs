@@ -1,0 +1,165 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as S from "@yellow-trip/contract/schemas";
+import { createApp } from "../src/app.ts";
+
+test("email registration, Google sign-in, admin isolation and publishing", async (t) => {
+  const port = process.env.TRIP_TEST_PORT;
+  assert.match(port, /^\d+$/);
+  const env = {
+    SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    HYPERDRIVE: {
+      connectionString:
+        "postgres://yellow_trip_worker:" +
+        process.env.HYPERDRIVE_DB_PASSWORD +
+        "@127.0.0.1:" +
+        port +
+        "/triptest",
+    },
+  };
+  const app = createApp();
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  function account(name, n) {
+    const id = "10000000-0000-4000-8000-00000000000" + n;
+    const user = {
+      id,
+      email: name + "@example.org",
+      email_confirmed_at: new Date().toISOString(),
+    };
+    return {
+      user,
+      expires_at: exp,
+      access_token:
+        "test." +
+        Buffer.from(JSON.stringify({ sub: id, exp })).toString("base64url") +
+        ".test",
+    };
+  }
+  const admin = account("admin", 1),
+    reader = account("reader", 2);
+  const users = [reader, admin];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const path = url.slice(env.SUPABASE_URL.length);
+    const data = init.body && JSON.parse(init.body);
+    if (path === "/auth/v1/otp" && data.create_user) return Response.json({});
+    if (
+      path === "/auth/v1/verify" &&
+      data.token === "123456" &&
+      data.type === "email"
+    ) {
+      const session = users.find((x) => x.user.email === data.email);
+      if (session) return Response.json(session);
+    }
+    if (
+      path === "/auth/v1/token?grant_type=pkce" &&
+      data.auth_code === "approved" &&
+      data.code_verifier === "a".repeat(64)
+    )
+      return Response.json(admin);
+    if (path === "/auth/v1/user") {
+      const session = users.find(
+        (x) => "Bearer " + x.access_token === init.headers.Authorization,
+      );
+      if (session) return Response.json(session.user);
+    }
+    return Response.json({}, { status: 400 });
+  });
+  async function call(
+    path,
+    body,
+    token,
+    status = 200,
+    method = body ? "POST" : "GET",
+  ) {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
+    const res = await app.request(
+      "/api/v1/" + path,
+      { method, headers, body: JSON.stringify(body) },
+      env,
+    );
+    const data = await res.json();
+    assert.equal(
+      res.status,
+      status,
+      path + " returned " + res.status + " " + (data.code ?? ""),
+    );
+    return data;
+  }
+  const challenge = await call("auth/code", {
+    channel: "email",
+    address: reader.user.email,
+  });
+  const proof = { challengeId: challenge.challengeId, code: "123456" };
+  await call("auth/verify", { ...proof, code: "999999" }, null, 400);
+  const credentials = await call("auth/verify", proof);
+  assert.ok(credentials.ticket);
+  await call("auth/verify", proof, null, 400);
+  const form = { ...credentials, nickname: "Reader", avatar: null };
+  const session = S.Session.parse(await call("auth/register", form));
+  await call("auth/register", form, null, 401);
+  assert.equal((await call("auth/me", undefined, session.token)).admin, false);
+  await call("admin/data", undefined, session.token, 403);
+  const owner = S.Session.parse(
+    await call("auth/google/exchange", {
+      code: "approved",
+      verifier: "a".repeat(64),
+    }),
+  );
+  assert.equal((await call("auth/me", undefined, owner.token)).admin, true);
+  const readAdmin = async () =>
+    S.AdminData.parse(await call("admin/data", undefined, owner.token));
+  const original = (await readAdmin()).articles.find((x) => x.id === "coffee");
+  assert.ok(original);
+  const draft = {
+    ...original,
+    id: "integration",
+    publish: false,
+    title: "Integration",
+  };
+  await call("admin/articles", draft, owner.token, 200, "PUT");
+  await call("posts/integration", undefined, null, 404);
+  await call(
+    "admin/articles",
+    { ...draft, publish: true },
+    owner.token,
+    200,
+    "PUT",
+  );
+  const detail = S.PostDetail.parse(
+    await call("posts/integration?lat=22.54&lng=113.93"),
+  );
+  assert.deepEqual(detail.blocks, original.blocks);
+  assert.ok(detail.distanceM > 0 && detail.distanceM < 20000);
+  const credit = {
+    shopId: "coffee",
+    ref: "INTEGRATION",
+    amountMinor: 10000,
+    memo: "",
+  };
+  const receipt = await call("admin/credits", credit, owner.token);
+  assert.equal(
+    (await call("admin/credits", credit, owner.token)).id,
+    receipt.id,
+  );
+  await call(
+    "admin/credits",
+    { ...credit, amountMinor: 20000 },
+    owner.token,
+    409,
+  );
+  const campaign = {
+    id: "paid",
+    shopId: "coffee",
+    postId: "integration",
+    tier: "basic",
+    mode: "impression",
+    quantity: 1000,
+  };
+  await call("admin/campaigns", campaign, owner.token);
+  await call("admin/campaigns", campaign, owner.token);
+  const merchant = (await readAdmin()).shops.find((x) => x.id === "coffee");
+  assert.equal(merchant.balanceMinor, 8000);
+  assert.equal(merchant.lockedMinor, 2000);
+});
