@@ -4,36 +4,37 @@ import { withDatabase } from "./database.ts";
 const invalid = () => new ApiFailure(400, "MEDIA");
 const type = (v: DataView, i: number) =>
   String.fromCharCode(...new Uint8Array(v.buffer, i, 4));
-function box(v: DataView, start: number, end: number, name: string) {
-  for (let i = start; i + 8 <= end;) {
-    const n = v.getUint32(i),
-      wide = n === 1;
-    const size = wide ? Number(v.getBigUint64(i + 8)) : n || end - i;
-    const from = i + (wide ? 16 : 8),
-      to = i + size;
-    if (to < from || to > end) throw invalid();
-    if (type(v, i + 4) === name) return { from, to };
-    i = to;
+// MP4 may put moov after the whole video. Skip payloads by offset instead
+// of materializing a second copy of the multipart file in the Worker.
+async function box(file: Blob, name: string) {
+  let offset = 0;
+  for (let count = 0; count < 1024 && offset + 8 <= file.size; count++) {
+    const header = new DataView(
+      await file.slice(offset, offset + 16).arrayBuffer(),
+    );
+    const n = header.getUint32(0);
+    const prefix = n === 1 ? 16 : 8;
+    if (header.byteLength < prefix) throw invalid();
+    const size =
+      n === 1 ? Number(header.getBigUint64(8)) : n || file.size - offset;
+    if (size < prefix || size > file.size - offset) throw invalid();
+    if (type(header, 4) === name)
+      return file.slice(offset + prefix, offset + size);
+    offset += size;
   }
   throw invalid();
 }
-export function duration(v: DataView) {
-  try {
-    const movie = box(v, 0, v.byteLength, "moov");
-    const head = box(v, movie.from, movie.to, "mvhd"),
-      version = v.getUint8(head.from);
-    const pos = head.from + (version === 1 ? 20 : 12);
-    if (version > 1 || pos + (version ? 12 : 8) > head.to) throw invalid();
-    const scale = v.getUint32(pos);
-    const units = version
-      ? Number(v.getBigUint64(pos + 4))
-      : v.getUint32(pos + 4);
-    const ms = Math.ceil((units * 1000) / scale);
-    if (!Number.isFinite(ms) || ms < 1 || ms > 900000) throw invalid();
-    return ms;
-  } catch {
-    throw invalid();
-  }
+
+export async function duration(file: Blob) {
+  const head = await box(await box(file, "moov"), "mvhd");
+  const v = new DataView(await head.slice(0, 32).arrayBuffer());
+  if (v.byteLength < 20) throw invalid();
+  const version = v.getUint8(0);
+  if (version > 1 || (version === 1 && v.byteLength < 32)) throw invalid();
+  const scale = v.getUint32(version === 1 ? 20 : 12);
+  const units = version === 1 ? v.getBigUint64(24) : BigInt(v.getUint32(16));
+  if (!scale || units === 0n || units > 900n * BigInt(scale)) throw invalid();
+  return Math.ceil((Number(units) * 1000) / scale);
 }
 export async function upload(c: Ctx, adminId: string) {
   if (Number(c.req.header("content-length") ?? 0) > 52430848) throw invalid();
@@ -61,10 +62,7 @@ export async function upload(c: Ctx, adminId: string) {
             ? "mp4"
             : "";
   if (!ext) throw invalid();
-  const ms =
-    ext === "mp4"
-      ? duration(new DataView(await file.arrayBuffer()))
-      : undefined;
+  const ms = ext === "mp4" ? await duration(file) : undefined;
   const bucket = c.env.MEDIA,
     origin = c.env.MEDIA_CDN;
   if (!bucket || !origin || !/^https:\/\/[a-z0-9.-]+$/.test(origin))
