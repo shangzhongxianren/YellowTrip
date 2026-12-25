@@ -1,24 +1,29 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { usePosition } from "../../../location";
+import { useAuthStore } from "../../../auth/store";
 import { api } from "../../../api/client";
 import { useConfig } from "../../../../config";
 import { useTrip } from "../../../store";
 export function useFeed(tab: string, search: string, categoryId?: string) {
   const { config } = useConfig(),
     regionId = useTrip((s) => s.city);
+  const point = usePosition((s) => s.point),
+    uid = useAuthStore((s) => s.session?.userId);
   const mode =
     tab === "city" || tab === "following" || tab === "nearby" ? tab : "channel";
   return useInfiniteQuery({
-    queryKey: ["feed", regionId, tab, search, categoryId, config],
+    queryKey: ["feed", regionId, tab, search, categoryId, config, point, uid],
+    enabled: (mode !== "nearby" || !!point) && (mode !== "following" || !!uid),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       search
-        ? api.search(regionId, search, pageParam)
+        ? api.search(regionId, search, pageParam, point)
         : api.feed({
             regionId,
             mode,
             channelId: mode === "channel" ? tab : undefined,
             categoryId,
-            ...(mode === "nearby" ? { lat: "22.54", lng: "114.05" } : {}),
+            ...point,
             cursor: pageParam,
             limit: "4",
           }),

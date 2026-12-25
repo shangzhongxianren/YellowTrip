@@ -1,0 +1,260 @@
+import { Hono } from "hono";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { eq } from "drizzle-orm";
+import * as S from "@yellow-trip/contract/schemas";
+import {
+  ApiFailure,
+  body,
+  dbUrl,
+  forbidden,
+  route,
+  unauthorized,
+  type Bindings,
+  type Ctx,
+} from "./http.ts";
+import { admins, profiles } from "./models.ts";
+import { withDatabase } from "./database.ts";
+
+const limited = () => new ApiFailure(429, "RATE_LIMIT");
+const badCode = () => new ApiFailure(400, "INVALID_CODE");
+const badTicket = () => new ApiFailure(401, "INVALID_TICKET");
+const unavailable = () => new ApiFailure(503, "AUTH_UNAVAILABLE");
+async function digest(value: string) {
+  const hash = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(hash), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+}
+export function bearer(c: Ctx) {
+  const token = c.req.header("Authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1];
+  if (!token) throw unauthorized();
+  return token;
+}
+export async function authCall(
+  env: Bindings,
+  path:
+    "otp" | "token?grant_type=pkce" | "verify" | "user" | "logout?scope=local",
+  data?: unknown,
+  token?: string,
+) {
+  const url = env?.SUPABASE_URL,
+    key = env?.SUPABASE_PUBLISHABLE_KEY;
+  if (
+    !url ||
+    !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url) ||
+    !key?.startsWith("sb_publishable_")
+  )
+    throw unavailable();
+  const res = await fetch(url + "/auth/v1/" + path, {
+    method: path === "user" ? "GET" : "POST",
+    redirect: "manual",
+    signal: AbortSignal.timeout(9000),
+    headers: {
+      apikey: key,
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+    },
+    body: JSON.stringify(data),
+  }).catch(() => {
+    throw unavailable();
+  });
+  if (res.status === 429) throw limited();
+  if (!res.ok) {
+    if (res.status >= 500) throw unavailable();
+    if (path === "verify") throw badCode();
+    if (path.startsWith("token")) throw new ApiFailure(401, "GOOGLE");
+    if (path === "user" || path.startsWith("logout")) throw unauthorized();
+    throw unavailable();
+  }
+  return path.startsWith("logout")
+    ? {}
+    : ((await res.json()) as Record<string, unknown>);
+}
+async function subject(c: Ctx, token: string) {
+  const user = await authCall(c.env, "user", undefined, token);
+  if (typeof user.id !== "string" || !user.email_confirmed_at)
+    throw unauthorized();
+  return user.id;
+}
+async function profile(c: Ctx, id: string) {
+  return withDatabase(dbUrl(c), async (sql) => {
+    const [p] = await drizzle(sql)
+      .select({
+        userId: profiles.id,
+        nickname: profiles.nickname,
+        avatar: profiles.avatar,
+        enabled: profiles.enabled,
+        admin: admins.enabled,
+      })
+      .from(profiles)
+      .leftJoin(admins, eq(profiles.id, admins.userId))
+      .where(eq(profiles.id, id));
+    if (!p) return null;
+    if (!p.enabled) throw forbidden();
+    return S.Identity.parse({ ...p, admin: p.admin === true });
+  });
+}
+export async function actor(c: Ctx, admin = false) {
+  const p = await profile(c, await subject(c, bearer(c)));
+  if (!p || (admin && !p.admin)) throw forbidden();
+  return p;
+}
+export const auth = new Hono<{ Bindings: Bindings }>();
+auth.post(route("/api/v1/auth/code"), async (c) => {
+  const account = await body(c, S.Destination);
+  if (account.channel !== "email") throw new ApiFailure(400, "EMAIL_ONLY");
+  const email = account.address.toLowerCase();
+  const source = await digest(c.req.header("cf-connecting-ip") ?? "local");
+  const id = crypto.randomUUID();
+  await withDatabase(dbUrl(c), async (sql) => {
+    await sql`delete from trip.tickets where expires_at <= now()`;
+    await sql`delete from trip.email_challenges where created_at < now()-interval '10 minutes'`;
+    await sql`delete from trip.send_limits where starts < now()-interval '10 minutes'`;
+    const count =
+      await sql`insert into trip.send_limits(source) values(${source})
+ on conflict(source) do update set sends=trip.send_limits.sends+1 where trip.send_limits.sends<15 returning sends`;
+    if (!count.length) throw limited();
+    const sent =
+      await sql`insert into trip.email_challenges(id,address) values(${id},${email})
+ on conflict(address) do update set id=excluded.id,created_at=now(),attempts=0
+ where trip.email_challenges.created_at<=now()-interval '60 seconds' returning id`;
+    if (!sent.length) throw limited();
+  });
+  try {
+    await authCall(c.env, "otp", { email, create_user: true });
+  } catch (error) {
+    await withDatabase(dbUrl(c), async (sql) => {
+      await sql`delete from trip.email_challenges where id=${id}`;
+    });
+    throw error;
+  }
+  return c.json(S.Challenge.parse({ challengeId: id, retryAfter: 60 }));
+});
+auth.post(route("/api/v1/auth/verify"), async (c) => {
+  const { challengeId, code } = await body(c, S.VerifyCode);
+  const [challenge] = await withDatabase(
+    dbUrl(c),
+    async (sql) => sql`
+ update trip.email_challenges set attempts=attempts+1 where id::text=${challengeId}
+ and created_at>now()-interval '10 minutes' and attempts<5 returning address`,
+  );
+  if (!challenge) throw badCode();
+  const response = await authCall(c.env, "verify", {
+    type: "email",
+    email: challenge.address,
+    token: code,
+  });
+  const token = response.access_token;
+  const user = response.user as
+    { id?: string; email?: string; email_confirmed_at?: string } | undefined;
+  if (
+    typeof token !== "string" ||
+    !user?.id ||
+    user.email?.toLowerCase() !== challenge.address ||
+    !user.email_confirmed_at
+  )
+    throw badCode();
+  const consumed = await withDatabase(
+    dbUrl(c),
+    async (sql) =>
+      sql`delete from trip.email_challenges where id::text=${challengeId} returning id`,
+  );
+  if (!consumed.length) throw badCode();
+  return finish(c, response, user.id, token);
+});
+auth.post(route("/api/v1/auth/google"), async (c) => {
+  const { client, challenge } = await body(c, S.GoogleStart);
+  const base = c.env?.SUPABASE_URL;
+  if (!base || !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(base))
+    throw unavailable();
+  const url = new URL("/auth/v1/authorize", base);
+  url.search = new URLSearchParams({
+    provider: "google",
+    code_challenge: challenge,
+    code_challenge_method: "s256",
+    redirect_to:
+      client === "admin"
+        ? "https://yellow-trip-admin-dev.pages.dev/"
+        : "yellowtrip://auth/callback",
+  }).toString();
+  return c.json(S.GoogleUrl.parse({ url: url.toString() }));
+});
+auth.post(route("/api/v1/auth/google/exchange"), async (c) => {
+  const { code, verifier } = await body(c, S.GoogleExchange);
+  const response = await authCall(c.env, "token?grant_type=pkce", {
+    auth_code: code,
+    code_verifier: verifier,
+  });
+  const token = response.access_token;
+  if (typeof token !== "string") throw unauthorized();
+  return finish(c, response, await subject(c, token), token);
+});
+async function finish(
+  c: Ctx,
+  response: Record<string, unknown>,
+  id: string,
+  token: string,
+) {
+  await withDatabase(dbUrl(c), async (sql) => {
+    await sql`select trip.claim_invite(${id})`;
+  });
+  const p = await profile(c, id);
+  if (p)
+    return c.json(
+      S.Session.parse({
+        ...p,
+        token,
+        expiresAt: Number(response.expires_at) * 1000,
+      }),
+    );
+  const ticket = crypto.randomUUID(),
+    hash = await digest(token);
+  await withDatabase(dbUrl(c), async (sql) => {
+    await sql`insert into trip.tickets(id,user_id,token_hash) values(${ticket},${id},${hash})`;
+  });
+  return c.json(S.Verification.parse({ ticket, registrationToken: token }));
+}
+auth.post(route("/api/v1/auth/register"), async (c) => {
+  const {
+    registrationToken: token,
+    ticket,
+    nickname,
+    avatar,
+  } = await body(c, S.Registration);
+  if (!nickname.trim()) throw new ApiFailure(400, "NICKNAME");
+  const id = await subject(c, token),
+    hash = await digest(token);
+  // Only read expiration after Supabase has authenticated this exact token.
+  const expiresAt =
+    Number(
+      JSON.parse(
+        atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")),
+      ).exp,
+    ) * 1000;
+  const session = S.Session.parse({
+    userId: id,
+    token,
+    nickname: nickname.trim(),
+    avatar,
+    expiresAt,
+  });
+  await withDatabase(dbUrl(c), async (sql) =>
+    sql.begin(async (tx) => {
+      const consumed =
+        await tx`delete from trip.tickets where id::text=${ticket} and user_id=${id} and token_hash=${hash} and expires_at>now() returning id`;
+      if (!consumed.length) throw badTicket();
+      const saved =
+        await tx`insert into trip.profiles(id,nickname,avatar) values(${id},${session.nickname},${avatar}) on conflict do nothing returning id`;
+      if (!saved.length) throw badTicket();
+    }),
+  );
+  return c.json(session);
+});
+auth.get(route("/api/v1/auth/me"), async (c) => c.json(await actor(c)));
+auth.post(route("/api/v1/auth/logout"), async (c) => {
+  await authCall(c.env, "logout?scope=local", {}, bearer(c));
+  return c.json({ ok: true });
+});

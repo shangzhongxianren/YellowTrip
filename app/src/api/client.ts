@@ -3,16 +3,28 @@ import type { paths } from "@yellow-trip/contract/public";
 import * as S from "@yellow-trip/contract/schemas";
 import { mockRequest } from "./mock";
 
+declare const process: { env: Record<string, string | undefined> };
 const client = createClient<paths>({
-  baseUrl: "https://mock.yellowtrip.example",
-  fetch: mockRequest,
+  baseUrl:
+    process.env.EXPO_PUBLIC_API_ORIGIN ||
+    "https://yellow-trip-api-dev.seasplayoffical.workers.dev",
+  ...(process.env.EXPO_PUBLIC_MOCK_API === "1" ? { fetch: mockRequest } : {}),
 });
 async function parse<T>(
   call: Promise<{ data?: unknown; error?: unknown }>,
   schema: { parse: (v: unknown) => T },
 ) {
-  const { data, error } = await call;
-  if (error) throw new Error(S.ApiError.parse(error).message);
+  const { data, error } = await call.catch(() => {
+    throw Error(S.businessError("NETWORK"));
+  });
+  if (error) {
+    const info = S.ApiError.safeParse(error).data;
+    throw Error(
+      process.env.EXPO_PUBLIC_MOCK_API === "1" && info
+        ? info.message
+        : S.businessError(info?.code ?? "UNAVAILABLE"),
+    );
+  }
   return schema.parse(data);
 }
 let token: string | undefined;
@@ -21,11 +33,31 @@ export function setToken(value?: string) {
 }
 client.use({
   onRequest({ request }) {
-    if (token && !request.url.includes("/auth/"))
+    if (token && !/\/auth\/(code|verify|register|google)/.test(request.url))
       request.headers.set("Authorization", "Bearer " + token);
   },
 });
 export const api = {
+  me: () => parse(client.GET("/api/v1/auth/me"), S.Identity),
+  logout: (access: string) =>
+    parse(
+      client.POST("/api/v1/auth/logout", {
+        headers: { Authorization: "Bearer " + access },
+      }),
+      S.Success,
+    ),
+  google: (challenge: string) =>
+    parse(
+      client.POST("/api/v1/auth/google", {
+        body: { client: "app", challenge },
+      }),
+      S.GoogleUrl,
+    ),
+  exchange: (code: string, verifier: string) =>
+    parse(
+      client.POST("/api/v1/auth/google/exchange", { body: { code, verifier } }),
+      S.Verification,
+    ),
   code: (body: S.Account) =>
     parse(
       client.POST("/api/v1/auth/code", { body: S.Destination.parse(body) }),
@@ -38,10 +70,20 @@ export const api = {
       }),
       S.Verification,
     ),
-  register: (ticket: string, nickname: string, avatar: number | null) =>
+  register: (
+    ticket: string,
+    nickname: string,
+    avatar: number | null,
+    registrationToken: string,
+  ) =>
     parse(
       client.POST("/api/v1/auth/register", {
-        body: S.Registration.parse({ ticket, nickname, avatar }),
+        body: S.Registration.parse({
+          ticket,
+          nickname,
+          avatar,
+          registrationToken,
+        }),
       }),
       S.Session,
     ),
@@ -58,10 +100,17 @@ export const api = {
       }),
       S.Feed,
     ),
-  search: async (regionId: string, q: string, cursor?: string) => {
+  search: async (
+    regionId: string,
+    q: string,
+    cursor?: string,
+    point?: { lat: string; lng: string },
+  ) => {
     const r = await parse(
       client.GET("/api/v1/search", {
-        params: { query: { regionId, q, cursor, kind: "post", limit: "4" } },
+        params: {
+          query: { regionId, q, cursor, ...point, kind: "post", limit: "4" },
+        },
       }),
       S.Search,
     );
@@ -72,9 +121,27 @@ export const api = {
       ),
     };
   },
-  detail: (postId: string) =>
+  view: (postId: string, proof: string) =>
     parse(
-      client.GET("/api/v1/posts/{postId}", { params: { path: { postId } } }),
+      client.POST("/api/v1/posts/{postId}/view", {
+        params: { path: { postId } },
+        body: { proof },
+      }),
+      S.Success,
+    ),
+  impression: (postId: string, proof: string) =>
+    parse(
+      client.POST("/api/v1/posts/{postId}/impression", {
+        params: { path: { postId } },
+        body: { proof },
+      }),
+      S.Success,
+    ),
+  detail: (postId: string, point?: { lat: string; lng: string }) =>
+    parse(
+      client.GET("/api/v1/posts/{postId}", {
+        params: { path: { postId }, query: point ?? {} },
+      }),
       S.PostDetail,
     ),
   comments: (postId: string, sort: "hot" | "latest", cursor?: string) =>

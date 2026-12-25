@@ -1,26 +1,163 @@
 import createClient from "openapi-fetch";
 import type { paths } from "@yellow-trip/contract/public";
-import { Regions, ApiError } from "@yellow-trip/contract/schemas";
+import * as S from "@yellow-trip/contract/schemas";
+import { create } from "zustand";
 
-const origin = import.meta.env.VITE_API_ORIGIN;
-const client = createClient<paths>({
-  baseUrl: origin || location.origin,
-  ...(!origin && {
-    fetch: async () =>
-      Response.json({
-        items: [
-          { id: "sz", name: "南山区", country: "中国", city: "深圳" },
-          { id: "dp", name: "大鹏新区", country: "中国", city: "深圳" },
-          { id: "lh", name: "罗湖区", country: "中国", city: "深圳" },
-          { id: "gz", name: "天河区", country: "中国", city: "广州" },
-          { id: "sh", name: "黄浦区", country: "中国", city: "上海" },
-          { id: "tokyo", name: "新宿区", country: "日本", city: "东京" },
-        ],
-      }),
-  }),
+const origin =
+  import.meta.env.VITE_API_ORIGIN ||
+  "https://yellow-trip-api-dev.seasplayoffical.workers.dev";
+export const client = createClient<paths>({ baseUrl: origin });
+export const useSession = create<{
+  session?: S.AuthSession;
+  restoring: boolean;
+  error?: string;
+}>(() => ({ restoring: true }));
+let timer: number | undefined;
+export function logout() {
+  const session = useSession.getState().session;
+  window.clearTimeout(timer);
+  useSession.setState({ session: undefined, restoring: false });
+  if (session)
+    void client
+      .POST("/api/v1/auth/logout", {
+        headers: { Authorization: "Bearer " + session.token },
+      })
+      .catch(() => {});
+}
+client.use({
+  onRequest({ request }) {
+    const token = useSession.getState().session?.token;
+    if (token && !request.headers.has("Authorization"))
+      request.headers.set("Authorization", "Bearer " + token);
+  },
+  onResponse({ response, request }) {
+    if (
+      (response.status === 401 || response.status === 403) &&
+      !request.url.includes("/auth/") &&
+      request.headers.get("Authorization") ===
+        "Bearer " + useSession.getState().session?.token
+    )
+      logout();
+  },
 });
+export async function parse<T>(
+  call: Promise<{ data?: unknown; error?: unknown }>,
+  schema: { parse: (value: unknown) => T },
+) {
+  const { data, error } = await call.catch(() => {
+    throw Error(S.businessError("NETWORK"));
+  });
+  if (error)
+    throw Error(
+      S.businessError(S.ApiError.safeParse(error).data?.code ?? "UNAVAILABLE"),
+    );
+  return schema.parse(data);
+}
 export async function regions({ signal }: { signal: AbortSignal }) {
-  const { data, error } = await client.GET("/api/v1/regions", { signal });
-  if (error) throw new Error(ApiError.parse(error).message);
-  return Regions.parse(data).items;
+  return (await parse(client.GET("/api/v1/regions", { signal }), S.Regions))
+    .items;
+}
+export async function sendCode(email: string) {
+  return parse(
+    client.POST("/api/v1/auth/code", {
+      body: { channel: "email", address: email.trim() },
+    }),
+    S.Challenge,
+  );
+}
+async function authorize(result: ReturnType<typeof S.Verification.parse>) {
+  if ("ticket" in result) throw Error(S.businessError("ADMIN_ONLY"));
+  const me = await parse(
+    client.GET("/api/v1/auth/me", {
+      headers: { Authorization: "Bearer " + result.token },
+    }),
+    S.Identity,
+  );
+  if (!me.admin || me.userId !== result.userId)
+    throw Error(S.businessError("ADMIN_ONLY"));
+  useSession.setState({ session: result, restoring: false, error: undefined });
+  timer = window.setTimeout(logout, Math.max(0, result.expiresAt - Date.now()));
+}
+export async function verify(challengeId: string, code: string) {
+  await authorize(
+    await parse(
+      client.POST("/api/v1/auth/verify", { body: { challengeId, code } }),
+      S.Verification,
+    ),
+  );
+}
+export async function google() {
+  const verifier = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+  const challenge = btoa(
+    String.fromCharCode(
+      ...new Uint8Array(
+        await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(verifier),
+        ),
+      ),
+    ),
+  )
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+  const { url } = await parse(
+    client.POST("/api/v1/auth/google", {
+      body: { client: "admin", challenge },
+    }),
+    S.GoogleUrl,
+  );
+  sessionStorage.setItem("trip.google", verifier);
+  location.assign(url);
+}
+export async function restore() {
+  const params = new URLSearchParams(location.search);
+  const code = params.get("code"),
+    verifier = sessionStorage.getItem("trip.google");
+  if (code || params.has("error"))
+    history.replaceState(null, "", location.pathname);
+  sessionStorage.removeItem("trip.google");
+  try {
+    if (params.has("error")) throw Error(S.businessError("GOOGLE"));
+    if (code && verifier)
+      await authorize(
+        await parse(
+          client.POST("/api/v1/auth/google/exchange", {
+            body: { code, verifier },
+          }),
+          S.Verification,
+        ),
+      );
+  } catch (e) {
+    useSession.setState({ error: e instanceof Error ? e.message : "登录失败" });
+  } finally {
+    useSession.setState({ restoring: false });
+  }
+}
+void restore();
+
+export const loadAdmin = () =>
+  parse(client.GET("/api/v1/admin/data"), S.AdminData);
+export const saveArticle = (body: S.ArticleDraft) =>
+  parse(client.PUT("/api/v1/admin/articles", { body }), S.Success);
+export const saveRegion = (body: ReturnType<typeof S.Area.parse>) =>
+  parse(client.PUT("/api/v1/admin/regions", { body }), S.Success);
+export const saveMerchant = (body: ReturnType<typeof S.ShopInput.parse>) =>
+  parse(client.PUT("/api/v1/admin/shops", { body }), S.Success);
+export const creditMerchant = (body: ReturnType<typeof S.Credit.parse>) =>
+  parse(client.POST("/api/v1/admin/credits", { body }), S.Receipt);
+export const promote = (body: S.Promotion) =>
+  parse(client.POST("/api/v1/admin/campaigns", { body }), S.Success);
+export async function uploadMedia(file: File) {
+  const form = new FormData();
+  form.set("file", file);
+  return parse(
+    client.POST("/api/v1/admin/media", {
+      body: { file: file.name },
+      bodySerializer: () => form,
+    }),
+    S.Upload,
+  );
 }

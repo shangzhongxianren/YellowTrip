@@ -21,33 +21,40 @@ import {
 } from "recharts";
 import { Card } from "@/components/ui/card";
 import { useState } from "react";
-const values = [
-  34, 46, 42, 61, 53, 64, 88, 72, 54, 62, 50, 75, 68, 93, 73, 58, 75, 82, 70,
-  66, 94, 80, 74, 92, 110, 94, 82, 101, 96, 124,
-];
-const categories = ["旅行攻略", "美食探店", "酒店住宿", "休闲娱乐", "其他"];
+import type { AdminSnapshot } from "@yellow-trip/contract/schemas";
 const colors = ["#ffcf16", "#5786f7", "#39c7a3", "#a184f8", "#e4e8ef"];
-const metrics = ["活跃用户", "内容浏览量", "新增文章", "新增评论"];
+const metrics = ["活跃用户人次", "内容浏览量", "新增文章", "新增评论"];
 const icons = [Users, Eye, FileText, MessageCircle];
-export function Dashboard({ factor }: { factor: number }) {
+export function Dashboard({ dataSet }: { dataSet: AdminSnapshot }) {
   const [days, setDays] = useState(7),
     [metric, setMetric] = useState(0);
-  const scale = (factor * days) / 7;
-  const totals = [28436, 128594, 1862, 6348].map((n) => Math.round(n * scale));
-  const data = values.slice(-days).map((v, i) => {
-    const date = new Date();
-    date.setDate(date.getDate() - days + i + 1);
-    const unit = totals[metric] / days / 88;
-    return {
-      date: date.getMonth() + 1 + "/" + date.getDate(),
-      本期: Math.round((metric ? v + ((i * metric) % 5) * 6 : v) * unit),
-      上期: Math.round((v * 0.69 + Math.sin(i * 3.7) * 14 + 8) * unit),
-    };
-  });
-  const parts = [38, 26, 18, 12, 6].map((value, i) => ({
-    value,
-    name: categories[i],
-    fill: colors[i],
+  const recent = dataSet.metrics.slice(-days),
+    prior = dataSet.metrics.slice(-days * 2, -days);
+  const keys = ["active", "views", "posts", "comments"] as const;
+  const totals = keys.map((k) => recent.reduce((a, b) => a + b[k], 0));
+  const previous = keys.map((k) => prior.reduce((a, b) => a + b[k], 0));
+  const data = recent.map((r, i) => ({
+    date: r.date.slice(5),
+    本期: r[keys[metric]],
+    上期: prior[i]?.[keys[metric]] ?? 0,
+  }));
+  const counts = new Map<string, number>();
+  for (const article of dataSet.articles) {
+    if (
+      !article.publishedAt ||
+      new Date(Date.parse(article.publishedAt) + 28800000)
+        .toISOString()
+        .slice(0, 10) < (recent[0]?.date ?? "")
+    )
+      continue;
+    const name =
+      dataSet.shops.find((x) => x.id === article.shopId)?.category ?? "其他";
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  const parts = Array.from(counts, ([name, n], i) => ({
+    name,
+    value: Math.round((100 * n) / Math.max(1, totals[2])),
+    fill: colors[i % colors.length],
   }));
   return (
     <>
@@ -96,24 +103,28 @@ export function Dashboard({ factor }: { factor: number }) {
               </strong>
               <div className="flex items-center gap-1 text-xs">
                 <span
-                  className={i === 2 ? "text-rose-500" : "text-emerald-600"}
+                  className={
+                    totals[i] < previous[i]
+                      ? "text-rose-500"
+                      : "text-emerald-600"
+                  }
                 >
-                  {i === 2 ? (
+                  {totals[i] < previous[i] ? (
                     <ArrowDownRight size={15} />
                   ) : (
                     <ArrowUpRight size={15} />
                   )}
-                  {[12.8, 18.6, 3.2, 8.5][i]}%
+                  {previous[i]
+                    ? Math.abs(
+                        (100 * (totals[i] - previous[i])) / previous[i],
+                      ).toFixed(1) + "%"
+                    : "—"}
                 </span>
                 <small>较上期</small>
               </div>
               <div className="absolute right-4 bottom-5 hidden h-11 w-[32%] sm:block">
                 <ResponsiveContainer>
-                  <AreaChart
-                    data={values
-                      .slice(i * 3, i * 3 + 15)
-                      .map((x) => ({ v: i === 2 ? 110 - x : x }))}
-                  >
+                  <AreaChart data={recent.map((r) => ({ v: r[keys[i]] }))}>
                     <defs>
                       <linearGradient id={"g" + i} x2="0" y2="1">
                         <stop stopColor={color} stopOpacity=".28" />

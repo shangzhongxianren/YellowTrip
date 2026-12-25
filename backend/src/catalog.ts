@@ -1,0 +1,180 @@
+import type postgres from "postgres";
+import * as S from "@yellow-trip/contract/schemas";
+import { score, type Feature } from "./rank.ts";
+import { ApiFailure } from "./http.ts";
+export type Row = Feature & {
+  country: string;
+  author_id: string | null;
+  author: string;
+  title: string;
+  place: string;
+  maps: string;
+  video: boolean;
+  blocks: S.ArticleDraft["blocks"];
+  lat: number | null;
+  lng: number | null;
+  updated_at: Date;
+  region: string;
+  city: string;
+  region_id: string;
+  category: string | null;
+  address: string | null;
+  shop: string | null;
+  likes: number;
+  saves: number;
+  comments: number;
+  liked: boolean;
+  saved: boolean;
+  following: boolean;
+  campaign_id: string | null;
+  campaign_mode: string | null;
+};
+type Options = {
+  user?: string;
+  lat?: string;
+  lng?: string;
+  regionId?: string;
+  mode?: string;
+  categoryId?: string;
+  channelId?: string;
+  q?: string;
+  id?: string;
+  admin?: boolean;
+  saved?: boolean;
+};
+export async function catalog(sql: postgres.Sql, q: Options) {
+  const user = q.user ?? null;
+  const point =
+    q.lat && q.lng
+      ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
+      : sql`null::gis.geography`;
+  const category = q.categoryId ?? q.channelId;
+  return sql<Row[]>`
+ with history as (
+ select coalesce(s.category,'其他') category,
+ sum(coalesce((i.viewed_at>now()-interval '30 days')::int,0)+
+  case when i.liked and i.liked_at>now()-interval '30 days' then 3 else 0 end+
+  case when i.saved and i.saved_at>now()-interval '30 days' then 5 else 0 end) points
+ from trip.interactions i join trip.articles p on p.id=i.post_id left join trip.shops s on s.id=p.shop_id
+ where i.user_id=${user} group by 1)
+ select a.*,a.shop_id "shopId",a.valid_likes "validLikes",
+ to_char(a.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') "publishedAt",
+ round(gis.st_distance(a.point,${point}))::int "distanceM",
+ (coalesce(h.points,0)+5)::float8/(coalesce((select sum(points) from history),0)+10)::float8 interest,
+ coalesce(i.liked,false) liked,coalesce(i.saved,false) saved, f.user_id is not null following
+ from trip.catalog a left join trip.interactions i on i.post_id=a.id and i.user_id=${user}
+ left join trip.follows f on f.author_id=a.author_id and f.user_id=${user}
+ left join history h on h.category=coalesce(a.category,'其他')
+ where true
+ ${q.admin ? sql`` : sql`and a.published_at<=now()`}
+ ${q.id ? sql`and a.id=${q.id}` : sql``}
+ ${q.regionId && q.mode !== "nearby" && q.mode !== "following" ? sql`and (a.country,a.city)=(select country,city from trip.regions where id=${q.regionId})` : sql``}
+ ${q.mode === "nearby" ? sql`and gis.st_dwithin(a.point,${point},20000)` : sql``}
+ ${q.mode === "following" ? sql`and f.user_id is not null` : sql``}
+ ${q.saved ? sql`and i.saved` : sql``}
+ ${category ? sql`and a.category=(select category from trip.shops where id=${category})` : sql``}
+ ${q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,a.blocks::text)),lower(${q.q}))>0` : sql``}
+ order by a.created_at,a.id`;
+}
+export function adminRow(a: Row) {
+  return S.ArticleRow.parse({
+    ...a,
+    regionId: a.region_id,
+    googleMapsUrl: a.maps,
+    publish: !!a.publishedAt,
+    score: a.publishedAt ? score(a).total / 10000 : 0,
+    updatedAt: a.updated_at.toISOString(),
+  });
+}
+function media(a: Row) {
+  const fallback = "https://yellow-trip-admin-dev.pages.dev/yellow-trip.svg";
+  const image = (b: S.ArticleDraft["blocks"][number], id: string) => ({
+    id,
+    kind: "image" as const,
+    url: b.value,
+    width: b.width ?? 800,
+    height: b.height ?? 800,
+  });
+  const cover = image(
+    a.blocks.find((b) => b.type === "image") ?? {
+      type: "image",
+      value: fallback,
+    },
+    "cover",
+  );
+  return {
+    cover,
+    items: a.blocks
+      .filter((b) => b.type !== "text")
+      .map((b, i) =>
+        b.type === "image"
+          ? image(b, "m" + i)
+          : {
+              ...image(b, "m" + i),
+              kind: "video",
+              durationMs: b.durationMs,
+              poster: cover,
+            },
+      ),
+  };
+}
+export function card(a: Row) {
+  return S.PostCard.parse({
+    id: a.id,
+    title: a.title,
+    author: {
+      id: a.author_id ?? "editorial",
+      nickname: a.author,
+      avatarUrl: null,
+      cityName: a.city,
+      badge: "编辑",
+    },
+    cover: media(a).cover,
+    placeName: a.place || a.shop || a.region,
+    distanceM: a.distanceM,
+    likeCount: a.likes,
+    viewer: { liked: a.liked },
+  });
+}
+export function detail(a: Row, viewId?: string) {
+  if (!a) throw new ApiFailure(404, "NOT_FOUND");
+  const c = card(a);
+  return S.PostDetail.parse({
+    ...c,
+    viewId,
+    regionId: a.region_id,
+    googleMapsUrl: a.maps || undefined,
+    media: media(a).items,
+    body: a.blocks
+      .filter((b) => b.type === "text")
+      .map((b) => b.value)
+      .join("\n\n"),
+    publishedAt: a.publishedAt,
+    publishRegion: a.city + " · " + a.region,
+    authorRating: null,
+    merchant: a.shop
+      ? {
+          id: a.shopId,
+          name: a.shop,
+          image: c.cover,
+          category: a.category,
+          address: a.address,
+          rating: null,
+          pricePerPerson: null,
+          distanceM: a.distanceM,
+        }
+      : null,
+    shareUrl:
+      "https://www.google.com/maps/search/?api=1&query=" +
+      encodeURIComponent(a.city + " " + a.place),
+    saveCount: a.saves,
+    commentCount: a.comments,
+    viewer: {
+      ...c.viewer,
+      saved: a.saved,
+      isFollowing: a.following,
+      isBlocked: false,
+      canComment: true,
+    },
+  });
+}

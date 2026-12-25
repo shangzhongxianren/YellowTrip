@@ -1,6 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
+exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.ContentBlock = exports.Upload = exports.ShopRow = exports.ShopInput = exports.Area = exports.Coordinates = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
+exports.errors = exports.EventProof = exports.AdminData = exports.Metric = void 0;
+exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const Count = zod_1.z.number().int().nonnegative();
@@ -52,6 +54,8 @@ exports.PostCard = zod_1.z.object({
     author: exports.Author,
     placeName: zod_1.z.string().nullable(),
     distanceM: Count.nullable(),
+    promoted: zod_1.z.boolean().optional(),
+    impressionId: exports.Id.optional(),
     likeCount: Count,
     viewer,
 });
@@ -68,6 +72,7 @@ exports.Merchant = zod_1.z.object({
         .nullable(),
 });
 exports.PostDetail = exports.PostCard.extend({
+    viewId: exports.Id.optional(),
     regionId: exports.Id.optional(),
     googleMapsUrl: url.optional(),
     media: zod_1.z.array(zod_1.z.discriminatedUnion("kind", [exports.Picture, exports.Video])).min(1),
@@ -127,6 +132,8 @@ exports.FeedQuery = exports.Paging.extend({
     !!q.lat === !!q.lng &&
     (q.mode !== "nearby" || !!q.lat));
 exports.SearchQuery = exports.Paging.extend({
+    lat: coord(90),
+    lng: coord(180),
     regionId: exports.Id,
     q: zod_1.z.string().trim().min(1).max(80),
     kind: zod_1.z.enum(["post", "merchant", "place"]).optional(),
@@ -180,10 +187,212 @@ exports.Profile = zod_1.z.object({
     nickname: zod_1.z.string().trim().min(1).max(20),
     avatar: zod_1.z.number().int().min(0).max(8).nullable(),
 });
-exports.Registration = exports.Profile.extend({ ticket: exports.Id });
+exports.Registration = exports.Profile.extend({
+    ticket: exports.Id,
+    registrationToken: Name,
+});
 exports.Session = exports.Profile.extend({
     userId: exports.Id,
     token: zod_1.z.string().min(1),
     expiresAt: zod_1.z.number().int().positive(),
 });
-exports.Verification = zod_1.z.union([exports.Session, zod_1.z.object({ ticket: exports.Id })]);
+exports.Verification = zod_1.z.union([
+    exports.Session,
+    zod_1.z.object({ ticket: exports.Id, registrationToken: Name }),
+]);
+exports.Identity = exports.Profile.extend({ userId: exports.Id, admin: zod_1.z.boolean() });
+exports.GoogleStart = zod_1.z.object({
+    client: zod_1.z.enum(["admin", "app"]),
+    challenge: zod_1.z.string().regex(/^[a-zA-Z0-9_-]{43}$/),
+});
+exports.GoogleUrl = zod_1.z.object({ url });
+exports.GoogleExchange = zod_1.z.object({
+    code: zod_1.z.string().min(1).max(512),
+    verifier: zod_1.z.string().regex(/^[a-zA-Z0-9._~-]{43,128}$/),
+});
+exports.Success = zod_1.z.object({ ok: zod_1.z.literal(true) });
+exports.Coordinates = zod_1.z
+    .object({ lat: coord(90), lng: coord(180) })
+    .refine((q) => !!q.lat === !!q.lng);
+const ShortName = zod_1.z.string().trim().min(1).max(80);
+exports.Area = exports.Region.extend({
+    name: ShortName,
+    country: ShortName,
+    city: ShortName,
+});
+exports.ShopInput = zod_1.z.object({
+    id: exports.Id,
+    name: ShortName,
+    category: ShortName,
+    address: zod_1.z.string().trim().max(250),
+    region: exports.Id,
+    active: zod_1.z.boolean(),
+});
+exports.ShopRow = exports.ShopInput.extend({
+    balanceMinor: Count,
+    lockedMinor: Count,
+});
+exports.Upload = zod_1.z.object({
+    url,
+    durationMs: Count.max(900000).optional(),
+});
+exports.ContentBlock = zod_1.z.object({
+    type: zod_1.z.enum(["text", "image", "video"]),
+    value: zod_1.z.string().max(12000),
+    width: Count.positive().max(30000).optional(),
+    height: Count.positive().max(30000).optional(),
+    durationMs: Count.positive().max(900000).optional(),
+});
+exports.ArticleInput = zod_1.z.object({
+    id: exports.Id,
+    title: zod_1.z.string().trim().min(1).max(160),
+    regionId: exports.Id,
+    shopId: exports.Id.nullable(),
+    place: zod_1.z.string().trim().max(180),
+    lat: zod_1.z.number().min(-90).max(90).nullable(),
+    lng: zod_1.z.number().min(-180).max(180).nullable(),
+    googleMapsUrl: zod_1.z.string().max(2048),
+    video: zod_1.z.boolean(),
+    blocks: zod_1.z.array(exports.ContentBlock).max(60),
+    weight: Count.max(1000),
+    publish: zod_1.z.boolean(),
+});
+exports.ArticleRow = exports.ArticleInput.extend({
+    publishedAt: zod_1.z.string().nullable(),
+    updatedAt: zod_1.z.string(),
+    score: zod_1.z.number(),
+    likes: Count,
+    views: Count,
+    author: Name,
+    comments: Count,
+    saves: Count,
+});
+exports.Credit = zod_1.z.object({
+    shopId: exports.Id,
+    ref: zod_1.z.string().trim().toUpperCase().min(4).max(80),
+    amountMinor: Count.min(10000).max(1000000).multipleOf(100),
+    memo: zod_1.z.string().trim().max(500),
+});
+exports.Receipt = exports.Credit.extend({
+    id: exports.Id,
+    afterMinor: Count,
+    createdAt: Name,
+});
+exports.CampaignInput = zod_1.z.object({
+    id: exports.Id,
+    postId: exports.Id,
+    shopId: exports.Id,
+    tier: zod_1.z.enum(["basic", "priority", "premium"]),
+    mode: zod_1.z.enum(["time", "impression"]),
+    quantity: Count.positive(),
+});
+exports.Campaign = exports.CampaignInput.extend({
+    remaining: Count,
+    lockedMinor: Count,
+    status: Name,
+});
+exports.Metric = zod_1.z.object({
+    date: Name,
+    active: Count,
+    views: Count,
+    posts: Count,
+    comments: Count,
+});
+exports.AdminData = zod_1.z.object({
+    shops: zod_1.z.array(exports.ShopRow),
+    articles: zod_1.z.array(exports.ArticleRow),
+    users: zod_1.z.array(exports.Identity),
+    receipts: zod_1.z.array(exports.Receipt),
+    campaigns: zod_1.z.array(exports.Campaign),
+    metrics: zod_1.z.array(exports.Metric),
+});
+exports.EventProof = zod_1.z.object({ proof: exports.Id });
+// Error codes are shared; only the first (English) string travels over HTTP.
+exports.errors = {
+    UNAVAILABLE: [
+        "Service temporarily unavailable. Please try again.",
+        "服务暂不可用，请稍后再试",
+    ],
+    DATABASE: ["Database unavailable. Try again later.", "数据库暂不可用"],
+    INVALID_INPUT: ["Check the submitted fields.", "请检查输入内容"],
+    NOT_FOUND: ["Content not found.", "内容不存在"],
+    UNAUTHORIZED: ["Please sign in again.", "请重新登录"],
+    FORBIDDEN: [
+        "You do not have permission to access this resource.",
+        "没有访问权限",
+    ],
+    FILTER: [
+        "Invalid filter or expired cursor. Refresh and try again.",
+        "筛选条件无效或分页已过期，请刷新",
+    ],
+    MEDIA: [
+        "Use JPG, PNG, WebP or MP4 up to 15 minutes. Maximum file size is 50 MB.",
+        "请使用 JPG、PNG、WebP 或不超过 15 分钟的 MP4，单文件上限 50 MB",
+    ],
+    STORAGE: ["Media upload failed. Please retry.", "媒体上传失败，请重试"],
+    RATE_LIMIT: [
+        "Too many requests. Try again later.",
+        "请求过于频繁，请稍后再试",
+    ],
+    INVALID_CODE: [
+        "The verification code is incorrect or expired.",
+        "验证码无效或已过期",
+    ],
+    INVALID_TICKET: [
+        "Registration expired. Verify your email again.",
+        "注册凭证无效，请重新验证邮箱",
+    ],
+    AUTH_UNAVAILABLE: [
+        "Authentication is temporarily unavailable.",
+        "认证服务暂不可用",
+    ],
+    GOOGLE: ["Google sign-in failed. Try again.", "Google 登录失败，请重试"],
+    EMAIL_ONLY: ["Only email verification is supported.", "目前仅支持邮箱验证码"],
+    NICKNAME: ["Enter a nickname.", "请输入昵称"],
+    COORDINATES: ["Provide both latitude and longitude.", "请同时填写经纬度"],
+    MAP_URL: ["Invalid Google Maps URL.", "Google 地图链接无效"],
+    MISSING_MEDIA: ["Add media of the selected type.", "请添加对应类型的媒体"],
+    MEDIA_URL: ["Invalid media URL.", "媒体地址无效"],
+    INVALID_VIDEO: ["Invalid video.", "无效的视频"],
+    MISSING_UPLOAD: ["Upload your media first.", "媒体尚未上传"],
+    SHOP_REGION: [
+        "Merchant is inactive or outside this region.",
+        "商户与地区不匹配或已停用",
+    ],
+    ACTIVE_SHOP: [
+        "Cannot change merchants during a campaign.",
+        "投放期间不能更换商户",
+    ],
+    SHOP_INACTIVE: ["Merchant not found or disabled.", "商户不存在或已停用"],
+    DUPLICATE_RECEIPT: [
+        "This receipt has already been used.",
+        "收款凭证号已使用",
+    ],
+    DAILY_LIMIT: ["Daily credit limit exceeded.", "超过当日充值限额"],
+    QUANTITY: ["Invalid campaign quantity.", "投放数量不在可选范围内"],
+    CAMPAIGN_POST: [
+        "Select a published article for this merchant.",
+        "请选择该商户的已发布文章",
+    ],
+    DUPLICATE_CAMPAIGN: ["Campaign ID already used.", "投放编号已使用"],
+    ACTIVE_CAMPAIGN: [
+        "This article already has an active campaign.",
+        "该文章已有有效投放",
+    ],
+    BALANCE: [
+        "Merchant disabled or insufficient balance.",
+        "商户停用或可用余额不足",
+    ],
+    DUPLICATE: ["A record with these details already exists.", "相同记录已存在"],
+    NETWORK: ["Check your connection and try again.", "请检查网络后重试"],
+    ADMIN_ONLY: [
+        "This account does not have admin access.",
+        "当前账号未获管理权限，请联系管理员",
+    ],
+};
+function businessError(code, locale = Intl.DateTimeFormat().resolvedOptions().locale) {
+    const entry = Object.prototype.hasOwnProperty.call(exports.errors, code)
+        ? exports.errors[code]
+        : exports.errors.UNAVAILABLE;
+    return entry[/^zh(?:-|$)/i.test(locale) ? 1 : 0];
+}

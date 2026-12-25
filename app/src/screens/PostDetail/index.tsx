@@ -1,6 +1,9 @@
 import React, { useRef } from "react";
 import { View, StyleSheet, Share, Platform, Alert } from "react-native";
-import { guard } from "../../auth/store";
+import { usePosition } from "../../location";
+import { useIsFocused } from "@react-navigation/native";
+import { AppState } from "react-native";
+import { guard, useAuthStore } from "../../auth/store";
 import { Spinner } from "../../components";
 import Animated from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -42,11 +45,33 @@ export default function PostDetail(
     header,
   );
   const cache = useQueryClient();
+  const point = usePosition((s) => s.point),
+    uid = useAuthStore((s) => s.session?.userId),
+    focused = useIsFocused();
   const detail = useQuery({
-    queryKey: postKey(id),
-    queryFn: () => api.detail(id),
+    queryKey: [...postKey(id), point, uid],
+    queryFn: () => api.detail(id, point),
   });
   const p = detail.data;
+  React.useEffect(() => {
+    const proof = p?.viewId;
+    if (!proof || !focused) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    function schedule(state: string) {
+      clearTimeout(timer);
+      if (state === "active")
+        timer = setTimeout(
+          () => void api.view(id, proof!).catch(() => {}),
+          3200,
+        );
+    }
+    schedule(AppState.currentState);
+    const sub = AppState.addEventListener("change", schedule);
+    return () => {
+      sub.remove();
+      clearTimeout(timer);
+    };
+  }, [id, focused, p?.viewId]);
   const comments = useComments(id),
     list = useRef<LegendListRef>(null);
   const like = useReaction(id, "like"),
@@ -121,16 +146,18 @@ export default function PostDetail(
                   {[author.cityName, author.badge].filter(Boolean).join(" · ")}
                 </Label>
               </View>
-              <Button
-                size="sm"
-                variant={p?.viewer.isFollowing ? "secondary" : "primary"}
-                label={p?.viewer.isFollowing ? "已关注" : "关注"}
-                disabled={!p}
-                loading={follow.isPending}
-                onPress={async () => {
-                  if (await guard()) follow.mutate();
-                }}
-              />
+              {author.id !== "editorial" && author.id !== uid && (
+                <Button
+                  size="sm"
+                  variant={p?.viewer.isFollowing ? "secondary" : "primary"}
+                  label={p?.viewer.isFollowing ? "已关注" : "关注"}
+                  disabled={!p}
+                  loading={follow.isPending}
+                  onPress={async () => {
+                    if (await guard()) follow.mutate();
+                  }}
+                />
+              )}
               <IconButton
                 icon="share"
                 accessibilityLabel="分享文章"

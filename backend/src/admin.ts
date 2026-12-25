@@ -1,0 +1,228 @@
+import { Hono } from "hono";
+import { drizzle } from "drizzle-orm/postgres-js";
+import * as S from "@yellow-trip/contract/schemas";
+import { ApiFailure, body, dbUrl, route, type Bindings } from "./http.ts";
+import { actor } from "./auth.ts";
+import { withDatabase } from "./database.ts";
+import { regions, shops } from "./models.ts";
+import { catalog, adminRow } from "./catalog.ts";
+import { upload } from "./media.ts";
+import { quote } from "./rank.ts";
+const invalid = (message: S.ErrorCode) => new ApiFailure(400, message);
+const conflict = (message: S.ErrorCode) => new ApiFailure(409, message);
+export const admin = new Hono<{
+  Bindings: Bindings;
+  Variables: { adminId: string };
+}>();
+admin.use("/api/v1/admin/*", async (c, next) => {
+  c.set("adminId", (await actor(c, true)).userId);
+  await next();
+});
+admin.post(route("/api/v1/admin/media"), async (c) =>
+  upload(c, c.get("adminId")),
+);
+admin.get(route("/api/v1/admin/data"), async (c) => {
+  const result = await withDatabase(dbUrl(c), async (sql) => {
+    await sql`select trip.settle()`;
+    const articles = (await catalog(sql, { admin: true })).map(adminRow);
+    const merchants = await drizzle(sql)
+      .select()
+      .from(shops)
+      .orderBy(shops.createdAt, shops.id);
+    const users =
+      await sql`select p.id "userId",p.nickname,p.avatar,coalesce(a.enabled,false) admin from trip.profiles p left join trip.admins a on a.user_id=p.id order by p.created_at desc`;
+    const receipts =
+      await sql`select id,shop_id "shopId",amount_minor "amountMinor",after_minor "afterMinor",ref,memo,created_at::text "createdAt" from trip.credits order by created_at desc`;
+    const campaigns =
+      await sql`select id,shop_id "shopId",post_id "postId",tier,mode,quantity,remaining,locked_minor "lockedMinor",status from trip.campaigns order by created_at desc`;
+    const metrics = await sql`
+ with days as (select (now() at time zone 'Asia/Shanghai')::date-i day from generate_series(0,59) i)
+ select day::text date,
+ (select count(distinct user_id)::int from trip.views where (confirmed_at at time zone 'Asia/Shanghai')::date=day) active,
+ (select count(*)::int from trip.views where (confirmed_at at time zone 'Asia/Shanghai')::date=day) views,
+ (select count(*)::int from trip.articles where (published_at at time zone 'Asia/Shanghai')::date=day) posts,
+ (select count(*)::int from trip.comments where (created_at at time zone 'Asia/Shanghai')::date=day) comments from days order by day`;
+    return S.AdminData.parse({
+      articles,
+      shops: merchants,
+      users,
+      receipts,
+      campaigns,
+      metrics,
+    });
+  });
+  return c.json(result);
+});
+admin.put(route("/api/v1/admin/regions"), async (c) => {
+  const data = await body(c, S.Area);
+  await withDatabase(dbUrl(c), async (sql) => {
+    await drizzle(sql)
+      .insert(regions)
+      .values(data)
+      .onConflictDoUpdate({ target: regions.id, set: data });
+  });
+  return c.json({ ok: true });
+});
+admin.put(route("/api/v1/admin/shops"), async (c) => {
+  const data = await body(c, S.ShopInput);
+  await withDatabase(dbUrl(c), async (sql) => {
+    await drizzle(sql)
+      .insert(shops)
+      .values(data)
+      .onConflictDoUpdate({ target: shops.id, set: data });
+  });
+  return c.json({ ok: true });
+});
+export function validatePost(p: S.ArticleDraft, mediaOrigin: string) {
+  if ((p.lat === null) !== (p.lng === null)) throw invalid("COORDINATES");
+  if (
+    p.googleMapsUrl &&
+    !/^https:\/\/(?:(?:www\.)?google\.com\/maps(?:\/|\?|$)|maps\.google\.com\/|maps\.app\.goo\.gl\/|goo\.gl\/maps\/)/i.test(
+      p.googleMapsUrl,
+    )
+  )
+    throw invalid("MAP_URL");
+  if (
+    p.publish &&
+    !p.blocks.some((b) => b.type === (p.video ? "video" : "image"))
+  )
+    throw invalid("MISSING_MEDIA");
+  for (const b of p.blocks) {
+    if (b.type === "text") continue;
+    if (
+      b.type === "image" &&
+      /^https:\/\/mock\.yellowtrip\.example\/photos\/[0-8]$/.test(b.value)
+    )
+      continue;
+    if (
+      !b.value.startsWith(
+        mediaOrigin + "/storage/v1/object/public/trip-media/",
+      ) ||
+      !/^[-a-f0-9]{36}\.(jpg|png|webp|mp4)$/.test(b.value.split("/").pop()!)
+    )
+      throw invalid("MEDIA_URL");
+    if (
+      (b.type === "video") !== b.value.endsWith(".mp4") ||
+      (b.type === "video" && !b.durationMs)
+    )
+      throw invalid("INVALID_VIDEO");
+  }
+}
+admin.put(route("/api/v1/admin/articles"), async (c) => {
+  const p = await body(c, S.ArticleInput);
+  validatePost(p, c.env.SUPABASE_URL!);
+  await withDatabase(dbUrl(c), async (sql) =>
+    sql.begin(async (tx) => {
+      const media = p.blocks.filter(
+        (b) =>
+          b.type !== "text" &&
+          !b.value.startsWith("https://mock.yellowtrip.example/"),
+      );
+      if (media.length) {
+        const allowed =
+          await tx`select url,duration_ms from trip.media where url in ${tx(media.map((b) => b.value))}`;
+        for (const block of media) {
+          const asset = allowed.find((a) => a.url === block.value);
+          if (!asset) throw invalid("MISSING_UPLOAD");
+          if (asset.duration_ms) block.durationMs = asset.duration_ms;
+        }
+      }
+      if (
+        p.shopId &&
+        !(
+          await tx`select id from trip.shops where id=${p.shopId} and region=${p.regionId} and active for share`
+        ).length
+      )
+        throw invalid("SHOP_REGION");
+      const active =
+        await tx`select shop_id from trip.campaigns where post_id=${p.id} and status='active' for update`;
+      if (active.length && active[0].shop_id !== p.shopId)
+        throw conflict("ACTIVE_SHOP");
+      await tx`insert into trip.articles(id,title,shop_id,region_id,author_id,place,lat,lng,maps,video,blocks,weight,published_at)
+ values(${p.id},${p.title},${p.shopId},${p.regionId},${c.get("adminId")},${p.place},${p.lat},${p.lng},${p.googleMapsUrl},${p.video},${JSON.stringify(p.blocks)}::jsonb,${p.weight},case when ${p.publish} then now() end)
+ on conflict(id) do update set title=excluded.title,shop_id=excluded.shop_id,region_id=excluded.region_id,place=excluded.place,
+ lat=excluded.lat,lng=excluded.lng,maps=excluded.maps,video=excluded.video,blocks=excluded.blocks,weight=excluded.weight,
+ updated_at=now(),published_at=coalesce(trip.articles.published_at,excluded.published_at)`;
+    }),
+  );
+  return c.json({ ok: true });
+});
+admin.post(route("/api/v1/admin/credits"), async (c) => {
+  const data = await body(c, S.Credit);
+  const receipt = await withDatabase(dbUrl(c), async (sql) =>
+    sql.begin(async (tx) => {
+      const [shop] =
+        await tx`select id from trip.shops where id=${data.shopId} and active for update`;
+      if (!shop) throw invalid("SHOP_INACTIVE");
+      const [prev] = await tx`select * from trip.credits where ref=${data.ref}`;
+      if (prev) {
+        if (
+          prev.shop_id !== data.shopId ||
+          prev.amount_minor !== data.amountMinor ||
+          prev.memo !== data.memo
+        )
+          throw conflict("DUPLICATE_RECEIPT");
+        return prev;
+      }
+      const [total] =
+        await tx`select coalesce(sum(amount_minor),0)::int amount from trip.credits where shop_id=${data.shopId} and (created_at at time zone 'Asia/Shanghai')::date=(now() at time zone 'Asia/Shanghai')::date`;
+      if (total.amount + data.amountMinor > 2000000)
+        throw invalid("DAILY_LIMIT");
+      const [wallet] =
+        await tx`update trip.shops set balance_minor=balance_minor+${data.amountMinor} where id=${data.shopId} returning balance_minor`;
+      const [row] =
+        await tx`insert into trip.credits(shop_id,amount_minor,after_minor,ref,memo,operator)
+ values(${data.shopId},${data.amountMinor},${wallet.balance_minor},${data.ref},${data.memo},${c.get("adminId")}) returning *`;
+      await tx`insert into trip.journal(shop_id,reference,debit,credit,amount_minor,operator)
+ values(${data.shopId},${"credit:" + row.id},'cash','available',${data.amountMinor},${c.get("adminId")})`;
+      return row;
+    }),
+  );
+  return c.json(
+    S.Receipt.parse({
+      ...data,
+      id: receipt.id,
+      afterMinor: receipt.after_minor,
+      createdAt: receipt.created_at.toISOString(),
+    }),
+  );
+});
+admin.post(route("/api/v1/admin/campaigns"), async (c) => {
+  const p = await body(c, S.CampaignInput),
+    price = quote(p);
+  if (!price) throw invalid("QUANTITY");
+  await withDatabase(dbUrl(c), async (sql) =>
+    sql.begin(async (tx) => {
+      await tx`select trip.settle()`;
+      const [post] =
+        await tx`select id from trip.articles where id=${p.postId} and shop_id=${p.shopId} and published_at<=now() for update`;
+      if (!post) throw invalid("CAMPAIGN_POST");
+      const [prev] = await tx`select * from trip.campaigns where id=${p.id}`;
+      if (prev) {
+        if (
+          prev.post_id !== p.postId ||
+          prev.shop_id !== p.shopId ||
+          prev.tier !== p.tier ||
+          prev.mode !== p.mode ||
+          prev.quantity !== p.quantity
+        )
+          throw conflict("DUPLICATE_CAMPAIGN");
+        return;
+      }
+      if (
+        (
+          await tx`select id from trip.campaigns where post_id=${p.postId} and status='active'`
+        ).length
+      )
+        throw conflict("ACTIVE_CAMPAIGN");
+      const wallet =
+        await tx`update trip.shops set balance_minor=balance_minor-${price.cost},locked_minor=locked_minor+${price.cost}
+ where id=${p.shopId} and active and balance_minor>=${price.cost} returning id`;
+      if (!wallet.length) throw invalid("BALANCE");
+      await tx`insert into trip.campaigns(id,shop_id,post_id,operator,tier,mode,quantity,remaining,unit_minor,locked_minor)
+ values(${p.id},${p.shopId},${p.postId},${c.get("adminId")},${p.tier},${p.mode},${p.quantity},${price.units},${price.unit},${price.cost})`;
+      await tx`insert into trip.journal(shop_id,reference,debit,credit,amount_minor,operator) values(${p.shopId},${"lock:" + p.id},'available','locked',${price.cost},${c.get("adminId")})`;
+    }),
+  );
+  return c.json({ ok: true });
+});

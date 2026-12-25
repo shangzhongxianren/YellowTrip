@@ -23,62 +23,32 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
-import {
-  useDirectory,
-  useAreas,
-  seedShops,
-  mapSearch,
-  validMap,
-} from "./directory";
-export const titles = [
-  "推开窗就是海，这家民宿适合慢慢住",
-  "下班后，一起去巷子里吃炭火烤串",
-  "从红砖到光影，周末逛展好去处",
-  "躲进山林，沿着溪流散步的半日路线",
-  "街角咖啡馆的午后时光",
-];
-export const authors = [
-  "一颗椰子",
-  "阿澄吃不饱",
-  "小满在路上",
-  "山野小鹿",
-  "橙子汽水",
-];
-const photos = [2, 1, 0, 8, 3];
-export function photo(i: number) {
-  const t = photos[i];
+import { useDirectory, useAreas, mapSearch, validMap } from "./directory";
+function photo(t: number) {
   return {
     backgroundImage: "url(/travel.png)",
     backgroundSize: "300% 300%",
     backgroundPosition: (t % 3) * 50 + "% " + Math.floor(t / 3) * 50 + "%",
   };
 }
-const places = ["大鹏半岛", "桂庙路", "华侨城", "梧桐山", "南头古城"];
-const copy = [
-  [
-    "在大鹏半岛住了两晚，最喜欢清晨推开窗的那一刻。沿着海边小路往东走，十分钟就能到一片安静的沙滩。",
-    "把这段旅行剪成了小短片。建议傍晚再出门，等太阳落到海平面，沿路的灯就亮了。",
-  ],
-  [
-    "从地铁站出来拐进第二条小巷，跟着炭火香就能找到。等第一盘烤串上桌的时间，刚好够朋友们到齐。",
-    "喜欢焦脆口感的可以试试烤鸡皮。周五晚上人多，我们六点到刚好还有露天座位。",
-  ],
-  [
-    "旧厂房的红砖墙保留了下来，下午三点，窗框的影子正好投在走廊上。",
-    "从东门进，走过中庭就是小展厅。逛完可以去隔壁书店坐坐。",
-  ],
-  [
-    "周末从梧桐山脚出发，沿着溪边的石阶走了一小段。把路上的风景收进了这段视频里。",
-    "往返大约两小时，雨后石面湿滑，记得穿防滑鞋。",
-  ],
-  [
-    "藏在街角的小店，窗边只有两个座位。点一杯手冲，正好看街坊慢慢从门口走过。",
-    "下午四点阳光会落到木桌上，配一块刚出炉的可颂刚好。",
-  ],
-];
-
-export type Block = { type: "text" | "video" | "image"; value: string };
+export type Block = {
+  width?: number;
+  height?: number;
+  durationMs?: number;
+  type: "text" | "video" | "image";
+  value: string;
+};
 export type Post = {
+  id?: string;
+  weight?: number;
+  lat?: number | null;
+  lng?: number | null;
+  score?: number;
+  views?: number;
+  comments?: number;
+  likes?: number;
+  saves?: number;
+  author?: string;
   title: string;
   shop: number;
   place: string;
@@ -90,28 +60,6 @@ export type Post = {
   updated: string;
   modifiedAt?: number;
 };
-export const seeds: Post[] = titles.map((title, i) => {
-  const time = "今天 " + (14 - i) + ":" + [32, 16, 42, 18, 27][i];
-  const blocks: Block[] = [
-    i === 3
-      ? { type: "video", value: "/sample.mp4" }
-      : { type: "image", value: String(i) },
-    { type: "text", value: copy[i][0] },
-  ];
-  if (i === 0) blocks.push({ type: "video", value: "/sample.mp4" });
-  blocks.push({ type: "text", value: copy[i][1] });
-  return {
-    title,
-    shop: i,
-    place: places[i],
-    regionId: seedShops[i].region,
-    googleMapsUrl: mapSearch("深圳 " + places[i]),
-    video: i === 3,
-    blocks,
-    published: i === 2 ? "" : time,
-    updated: time,
-  };
-});
 export const kind = (p: Post) =>
   p.video
     ? "视频"
@@ -120,13 +68,13 @@ export const kind = (p: Post) =>
       : "图文";
 export function cover(b?: Block) {
   if (!b || b.type !== "image") return { backgroundColor: "#e2e8f0" };
-  return b.value.startsWith("blob:")
+  return !b.value.startsWith("https://mock.yellowtrip.example/photos/")
     ? {
         backgroundImage: "url(" + b.value + ")",
         backgroundPosition: "center",
         backgroundSize: "cover",
       }
-    : photo(+b.value);
+    : photo(Number(b.value.split("/").pop()));
 }
 export function Media({ block }: { block: Block }) {
   const [zoom, setZoom] = useState(false);
@@ -155,7 +103,9 @@ export function Media({ block }: { block: Block }) {
         <DialogContent className="sm:max-w-[min(82vh,800px)]">
           <DialogTitle>图片预览</DialogTitle>
           <DialogDescription className="sr-only">文章图片</DialogDescription>
-          {block.value.startsWith("blob:") ? (
+          {!block.value.startsWith(
+            "https://mock.yellowtrip.example/photos/",
+          ) ? (
             <img
               className="max-h-[70vh] mx-auto"
               src={block.value}
@@ -215,7 +165,7 @@ export function Article({
         >
           {live ? "已发布" : "草稿"}
         </span>
-        <small className="ml-auto">文章编号　A2026{3108 + index}</small>
+        <small className="ml-auto">文章编号　{p.id}</small>
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="!gap-5 lg:!p-7">
@@ -267,9 +217,7 @@ export function Article({
               <div key={j} className="flex items-center gap-2">
                 <Icon size={17} className="text-slate-400" />
                 {["浏览", "点赞", "收藏", "评论"][j]}{" "}
-                <b>
-                  {seeds[index]?.published ? [2860, 183, 96, 24][j] + index : 0}
-                </b>
+                <b>{[p.views, p.likes, p.saves, p.comments][j] ?? 0}</b>
               </div>
             ))}
           </div>

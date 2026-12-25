@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { AdminSnapshot, Promotion } from "@yellow-trip/contract/schemas";
+import { creditMerchant, promote } from "./api";
 import { create } from "zustand";
 import {
   Wallet,
@@ -36,45 +39,36 @@ export const money = (n: number) =>
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-export const initial = [2860, 540, 1680, 320, 980];
-const frozen = [144, 0, 120, 0, 50];
 const amounts = [100, 300, 500, 1000, 3000, 5000];
 export const useLedger = create<{
   entries: Entry[];
-  credit: (e: Entry) => void;
-}>((set) => ({
-  entries: [],
-  credit: (e) =>
-    set((s) =>
-      s.entries.some((row) => row.ref === e.ref)
-        ? s
-        : { entries: [e, ...s.entries] },
-    ),
-}));
+}>(() => ({ entries: [] }));
 export function Recharge({
+  data,
   shop,
   choose,
 }: {
+  data: AdminSnapshot;
   shop: number;
   choose: (i: number) => void;
 }) {
   const { shops } = useDirectory();
   const { label } = useAreas();
-  const { entries, credit } = useLedger();
+  const { entries } = useLedger();
   const [amount, setAmount] = useState(""),
     [ref, setRef] = useState(""),
     [memo, setMemo] = useState("");
   const [confirm, setConfirm] = useState(false),
-    [success, setSuccess] = useState<Entry | null>(null);
+    [success, setSuccess] = useState<Pick<Entry, "id" | "amount"> | null>(null);
   const rows = entries.filter((e) => e.shop === shop);
-  const balance = rows[0]?.after ?? initial[shop] ?? 0;
+  const balance = (shops[shop]?.balanceMinor ?? 0) / 100;
   const today = new Date().toDateString();
   const todaySum = rows
     .filter((e) => e.date === today)
     .reduce((a, e) => a + e.amount, 0);
   const value = Number(amount);
   const normalized = ref.trim().toUpperCase();
-  const error = !shops[shop].active
+  const error = !shops[shop]?.active
     ? "商户已停用，无法充值"
     : !/^\d+$/.test(amount) || value < 100 || value > 10000
       ? "请输入 100 至 10,000 元的整数金额"
@@ -85,31 +79,30 @@ export function Recharge({
           : entries.some((e) => e.ref === normalized)
             ? "该凭证已入账，请勿重复充值"
             : "";
-  function submit() {
-    if (error || !confirm) return;
-    const now = new Date();
-    const entry = {
-      id: "RC" + now.getTime(),
-      time: now.toLocaleString("zh-CN", { hour12: false }),
-      date: now.toDateString(),
-      shop,
-      amount: value,
-      after: balance + value,
-      ref: normalized,
-      memo: memo.trim(),
-    };
-    credit(entry);
-    setConfirm(false);
-    setSuccess(entry);
-    setAmount("");
-    setRef("");
-    setMemo("");
-  }
+  const cache = useQueryClient();
+  const payment = useMutation({
+    mutationFn: () =>
+      creditMerchant({
+        shopId: shops[shop].id!,
+        ref: normalized,
+        memo: memo.trim(),
+        amountMinor: value * 100,
+      }),
+    onSuccess: async (r) => {
+      setSuccess({ id: r.id, amount: r.amountMinor / 100 });
+      setConfirm(false);
+      setAmount("");
+      setRef("");
+      setMemo("");
+      await cache.invalidateQueries({ queryKey: ["admin"] });
+    },
+  });
+  if (!shops[shop]) return <Card>请先添加商户</Card>;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1>商户充值</h1>
-        <small>管理员手动入账 · 仅本次演示有效</small>
+        <small>管理员手动入账 · 仅限已核实收款</small>
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(300px,1fr)]">
         <Card className="!gap-5 lg:!p-7">
@@ -180,7 +173,7 @@ export function Recharge({
               onChange={(e) => setMemo(e.target.value)}
             />
           </label>
-          {(!shops[shop].active || amount || ref) && error && (
+          {(!shops[shop]?.active || amount || ref) && error && (
             <p className="text-red-600" role="alert">
               {error}
             </p>
@@ -209,7 +202,7 @@ export function Recharge({
                 {money(balance)}
               </strong>
               <span className="text-xs text-slate-300">
-                推广锁定　{money(frozen[shop] ?? 0)}
+                推广锁定　{money((shops[shop]?.lockedMinor ?? 0) / 100)}
               </span>
             </div>
             <div className="flex justify-between text-slate-600">
@@ -249,6 +242,7 @@ export function Recharge({
           </Card>
         </div>
       </div>
+      <CampaignForm key={shops[shop].id} data={data} shopId={shops[shop].id!} />
       <Card className="!p-0 overflow-hidden">
         <h2 className="flex items-center gap-2 p-5">
           <History size={18} />
@@ -302,7 +296,7 @@ export function Recharge({
         <DialogContent>
           <DialogTitle>确认手动充值</DialogTitle>
           <DialogDescription>
-            请核对商户与收款凭证。确认后会更新本次演示的余额和流水。
+            请核对商户与收款凭证。确认后会更新商户余额并生成不可重复的流水。
           </DialogDescription>
           <b>
             {shops[shop].name} · M{1001 + shop}
@@ -318,7 +312,11 @@ export function Recharge({
             <Button variant="outline" onClick={() => setConfirm(false)}>
               返回修改
             </Button>
-            <Button disabled={!!error} onClick={submit}>
+            {payment.error && <p role="alert">{payment.error.message}</p>}
+            <Button
+              disabled={!!error || payment.isPending}
+              onClick={() => payment.mutate()}
+            >
               确认入账 {money(value)}
             </Button>
           </div>
@@ -327,7 +325,7 @@ export function Recharge({
       <Dialog open={!!success} onOpenChange={() => setSuccess(null)}>
         <DialogContent>
           <CircleCheck className="size-10 text-emerald-600" />
-          <DialogTitle>演示充值成功</DialogTitle>
+          <DialogTitle>充值成功</DialogTitle>
           <DialogDescription>
             {shops[shop].name} · {success?.id}
           </DialogDescription>
@@ -337,5 +335,134 @@ export function Recharge({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function CampaignForm({
+  data,
+  shopId,
+}: {
+  data: AdminSnapshot;
+  shopId: string;
+}) {
+  const articles = data.articles.filter(
+    (a) => a.shopId === shopId && a.publishedAt,
+  );
+  const [postId, select] = useState(articles[0]?.id ?? "");
+  const [mode, change] = useState<Promotion["mode"]>("time");
+  const [tier, setTier] = useState<Promotion["tier"]>("basic");
+  const [quantity, setQuantity] = useState(24);
+  const [approved, setApproved] = useState(false);
+  const [id, newId] = useState(() => crypto.randomUUID());
+  const cache = useQueryClient();
+  const timed = mode === "time";
+  const cost =
+    quantity *
+    (timed
+      ? { basic: 300, priority: 600, premium: 1200 }
+      : { basic: 2, priority: 5, premium: 10 })[tier];
+  const submit = useMutation({
+    mutationFn: () => promote({ id, shopId, postId, mode, tier, quantity }),
+    onSuccess: async () => {
+      setApproved(false);
+      newId(crypto.randomUUID());
+      await cache.invalidateQueries({ queryKey: ["admin"] });
+    },
+  });
+  return (
+    <Card>
+      <h2>文章推广</h2>
+      {articles.length ? (
+        <fieldset
+          disabled={submit.isPending}
+          className="grid gap-4"
+          onChange={() => setApproved(false)}
+        >
+          <div className="grid md:grid-cols-4 gap-3">
+            <select
+              aria-label="推广文章"
+              value={postId}
+              onChange={(e) => select(e.target.value)}
+            >
+              {articles.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.title}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="计费方式"
+              value={mode}
+              onChange={(e) => {
+                change(e.target.value as Promotion["mode"]);
+                setQuantity(timed ? 1000 : 24);
+              }}
+            >
+              <option value="time">按时长</option>
+              <option value="impression">按有效曝光</option>
+            </select>
+            <select
+              aria-label="推广档位"
+              value={tier}
+              onChange={(e) => setTier(e.target.value as Promotion["tier"])}
+            >
+              <option value="basic">基础</option>
+              <option value="priority">优先</option>
+              <option value="premium">强推</option>
+            </select>
+            <select
+              aria-label="购买数量"
+              value={quantity}
+              onChange={(e) => setQuantity(Number(e.target.value))}
+            >
+              {(timed ? [6, 24, 72, 168] : [1000, 5000, 10000, 50000]).map(
+                (n) => (
+                  <option key={n} value={n}>
+                    {n}
+                    {timed ? " 小时" : " 次"}
+                  </option>
+                ),
+              )}
+            </select>
+          </div>
+          <small>
+            有效阅读人数达到 100 且互动质量达到 0.35 后参与加权。未消耗额度 30
+            天后释放。
+          </small>
+          <div>
+            <label>
+              <input
+                type="checkbox"
+                checked={approved}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  setApproved(e.target.checked);
+                }}
+              />{" "}
+              已核实商户授权并审核投放内容
+            </label>
+          </div>
+          <Button
+            disabled={!approved || !postId}
+            onClick={() => submit.mutate()}
+          >
+            确认投放并锁定 {money(cost / 100)}
+          </Button>
+          {submit.error && <p role="alert">{submit.error.message}</p>}
+        </fieldset>
+      ) : (
+        <p>请先发布关联此商户的文章。</p>
+      )}
+      {data.campaigns
+        .filter((c) => c.shopId === shopId)
+        .map((c) => (
+          <div key={c.id}>
+            {articles.find((a) => a.id === c.postId)?.title} ·{" "}
+            {c.status === "active" ? "投放中" : "已结束"} · 剩余 {c.remaining}
+            {c.mode === "time" ? " 分钟" : " 次"} · 锁定{" "}
+            {money(c.lockedMinor / 100)}
+          </div>
+        ))}
+    </Card>
   );
 }

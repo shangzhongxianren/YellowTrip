@@ -12,6 +12,92 @@ const post = z.object({ postId: s.Id });
 const toggle = { ...json(s.Toggle), required: true };
 export const routes = [
   createRoute({
+    method: "get",
+    path: "/api/v1/admin/data",
+    responses: ok(s.AdminData),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/regions",
+    request: { body: { ...json(s.Area), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/shops",
+    request: { body: { ...json(s.ShopInput), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/articles",
+    request: { body: { ...json(s.ArticleInput), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/admin/credits",
+    request: { body: { ...json(s.Credit), required: true } },
+    responses: ok(s.Receipt),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/admin/campaigns",
+    request: { body: { ...json(s.CampaignInput), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/admin/media",
+    request: {
+      body: {
+        required: true,
+        content: {
+          "multipart/form-data": {
+            schema: z.object({
+              file: z.string().openapi({ format: "binary" }),
+            }),
+          },
+        },
+      },
+    },
+    responses: ok(s.Upload),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/posts/{postId}/view",
+    request: { params: post, body: { ...json(s.EventProof), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/posts/{postId}/impression",
+    request: { params: post, body: { ...json(s.EventProof), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/auth/google",
+    request: { body: { ...json(s.GoogleStart), required: true } },
+    responses: ok(s.GoogleUrl),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/auth/google/exchange",
+    request: { body: { ...json(s.GoogleExchange), required: true } },
+    responses: ok(s.Verification),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/auth/me",
+    responses: ok(s.Identity),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/auth/logout",
+    responses: ok(s.Success),
+  }),
+  createRoute({
     method: "post",
     path: "/api/v1/auth/code",
     request: { body: { ...json(s.Destination), required: true } },
@@ -55,7 +141,7 @@ export const routes = [
   createRoute({
     method: "get",
     path: "/api/v1/posts/{postId}",
-    request: { params: post },
+    request: { params: post, query: s.Coordinates },
     responses: ok(s.PostDetail),
   }),
   createRoute({

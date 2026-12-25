@@ -51,6 +51,8 @@ export const PostCard = z.object({
   author: Author,
   placeName: z.string().nullable(),
   distanceM: Count.nullable(),
+  promoted: z.boolean().optional(),
+  impressionId: Id.optional(),
   likeCount: Count,
   viewer,
 });
@@ -67,6 +69,7 @@ export const Merchant = z.object({
     .nullable(),
 });
 export const PostDetail = PostCard.extend({
+  viewId: Id.optional(),
   regionId: Id.optional(),
   googleMapsUrl: url.optional(),
   media: z.array(z.discriminatedUnion("kind", [Picture, Video])).min(1),
@@ -131,6 +134,8 @@ export const FeedQuery = Paging.extend({
     (q.mode !== "nearby" || !!q.lat),
 );
 export const SearchQuery = Paging.extend({
+  lat: coord(90),
+  lng: coord(180),
   regionId: Id,
   q: z.string().trim().min(1).max(80),
   kind: z.enum(["post", "merchant", "place"]).optional(),
@@ -188,13 +193,30 @@ export const Profile = z.object({
   nickname: z.string().trim().min(1).max(20),
   avatar: z.number().int().min(0).max(8).nullable(),
 });
-export const Registration = Profile.extend({ ticket: Id });
+export const Registration = Profile.extend({
+  ticket: Id,
+  registrationToken: Name,
+});
 export const Session = Profile.extend({
   userId: Id,
   token: z.string().min(1),
   expiresAt: z.number().int().positive(),
 });
-export const Verification = z.union([Session, z.object({ ticket: Id })]);
+export const Verification = z.union([
+  Session,
+  z.object({ ticket: Id, registrationToken: Name }),
+]);
+export const Identity = Profile.extend({ userId: Id, admin: z.boolean() });
+export const GoogleStart = z.object({
+  client: z.enum(["admin", "app"]),
+  challenge: z.string().regex(/^[a-zA-Z0-9_-]{43}$/),
+});
+export const GoogleUrl = z.object({ url });
+export const GoogleExchange = z.object({
+  code: z.string().min(1).max(512),
+  verifier: z.string().regex(/^[a-zA-Z0-9._~-]{43,128}$/),
+});
+export const Success = z.object({ ok: z.literal(true) });
 export type Account = z.infer<typeof Destination>;
 export type AuthSession = z.infer<typeof Session>;
 export type Card = z.infer<typeof PostCard>;
@@ -202,3 +224,197 @@ export type Detail = z.infer<typeof PostDetail>;
 export type Reply = z.infer<typeof Comment>;
 export type ImageData = z.infer<typeof Picture>;
 export type Query = z.infer<typeof FeedQuery>;
+
+export const Coordinates = z
+  .object({ lat: coord(90), lng: coord(180) })
+  .refine((q) => !!q.lat === !!q.lng);
+const ShortName = z.string().trim().min(1).max(80);
+export const Area = Region.extend({
+  name: ShortName,
+  country: ShortName,
+  city: ShortName,
+});
+export const ShopInput = z.object({
+  id: Id,
+  name: ShortName,
+  category: ShortName,
+  address: z.string().trim().max(250),
+  region: Id,
+  active: z.boolean(),
+});
+export const ShopRow = ShopInput.extend({
+  balanceMinor: Count,
+  lockedMinor: Count,
+});
+export const Upload = z.object({
+  url,
+  durationMs: Count.max(900000).optional(),
+});
+export const ContentBlock = z.object({
+  type: z.enum(["text", "image", "video"]),
+  value: z.string().max(12000),
+  width: Count.positive().max(30000).optional(),
+  height: Count.positive().max(30000).optional(),
+  durationMs: Count.positive().max(900000).optional(),
+});
+export const ArticleInput = z.object({
+  id: Id,
+  title: z.string().trim().min(1).max(160),
+  regionId: Id,
+  shopId: Id.nullable(),
+  place: z.string().trim().max(180),
+  lat: z.number().min(-90).max(90).nullable(),
+  lng: z.number().min(-180).max(180).nullable(),
+  googleMapsUrl: z.string().max(2048),
+  video: z.boolean(),
+  blocks: z.array(ContentBlock).max(60),
+  weight: Count.max(1000),
+  publish: z.boolean(),
+});
+export const ArticleRow = ArticleInput.extend({
+  publishedAt: z.string().nullable(),
+  updatedAt: z.string(),
+  score: z.number(),
+  likes: Count,
+  views: Count,
+  author: Name,
+  comments: Count,
+  saves: Count,
+});
+export const Credit = z.object({
+  shopId: Id,
+  ref: z.string().trim().toUpperCase().min(4).max(80),
+  amountMinor: Count.min(10000).max(1000000).multipleOf(100),
+  memo: z.string().trim().max(500),
+});
+export const Receipt = Credit.extend({
+  id: Id,
+  afterMinor: Count,
+  createdAt: Name,
+});
+export const CampaignInput = z.object({
+  id: Id,
+  postId: Id,
+  shopId: Id,
+  tier: z.enum(["basic", "priority", "premium"]),
+  mode: z.enum(["time", "impression"]),
+  quantity: Count.positive(),
+});
+export const Campaign = CampaignInput.extend({
+  remaining: Count,
+  lockedMinor: Count,
+  status: Name,
+});
+export const Metric = z.object({
+  date: Name,
+  active: Count,
+  views: Count,
+  posts: Count,
+  comments: Count,
+});
+export const AdminData = z.object({
+  shops: z.array(ShopRow),
+  articles: z.array(ArticleRow),
+  users: z.array(Identity),
+  receipts: z.array(Receipt),
+  campaigns: z.array(Campaign),
+  metrics: z.array(Metric),
+});
+export type AdminSnapshot = z.infer<typeof AdminData>;
+export type ArticleDraft = z.infer<typeof ArticleInput>;
+export type Promotion = z.infer<typeof CampaignInput>;
+export const EventProof = z.object({ proof: Id });
+
+// Error codes are shared; only the first (English) string travels over HTTP.
+export const errors = {
+  UNAVAILABLE: [
+    "Service temporarily unavailable. Please try again.",
+    "服务暂不可用，请稍后再试",
+  ],
+  DATABASE: ["Database unavailable. Try again later.", "数据库暂不可用"],
+  INVALID_INPUT: ["Check the submitted fields.", "请检查输入内容"],
+  NOT_FOUND: ["Content not found.", "内容不存在"],
+  UNAUTHORIZED: ["Please sign in again.", "请重新登录"],
+  FORBIDDEN: [
+    "You do not have permission to access this resource.",
+    "没有访问权限",
+  ],
+  FILTER: [
+    "Invalid filter or expired cursor. Refresh and try again.",
+    "筛选条件无效或分页已过期，请刷新",
+  ],
+  MEDIA: [
+    "Use JPG, PNG, WebP or MP4 up to 15 minutes. Maximum file size is 50 MB.",
+    "请使用 JPG、PNG、WebP 或不超过 15 分钟的 MP4，单文件上限 50 MB",
+  ],
+  STORAGE: ["Media upload failed. Please retry.", "媒体上传失败，请重试"],
+  RATE_LIMIT: [
+    "Too many requests. Try again later.",
+    "请求过于频繁，请稍后再试",
+  ],
+  INVALID_CODE: [
+    "The verification code is incorrect or expired.",
+    "验证码无效或已过期",
+  ],
+  INVALID_TICKET: [
+    "Registration expired. Verify your email again.",
+    "注册凭证无效，请重新验证邮箱",
+  ],
+  AUTH_UNAVAILABLE: [
+    "Authentication is temporarily unavailable.",
+    "认证服务暂不可用",
+  ],
+  GOOGLE: ["Google sign-in failed. Try again.", "Google 登录失败，请重试"],
+  EMAIL_ONLY: ["Only email verification is supported.", "目前仅支持邮箱验证码"],
+  NICKNAME: ["Enter a nickname.", "请输入昵称"],
+  COORDINATES: ["Provide both latitude and longitude.", "请同时填写经纬度"],
+  MAP_URL: ["Invalid Google Maps URL.", "Google 地图链接无效"],
+  MISSING_MEDIA: ["Add media of the selected type.", "请添加对应类型的媒体"],
+  MEDIA_URL: ["Invalid media URL.", "媒体地址无效"],
+  INVALID_VIDEO: ["Invalid video.", "无效的视频"],
+  MISSING_UPLOAD: ["Upload your media first.", "媒体尚未上传"],
+  SHOP_REGION: [
+    "Merchant is inactive or outside this region.",
+    "商户与地区不匹配或已停用",
+  ],
+  ACTIVE_SHOP: [
+    "Cannot change merchants during a campaign.",
+    "投放期间不能更换商户",
+  ],
+  SHOP_INACTIVE: ["Merchant not found or disabled.", "商户不存在或已停用"],
+  DUPLICATE_RECEIPT: [
+    "This receipt has already been used.",
+    "收款凭证号已使用",
+  ],
+  DAILY_LIMIT: ["Daily credit limit exceeded.", "超过当日充值限额"],
+  QUANTITY: ["Invalid campaign quantity.", "投放数量不在可选范围内"],
+  CAMPAIGN_POST: [
+    "Select a published article for this merchant.",
+    "请选择该商户的已发布文章",
+  ],
+  DUPLICATE_CAMPAIGN: ["Campaign ID already used.", "投放编号已使用"],
+  ACTIVE_CAMPAIGN: [
+    "This article already has an active campaign.",
+    "该文章已有有效投放",
+  ],
+  BALANCE: [
+    "Merchant disabled or insufficient balance.",
+    "商户停用或可用余额不足",
+  ],
+  DUPLICATE: ["A record with these details already exists.", "相同记录已存在"],
+  NETWORK: ["Check your connection and try again.", "请检查网络后重试"],
+  ADMIN_ONLY: [
+    "This account does not have admin access.",
+    "当前账号未获管理权限，请联系管理员",
+  ],
+} as const;
+export type ErrorCode = keyof typeof errors;
+export function businessError(
+  code: string,
+  locale = Intl.DateTimeFormat().resolvedOptions().locale,
+) {
+  const entry = Object.prototype.hasOwnProperty.call(errors, code)
+    ? errors[code as ErrorCode]
+    : errors.UNAVAILABLE;
+  return entry[/^zh(?:-|$)/i.test(locale) ? 1 : 0];
+}

@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  useQuery,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { create } from "zustand";
 import {
   LayoutDashboard,
@@ -18,14 +22,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Article, authors, seeds, cover, kind, type Post } from "./Article";
+import { Article, cover, kind, type Post } from "./Article";
 import { Editor } from "./Editor";
-import { Recharge } from "./Recharge";
+import { Recharge, useLedger } from "./Recharge";
 import { Wallet } from "lucide-react";
 import { Management } from "./Management";
 import { useDirectory } from "./directory";
 import { Store } from "lucide-react";
 import { Dashboard } from "./Dashboard";
+import { logout, useSession, saveArticle, loadAdmin } from "./api";
 import { Login } from "./Login";
 import "./style.css";
 
@@ -85,10 +90,60 @@ const useUI = create<{
 }));
 const queryClient = new QueryClient();
 function App() {
+  const { session, restoring } = useSession();
+  useEffect(() => {
+    if (!session) queryClient.clear();
+  }, [session]);
+  if (restoring)
+    return (
+      <main className="grid min-h-screen place-items-center">
+        正在验证登录状态…
+      </main>
+    );
+  if (!session)
+    return (
+      <Login
+        enter={() => {
+          location.hash = "overview";
+        }}
+      />
+    );
+  return <Console key={session.userId} />;
+}
+function Console() {
   const { collapsed, toggle } = useUI();
   const [{ page, detail, shop, login, editing }, setRoute] =
     useState(readRoute);
-  const [posts, setPosts] = useState(seeds);
+  const snapshot = useQuery({
+    queryKey: ["admin"],
+    queryFn: loadAdmin,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
+  const data = snapshot.data;
+  useEffect(() => {
+    if (!data) return;
+    useDirectory.setState({ shops: data.shops });
+    useLedger.setState({
+      entries: data.receipts.map((r) => ({
+        ...r,
+        shop: data.shops.findIndex((s) => s.id === r.shopId),
+        amount: r.amountMinor / 100,
+        after: r.afterMinor / 100,
+        time: new Date(r.createdAt).toLocaleString("zh-CN"),
+        date: new Date(r.createdAt).toDateString(),
+      })),
+    });
+  }, [data]);
+  const posts: Post[] = (data?.articles ?? []).map((a) => ({
+    ...a,
+    shop: data!.shops.findIndex((s) => s.id === a.shopId),
+    published: a.publishedAt
+      ? new Date(a.publishedAt).toLocaleString("zh-CN")
+      : "",
+    updated: new Date(a.updatedAt).toLocaleString("zh-CN"),
+    modifiedAt: Date.parse(a.updatedAt),
+  }));
   const [tab, setTab] = useState("全部");
   const [filter, setFilter] = useState("");
   useEffect(() => {
@@ -102,23 +157,26 @@ function App() {
   function setDetail(i: number) {
     location.hash = "article/" + (i + 1) + "/" + routes[page];
   }
-  function save(post: Post, live: boolean) {
-    const now = new Date().toLocaleString("zh-CN", { hour12: false });
-    const updated = {
-      ...post,
-      published: post.published || (live ? now : ""),
-      updated: now,
-      modifiedAt: Date.now(),
-    };
-    const i = detail ?? posts.length;
-    setPosts((prev) =>
-      detail === null
-        ? [...prev, updated]
-        : prev.map((p, j) => (i === j ? updated : p)),
-    );
-    setTab("全部");
-    setFilter("");
-    location.hash = "article/" + (i + 1);
+  async function save(post: Post, live: boolean) {
+    const id = post.id ?? crypto.randomUUID();
+    try {
+      await saveArticle({
+        ...post,
+        id,
+        publish: live || !!post.published,
+        shopId: shops[post.shop]?.id ?? null,
+        lat: post.lat ?? null,
+        lng: post.lng ?? null,
+        weight: post.weight ?? 0,
+      });
+      const next = await snapshot.refetch({ throwOnError: true });
+      setTab("全部");
+      setFilter("");
+      location.hash =
+        "article/" + (next.data!.articles.findIndex((a) => a.id === id) + 1);
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "保存失败");
+    }
   }
   const { shops } = useDirectory();
   function navigate(n: number) {
@@ -127,9 +185,27 @@ function App() {
   }
   function session(show: boolean) {
     setFilter("");
+    if (show) logout();
     location.hash = show ? "login" : "overview";
   }
-  if (login) return <Login enter={() => session(false)} />;
+  useEffect(() => {
+    if (login) logout();
+  }, [login]);
+  if (login) return null;
+  if (snapshot.isError)
+    return (
+      <main role="alert" className="grid gap-4 place-content-center h-screen">
+        {snapshot.error.message}
+        <Button onClick={() => snapshot.refetch()}>重试</Button>
+        <Button onClick={logout}>退出</Button>
+      </main>
+    );
+  if (!data || data.shops !== shops)
+    return (
+      <main className="grid place-items-center h-screen">
+        正在加载管理数据…
+      </main>
+    );
   const current = detail === null ? undefined : posts[detail];
   const rows = posts
     .map((_, i) => i)
@@ -141,7 +217,7 @@ function App() {
             filter.trim(),
           ),
     );
-  const users = authors.filter((a) => a.includes(filter.trim()));
+  const users = data.users.filter((a) => a.nickname.includes(filter.trim()));
   return (
     <div className="flex min-h-screen">
       <aside className={collapsed ? "compact" : ""}>
@@ -221,7 +297,7 @@ function App() {
         <main className="mx-auto grid max-w-[1600px] gap-5 p-4 md:p-7">
           {detail !== null && !current ? (
             <Card>
-              文章不存在或本次演示已刷新。
+              文章不存在。
               <Button onClick={() => navigate(1)}>返回文章管理</Button>
             </Card>
           ) : editing || page === 2 ? (
@@ -243,6 +319,7 @@ function App() {
             <Management key={page} merchant={page === 6} />
           ) : page === 5 ? (
             <Recharge
+              data={data}
               key={shop}
               shop={shop}
               choose={(i) => (location.hash = "recharge/" + (i + 1))}
@@ -250,7 +327,7 @@ function App() {
           ) : (
             <>
               {page === 0 ? (
-                <Dashboard factor={1} />
+                <Dashboard dataSet={data} />
               ) : (
                 <div className="flex items-center justify-between">
                   <h1>{pages[page]}</h1>
@@ -322,10 +399,10 @@ function App() {
                       </thead>
                       <tbody>
                         {users.map((u) => (
-                          <tr key={u}>
-                            <td>{u}</td>
-                            <td>U{1001 + authors.indexOf(u)}</td>
-                            <td>普通用户</td>
+                          <tr key={u.userId}>
+                            <td>{u.nickname}</td>
+                            <td>{u.userId}</td>
+                            <td>{u.admin ? "管理员" : "普通用户"}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -336,6 +413,7 @@ function App() {
                         <tr>
                           {[
                             "文章标题",
+                            "城市参考分",
                             "发布人",
                             "更新时间",
                             "状态",
@@ -378,7 +456,10 @@ function App() {
                                     </span>
                                   </button>
                                 </td>
-                                <td>管理员</td>
+                                <td title="无定位、无偏好的城市分">
+                                  {p.published ? p.score?.toFixed(2) : "—"}
+                                </td>
+                                <td>{p.author}</td>
                                 <td>{p.updated}</td>
                                 <td>
                                   <span

@@ -3,7 +3,7 @@ import { createMMKV } from "react-native-mmkv";
 const preferences = createMMKV({ id: "yellow-trip.preferences" });
 export type Theme = "system" | "light" | "dark";
 const mode = preferences.getString("theme");
-const city = preferences.getNumber("city") ?? 0;
+const city = preferences.getString("regionId") ?? "sz";
 export const useTrip = create<{
   theme: Theme;
   city: string;
@@ -17,7 +17,7 @@ export const useTrip = create<{
     set({ theme });
   },
   setCity: (city) => {
-    preferences.set("city", Number(city));
+    preferences.set("regionId", city);
     set({ city });
   },
 }));

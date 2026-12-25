@@ -1,0 +1,42 @@
+import {
+  pgSchema,
+  uuid,
+  text,
+  integer,
+  boolean,
+  timestamp,
+} from "drizzle-orm/pg-core";
+export const trip = pgSchema("trip");
+export const profiles = trip.table("profiles", {
+  id: uuid().primaryKey(),
+  nickname: text().notNull(),
+  avatar: integer(),
+  enabled: boolean().notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+export const admins = trip.table("admins", {
+  userId: uuid("user_id").primaryKey(),
+  enabled: boolean().notNull(),
+});
+
+export const regions = trip.table("regions", {
+  id: text().primaryKey(),
+  country: text().notNull(),
+  city: text().notNull(),
+  name: text().notNull(),
+});
+export const shops = trip.table("shops", {
+  id: text().primaryKey(),
+  region: text().notNull(),
+  name: text().notNull(),
+  category: text().notNull(),
+  address: text().notNull(),
+  active: boolean().notNull(),
+  balanceMinor: integer("balance_minor").notNull().default(0),
+  lockedMinor: integer("locked_minor").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

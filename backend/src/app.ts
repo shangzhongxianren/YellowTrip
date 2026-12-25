@@ -1,13 +1,43 @@
 import { Hono } from "hono";
 import { ApiError } from "@yellow-trip/contract/schemas";
 import { checkPool } from "./database.ts";
-
-type WorkerBindings = {
-  HYPERDRIVE?: { connectionString: string };
-};
+import { cors } from "hono/cors";
+import { social } from "./social.ts";
+import { admin } from "./admin.ts";
+import { feed } from "./feed.ts";
+import { auth } from "./auth.ts";
+import { ApiFailure, type Bindings } from "./http.ts";
 
 export function createApp(probe = checkPool) {
-  const app = new Hono<{ Bindings: WorkerBindings }>();
+  const app = new Hono<{ Bindings: Bindings }>();
+  app.use(
+    "/api/*",
+    cors({
+      origin: "*",
+      allowHeaders: ["Authorization", "Content-Type", "Idempotency-Key"],
+      allowMethods: ["GET", "POST", "PUT", "OPTIONS", "DELETE"],
+    }),
+  );
+  app.use("/api/*", async (c, next) => {
+    c.header("Cache-Control", "private, no-store");
+    await next();
+  });
+  app.onError((error, c) => {
+    const failure =
+      error instanceof ApiFailure ? error : new ApiFailure(503, "UNAVAILABLE");
+    return c.json(
+      ApiError.parse({
+        message: failure.message,
+        code: failure.code,
+        requestId: crypto.randomUUID(),
+      }),
+      failure.status,
+    );
+  });
+  app.route("/", auth);
+  app.route("/", admin);
+  app.route("/", feed);
+  app.route("/", social);
   app.get("/health", (c) => c.json({ ok: true }));
   app.get("/ready", async (c) => {
     const connection = c.env?.HYPERDRIVE?.connectionString;

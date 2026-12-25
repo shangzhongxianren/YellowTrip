@@ -1,3 +1,5 @@
+import { google, sendCode, verify, useSession } from "./api";
+import { useMutation } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -8,7 +10,12 @@ export function Login({ enter }: { enter: () => void }) {
     [code, setCode] = useState(""),
     [sent, setSent] = useState(""),
     [time, setTime] = useState(0),
-    [error, setError] = useState("");
+    [error, setError] = useState(useSession.getState().error ?? "");
+  const [challenge, setChallenge] = useState("");
+  const action = useMutation({
+    mutationFn: (fn: () => Promise<void>) => fn(),
+    onError: (e) => setError(e.message),
+  });
   useEffect(() => {
     if (time) {
       const id = setTimeout(() => setTime(time - 1), 1000);
@@ -43,8 +50,14 @@ export function Login({ enter }: { enter: () => void }) {
             className="grid gap-5"
             onSubmit={(e) => {
               e.preventDefault();
-              if (sent && sent === email && code === "123456") enter();
-              else setError("请先获取验证码，并输入正确的演示验证码");
+              if (action.isPending) return;
+              if (!challenge || sent !== email || !/^\d{6}$/.test(code))
+                return setError("请获取并填写六位验证码");
+              setError("");
+              action.mutate(async () => {
+                await verify(challenge, code);
+                enter();
+              });
             }}
           >
             <label>
@@ -52,6 +65,7 @@ export function Login({ enter }: { enter: () => void }) {
               <Input
                 className="mt-2"
                 type="email"
+                disabled={action.isPending}
                 required
                 placeholder="name@example.com"
                 value={email}
@@ -75,7 +89,7 @@ export function Login({ enter }: { enter: () => void }) {
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={time > 0 && sent === email}
+                  disabled={action.isPending || (time > 0 && sent === email)}
                   onClick={() => {
                     if (
                       !Destination.safeParse({
@@ -85,8 +99,13 @@ export function Login({ enter }: { enter: () => void }) {
                     )
                       return setError("请输入有效邮箱");
                     setError("");
-                    setSent(email);
-                    setTime(60);
+                    action.mutate(async () => {
+                      const next = await sendCode(email);
+                      setSent(email);
+                      setChallenge(next.challengeId);
+                      setCode("");
+                      setTime(next.retryAfter);
+                    });
                   }}
                 >
                   {time && sent === email ? time + "s" : "获取验证码"}
@@ -98,13 +117,22 @@ export function Login({ enter }: { enter: () => void }) {
                 {error}
               </p>
             )}
-            {sent && sent === email && <p>演示验证码 123456</p>}
-            <Button className="h-11 font-semibold">登录</Button>
+            {sent && sent === email && (
+              <p>验证码已发送，请检查收件箱和垃圾邮件。</p>
+            )}
+            <Button disabled={action.isPending} className="h-11 font-semibold">
+              登录
+            </Button>
           </form>
           <div className="flex items-center gap-3 text-xs text-slate-400">
             <hr className="flex-1" />或<hr className="flex-1" />
           </div>
-          <Button className="h-11" variant="outline" onClick={enter}>
+          <Button
+            className="h-11"
+            variant="outline"
+            disabled={action.isPending}
+            onClick={() => action.mutate(google)}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fill="#4285F4"
@@ -125,9 +153,7 @@ export function Login({ enter }: { enter: () => void }) {
             </svg>
             使用 Google 快速登录
           </Button>
-          <small className="text-center">
-            仅供预览 · 不发送邮件，不连接 Google
-          </small>
+          <small className="text-center">仅限已授权的管理员登录</small>
         </Card>
       </div>
     </main>

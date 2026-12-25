@@ -10,7 +10,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { useDirectory, useAreas, type Area, type Shop } from "./directory";
-import { useLedger, initial, money } from "./Recharge";
+import { useQueryClient } from "@tanstack/react-query";
+import { money } from "./Recharge";
 const opts = (items: string[]) =>
   [...new Set(items.filter(Boolean))].map((x) => <option key={x}>{x}</option>);
 export function RegionPicker({
@@ -84,7 +85,8 @@ export function RegionPicker({
 export function Management({ merchant }: { merchant: boolean }) {
   const { areas, label, query } = useAreas();
   const { shops, saveArea, saveShop } = useDirectory();
-  const entries = useLedger((s) => s.entries);
+  const cache = useQueryClient();
+  const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState(""),
     [country, setCountry] = useState(""),
     [city, setCity] = useState("");
@@ -146,29 +148,40 @@ export function Management({ merchant }: { merchant: boolean }) {
     (area
       ? !(area.name.trim() && area.country.trim() && area.city.trim())
       : !(shop?.name.trim() && shop.category.trim() && shop.region));
-  function save() {
-    if (invalid) return;
-    if (area)
-      saveArea({
-        id: area.id || crypto.randomUUID(),
-        name: area.name.trim(),
-        city: area.city.trim(),
-        country: area.country.trim(),
-      });
-    if (shop)
-      saveShop(
-        {
-          ...shop,
-          name: shop.name.trim(),
-          category: shop.category.trim(),
-          address: shop.address.trim(),
-        },
-        id,
-      );
-    close();
-    setCity("");
-    setCountry("");
-    setFilter("");
+  async function save() {
+    if (invalid || busy) return;
+    setBusy(true);
+    try {
+      if (area)
+        await saveArea({
+          id: area.id || crypto.randomUUID(),
+          name: area.name.trim(),
+          city: area.city.trim(),
+          country: area.country.trim(),
+        });
+      if (shop)
+        await saveShop(
+          {
+            ...shop,
+            name: shop.name.trim(),
+            category: shop.category.trim(),
+            address: shop.address.trim(),
+          },
+          id,
+        );
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ["admin"] }),
+        cache.invalidateQueries({ queryKey: ["regions"] }),
+      ]);
+      close();
+      setCity("");
+      setCountry("");
+      setFilter("");
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : "保存失败");
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <>
@@ -251,13 +264,7 @@ export function Management({ merchant }: { merchant: boolean }) {
                         {label(s.region)}
                         <small className="block">{s.address}</small>
                       </td>
-                      <td>
-                        {money(
-                          entries.find((e) => e.shop === s.i)?.after ??
-                            initial[s.i] ??
-                            0,
-                        )}
-                      </td>
+                      <td>{money((s.balanceMinor ?? 0) / 100)}</td>
                       <td>
                         <span
                           className={
@@ -411,7 +418,7 @@ export function Management({ merchant }: { merchant: boolean }) {
             </>
           )}
           {duplicate && <p role="alert">该{title}已存在</p>}
-          <Button onClick={save} disabled={!!invalid}>
+          <Button onClick={save} disabled={busy || !!invalid}>
             保存{title}
           </Button>
         </DialogContent>

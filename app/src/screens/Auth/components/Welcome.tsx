@@ -39,11 +39,10 @@ export function Welcome({
         </Label>
       </View>
       <View style={{ gap: 14, marginVertical: size(32) }}>
-        <Button size="lg" label="手机号登录" onPress={() => start("sms")} />
         <Button
           size="lg"
-          variant="secondary"
-          label="邮箱登录"
+
+          label="邮箱登录 / 注册"
           onPress={() => start("email")}
         />
       </View>
@@ -52,33 +51,35 @@ export function Welcome({
           其他登录方式
         </Label>
         <View className="flex-row gap-10">
-          {providers.map(({ name, xml }) => (
-            <Tap
-              key={name}
-              accessibilityLabel={name + " 登录"}
-              onPress={() => provider(name)}
-              className="items-center gap-2"
-            >
-              <View
-                className="rounded-full items-center justify-center"
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderWidth: 1,
-                  borderColor: c.line,
-                }}
+          {providers
+            .filter((p) => p.name === "Google")
+            .map(({ name, xml }) => (
+              <Tap
+                key={name}
+                accessibilityLabel={name + " 登录"}
+                onPress={() => provider(name)}
+                className="items-center gap-2"
               >
-                <SvgXml
-                  xml={xml.replace("currentColor", c.ink)}
-                  height={23}
-                  width={23}
-                />
-              </View>
-              <Label size={13} muted>
-                {name}
-              </Label>
-            </Tap>
-          ))}
+                <View
+                  className="rounded-full items-center justify-center"
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderWidth: 1,
+                    borderColor: c.line,
+                  }}
+                >
+                  <SvgXml
+                    xml={xml.replace("currentColor", c.ink)}
+                    height={23}
+                    width={23}
+                  />
+                </View>
+                <Label size={13} muted>
+                  {name}
+                </Label>
+              </Tap>
+            ))}
         </View>
       </View>
       <View style={{ marginTop: 22 }}>{terms}</View>

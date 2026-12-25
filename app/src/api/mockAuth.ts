@@ -51,7 +51,7 @@ export async function mockAuth(path: string, body: unknown) {
     if (account) return json(session(account));
     const ticket = "ticket" + ++seq;
     tickets.set(ticket, { address, expires: now + 600000 });
-    return json({ ticket });
+    return json({ ticket, registrationToken: "mock-registration" });
   }
   const { ticket, nickname, avatar } = S.Registration.parse(body);
   const item = tickets.get(ticket);

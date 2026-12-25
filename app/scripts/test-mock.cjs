@@ -1,3 +1,4 @@
+process.env.EXPO_PUBLIC_MOCK_API = "1";
 const assert = require("node:assert/strict");
 const { api } = require("../dist-api/src/api/client");
 const S = require("@yellow-trip/contract/schemas");
@@ -13,11 +14,14 @@ async function test() {
   assert.equal(retryAfter, 60);
   await assert.rejects(api.code(sms), /稍后/);
   await assert.rejects(api.verify(challengeId, "000000"), /有误/);
-  const { ticket } = await api.verify(challengeId, "123456");
+  const { ticket, registrationToken } = await api.verify(challengeId, "123456");
   await assert.rejects(api.verify(challengeId, "123456"), /过期/);
-  const session = await api.register(ticket, "小满", 1);
+  const session = await api.register(ticket, "小满", 1, registrationToken);
   assert.equal(session.nickname, "小满");
-  await assert.rejects(api.register(ticket, "小满", 1), /超时/);
+  await assert.rejects(
+    api.register(ticket, "小满", 1, registrationToken),
+    /超时/,
+  );
   const again = await api.code(sms);
   assert.equal(
     (await api.verify(again.challengeId, "123456")).userId,

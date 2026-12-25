@@ -1,0 +1,253 @@
+import { Hono } from "hono";
+import type postgres from "postgres";
+import * as S from "@yellow-trip/contract/schemas";
+import { withDatabase } from "./database.ts";
+import {
+  ApiFailure,
+  body,
+  dbUrl,
+  route,
+  type Bindings,
+  type Ctx,
+} from "./http.ts";
+import { actor } from "./auth.ts";
+import { userId } from "./feed.ts";
+import { catalog, card } from "./catalog.ts";
+const missing = () => new ApiFailure(404, "NOT_FOUND");
+const invalid = () => new ApiFailure(400, "INVALID_INPUT");
+export const social = new Hono<{ Bindings: Bindings }>();
+for (const action of ["like", "save"] as const) {
+  social.put(route(`/api/v1/posts/{postId}/${action}`), async (c) => {
+    const uid = (await actor(c)).userId,
+      id = c.req.param("postId")!,
+      { active } = await body(c, S.Toggle);
+    const count = await withDatabase(dbUrl(c), (sql) =>
+      sql.begin(async (tx) => {
+        const col = tx(action === "like" ? "liked" : "saved"),
+          changed = tx(action === "like" ? "liked_at" : "saved_at");
+        const [post] =
+          await tx`select id from trip.articles where id=${id} and published_at<=now() for update`;
+        if (!post) throw missing();
+        await tx`insert into trip.interactions(post_id,user_id,${col},${changed}) values(${id},${uid},${active},now())
+ on conflict(post_id,user_id) do update set ${col}=${active},${changed}=now() where trip.interactions.${col} is distinct from ${active}`;
+        const [stats] =
+          await tx`select likes,saves from trip.stats where post_id=${id}`;
+        return action === "like" ? stats.likes : stats.saves;
+      }),
+    );
+    return c.json(S.Reaction.parse({ active, count }));
+  });
+}
+social.put(route("/api/v1/users/{userId}/follow"), async (c) => {
+  const uid = (await actor(c)).userId,
+    id = c.req.param("userId")!,
+    { active } = await body(c, S.Toggle);
+  if (uid === id) throw invalid();
+  await withDatabase(dbUrl(c), (sql) =>
+    sql.begin(async (tx) => {
+      const [profile] =
+        await tx`select id from trip.profiles where id::text=${id} and enabled`;
+      if (!profile) throw missing();
+      if (active) {
+        const rows =
+          await tx`insert into trip.follows values(${uid},${id}) on conflict do nothing returning user_id`;
+        if (rows.length)
+          await tx`insert into trip.messages(recipient,sender,body) values(${id},${uid},'关注了你')`;
+      } else
+        await tx`delete from trip.follows where user_id=${uid} and author_id=${id}`;
+    }),
+  );
+  return c.json({ isFollowing: active, isBlocked: false });
+});
+function paging(c: Ctx) {
+  const value = S.Paging.safeParse(c.req.query());
+  if (!value.success) throw invalid();
+  const offset = Number(value.data.cursor ?? 0),
+    limit = Number(value.data.limit ?? 20);
+  if (!Number.isSafeInteger(offset) || offset < 0) throw invalid();
+  return { offset, limit };
+}
+function page<T>(items: T[], offset: number, limit: number) {
+  return {
+    items: items.slice(0, limit),
+    nextCursor: items.length > limit ? String(offset + limit) : null,
+  };
+}
+const author = (id: string, nickname: string) => ({
+  id,
+  nickname,
+  avatarUrl: null,
+  cityName: null,
+  badge: null,
+});
+async function comments(
+  sql: postgres.Sql,
+  user: string | undefined,
+  filter: {
+    post?: string;
+    root?: string;
+    id?: string;
+    hot?: boolean;
+    limit: number;
+    offset: number;
+  },
+) {
+  const rows = await sql`
+ select m.*,u.nickname,r.user_id target,t.nickname target_name,
+ (select count(*)::int from trip.comments a where a.root_id=m.id) replies,
+ (select count(*)::int from trip.comment_likes l where l.comment_id=m.id) likes,
+ exists(select 1 from trip.comment_likes l where l.comment_id=m.id and l.user_id=${user ?? null}) liked
+ from trip.comments m join trip.profiles u on u.id=m.user_id join trip.articles p on p.id=m.post_id
+ left join trip.comments r on r.id=m.reply_to left join trip.profiles t on t.id=r.user_id
+ where p.published_at<=now() and u.enabled
+ ${filter.id ? sql`and m.id::text=${filter.id}` : filter.root ? sql`and m.root_id::text=${filter.root}` : sql`and m.post_id=${filter.post!} and m.root_id is null`}
+ order by ${filter.hot ? sql`likes desc,` : sql``}m.created_at desc,m.id limit ${filter.limit + 1} offset ${filter.offset}`;
+  return rows.map((r) =>
+    S.Comment.parse({
+      id: r.id,
+      postId: r.post_id,
+      content: r.content,
+      author: author(r.user_id, r.nickname),
+      createdAt: r.created_at.toISOString(),
+      rootId: r.root_id,
+      replyTo: r.reply_to
+        ? { commentId: r.reply_to, userId: r.target, nickname: r.target_name }
+        : null,
+      replyCount: r.replies,
+      likeCount: r.likes,
+      viewer: { liked: r.liked, canReply: true },
+    }),
+  );
+}
+for (const path of [
+  "/api/v1/posts/{postId}/comments",
+  "/api/v1/comments/{rootId}/replies",
+] as const) {
+  social.get(route(path), async (c) => {
+    const uid = await userId(c),
+      { offset, limit } = paging(c);
+    const items = await withDatabase(dbUrl(c), (sql) =>
+      comments(sql, uid, {
+        offset,
+        limit,
+        post: c.req.param("postId"),
+        root: c.req.param("rootId"),
+        hot: c.req.query("sort") !== "latest",
+      }),
+    );
+    return c.json(page(items, offset, limit));
+  });
+}
+social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
+  const uid = (await actor(c)).userId,
+    id = c.req.param("postId")!,
+    data = await body(c, S.NewComment);
+  const key = S.Id.safeParse(c.req.header("Idempotency-Key"));
+  if (!key.success) throw invalid();
+  const result = await withDatabase(dbUrl(c), async (sql) => {
+    const row = await sql.begin(async (tx) => {
+      const [post] =
+        await tx`select author_id from trip.articles where id=${id} and published_at<=now() for share`;
+      if (!post) throw missing();
+      const [parent] = data.replyToId
+        ? await tx`select * from trip.comments where id::text=${data.replyToId} and post_id=${id}`
+        : [];
+      if (data.replyToId && !parent) throw missing();
+      const [saved] =
+        await tx`insert into trip.comments(post_id,user_id,content,root_id,reply_to,request_key)
+ values(${id},${uid},${data.content},${parent?.root_id ?? parent?.id ?? null},${parent?.id ?? null},${key.data}) on conflict do nothing returning id`;
+      if (!saved) {
+        const [duplicate] =
+          await tx`select id from trip.comments where user_id=${uid} and request_key=${key.data} and post_id=${id} and content=${data.content} and reply_to is not distinct from ${parent?.id ?? null}::uuid`;
+        if (!duplicate) throw invalid();
+        return duplicate;
+      }
+      const to = parent?.user_id ?? post.author_id;
+      if (to && to !== uid)
+        await tx`insert into trip.messages(recipient,sender,body) values(${to},${uid},${data.content})`;
+      return saved;
+    });
+    const [comment] = await comments(sql, uid, {
+      id: row.id,
+      limit: 1,
+      offset: 0,
+    });
+    const [stats] =
+      await sql`select count(*)::int total,(count(*) filter(where root_id=${comment.rootId}))::int replies from trip.comments where post_id=${id}`;
+    return S.Posted.parse({
+      comment,
+      commentCount: stats.total,
+      rootReplyCount: comment.rootId ? stats.replies : null,
+    });
+  });
+  return c.json(result);
+});
+social.put(route("/api/v1/comments/{commentId}/like"), async (c) => {
+  const user = (await actor(c)).userId,
+    id = c.req.param("commentId")!,
+    { active } = await body(c, S.Toggle);
+  const count = await withDatabase(dbUrl(c), (sql) =>
+    sql.begin(async (tx) => {
+      const [target] =
+        await tx`select id from trip.comments where id::text=${id} for update`;
+      if (!target) throw missing();
+      if (active)
+        await tx`insert into trip.comment_likes values(${id},${user}) on conflict do nothing`;
+      else
+        await tx`delete from trip.comment_likes where comment_id=${id} and user_id=${user}`;
+      const [n] =
+        await tx`select count(*)::int total from trip.comment_likes where comment_id=${id}`;
+      return n.total;
+    }),
+  );
+  return c.json({ active, count });
+});
+social.get(route("/api/v1/me/saved"), async (c) => {
+  const user = (await actor(c)).userId,
+    { limit, offset } = paging(c);
+  const rows = await withDatabase(dbUrl(c), (sql) =>
+    catalog(sql, { user, saved: true }),
+  );
+  return c.json(page(rows.slice(offset).map(card), offset, limit));
+});
+social.get(route("/api/v1/me/messages"), async (c) => {
+  const user = (await actor(c)).userId,
+    { limit, offset } = paging(c);
+  const rows = await withDatabase(
+    dbUrl(c),
+    async (sql) =>
+      sql`select m.*,p.nickname from trip.messages m join trip.profiles p on m.sender=p.id where recipient=${user} order by m.created_at desc limit ${limit + 1} offset ${offset}`,
+  );
+  return c.json(
+    S.Messages.parse(
+      page(
+        rows.map((r) => ({
+          id: r.id,
+          text: r.body,
+          author: author(r.sender, r.nickname),
+          unread: !r.seen,
+        })),
+        offset,
+        limit,
+      ),
+    ),
+  );
+});
+social.get(route("/api/v1/me/messages/unread-count"), async (c) => {
+  const user = (await actor(c)).userId;
+  const [row] = await withDatabase(
+    dbUrl(c),
+    async (sql) =>
+      sql`select count(*)::int n from trip.messages where recipient=${user} and not seen`,
+  );
+  return c.json({ unreadCount: row.n });
+});
+social.put(route("/api/v1/me/messages/read-all"), async (c) => {
+  const user = (await actor(c)).userId;
+  await withDatabase(
+    dbUrl(c),
+    async (sql) =>
+      sql`update trip.messages set seen=true where recipient=${user} and not seen`,
+  );
+  return c.json({ unreadCount: 0 });
+});

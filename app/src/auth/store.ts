@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { Session, type AuthSession } from "@yellow-trip/contract/schemas";
 import { resetViewer } from "../api/mock";
-import { setToken } from "../api/client";
+import { api, setToken } from "../api/client";
 import { openVault } from "./vault";
 type State = {
   status: "restoring" | "guest" | "registering" | "signedIn";
@@ -61,6 +61,8 @@ export function closeAuth(session?: AuthSession) {
   resolve?.(!!session);
 }
 export function logout() {
+  const current = useAuthStore.getState().session;
+  if (current) void api.logout(current.token).catch(() => {});
   vault?.clearAll();
   resetViewer();
   closeAuth();

@@ -1,6 +1,7 @@
 import { homeRoot } from "../../navigation";
 import React, { useState, useRef } from "react";
-import { View, TextInput, Keyboard } from "react-native";
+import { locate, usePosition, useForegroundLocation } from "../../location";
+import { View, TextInput, Keyboard, Linking } from "react-native";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -35,6 +36,7 @@ import { useChannelMotion, ChannelTitle } from "./components/ChannelTitle";
 import { blocks } from "./helpers/layout";
 
 export default function Home() {
+  useForegroundLocation();
   const { c, width, size, fontScale } = useUI(),
     { city, setCity } = useTrip(),
     config = useConfig((s) => s.config);
@@ -97,6 +99,7 @@ export default function Home() {
   }, [index, channels.length, bottom, width, reduced]);
   async function switchChannel(id: string) {
     if (id === "following" && !(await guard())) return;
+    if (id === "nearby") void locate(true);
     select(id);
   }
   const swipe = Gesture.Pan()
@@ -306,7 +309,7 @@ export default function Home() {
                       setCategory={setCategory}
                       switchChannel={switchChannel}
                       onScroll={active ? bar.onScroll : undefined}
-                      scroll={active ? scroll : undefined}
+                      scroll={active && bottom === 0 ? scroll : undefined}
                     />
                   )}
                 </ChannelPage>
@@ -389,7 +392,40 @@ function Feed({
   const single = tab === "following" || fontScale > 1.35;
   const rows = blocks(feed.data?.pages.flatMap((p) => p.items) ?? [], single);
 
+  const { point, status, canAsk } = usePosition();
   const failure = feed.isError || home.isError || regions.isError;
+  if (tab === "nearby" && !point)
+    return (
+      <View className="items-center justify-center gap-4 p-8">
+        {status === "loading" ? (
+          <>
+            <Spinner />
+            <Label>正在定位…</Label>
+          </>
+        ) : (
+          <>
+            <Label>
+              {status === "disabled"
+                ? "请先开启系统定位服务"
+                : status === "failed"
+                  ? "暂时无法定位，请稍后重试"
+                  : "授权定位后可查看 20 公里内的内容"}
+            </Label>
+            <Button
+              label={canAsk ? "获取位置" : "前往设置"}
+              onPress={() =>
+                canAsk ? void locate(true) : void Linking.openSettings()
+              }
+            />
+            <Button
+              label="返回城市推荐"
+              variant="text"
+              onPress={() => void switchChannel("city")}
+            />
+          </>
+        )}
+      </View>
+    );
   return (
     <LegendList
       style={{ flex: 1 }}
@@ -432,16 +468,24 @@ function Feed({
           }}
         >
           <View style={{ flex: 1, gap: 8 }}>
-            <PostCard post={item.left} single={single} />
+            <PostCard visible={!!scroll} post={item.left} single={single} />
             {item.belowLeft && (
-              <PostCard post={item.belowLeft} fill={!!item.belowRight} />
+              <PostCard
+                visible={!!scroll}
+                post={item.belowLeft}
+                fill={!!item.belowRight}
+              />
             )}
           </View>
           {!single && (
             <View style={{ flex: 1, gap: 8 }}>
-              {item.right && <PostCard post={item.right} />}
+              {item.right && <PostCard visible={!!scroll} post={item.right} />}
               {item.belowRight && (
-                <PostCard post={item.belowRight} fill={!!item.belowLeft} />
+                <PostCard
+                  visible={!!scroll}
+                  post={item.belowRight}
+                  fill={!!item.belowLeft}
+                />
               )}
             </View>
           )}

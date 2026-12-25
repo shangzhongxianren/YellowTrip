@@ -17,6 +17,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { RegionPicker } from "./Management";
 import { useAreas, useDirectory, mapSearch, validMap } from "./directory";
+import { uploadMedia } from "./api";
 import { Media, issue, type Post, type Block } from "./Article";
 
 function readFile(file: File): Promise<Block> {
@@ -36,9 +37,22 @@ function readFile(file: File): Promise<Block> {
           return fail("无法读取视频时长");
         if (el.duration > 900)
           return fail("单段视频最长 15 分钟，请裁剪或更换");
-        resolve({ type: "video", value: url });
+        resolve({
+          type: "video",
+          value: url,
+          width: el.videoWidth,
+          height: el.videoHeight,
+          durationMs: Math.round(el.duration * 1000),
+        });
       };
-    } else el.onload = () => resolve({ type: "image", value: url });
+    } else
+      el.onload = () =>
+        resolve({
+          type: "image",
+          value: url,
+          width: el.naturalWidth,
+          height: el.naturalHeight,
+        });
     el.src = url;
   });
 }
@@ -98,14 +112,19 @@ export function Editor({
       return setError("请填写有效的 Google 地图链接");
     const invalid = live ? issue(p) : !p.title.trim() ? "请填写草稿标题" : "";
     if (invalid) return setError(invalid);
-    save(
-      {
-        ...p,
-        title: p.title.trim(),
-        blocks: blocks.filter((b) => b.value.trim()),
-      },
-      live,
-    );
+    if ((p.lat == null) !== (p.lng == null))
+      return setError("请同时填写经纬度");
+    setBusy(true);
+    void Promise.resolve(
+      save(
+        {
+          ...p,
+          title: p.title.trim(),
+          blocks: blocks.filter((b) => b.value.trim()),
+        },
+        live,
+      ),
+    ).finally(() => setBusy(false));
   }
   const galleryEnd = blocks.findIndex((b) => b.type === "text");
   const count = galleryEnd < 0 ? blocks.length : galleryEnd;
@@ -150,7 +169,17 @@ export function Editor({
     setFileError("");
     const loaded: Block[] = [];
     try {
-      for (const file of files) loaded.push(await readFile(file));
+      for (const file of files) {
+        if (file.size > 50 * 1024 * 1024) throw Error("单个文件不能超过 50 MB");
+        const block = await readFile(file);
+        URL.revokeObjectURL(block.value);
+        const media = await uploadMedia(file);
+        loaded.push({
+          ...block,
+          value: media.url,
+          durationMs: media.durationMs,
+        });
+      }
       insert(index, loaded, replace);
     } catch (e) {
       loaded.forEach((item) => URL.revokeObjectURL(item.value));
@@ -169,13 +198,6 @@ export function Editor({
     if (!next.some((b) => b.type === "text"))
       next.push({ type: "text", value: "" });
     change({ blocks: next });
-  }
-  function sample() {
-    insert(
-      p.video ? 0 : count,
-      [{ type, value: p.video ? "/sample.mp4" : String(count % 5) }],
-      p.video && count > 0,
-    );
   }
   return (
     <>
@@ -239,14 +261,6 @@ export function Editor({
                 {p.video ? "主视频" : "文章图片"}
                 {count > 0 && !p.video ? " · " + count : ""}
               </b>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs text-slate-500"
-                onClick={sample}
-              >
-                使用示例{p.video ? "视频" : "图片"}
-              </Button>
             </div>
             <div
               className={
@@ -563,6 +577,53 @@ export function Editor({
               </small>
             )}
           </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label>
+              纬度
+              <Input
+                type="number"
+                step="any"
+                min="-90"
+                max="90"
+                placeholder="22.5431"
+                value={p.lat ?? ""}
+                onChange={(e) =>
+                  change({
+                    lat: e.target.value === "" ? null : Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+            <label>
+              经度
+              <Input
+                type="number"
+                step="any"
+                min="-180"
+                max="180"
+                placeholder="114.0579"
+                value={p.lng ?? ""}
+                onChange={(e) =>
+                  change({
+                    lng: e.target.value === "" ? null : Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+          </div>
+          <small>
+            使用 WGS84 主地点坐标。未填写坐标的文章不会进入附近推荐。
+          </small>
+          <label>
+            运营权重（0–1000）
+            <Input
+              type="number"
+              min="0"
+              max="1000"
+              value={p.weight ?? 0}
+              onChange={(e) => change({ weight: Number(e.target.value) })}
+            />
+          </label>
           <label className="grid gap-2">
             关联商户
             <select

@@ -83,6 +83,8 @@ export declare const PostCard: z.ZodObject<{
     }, z.core.$strip>;
     placeName: z.ZodNullable<z.ZodString>;
     distanceM: z.ZodNullable<z.ZodNumber>;
+    promoted: z.ZodOptional<z.ZodBoolean>;
+    impressionId: z.ZodOptional<z.ZodString>;
     likeCount: z.ZodNumber;
     viewer: z.ZodObject<{
         liked: z.ZodBoolean;
@@ -126,7 +128,10 @@ export declare const PostDetail: z.ZodObject<{
     }, z.core.$strip>;
     placeName: z.ZodNullable<z.ZodString>;
     distanceM: z.ZodNullable<z.ZodNumber>;
+    promoted: z.ZodOptional<z.ZodBoolean>;
+    impressionId: z.ZodOptional<z.ZodString>;
     likeCount: z.ZodNumber;
+    viewId: z.ZodOptional<z.ZodString>;
     regionId: z.ZodOptional<z.ZodString>;
     googleMapsUrl: z.ZodOptional<z.ZodURL>;
     media: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -233,6 +238,8 @@ export declare const Feed: z.ZodObject<{
         }, z.core.$strip>;
         placeName: z.ZodNullable<z.ZodString>;
         distanceM: z.ZodNullable<z.ZodNumber>;
+        promoted: z.ZodOptional<z.ZodBoolean>;
+        impressionId: z.ZodOptional<z.ZodString>;
         likeCount: z.ZodNumber;
         viewer: z.ZodObject<{
             liked: z.ZodBoolean;
@@ -289,6 +296,8 @@ export declare const FeedQuery: z.ZodObject<{
 export declare const SearchQuery: z.ZodObject<{
     cursor: z.ZodOptional<z.ZodString>;
     limit: z.ZodOptional<z.ZodString>;
+    lat: z.ZodOptional<z.ZodString>;
+    lng: z.ZodOptional<z.ZodString>;
     regionId: z.ZodString;
     q: z.ZodString;
     kind: z.ZodOptional<z.ZodEnum<{
@@ -319,6 +328,8 @@ export declare const Search: z.ZodObject<{
             }, z.core.$strip>;
             placeName: z.ZodNullable<z.ZodString>;
             distanceM: z.ZodNullable<z.ZodNumber>;
+            promoted: z.ZodOptional<z.ZodBoolean>;
+            impressionId: z.ZodOptional<z.ZodString>;
             likeCount: z.ZodNumber;
             viewer: z.ZodObject<{
                 liked: z.ZodBoolean;
@@ -445,6 +456,7 @@ export declare const Registration: z.ZodObject<{
     nickname: z.ZodString;
     avatar: z.ZodNullable<z.ZodNumber>;
     ticket: z.ZodString;
+    registrationToken: z.ZodString;
 }, z.core.$strip>;
 export declare const Session: z.ZodObject<{
     nickname: z.ZodString;
@@ -461,7 +473,31 @@ export declare const Verification: z.ZodUnion<readonly [z.ZodObject<{
     expiresAt: z.ZodNumber;
 }, z.core.$strip>, z.ZodObject<{
     ticket: z.ZodString;
+    registrationToken: z.ZodString;
 }, z.core.$strip>]>;
+export declare const Identity: z.ZodObject<{
+    nickname: z.ZodString;
+    avatar: z.ZodNullable<z.ZodNumber>;
+    userId: z.ZodString;
+    admin: z.ZodBoolean;
+}, z.core.$strip>;
+export declare const GoogleStart: z.ZodObject<{
+    client: z.ZodEnum<{
+        admin: "admin";
+        app: "app";
+    }>;
+    challenge: z.ZodString;
+}, z.core.$strip>;
+export declare const GoogleUrl: z.ZodObject<{
+    url: z.ZodURL;
+}, z.core.$strip>;
+export declare const GoogleExchange: z.ZodObject<{
+    code: z.ZodString;
+    verifier: z.ZodString;
+}, z.core.$strip>;
+export declare const Success: z.ZodObject<{
+    ok: z.ZodLiteral<true>;
+}, z.core.$strip>;
 export type Account = z.infer<typeof Destination>;
 export type AuthSession = z.infer<typeof Session>;
 export type Card = z.infer<typeof PostCard>;
@@ -469,3 +505,286 @@ export type Detail = z.infer<typeof PostDetail>;
 export type Reply = z.infer<typeof Comment>;
 export type ImageData = z.infer<typeof Picture>;
 export type Query = z.infer<typeof FeedQuery>;
+export declare const Coordinates: z.ZodObject<{
+    lat: z.ZodOptional<z.ZodString>;
+    lng: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export declare const Area: z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    country: z.ZodString;
+    city: z.ZodString;
+}, z.core.$strip>;
+export declare const ShopInput: z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    category: z.ZodString;
+    address: z.ZodString;
+    region: z.ZodString;
+    active: z.ZodBoolean;
+}, z.core.$strip>;
+export declare const ShopRow: z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    category: z.ZodString;
+    address: z.ZodString;
+    region: z.ZodString;
+    active: z.ZodBoolean;
+    balanceMinor: z.ZodNumber;
+    lockedMinor: z.ZodNumber;
+}, z.core.$strip>;
+export declare const Upload: z.ZodObject<{
+    url: z.ZodURL;
+    durationMs: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strip>;
+export declare const ContentBlock: z.ZodObject<{
+    type: z.ZodEnum<{
+        image: "image";
+        video: "video";
+        text: "text";
+    }>;
+    value: z.ZodString;
+    width: z.ZodOptional<z.ZodNumber>;
+    height: z.ZodOptional<z.ZodNumber>;
+    durationMs: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strip>;
+export declare const ArticleInput: z.ZodObject<{
+    id: z.ZodString;
+    title: z.ZodString;
+    regionId: z.ZodString;
+    shopId: z.ZodNullable<z.ZodString>;
+    place: z.ZodString;
+    lat: z.ZodNullable<z.ZodNumber>;
+    lng: z.ZodNullable<z.ZodNumber>;
+    googleMapsUrl: z.ZodString;
+    video: z.ZodBoolean;
+    blocks: z.ZodArray<z.ZodObject<{
+        type: z.ZodEnum<{
+            image: "image";
+            video: "video";
+            text: "text";
+        }>;
+        value: z.ZodString;
+        width: z.ZodOptional<z.ZodNumber>;
+        height: z.ZodOptional<z.ZodNumber>;
+        durationMs: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strip>>;
+    weight: z.ZodNumber;
+    publish: z.ZodBoolean;
+}, z.core.$strip>;
+export declare const ArticleRow: z.ZodObject<{
+    id: z.ZodString;
+    title: z.ZodString;
+    regionId: z.ZodString;
+    shopId: z.ZodNullable<z.ZodString>;
+    place: z.ZodString;
+    lat: z.ZodNullable<z.ZodNumber>;
+    lng: z.ZodNullable<z.ZodNumber>;
+    googleMapsUrl: z.ZodString;
+    video: z.ZodBoolean;
+    blocks: z.ZodArray<z.ZodObject<{
+        type: z.ZodEnum<{
+            image: "image";
+            video: "video";
+            text: "text";
+        }>;
+        value: z.ZodString;
+        width: z.ZodOptional<z.ZodNumber>;
+        height: z.ZodOptional<z.ZodNumber>;
+        durationMs: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strip>>;
+    weight: z.ZodNumber;
+    publish: z.ZodBoolean;
+    publishedAt: z.ZodNullable<z.ZodString>;
+    updatedAt: z.ZodString;
+    score: z.ZodNumber;
+    likes: z.ZodNumber;
+    views: z.ZodNumber;
+    author: z.ZodString;
+    comments: z.ZodNumber;
+    saves: z.ZodNumber;
+}, z.core.$strip>;
+export declare const Credit: z.ZodObject<{
+    shopId: z.ZodString;
+    ref: z.ZodString;
+    amountMinor: z.ZodNumber;
+    memo: z.ZodString;
+}, z.core.$strip>;
+export declare const Receipt: z.ZodObject<{
+    shopId: z.ZodString;
+    ref: z.ZodString;
+    amountMinor: z.ZodNumber;
+    memo: z.ZodString;
+    id: z.ZodString;
+    afterMinor: z.ZodNumber;
+    createdAt: z.ZodString;
+}, z.core.$strip>;
+export declare const CampaignInput: z.ZodObject<{
+    id: z.ZodString;
+    postId: z.ZodString;
+    shopId: z.ZodString;
+    tier: z.ZodEnum<{
+        basic: "basic";
+        priority: "priority";
+        premium: "premium";
+    }>;
+    mode: z.ZodEnum<{
+        time: "time";
+        impression: "impression";
+    }>;
+    quantity: z.ZodNumber;
+}, z.core.$strip>;
+export declare const Campaign: z.ZodObject<{
+    id: z.ZodString;
+    postId: z.ZodString;
+    shopId: z.ZodString;
+    tier: z.ZodEnum<{
+        basic: "basic";
+        priority: "priority";
+        premium: "premium";
+    }>;
+    mode: z.ZodEnum<{
+        time: "time";
+        impression: "impression";
+    }>;
+    quantity: z.ZodNumber;
+    remaining: z.ZodNumber;
+    lockedMinor: z.ZodNumber;
+    status: z.ZodString;
+}, z.core.$strip>;
+export declare const Metric: z.ZodObject<{
+    date: z.ZodString;
+    active: z.ZodNumber;
+    views: z.ZodNumber;
+    posts: z.ZodNumber;
+    comments: z.ZodNumber;
+}, z.core.$strip>;
+export declare const AdminData: z.ZodObject<{
+    shops: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        name: z.ZodString;
+        category: z.ZodString;
+        address: z.ZodString;
+        region: z.ZodString;
+        active: z.ZodBoolean;
+        balanceMinor: z.ZodNumber;
+        lockedMinor: z.ZodNumber;
+    }, z.core.$strip>>;
+    articles: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        title: z.ZodString;
+        regionId: z.ZodString;
+        shopId: z.ZodNullable<z.ZodString>;
+        place: z.ZodString;
+        lat: z.ZodNullable<z.ZodNumber>;
+        lng: z.ZodNullable<z.ZodNumber>;
+        googleMapsUrl: z.ZodString;
+        video: z.ZodBoolean;
+        blocks: z.ZodArray<z.ZodObject<{
+            type: z.ZodEnum<{
+                image: "image";
+                video: "video";
+                text: "text";
+            }>;
+            value: z.ZodString;
+            width: z.ZodOptional<z.ZodNumber>;
+            height: z.ZodOptional<z.ZodNumber>;
+            durationMs: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strip>>;
+        weight: z.ZodNumber;
+        publish: z.ZodBoolean;
+        publishedAt: z.ZodNullable<z.ZodString>;
+        updatedAt: z.ZodString;
+        score: z.ZodNumber;
+        likes: z.ZodNumber;
+        views: z.ZodNumber;
+        author: z.ZodString;
+        comments: z.ZodNumber;
+        saves: z.ZodNumber;
+    }, z.core.$strip>>;
+    users: z.ZodArray<z.ZodObject<{
+        nickname: z.ZodString;
+        avatar: z.ZodNullable<z.ZodNumber>;
+        userId: z.ZodString;
+        admin: z.ZodBoolean;
+    }, z.core.$strip>>;
+    receipts: z.ZodArray<z.ZodObject<{
+        shopId: z.ZodString;
+        ref: z.ZodString;
+        amountMinor: z.ZodNumber;
+        memo: z.ZodString;
+        id: z.ZodString;
+        afterMinor: z.ZodNumber;
+        createdAt: z.ZodString;
+    }, z.core.$strip>>;
+    campaigns: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        postId: z.ZodString;
+        shopId: z.ZodString;
+        tier: z.ZodEnum<{
+            basic: "basic";
+            priority: "priority";
+            premium: "premium";
+        }>;
+        mode: z.ZodEnum<{
+            time: "time";
+            impression: "impression";
+        }>;
+        quantity: z.ZodNumber;
+        remaining: z.ZodNumber;
+        lockedMinor: z.ZodNumber;
+        status: z.ZodString;
+    }, z.core.$strip>>;
+    metrics: z.ZodArray<z.ZodObject<{
+        date: z.ZodString;
+        active: z.ZodNumber;
+        views: z.ZodNumber;
+        posts: z.ZodNumber;
+        comments: z.ZodNumber;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
+export type AdminSnapshot = z.infer<typeof AdminData>;
+export type ArticleDraft = z.infer<typeof ArticleInput>;
+export type Promotion = z.infer<typeof CampaignInput>;
+export declare const EventProof: z.ZodObject<{
+    proof: z.ZodString;
+}, z.core.$strip>;
+export declare const errors: {
+    readonly UNAVAILABLE: readonly ["Service temporarily unavailable. Please try again.", "服务暂不可用，请稍后再试"];
+    readonly DATABASE: readonly ["Database unavailable. Try again later.", "数据库暂不可用"];
+    readonly INVALID_INPUT: readonly ["Check the submitted fields.", "请检查输入内容"];
+    readonly NOT_FOUND: readonly ["Content not found.", "内容不存在"];
+    readonly UNAUTHORIZED: readonly ["Please sign in again.", "请重新登录"];
+    readonly FORBIDDEN: readonly ["You do not have permission to access this resource.", "没有访问权限"];
+    readonly FILTER: readonly ["Invalid filter or expired cursor. Refresh and try again.", "筛选条件无效或分页已过期，请刷新"];
+    readonly MEDIA: readonly ["Use JPG, PNG, WebP or MP4 up to 15 minutes. Maximum file size is 50 MB.", "请使用 JPG、PNG、WebP 或不超过 15 分钟的 MP4，单文件上限 50 MB"];
+    readonly STORAGE: readonly ["Media upload failed. Please retry.", "媒体上传失败，请重试"];
+    readonly RATE_LIMIT: readonly ["Too many requests. Try again later.", "请求过于频繁，请稍后再试"];
+    readonly INVALID_CODE: readonly ["The verification code is incorrect or expired.", "验证码无效或已过期"];
+    readonly INVALID_TICKET: readonly ["Registration expired. Verify your email again.", "注册凭证无效，请重新验证邮箱"];
+    readonly AUTH_UNAVAILABLE: readonly ["Authentication is temporarily unavailable.", "认证服务暂不可用"];
+    readonly GOOGLE: readonly ["Google sign-in failed. Try again.", "Google 登录失败，请重试"];
+    readonly EMAIL_ONLY: readonly ["Only email verification is supported.", "目前仅支持邮箱验证码"];
+    readonly NICKNAME: readonly ["Enter a nickname.", "请输入昵称"];
+    readonly COORDINATES: readonly ["Provide both latitude and longitude.", "请同时填写经纬度"];
+    readonly MAP_URL: readonly ["Invalid Google Maps URL.", "Google 地图链接无效"];
+    readonly MISSING_MEDIA: readonly ["Add media of the selected type.", "请添加对应类型的媒体"];
+    readonly MEDIA_URL: readonly ["Invalid media URL.", "媒体地址无效"];
+    readonly INVALID_VIDEO: readonly ["Invalid video.", "无效的视频"];
+    readonly MISSING_UPLOAD: readonly ["Upload your media first.", "媒体尚未上传"];
+    readonly SHOP_REGION: readonly ["Merchant is inactive or outside this region.", "商户与地区不匹配或已停用"];
+    readonly ACTIVE_SHOP: readonly ["Cannot change merchants during a campaign.", "投放期间不能更换商户"];
+    readonly SHOP_INACTIVE: readonly ["Merchant not found or disabled.", "商户不存在或已停用"];
+    readonly DUPLICATE_RECEIPT: readonly ["This receipt has already been used.", "收款凭证号已使用"];
+    readonly DAILY_LIMIT: readonly ["Daily credit limit exceeded.", "超过当日充值限额"];
+    readonly QUANTITY: readonly ["Invalid campaign quantity.", "投放数量不在可选范围内"];
+    readonly CAMPAIGN_POST: readonly ["Select a published article for this merchant.", "请选择该商户的已发布文章"];
+    readonly DUPLICATE_CAMPAIGN: readonly ["Campaign ID already used.", "投放编号已使用"];
+    readonly ACTIVE_CAMPAIGN: readonly ["This article already has an active campaign.", "该文章已有有效投放"];
+    readonly BALANCE: readonly ["Merchant disabled or insufficient balance.", "商户停用或可用余额不足"];
+    readonly DUPLICATE: readonly ["A record with these details already exists.", "相同记录已存在"];
+    readonly NETWORK: readonly ["Check your connection and try again.", "请检查网络后重试"];
+    readonly ADMIN_ONLY: readonly ["This account does not have admin access.", "当前账号未获管理权限，请联系管理员"];
+};
+export type ErrorCode = keyof typeof errors;
+export declare function businessError(code: string, locale?: string): "Service temporarily unavailable. Please try again." | "服务暂不可用，请稍后再试" | "Database unavailable. Try again later." | "数据库暂不可用" | "Check the submitted fields." | "请检查输入内容" | "Content not found." | "内容不存在" | "Please sign in again." | "请重新登录" | "You do not have permission to access this resource." | "没有访问权限" | "Invalid filter or expired cursor. Refresh and try again." | "筛选条件无效或分页已过期，请刷新" | "Use JPG, PNG, WebP or MP4 up to 15 minutes. Maximum file size is 50 MB." | "请使用 JPG、PNG、WebP 或不超过 15 分钟的 MP4，单文件上限 50 MB" | "Media upload failed. Please retry." | "媒体上传失败，请重试" | "Too many requests. Try again later." | "请求过于频繁，请稍后再试" | "The verification code is incorrect or expired." | "验证码无效或已过期" | "Registration expired. Verify your email again." | "注册凭证无效，请重新验证邮箱" | "Authentication is temporarily unavailable." | "认证服务暂不可用" | "Google sign-in failed. Try again." | "Google 登录失败，请重试" | "Only email verification is supported." | "目前仅支持邮箱验证码" | "Enter a nickname." | "请输入昵称" | "Provide both latitude and longitude." | "请同时填写经纬度" | "Invalid Google Maps URL." | "Google 地图链接无效" | "Add media of the selected type." | "请添加对应类型的媒体" | "Invalid media URL." | "媒体地址无效" | "Invalid video." | "无效的视频" | "Upload your media first." | "媒体尚未上传" | "Merchant is inactive or outside this region." | "商户与地区不匹配或已停用" | "Cannot change merchants during a campaign." | "投放期间不能更换商户" | "Merchant not found or disabled." | "商户不存在或已停用" | "This receipt has already been used." | "收款凭证号已使用" | "Daily credit limit exceeded." | "超过当日充值限额" | "Invalid campaign quantity." | "投放数量不在可选范围内" | "Select a published article for this merchant." | "请选择该商户的已发布文章" | "Campaign ID already used." | "投放编号已使用" | "This article already has an active campaign." | "该文章已有有效投放" | "Merchant disabled or insufficient balance." | "商户停用或可用余额不足" | "A record with these details already exists." | "相同记录已存在" | "Check your connection and try again." | "请检查网络后重试" | "This account does not have admin access." | "当前账号未获管理权限，请联系管理员";

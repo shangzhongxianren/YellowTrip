@@ -34,6 +34,7 @@ export default ({ config }: ConfigContext) => {
     ...config,
     name: "Yellow Trip",
     slug: "yellow-trip",
+    scheme: "yellowtrip",
     version: require("./package.json").version,
     icon: "./assets/icon.png",
     newArchEnabled: true,
@@ -50,6 +51,10 @@ export default ({ config }: ConfigContext) => {
     extra: { otaEnabled: { ios: Boolean(ios), android: Boolean(android) } },
     plugins: [
       "expo-secure-store",
+      [
+        "expo-location",
+        { locationWhenInUsePermission: "用于显示附近的文章和到目的地的距离。" },
+      ],
       fixRevopushOnCreate,
       ["expo-build-properties", { ios: { deploymentTarget: "15.5" } }],
       [

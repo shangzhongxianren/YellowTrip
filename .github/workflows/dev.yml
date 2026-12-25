@@ -56,7 +56,7 @@ jobs:
           node-version: 24
       - uses: pnpm/action-setup@v4
       - run: |
-          pnpm --filter ./ci --filter ./contract --filter "./${{ matrix.target }}" install --frozen-lockfile
+          pnpm --filter yellow-trip-tools --filter ./ci --filter ./contract --filter "./${{ matrix.target }}" install --frozen-lockfile
           pnpm -C contract run build
       - if: matrix.target == 'admin'
         run: pnpm -C admin run build
@@ -67,7 +67,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PAGES_TOKEN }}
           PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
       - if: matrix.target == 'backend'
-        run: pnpm -C backend run check && pnpm -C backend test
+        run: pnpm -C backend run format:check && pnpm -C backend lint && pnpm -C backend run check && pnpm -C backend test
       - name: Apply Supabase dev migrations
         if: matrix.target == 'backend'
         run: bash backend/supabase/migrate.sh
@@ -75,11 +75,17 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           PGHOST: ${{ vars.SUPABASE_POOLER_HOST }}
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          BOOTSTRAP_ADMIN_EMAIL: ${{ secrets.BOOTSTRAP_ADMIN_EMAIL }}
           HYPERDRIVE_DB_PASSWORD: ${{ secrets.HYPERDRIVE_DB_PASSWORD }}
       - if: matrix.target == 'backend'
         working-directory: backend
-        run: ../ci/node_modules/.bin/wrangler deploy --env dev
+        run: |
+          ../ci/node_modules/.bin/wrangler deploy --env dev \
+            --var "SUPABASE_URL:${SUPABASE_URL:?}" \
+            --var "SUPABASE_PUBLISHABLE_KEY:${SUPABASE_PUBLISHABLE_KEY:?}"
         env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
       - name: Check Worker and Supabase readiness

@@ -22,6 +22,7 @@ import type { CountryCode } from "libphonenumber-js";
 import { Button, Tap, Label, Icon, Avatar, yellow } from "../../components";
 import { useUI } from "../../hooks/useUI";
 import { closeAuth, useAuthStore } from "../../auth/store";
+import { googleLogin } from "../../auth/google";
 import { api } from "../../api/client";
 import { destination, requestCode, type CodeRequest } from "./helpers/account";
 import { Form } from "./components/Form";
@@ -65,6 +66,16 @@ export default function Auth() {
   const [busy, setBusy] = useState(false);
   const [challenge, setChallenge] = useState<CodeRequest>();
   const [ticket, setTicket] = useState("");
+  const [proof, setProof] = useState("");
+  function finish(result: Awaited<ReturnType<typeof api.verify>>) {
+    Keyboard.dismiss();
+    if ("ticket" in result) {
+      setTicket(result.ticket);
+      setProof(result.registrationToken);
+      useAuthStore.setState({ status: "registering" });
+      go("register");
+    } else closeAuth(result);
+  }
   const [avatar, setAvatar] = useState<number | null>(null);
   const fields = useRef({ sms: "", email: "" });
   const [webInset, setWebInset] = useState(0);
@@ -109,6 +120,7 @@ export default function Auth() {
         confirm: "确认返回",
         action: () => {
           setTicket("");
+          setProof("");
           setChallenge(undefined);
           setAvatar(null);
           useAuthStore.setState({ status: "guest" });
@@ -175,7 +187,7 @@ export default function Auth() {
           onPress={() =>
             info(
               "用户协议",
-              "当前为本地演示，登录及互动仅使用模拟账号。正式协议待接入。",
+              "请使用本人邮箱或 Google 账号登录。请勿分享验证码。",
             )
           }
           className="justify-center"
@@ -193,7 +205,7 @@ export default function Auth() {
           onPress={() =>
             info(
               "隐私政策",
-              "预览仅在本地模拟验证，不发送短信或邮件。请使用测试数据。正式隐私政策待接入。",
+              "登录信息用于验证身份。定位只在获得授权后用于附近内容与距离计算。",
             )
           }
           className="justify-center"
@@ -268,11 +280,19 @@ export default function Auth() {
             start={start}
             terms={terms}
             provider={async (name) => {
-              if (await consent())
+              if (name !== "Google" || busy || !(await consent())) return;
+              setBusy(true);
+              try {
+                const result = await googleLogin();
+                if (result) finish(result);
+              } catch (e) {
                 info(
-                  name + " 登录",
-                  "此登录方式暂未开放，请使用手机号或邮箱。",
+                  "Google 登录",
+                  e instanceof Error ? e.message : "登录失败",
                 );
+              } finally {
+                setBusy(false);
+              }
             }}
           />
         )}
@@ -331,14 +351,16 @@ export default function Auth() {
             waiting={!!dialog}
             busyLabel={sms ? "短信发送中…" : "邮件发送中…"}
             below={
-              <Button
-                variant="text"
-                label={sms ? "使用邮箱登录" : "使用手机号登录"}
-                disabled={busy}
-                onPress={() => {
-                  start(sms ? "email" : "sms");
-                }}
-              />
+              sms && (
+                <Button
+                  variant="text"
+                  label={sms ? "使用邮箱登录" : "使用手机号登录"}
+                  disabled={busy}
+                  onPress={() => {
+                    start("email");
+                  }}
+                />
+              )
             }
             terms={terms}
           />
@@ -348,14 +370,7 @@ export default function Auth() {
             request={challenge}
             setBusy={setBusy}
             compact={compact}
-            done={(result) => {
-              Keyboard.dismiss();
-              if ("ticket" in result) {
-                setTicket(result.ticket);
-                useAuthStore.setState({ status: "registering" });
-                go("register");
-              } else closeAuth(result);
-            }}
+            done={finish}
           />
         )}
         {step === "register" && ticket && (
@@ -413,7 +428,7 @@ export default function Auth() {
             }}
             validate={(v) => (!v.trim() ? "请输入昵称" : undefined)}
             submit={async (nickname) =>
-              closeAuth(await api.register(ticket, nickname, avatar))
+              closeAuth(await api.register(ticket, nickname, avatar, proof))
             }
             button="完成注册"
             busyLabel="注册中…"

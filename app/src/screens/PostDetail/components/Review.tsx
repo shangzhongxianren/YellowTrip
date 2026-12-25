@@ -1,4 +1,5 @@
 import Animated from "react-native-reanimated";
+import { Linking } from "react-native";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { Carousel } from "react-native-reanimated-carousel";
@@ -77,13 +78,31 @@ export function Review({
       </View>
       <View className="px-4 pt-1 pb-4 gap-3">
         <Label size={20} bold>
-          {card.title}
+          {p?.title ?? card.title}
         </Label>
         {p && (
           <>
             <Label size={16} style={{ lineHeight: size(26) }}>
               {p.body}
             </Label>
+            {p.placeName && (
+              <Label muted>
+                {p.placeName}
+                {p.distanceM === null
+                  ? ""
+                  : " · " +
+                    (p.distanceM < 1000
+                      ? p.distanceM + " m"
+                      : (p.distanceM / 1000).toFixed(1) + " km")}
+              </Label>
+            )}
+            {p.googleMapsUrl && (
+              <Button
+                variant="secondary"
+                label="在 Google 地图中查看"
+                onPress={() => void Linking.openURL(p.googleMapsUrl!)}
+              />
+            )}
             {!!p.authorRating && (
               <View className="flex-row items-center gap-2">
                 <Label muted>作者评分</Label>
