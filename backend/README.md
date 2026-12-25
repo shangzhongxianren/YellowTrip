@@ -28,8 +28,17 @@
 | 测试环境 | 部署到 Cloudflare Workers，联调必须覆盖真实 Workers 运行时 |
 | 生产环境 | 同一代码库必须可部署到 AWS Lambda + API Gateway 或 Google Cloud Run。每次上线选一个目标，无需双云同时运行 |
 | 主数据库 | 使用 Supabase 托管的 PostgreSQL，启用 PostGIS。业务数据、推荐特征、推广额度和资金流水均以 PostgreSQL 为准 |
+| 数据访问 | 常规业务读写统一使用 Drizzle ORM，复用 postgres.js 和平台连接池。复杂查询与关键事务遵循第 3.1 节 |
+| 身份认证 | App 与 Admin 的注册、登录、验证码和会话统一使用 Supabase Auth。Hono 负责契约适配和业务授权，详见第 3.2 节 |
 | 缓存 | Redis 可选。首版允许仅用 PostgreSQL 实现快照和任务队列，缓存不可承担唯一的扣费记录或幂等判断 |
-| 接口边界 | 先修改 contract 中的 Zod 和 Hono 路由，再生成 OpenAPI 和客户端类型。禁止客户端直接写入数据库、提交推荐分或决定扣费金额 |
+| 接口契约 | [contract](../contract/README.md) 是 Admin、App、Backend 三端共用的唯一 API 契约。禁止客户端直接写入数据库、提交推荐分或决定扣费金额 |
+
+### 三端共用 contract
+
+- **Contract** 统一定义 Zod 请求与响应、Hono 路由、错误结构、认证会话和分页规则。任何接口变更先改 contract，再生成 OpenAPI 和客户端类型。管理端专用路由也放在同一包中，按模块划分。
+- **Backend** 注册公共契约中的路由并校验输入、输出和权限。Drizzle 表结构与 Supabase Auth 原始响应由后端映射到契约类型，不作为客户端接口。
+- **Admin 和 App** 都从 `@yellow-trip/contract` 使用共享类型和接口定义，禁止各自复制 DTO、硬编码另一套路由或绕过 Backend 直接读写业务数据库。共享契约不代表共享权限，管理接口仍由后端鉴权。
+- **联动验证** 修改 contract 时检查三端兼容性，尤其要覆盖仍在使用旧契约的已安装 App。推送 dev 后，CI 必须触发 Admin、Backend、Android 和 iOS 的发布流程，移动端按原生改动与基线决定打包或 OTA。
 
 ## 2. 运行时与目录边界
 
@@ -67,9 +76,35 @@ backend/
 **测试环境**由 Hono 经 Hyperdrive 访问 PostgreSQL。其他平台可通过独立适配器接入 Supavisor 或 Supabase Data API。简单查询使用参数化筛选，复杂空间召回和一致性写入使用版本化 PostgreSQL 函数。一个原子业务动作对应一次 RPC，不能把多次 HTTP 请求当作同一事务。参考 [Supabase 数据库函数](https://supabase.com/docs/guides/database/functions) 和 [PostgREST 请求事务](https://docs.postgrest.org/en/stable/references/transactions.html)。
 
 - 推荐明细、风控、钱包、流水和投放表放在非公开 schema。仅暴露需要的函数，撤销 PUBLIC、anon 和非授权角色的执行权限。对暴露的表启用 RLS。后端从已验证会话确定操作者，校验角色、商户归属和地区范围。高权限服务凭证不得代替业务授权。
-- 如需直接执行 SQL，单独实现数据库适配器并验证目标运行时兼容性。弹性实例默认使用 Supavisor 事务池，关闭命名预处理语句，不依赖跨事务的会话状态。迁移和需要固定会话的维护作业使用独立直连或会话池。参考 [Supabase 连接模式](https://supabase.com/docs/guides/database/connecting-to-postgres)。
+- Workers 经 Hyperdrive 连接 Supabase 直连地址，不叠加 Supavisor。AWS 和 GCP 的弹性实例默认使用 Supavisor 事务池。关闭命名预处理语句，不依赖跨事务的会话状态。迁移和需要固定会话的维护作业使用独立直连或会话池。参考 [Supabase 连接模式](https://supabase.com/docs/guides/database/connecting-to-postgres)。
 - 直连适配器的连接预算按“最大并发实例数 × 每实例池上限 + 任务连接 + 运维预留”估算。分别核对池客户端上限与实际 PostgreSQL 后端连接上限。HTTP 路径也要限制在途请求，监控 Data API 的连接等待和超时。禁止每次请求创建无上限的连接池。
 - 迁移由部署流水线单独执行，实例启动不执行 DDL。先扩展字段和索引，再回填、切读写、清理旧结构。测试项目必须验证从空库初始化、升级、恢复和旧版本兼容。
+
+### 3.1 Drizzle ORM 使用边界
+
+以下为新增业务代码的开发要求。当前连接池探针使用 postgres.js，Drizzle 和 Supabase Auth 尚未接入运行时代码。
+
+- **常规读写**使用 Drizzle 的 PostgreSQL schema、类型推导和查询构造器，覆盖商户、文章、互动和充值订单等业务。查询放在数据访问层，显式选择字段、限定分页大小和访问范围。对外响应通过 [contract](../contract/src/schemas.ts) 校验，不直接返回数据库行。
+- **连接与事务**使用 `drizzle-orm/postgres-js`，在 [withDatabase](./src/database.ts) 回调内用传入的 sql 客户端创建 Drizzle 实例。禁止另建连接池或全局缓存客户端。事务内只使用当前 tx，禁止在事务中另取连接或调用外部支付接口。
+- **复杂 SQL**允许 PostGIS 范围召回、推荐打分排序、窗口查询和批量聚合使用参数化 SQL 或版本化 PostgreSQL 函数。动态列名、排序方向只能来自白名单。禁止将请求值直接拼接进 SQL 或传给 `sql.raw`。
+- **资金与额度**涉及入账、扣费、曝光核销或退款时，必须在同一数据库事务中完成幂等校验、条件更新、流水和审计写入。禁止先读余额再无条件覆盖。并发重试必须验证不会重复入账或超扣。
+- **迁移**以 `backend/supabase/migrations/` 下已审查的 SQL 为唯一部署来源。Drizzle Kit 可生成差异供审查，合入前补齐索引、函数、RLS 和授权。禁止向共享环境执行 `drizzle-kit push`，禁止启动时自动迁移或维护第二套迁移记录。不得让 Drizzle 管理 Supabase 的 auth、storage 等托管表。
+
+### 3.2 Supabase Auth 与业务授权
+
+App 和 Admin 通过 Hono 使用[公共认证路由](../contract/src/routes.ts)。由后端适配 Supabase Auth，统一处理注册、验证码发送与验证、第三方登录、会话刷新和退出。禁止自建密码库、验证码校验器或平行的登录令牌体系。
+
+| 场景 | 后端要求 |
+| --- | --- |
+| App 注册与登录 | 支持邮箱验证码、短信验证码、Google 和 iOS 的 Apple 登录。用 Supabase Auth 用户 UUID 关联业务资料，昵称、头像、角色和商户归属存放在业务表 |
+| Admin 登录 | 支持邮箱验证码和 Google 快速登录。仅允许已授权且启用的管理员访问。首次登录或普通用户注册不得自动获得管理权限 |
+| 验证码 | `POST /api/v1/auth/code` 绑定渠道和接收地址，返回 challengeId 和 retryAfter。按地址和来源限流。`POST /api/v1/auth/verify` 通过 challengeId 找到原始目标，交由 Supabase Auth 验证。挑战须限时、限制尝试次数并防重放 |
+| 首次完善资料 | 已验证但缺少业务资料时，按契约返回短时、一次性 ticket，绑定已验证用户。仅 `POST /api/v1/auth/register` 可消费它，幂等创建资料后返回 Session。ticket 不能调用受保护接口 |
+| 会话生命周期 | Session.token 使用 Supabase Auth 的访问令牌。Google、Apple、刷新和退出接口先补充 contract 与测试。刷新令牌不得进入 URL、日志或普通前端持久化存储。退出时撤销相应刷新会话并清理客户端缓存 |
+
+- Hono 中间件必须验证访问令牌的签名、签发方、受众和过期时间，只信任当前环境项目的身份。用已验证的 sub 确定操作者。无效会话返回 401，无业务权限返回 403。
+- 每次受保护操作校验账号状态、角色、商户归属和地区范围。禁止信任客户端传入的角色或可由用户修改的元数据。Hyperdrive 使用共享数据库角色，不能假定 SQL 查询自动继承用户 JWT。需要 RLS 上下文时，只能在当前事务内设置已验证身份，并测试连接复用不会串号。
+- 第三方登录仅允许已登记的回调地址。开发和生产分离 Auth 项目、回调地址及会话。禁止记录验证码、ticket、令牌和第三方密钥。测试须覆盖跨环境令牌、过期与重放、普通账号访问后台、管理员被停用和跨商户访问。
 
 ## 4. 推荐系统的数据与查询设计
 
