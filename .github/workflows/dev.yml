@@ -75,6 +75,15 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           PGHOST: ${{ vars.SUPABASE_POOLER_HOST }}
           PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          HYPERDRIVE_DB_PASSWORD: ${{ secrets.HYPERDRIVE_DB_PASSWORD }}
+      - name: Provision dev Hyperdrive
+        if: matrix.target == 'backend' && vars.CF_HYPERDRIVE_ID == ''
+        run: node backend/supabase/bootstrap-hyperdrive.mjs
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CF_HYPERDRIVE_TOKEN: ${{ secrets.CF_HYPERDRIVE_TOKEN }}
+          HYPERDRIVE_DB_PASSWORD: ${{ secrets.HYPERDRIVE_DB_PASSWORD }}
       - if: matrix.target == 'backend'
         working-directory: backend
         run: |
