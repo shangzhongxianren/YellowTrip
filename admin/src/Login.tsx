@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import { google, sendCode, verify, useSession } from "./api";
 import { useMutation } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
@@ -52,7 +53,7 @@ export function Login({ enter }: { enter: () => void }) {
               e.preventDefault();
               if (action.isPending) return;
               if (!challenge || sent !== email || !/^\d{6}$/.test(code))
-                return setError("请获取并填写六位验证码");
+                return setError(businessError("CODE_REQUIRED"));
               setError("");
               action.mutate(async () => {
                 await verify(challenge, code);
@@ -97,7 +98,7 @@ export function Login({ enter }: { enter: () => void }) {
                         address: email,
                       }).success
                     )
-                      return setError("请输入有效邮箱");
+                      return setError(businessError("EMAIL"));
                     setError("");
                     action.mutate(async () => {
                       const next = await sendCode(email);

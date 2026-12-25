@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AdminSnapshot, Promotion } from "@yellow-trip/contract/schemas";
@@ -69,15 +70,15 @@ export function Recharge({
   const value = Number(amount);
   const normalized = ref.trim().toUpperCase();
   const error = !shops[shop]?.active
-    ? "商户已停用，无法充值"
+    ? businessError("SHOP_INACTIVE")
     : !/^\d+$/.test(amount) || value < 100 || value > 10000
-      ? "请输入 100 至 10,000 元的整数金额"
+      ? businessError("AMOUNT")
       : value + todaySum > 20000
-        ? "超出该商户今日 20,000 元充值限额"
+        ? businessError("DAILY_LIMIT")
         : !normalized
-          ? "请填写收款凭证号"
+          ? businessError("RECEIPT")
           : entries.some((e) => e.ref === normalized)
-            ? "该凭证已入账，请勿重复充值"
+            ? businessError("DUPLICATE_RECEIPT")
             : "";
   const cache = useQueryClient();
   const payment = useMutation({

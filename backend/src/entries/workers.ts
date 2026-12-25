@@ -1,3 +1,12 @@
 import { createApp } from "../app.ts";
+import { withDatabase } from "../database.ts";
+import type { Bindings } from "../http.ts";
 
-export default createApp();
+export default Object.assign(createApp(), {
+  async scheduled(_event: unknown, env: Bindings) {
+    if (!env.HYPERDRIVE) throw Error("Missing database binding");
+    await withDatabase(env.HYPERDRIVE.connectionString, async (sql) => {
+      await sql`select trip.settle()`;
+    });
+  },
+});

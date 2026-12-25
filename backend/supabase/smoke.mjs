@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import * as S from "@yellow-trip/contract/schemas";
+
+async function check(path, schema, status = 200) {
+  const res = await fetch(
+    "https://yellow-trip-api-dev.seasplayoffical.workers.dev/api/v1/" + path,
+    {
+      signal: AbortSignal.timeout(15000),
+      redirect: "error",
+    },
+  );
+  const label = path.split("?")[0];
+  assert.equal(res.status, status, label + " returned " + res.status);
+  const result = schema.safeParse(await res.json());
+  assert.ok(result.success, label + " failed contract validation");
+  console.log(label, status);
+  return result.data;
+}
+for (const path of ["auth/me", "admin/data"]) {
+  const error = await check(path, S.ApiError, 401);
+  assert.equal(error.code, "UNAUTHORIZED");
+  assert.equal(error.message, S.errors.UNAUTHORIZED[0]);
+}
+const regions = await check("regions", S.Regions);
+assert.ok(regions.items.some((r) => r.id === "sz"));
+await check("home/config?regionId=sz", S.HomeConfig);
+const city = "feed?mode=city&regionId=sz&limit=2";
+const page = await check(city, S.Feed);
+if (page.nextCursor) {
+  const next = await check(
+    city + "&cursor=" + encodeURIComponent(page.nextCursor),
+    S.Feed,
+  );
+  assert.ok(
+    next.items.every((item) => !page.items.some((p) => p.id === item.id)),
+  );
+}
+const nearby = await check(
+  "feed?mode=nearby&regionId=sz&lat=22.54&lng=113.93",
+  S.Feed,
+);
+assert.ok(
+  nearby.items.every(
+    (item) => item.distanceM !== null && item.distanceM <= 20000,
+  ),
+);
+await check("feed?mode=nearby&regionId=sz", S.ApiError, 400);

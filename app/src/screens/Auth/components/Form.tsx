@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import React, { useState, useRef } from "react";
 import { View, TextInput, type TextInputProps, Keyboard } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -79,7 +80,7 @@ export function Form({
       try {
         await submit(value.text.trim());
       } catch (e) {
-        setError(e instanceof Error ? e.message : "请求失败，请重试");
+        setError(e instanceof Error ? e.message : businessError("NETWORK"));
       } finally {
         setBusy(false);
       }

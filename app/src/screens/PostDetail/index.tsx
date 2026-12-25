@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import React, { useRef } from "react";
 import { View, StyleSheet, Share, Platform, Alert } from "react-native";
 import { usePosition } from "../../location";
@@ -108,7 +109,7 @@ export default function PostDetail(
     } catch (e) {
       if (e instanceof Error && e.name === "AbortError") return;
       if (Platform.OS === "web") window.prompt("复制分享链接", p.shareUrl);
-      else Alert.alert("分享失败，请稍后重试");
+      else Alert.alert(businessError("SHARE"));
     }
   }
   async function compose(target?: Reply) {

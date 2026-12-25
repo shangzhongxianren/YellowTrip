@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import React, { useEffect, useRef, useState } from "react";
 import {
   BackHandler,
@@ -288,7 +289,9 @@ export default function Auth() {
               } catch (e) {
                 info(
                   "Google 登录",
-                  e instanceof Error ? e.message : "登录失败",
+                  e instanceof Error
+                    ? e.message
+                    : businessError("AUTH_UNAVAILABLE"),
                 );
               } finally {
                 setBusy(false);
@@ -340,8 +343,8 @@ export default function Auth() {
               destination(v, sms ? iso : undefined)
                 ? undefined
                 : sms
-                  ? "请输入正确的手机号"
-                  : "请输入正确的邮箱地址"
+                  ? businessError("PHONE")
+                  : businessError("EMAIL")
             }
             submit={async (text) => {
               if (await consent()) await send(text);
@@ -422,11 +425,13 @@ export default function Auth() {
               </View>
             }
             input={{
-              placeholder: "请输入昵称",
+              placeholder: businessError("NICKNAME"),
               accessibilityLabel: "昵称",
               maxLength: 20,
             }}
-            validate={(v) => (!v.trim() ? "请输入昵称" : undefined)}
+            validate={(v) =>
+              !v.trim() ? businessError("NICKNAME") : undefined
+            }
             submit={async (nickname) =>
               closeAuth(await api.register(ticket, nickname, avatar, proof))
             }

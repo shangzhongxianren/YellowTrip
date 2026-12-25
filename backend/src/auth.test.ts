@@ -78,6 +78,7 @@ test("English API errors are independent of Accept-Language; clients translate b
     assert.equal(businessError(code, "en-US"), english);
     assert.equal(businessError(code, "zh-CN"), chinese);
   }
+  assert.equal(businessError("constructor", "en"), errors.UNAVAILABLE[0]);
   const res = await worker.request("/api/v1/admin/data", {
     headers: { "Accept-Language": "zh-CN" },
   });

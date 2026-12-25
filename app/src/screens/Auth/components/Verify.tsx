@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import React, { useEffect, useRef, useState } from "react";
 import { View, TextInput, AppState } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -67,7 +68,9 @@ export function Verify({
         done(result);
       } catch (e) {
         form.reset();
-        setError(e instanceof Error ? e.message : "验证失败，请重试");
+        setError(
+          e instanceof Error ? e.message : businessError("AUTH_UNAVAILABLE"),
+        );
         requestAnimationFrame(() => input.current?.focus());
       } finally {
         lock.current = false;
@@ -87,7 +90,9 @@ export function Verify({
       setSeconds(remaining(next));
       form.reset();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "发送失败，请重试");
+      setError(
+        e instanceof Error ? e.message : businessError("AUTH_UNAVAILABLE"),
+      );
     } finally {
       lock.current = false;
       setBusy(false);
@@ -127,9 +132,13 @@ export function Verify({
               name="code"
               validators={{
                 onBlur: ({ value }) =>
-                  value && value.length < 6 ? "请输入六位验证码" : undefined,
+                  value && value.length < 6
+                    ? businessError("CODE_REQUIRED")
+                    : undefined,
                 onSubmit: ({ value }) =>
-                  /^\d{6}$/.test(value) ? undefined : "请输入六位验证码",
+                  /^\d{6}$/.test(value)
+                    ? undefined
+                    : businessError("CODE_REQUIRED"),
               }}
             >
               {(field) => {

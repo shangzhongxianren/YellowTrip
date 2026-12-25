@@ -93,6 +93,7 @@ jobs:
         run: |
           curl -fsS --max-time 10 --retry 6 --retry-all-errors --retry-delay 5 \
             https://yellow-trip-api-dev.seasplayoffical.workers.dev/ready | jq -e '.ok == true'
+          node backend/supabase/smoke.mjs
       - run: node ci/state.mjs record ${{ matrix.target }}
         env:
           GH_TOKEN: ${{ github.token }}

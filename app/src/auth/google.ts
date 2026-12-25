@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
 import { api } from "../api/client";
@@ -22,6 +23,6 @@ export async function googleLogin() {
   if (result.type !== "success") return;
   const code = new URL(result.url).searchParams.get("code");
   if (!code || !result.url.startsWith(redirect + "?"))
-    throw Error("Google 授权未完成");
+    throw Error(businessError("GOOGLE"));
   return api.exchange(code, verifier);
 }

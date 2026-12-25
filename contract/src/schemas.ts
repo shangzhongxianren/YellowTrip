@@ -328,6 +328,61 @@ export const EventProof = z.object({ proof: Id });
 
 // Error codes are shared; only the first (English) string travels over HTTP.
 export const errors = {
+  EMAIL: ["Enter a valid email address.", "请输入有效邮箱"],
+  CODE_REQUIRED: ["Enter the six-digit code.", "请输入六位验证码"],
+  PHONE: ["Enter a valid phone number.", "请输入正确的手机号"],
+  VAULT: [
+    "Restart the app to securely save your session.",
+    "无法安全保存登录状态，请重启后再试",
+  ],
+  LOCATION_DISABLED: ["Turn on location services.", "请先开启系统定位服务"],
+  LOCATION_FAILED: [
+    "Location unavailable. Try again later.",
+    "暂时无法定位，请稍后重试",
+  ],
+  LOCATION_PERMISSION: [
+    "Allow location access to see posts within 20 km.",
+    "授权定位后可查看 20 公里内的内容",
+  ],
+  SHARE: ["Sharing failed. Try again later.", "分享失败，请稍后重试"],
+  AMOUNT: [
+    "Enter a whole amount between CNY 100 and 10,000.",
+    "请输入 100 至 10,000 元的整数金额",
+  ],
+  RECEIPT: ["Enter a receipt number.", "请填写收款凭证号"],
+  TITLE: ["Enter an article title.", "请填写文章标题"],
+  ADD_VIDEO: ["Add a video.", "请添加视频"],
+  ADD_IMAGE: ["Add an image.", "请添加图片"],
+  READ_FILE: [
+    "Cannot read this file. Choose another.",
+    "无法读取媒体，请更换文件",
+  ],
+  DURATION: ["Cannot determine video length.", "无法读取视频时长"],
+  TOO_LONG: [
+    "Trim the video to 15 minutes or less.",
+    "单段视频最长 15 分钟，请裁剪或更换",
+  ],
+  EMPTY_MEDIA: [
+    "Choose a file or remove the empty media block.",
+    "请先选择文件或移除空的图片、视频区域",
+  ],
+  ONE_FILE: ["Choose one file at a time.", "请一次选择一个文件"],
+  IMAGE_FILE: [
+    "Drop images here. Insert videos in the article body.",
+    "请拖入图片文件，视频可在正文中插入",
+  ],
+  VIDEO_FILE: ["Choose a video file.", "请选择视频文件"],
+  TOO_LARGE: ["Files must be 50 MB or smaller.", "单个文件不能超过 50 MB"],
+  REMOVE_VIDEO: [
+    "Remove the video from the article body first.",
+    "请先移除正文中的视频",
+  ],
+  REMOVE_IMAGES: [
+    "Remove images before switching to video.",
+    "请先移除图片，再切换为视频文章",
+  ],
+  ONE_VIDEO: ["Keep only one main video.", "请仅保留一段主视频"],
+
   UNAVAILABLE: [
     "Service temporarily unavailable. Please try again.",
     "服务暂不可用，请稍后再试",

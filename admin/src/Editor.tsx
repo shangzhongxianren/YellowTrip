@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import { useState, useRef } from "react";
 import {
   ArrowLeft,
@@ -29,14 +30,13 @@ function readFile(file: File): Promise<Block> {
       URL.revokeObjectURL(url);
       reject(new Error(message));
     }
-    el.onerror = () => fail("无法读取媒体，请更换文件");
+    el.onerror = () => fail(businessError("READ_FILE"));
     if (el instanceof HTMLVideoElement) {
       el.preload = "metadata";
       el.onloadedmetadata = () => {
         if (!Number.isFinite(el.duration) || el.duration <= 0)
-          return fail("无法读取视频时长");
-        if (el.duration > 900)
-          return fail("单段视频最长 15 分钟，请裁剪或更换");
+          return fail(businessError("DURATION"));
+        if (el.duration > 900) return fail(businessError("TOO_LONG"));
         resolve({
           type: "video",
           value: url,
@@ -107,13 +107,17 @@ export function Editor({
   }
   function submit(live: boolean) {
     if (live && blocks.some((b) => b.type !== "text" && !b.value))
-      return setError("请先选择文件或移除空的图片、视频区域");
+      return setError(businessError("EMPTY_MEDIA"));
     if (p.googleMapsUrl && !validMap(p.googleMapsUrl))
-      return setError("请填写有效的 Google 地图链接");
-    const invalid = live ? issue(p) : !p.title.trim() ? "请填写草稿标题" : "";
+      return setError(businessError("MAP_URL"));
+    const invalid = live
+      ? issue(p)
+      : !p.title.trim()
+        ? businessError("TITLE")
+        : "";
     if (invalid) return setError(invalid);
     if ((p.lat == null) !== (p.lng == null))
-      return setError("请同时填写经纬度");
+      return setError(businessError("COORDINATES"));
     setBusy(true);
     void Promise.resolve(
       save(
@@ -158,19 +162,20 @@ export function Editor({
   ) {
     if (busy || !files.length) return;
     if (files.length > 1 && (kind === "video" || replace))
-      return setFileError("请一次选择一个文件");
+      return setFileError(businessError("ONE_FILE"));
     if (files.some((file) => !file.type.startsWith(kind + "/")))
       return setFileError(
         kind === "image"
-          ? "请拖入图片文件，视频可在正文中插入"
-          : "请选择视频文件",
+          ? businessError("IMAGE_FILE")
+          : businessError("VIDEO_FILE"),
       );
     setBusy(true);
     setFileError("");
     const loaded: Block[] = [];
     try {
       for (const file of files) {
-        if (file.size > 50 * 1024 * 1024) throw Error("单个文件不能超过 50 MB");
+        if (file.size > 50 * 1024 * 1024)
+          throw Error(businessError("TOO_LARGE"));
         const block = await readFile(file);
         URL.revokeObjectURL(block.value);
         const media = await uploadMedia(file);
@@ -190,7 +195,7 @@ export function Editor({
   }
   function receive(files: File[]) {
     if (p.video && blocks.some((b) => b.type === "video") && !count)
-      return setFileError("请先移除正文中的视频");
+      return setFileError(businessError("REMOVE_VIDEO"));
     upload(files, type, p.video ? 0 : count, p.video && count > 0);
   }
   function remove(i: number) {
@@ -227,9 +232,9 @@ export function Editor({
                 variant={p.video === !!i ? "default" : "outline"}
                 onClick={() => {
                   if (i && blocks.some((b) => b.type === "image"))
-                    return setError("请先移除图片，再切换为视频文章");
+                    return setError(businessError("REMOVE_IMAGES"));
                   if (i && blocks.filter((b) => b.type === "video").length > 1)
-                    return setError("请仅保留一段主视频");
+                    return setError(businessError("ONE_VIDEO"));
                   if (p.video === !!i) return;
                   setFileError("");
                   const clips = blocks.filter((b) => b.type === "video"),

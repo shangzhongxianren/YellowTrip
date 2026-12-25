@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -175,7 +176,9 @@ function Console() {
       location.hash =
         "article/" + (next.data!.articles.findIndex((a) => a.id === id) + 1);
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : "保存失败");
+      window.alert(
+        e instanceof Error ? e.message : businessError("UNAVAILABLE"),
+      );
     }
   }
   const { shops } = useDirectory();

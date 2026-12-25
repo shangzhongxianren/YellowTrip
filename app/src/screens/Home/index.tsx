@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import { homeRoot } from "../../navigation";
 import React, { useState, useRef } from "react";
 import { locate, usePosition, useForegroundLocation } from "../../location";
@@ -406,10 +407,10 @@ function Feed({
           <>
             <Label>
               {status === "disabled"
-                ? "请先开启系统定位服务"
+                ? businessError("LOCATION_DISABLED")
                 : status === "failed"
-                  ? "暂时无法定位，请稍后重试"
-                  : "授权定位后可查看 20 公里内的内容"}
+                  ? businessError("LOCATION_FAILED")
+                  : businessError("LOCATION_PERMISSION")}
             </Label>
             <Button
               label={canAsk ? "获取位置" : "前往设置"}

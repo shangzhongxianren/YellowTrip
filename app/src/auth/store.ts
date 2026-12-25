@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import { create } from "zustand";
 import { Session, type AuthSession } from "@yellow-trip/contract/schemas";
 import { resetViewer } from "../api/mock";
@@ -63,7 +64,7 @@ export async function guard() {
 }
 export function closeAuth(session?: AuthSession) {
   if (session) {
-    if (!vault) throw Error("无法安全保存登录状态，请重启后再试");
+    if (!vault) throw Error(businessError("VAULT"));
     vault.set(session.userId, JSON.stringify(session));
     vault.set("active", session.userId);
   }

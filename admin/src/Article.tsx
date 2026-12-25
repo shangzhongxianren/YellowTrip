@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -121,11 +122,11 @@ export function Media({ block }: { block: Block }) {
 }
 export const issue = (p: Post) =>
   !p.title.trim()
-    ? "请填写文章标题"
+    ? businessError("TITLE")
     : p.video && !p.blocks.some((b) => b.type === "video")
-      ? "请添加视频"
+      ? businessError("ADD_VIDEO")
       : !p.video && !p.blocks.some((b) => b.type === "image")
-        ? "请添加图片"
+        ? businessError("ADD_IMAGE")
         : "";
 export function Article({
   post: p,

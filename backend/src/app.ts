@@ -23,13 +23,21 @@ export function createApp(probe = checkPool) {
     await next();
   });
   app.onError((error, c) => {
+    const requestId = crypto.randomUUID();
+    if (!(error instanceof ApiFailure)) {
+      const code = "code" in error ? String(error.code) : "";
+      console.error("Unexpected request failure", {
+        requestId,
+        category: /^[0-9A-Z]{5}$/.test(code) ? code : "INTERNAL",
+      });
+    }
     const failure =
       error instanceof ApiFailure ? error : new ApiFailure(503, "UNAVAILABLE");
     return c.json(
       ApiError.parse({
         message: failure.message,
         code: failure.code,
-        requestId: crypto.randomUUID(),
+        requestId,
       }),
       failure.status,
     );

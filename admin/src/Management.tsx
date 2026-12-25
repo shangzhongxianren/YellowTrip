@@ -1,3 +1,4 @@
+import { businessError } from "@yellow-trip/contract/schemas";
 import { useState } from "react";
 import { Plus, MapPin, Store, Wallet } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -178,7 +179,9 @@ export function Management({ merchant }: { merchant: boolean }) {
       setCountry("");
       setFilter("");
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : "保存失败");
+      window.alert(
+        e instanceof Error ? e.message : businessError("UNAVAILABLE"),
+      );
     } finally {
       setBusy(false);
     }
