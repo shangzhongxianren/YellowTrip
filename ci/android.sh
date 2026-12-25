@@ -2,22 +2,30 @@
 set -euo pipefail
 cd app/android
 export NODE_ENV=production
-export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+trap 'echo "::error::Android packaging failed at line $LINENO"' ERR
+tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+final="$RUNNER_TEMP/yellow-trip.apk"
+if [[ "${1:-}" == verify ]]; then
+  echo "Checking APK metadata"
+  "$tools/aapt2" dump badging "$final" > "$RUNNER_TEMP/badging.txt"
+  pkg=$(grep -m1 '^package:' "$RUNNER_TEMP/badging.txt")
+  echo "$pkg"
+  if [[ "$pkg" != *"versionCode='$NATIVE_BUILD'"* || "$pkg" != *"versionName='$APP_VERSION'"* ]]; then
+    echo "::error::Expected version $APP_VERSION (build $NATIVE_BUILD), see APK metadata above"
+    exit 1
+  fi
+  exit 0
+fi
+
 umask 077
 store="$RUNNER_TEMP/upload.jks"
 trap 'rm -f "$store"' EXIT
 printf %s "${ANDROID_KEYSTORE_BASE64:?}" | base64 --decode > "$store"
 chmod +x gradlew
-./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a \
-  "-Pandroid.injected.signing.store.file=$store" \
-  "-Pandroid.injected.signing.store.password=${ANDROID_STORE_PASSWORD:?}" \
-  "-Pandroid.injected.signing.key.alias=${ANDROID_KEY_ALIAS:?}" \
-  "-Pandroid.injected.signing.key.password=${ANDROID_KEY_PASSWORD:?}"
+./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 apk=app/build/outputs/apk/release/app-release.apk
-tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-cert=$("$tools/apksigner" verify --print-certs "$apk" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')
-expected=$(keytool -exportcert -keystore "$store" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_STORE_PASSWORD | sha256sum | cut -d' ' -f1)
-[[ "$cert" == "$expected" ]]
-[[ $(apkanalyzer manifest version-code "$apk") == "$NATIVE_BUILD" ]]
-[[ $(apkanalyzer manifest version-name "$apk") == "$APP_VERSION" ]]
-cp "$apk" "$RUNNER_TEMP/yellow-trip.apk"
+echo "Signing release APK using $tools"
+"$tools/apksigner" sign --ks "$store" --ks-key-alias "${ANDROID_KEY_ALIAS:?}" \
+  --ks-pass env:ANDROID_STORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+  --out "$final" "$apk"
+"$tools/apksigner" verify --verbose "$final"

@@ -176,6 +176,9 @@ jobs:
         env:
           APK_URL: ${{ steps.package.outputs.artifact-url }}
         run: echo "[Download Android APK ($APP_VERSION, build $NATIVE_BUILD)]($APK_URL) · 30 days" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify Android version before registering baseline
+        if: matrix.target == 'android' && steps.package.outcome == 'success'
+        run: bash ci/android.sh verify
       - name: Register native baseline or publish OTA
         if: env.HAS_REVOPUSH_ACCESS == 'true'
         working-directory: app
