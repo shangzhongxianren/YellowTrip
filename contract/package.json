@@ -1,0 +1,35 @@
+{
+  "name": "@yellow-trip/contract",
+  "version": "0.1.0",
+  "private": true,
+  "exports": {
+    "./schemas": {
+      "types": "./dist/schemas.d.ts",
+      "default": "./dist/schemas.js"
+    },
+    "./public": {
+      "types": "./dist/public.d.ts"
+    },
+    "./routes": {
+      "types": "./dist/routes.d.ts",
+      "default": "./dist/routes.js"
+    }
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "cd .. && prettier --write contract",
+    "format:check": "cd .. && prettier --check contract",
+    "build": "tsc && node dist/generate.js && openapi-typescript generated/openapi.json -o dist/public.d.ts"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^1.1.0",
+    "hono": "^4.10.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~5.9.2",
+    "openapi-typescript": "^7.10.0"
+  }
+}

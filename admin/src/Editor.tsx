@@ -1,0 +1,613 @@
+import { useState, useRef } from "react";
+import {
+  ArrowLeft,
+  ArrowUp,
+  ArrowDown,
+  Type,
+  ImagePlus,
+  Video,
+  Trash2,
+  Send,
+  Save,
+  X,
+  ArrowRight,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { RegionPicker } from "./Management";
+import { useAreas, useDirectory, mapSearch, validMap } from "./directory";
+import { Media, issue, type Post, type Block } from "./Article";
+
+function readFile(file: File): Promise<Block> {
+  const video = file.type.startsWith("video/");
+  const url = URL.createObjectURL(file);
+  return new Promise((resolve, reject) => {
+    const el = document.createElement(video ? "video" : "img");
+    function fail(message: string) {
+      URL.revokeObjectURL(url);
+      reject(new Error(message));
+    }
+    el.onerror = () => fail("无法读取媒体，请更换文件");
+    if (el instanceof HTMLVideoElement) {
+      el.preload = "metadata";
+      el.onloadedmetadata = () => {
+        if (!Number.isFinite(el.duration) || el.duration <= 0)
+          return fail("无法读取视频时长");
+        if (el.duration > 900)
+          return fail("单段视频最长 15 分钟，请裁剪或更换");
+        resolve({ type: "video", value: url });
+      };
+    } else el.onload = () => resolve({ type: "image", value: url });
+    el.src = url;
+  });
+}
+export function Editor({
+  post,
+  save,
+  back,
+}: {
+  post?: Post;
+  save: (p: Post, live: boolean) => void;
+  back: () => void;
+}) {
+  const { shops } = useDirectory();
+  const { label } = useAreas();
+  const [p, set] = useState<Post>(
+    post
+      ? {
+          ...post,
+          blocks: post.blocks.some((b) => b.type === "text")
+            ? post.blocks
+            : [...post.blocks, { type: "text", value: "" }],
+        }
+      : {
+          title: "",
+          shop: -1,
+          place: "",
+          regionId: "sz",
+          googleMapsUrl: "",
+          published: "",
+          updated: "",
+          video: false,
+          blocks: [{ type: "text", value: "" }],
+        },
+  );
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const target = useRef<{
+    kind: "image" | "video";
+    index: number;
+    replace: boolean;
+  }>({ kind: "image", index: 0, replace: false });
+  const { blocks } = p;
+  function change(diff: Partial<Post>) {
+    set({ ...p, ...diff });
+    setError("");
+  }
+  function move(i: number, j: number) {
+    const next = blocks.slice();
+    next.splice(j, 0, ...next.splice(i, 1));
+    change({ blocks: next });
+  }
+  function submit(live: boolean) {
+    if (live && blocks.some((b) => b.type !== "text" && !b.value))
+      return setError("请先选择文件或移除空的图片、视频区域");
+    if (p.googleMapsUrl && !validMap(p.googleMapsUrl))
+      return setError("请填写有效的 Google 地图链接");
+    const invalid = live ? issue(p) : !p.title.trim() ? "请填写草稿标题" : "";
+    if (invalid) return setError(invalid);
+    save(
+      {
+        ...p,
+        title: p.title.trim(),
+        blocks: blocks.filter((b) => b.value.trim()),
+      },
+      live,
+    );
+  }
+  const galleryEnd = blocks.findIndex((b) => b.type === "text");
+  const count = galleryEnd < 0 ? blocks.length : galleryEnd;
+  const gallery = blocks.slice(0, count);
+  const body = blocks.slice(count);
+  const [over, setOver] = useState(false);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [fileError, setFileError] = useState("");
+  const type = p.video ? "video" : "image";
+  function pick(kind: "image" | "video", index: number, replace = false) {
+    const el = input.current!;
+    target.current = { kind, index, replace };
+    el.multiple = kind === "image" && !replace;
+    el.accept = kind + "/*";
+    el.click();
+  }
+  function insert(index: number, items: Block[], replace = false) {
+    set((prev) => {
+      const next = prev.blocks.slice();
+      next.splice(index, replace ? 1 : 0, ...items);
+      return { ...prev, blocks: next };
+    });
+    setError("");
+    setFileError("");
+  }
+  async function upload(
+    files: File[],
+    kind: "image" | "video",
+    index: number,
+    replace = false,
+  ) {
+    if (busy || !files.length) return;
+    if (files.length > 1 && (kind === "video" || replace))
+      return setFileError("请一次选择一个文件");
+    if (files.some((file) => !file.type.startsWith(kind + "/")))
+      return setFileError(
+        kind === "image"
+          ? "请拖入图片文件，视频可在正文中插入"
+          : "请选择视频文件",
+      );
+    setBusy(true);
+    setFileError("");
+    const loaded: Block[] = [];
+    try {
+      for (const file of files) loaded.push(await readFile(file));
+      insert(index, loaded, replace);
+    } catch (e) {
+      loaded.forEach((item) => URL.revokeObjectURL(item.value));
+      setFileError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function receive(files: File[]) {
+    if (p.video && blocks.some((b) => b.type === "video") && !count)
+      return setFileError("请先移除正文中的视频");
+    upload(files, type, p.video ? 0 : count, p.video && count > 0);
+  }
+  function remove(i: number) {
+    const next = blocks.filter((_, j) => j !== i);
+    if (!next.some((b) => b.type === "text"))
+      next.push({ type: "text", value: "" });
+    change({ blocks: next });
+  }
+  function sample() {
+    insert(
+      p.video ? 0 : count,
+      [{ type, value: p.video ? "/sample.mp4" : String(count % 5) }],
+      p.video && count > 0,
+    );
+  }
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <Button aria-label="返回" size="icon" variant="outline" onClick={back}>
+          <ArrowLeft />
+        </Button>
+        <h1>{post ? "编辑文章" : "新建文章"}</h1>
+      </div>
+      <div className="grid gap-5 items-start lg:grid-cols-[minmax(0,1fr)_300px]">
+        <Card
+          className="!gap-5"
+          onPaste={(e) => {
+            const files = Array.from(e.clipboardData.files);
+            if (files.length) {
+              e.preventDefault();
+              receive(files);
+            }
+          }}
+        >
+          <div className="flex items-center gap-3">
+            <b>文章类型</b>
+            {["图文", "视频"].map((v, i) => (
+              <Button
+                key={v}
+                disabled={busy}
+                variant={p.video === !!i ? "default" : "outline"}
+                onClick={() => {
+                  if (i && blocks.some((b) => b.type === "image"))
+                    return setError("请先移除图片，再切换为视频文章");
+                  if (i && blocks.filter((b) => b.type === "video").length > 1)
+                    return setError("请仅保留一段主视频");
+                  if (p.video === !!i) return;
+                  setFileError("");
+                  const clips = blocks.filter((b) => b.type === "video"),
+                    texts = blocks.filter((b) => b.type === "text");
+                  change({
+                    video: !!i,
+                    blocks: i ? [...clips, ...texts] : [...texts, ...clips],
+                  });
+                }}
+              >
+                {v}
+              </Button>
+            ))}
+          </div>
+          <input
+            hidden
+            type="file"
+            ref={input}
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              e.target.value = "";
+              const { kind, index, replace } = target.current;
+              upload(files, kind, index, replace);
+            }}
+          />
+          <fieldset className="min-w-0 grid gap-3" disabled={busy}>
+            <div className="flex items-center justify-between">
+              <b>
+                {p.video ? "主视频" : "文章图片"}
+                {count > 0 && !p.video ? " · " + count : ""}
+              </b>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs text-slate-500"
+                onClick={sample}
+              >
+                使用示例{p.video ? "视频" : "图片"}
+              </Button>
+            </div>
+            <div
+              className={
+                "rounded-xl border-2 border-dashed transition-colors " +
+                (over
+                  ? "border-amber-400 bg-yellow-50"
+                  : "border-slate-200 bg-slate-50/60 hover:border-amber-400") +
+                (count
+                  ? " grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 xl:grid-cols-5"
+                  : "")
+              }
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (e.dataTransfer.types.includes("Files")) {
+                  e.dataTransfer.dropEffect = "copy";
+                  setOver(true);
+                }
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+                  setOver(false);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                setOver(false);
+                receive(Array.from(e.dataTransfer.files));
+              }}
+            >
+              {gallery.map((b, i) => (
+                <div
+                  key={i}
+                  draggable={!busy && !p.video}
+                  onDragStart={(e) => {
+                    setDrag(i);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", String(i));
+                  }}
+                  onDragEnd={() => setDrag(null)}
+                  onDragOver={(e) => {
+                    if (drag !== null) e.preventDefault();
+                  }}
+                  onDrop={(e) => {
+                    if (drag === null) return;
+                    e.stopPropagation();
+                    e.preventDefault();
+                    move(drag, i);
+                    setDrag(null);
+                  }}
+                  className={
+                    "relative min-w-0 " +
+                    (drag === i ? "opacity-50 " : "") +
+                    (p.video ? "col-span-full" : "cursor-grab")
+                  }
+                >
+                  <Media block={b} />
+                  {!i && !p.video && (
+                    <span className="pointer-events-none absolute top-2 left-2 rounded bg-yellow-300 px-2 py-1 text-xs font-semibold">
+                      封面
+                    </span>
+                  )}
+                  <button
+                    aria-label={"删除媒体 " + (i + 1)}
+                    className="absolute right-2 top-2 rounded-full bg-black/60 p-1.5 text-white hover:bg-black"
+                    onClick={() => remove(i)}
+                  >
+                    <X size={14} />
+                  </button>
+                  <div className="flex items-center justify-center gap-1 mt-1">
+                    {i > 0 && (
+                      <Button
+                        aria-label="向前移动"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => move(i, i - 1)}
+                      >
+                        <ArrowLeft />
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        pick(b.type === "video" ? "video" : "image", i, true)
+                      }
+                    >
+                      更换
+                    </Button>
+                    {i < count - 1 && (
+                      <Button
+                        aria-label="向后移动"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => move(i, i + 1)}
+                      >
+                        <ArrowRight />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {(!p.video || !count) && (
+                <button
+                  type="button"
+                  aria-label={p.video ? "上传主视频" : "上传图片"}
+                  onClick={() => pick(type, count)}
+                  className={
+                    "flex w-full flex-col items-center justify-center gap-2 rounded-lg p-3 " +
+                    (count
+                      ? "min-h-32 border border-dashed bg-white"
+                      : "min-h-48")
+                  }
+                >
+                  <span className="grid size-12 place-items-center rounded-2xl bg-[#fff4b8] text-amber-900">
+                    {p.video ? <Video /> : <ImagePlus />}
+                  </span>
+                  <b>
+                    {busy
+                      ? "读取中…"
+                      : over
+                        ? "松开即可添加"
+                        : count
+                          ? "继续添加图片"
+                          : p.video
+                            ? "拖入视频或点击上传"
+                            : "拖入图片或点击上传"}
+                  </b>
+                  {!count && (
+                    <small>
+                      {p.video
+                        ? "单段视频最长 15 分钟"
+                        : "支持多选或粘贴图片，首张作为封面"}
+                    </small>
+                  )}
+                </button>
+              )}
+            </div>
+            {count > 1 && <small>拖动缩略图调整顺序，第一张作为封面。</small>}
+            {fileError && (
+              <p role="alert" className="text-red-600">
+                {fileError}
+              </p>
+            )}
+          </fieldset>
+          <label className="grid gap-2 font-semibold">
+            文章标题
+            <Input
+              className="h-11 font-normal md:text-base"
+              aria-label="文章标题"
+              placeholder="输入文章标题"
+              maxLength={100}
+              value={p.title}
+              onChange={(e) => change({ title: e.target.value })}
+            />
+          </label>
+          <div className="grid gap-3">
+            <b>{p.video ? "视频说明" : "正文"}</b>
+            {body.map((b, j) => {
+              const i = j + count;
+              return (
+                <div key={j} className="grid gap-2">
+                  {b.type === "text" ? (
+                    <textarea
+                      aria-label={j ? "正文 " + (j + 1) : "正文"}
+                      value={b.value}
+                      placeholder={
+                        p.video
+                          ? "输入视频说明…"
+                          : "输入正文，分享你的旅行体验…"
+                      }
+                      className="min-h-44 w-full rounded-lg border p-4 text-base leading-7 outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
+                      onChange={(e) =>
+                        change({
+                          blocks: blocks.map((x, k) =>
+                            i === k ? { ...x, value: e.target.value } : x,
+                          ),
+                        })
+                      }
+                    />
+                  ) : (
+                    <div className="max-w-sm">
+                      <Media block={b} />
+                    </div>
+                  )}
+                  {body.length > 1 && (
+                    <div className="flex items-center justify-end gap-2">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="上移"
+                        disabled={busy || j === 0}
+                        onClick={() => move(i, i - 1)}
+                      >
+                        <ArrowUp />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="下移"
+                        disabled={busy || i === blocks.length - 1}
+                        onClick={() => move(i, i + 1)}
+                      >
+                        <ArrowDown />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label="删除内容块"
+                        disabled={busy}
+                        onClick={() => remove(i)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {!p.video && (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  variant="outline"
+                  onClick={() =>
+                    insert(blocks.length, [{ type: "text", value: "" }])
+                  }
+                >
+                  <Type />
+                  添加段落
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  variant="outline"
+                  onClick={() => pick("image", blocks.length)}
+                >
+                  <ImagePlus />
+                  正文插图
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  variant="outline"
+                  onClick={() => pick("video", blocks.length)}
+                >
+                  <Video />
+                  插入视频
+                </Button>
+              </div>
+            )}
+          </div>
+        </Card>
+        <Card className="!gap-5 lg:sticky lg:top-5">
+          <h2>发布设置</h2>
+          <p className="flex justify-between">
+            发布人<b>管理员</b>
+          </p>
+          <RegionPicker
+            value={p.regionId}
+            onChange={(regionId) => change({ regionId, shop: -1 })}
+          />
+          <label className="grid gap-2">
+            地点
+            <Input
+              placeholder="例如 深圳 · 大鹏半岛"
+              value={p.place}
+              maxLength={60}
+              onChange={(e) => change({ place: e.target.value })}
+            />
+          </label>
+          <div className="grid gap-2">
+            <label className="grid gap-2">
+              Google 地图链接（选填）
+              <Input
+                type="url"
+                placeholder="粘贴 Google Maps 分享链接"
+                value={p.googleMapsUrl}
+                onChange={(e) =>
+                  change({ googleMapsUrl: e.target.value.trim() })
+                }
+              />
+            </label>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!p.place.trim()}
+                onClick={() =>
+                  change({
+                    googleMapsUrl: mapSearch(
+                      label(p.regionId).replaceAll(" · ", " ") +
+                        " " +
+                        p.place.trim(),
+                    ),
+                  })
+                }
+              >
+                按地点生成链接
+              </Button>
+              {validMap(p.googleMapsUrl) && (
+                <a
+                  className="text-blue-700"
+                  href={p.googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  预览地图 ↗
+                </a>
+              )}
+            </div>
+            {p.googleMapsUrl && !validMap(p.googleMapsUrl) && (
+              <small className="text-red-600">
+                请输入 Google 地图的 HTTPS 链接
+              </small>
+            )}
+          </div>
+          <label className="grid gap-2">
+            关联商户
+            <select
+              value={p.shop}
+              onChange={(e) =>
+                change({
+                  shop: +e.target.value,
+                  ...(+e.target.value >= 0
+                    ? { regionId: shops[+e.target.value].region }
+                    : {}),
+                })
+              }
+            >
+              <option value={-1}>不关联商户</option>
+              {shops.map((s, i) => (
+                <option key={i} value={i} disabled={!s.active}>
+                  {s.name}
+                  {s.active ? "" : "（停用）"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <small>选择商户会同步所在地区。更改地区会解除商户关联。</small>
+          <small>演示内容仅保留到本页刷新。选择的文件仅在本机预览。</small>
+          {error && (
+            <p role="alert" className="text-red-600">
+              {error}
+            </p>
+          )}
+          {!p.published && (
+            <Button
+              disabled={busy}
+              variant="outline"
+              onClick={() => submit(false)}
+            >
+              <Save />
+              保存草稿
+            </Button>
+          )}
+          <Button disabled={busy} onClick={() => submit(true)}>
+            <Send />
+            {p.published ? "更新文章" : "直接发布"}
+          </Button>
+        </Card>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,72 @@
+{
+  "id": "launch",
+  "theme": "light",
+  "label": "启动屏 · 浅色",
+  "width": 390,
+  "height": 844,
+  "layers": [
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "r": 0,
+      "fill": "surface",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "id": "brand-lockup",
+      "component": "LaunchIdentity",
+      "align": "center",
+      "anchorY": 0.413,
+      "accessibilityLabel": "Yellow Trip",
+      "children": [
+        {
+          "kind": "vector",
+          "uri": "../assets/brand/yellow-trip.svg",
+          "x": 147,
+          "y": 270,
+          "w": 96,
+          "h": 96
+        },
+        {
+          "kind": "vector",
+          "uri": "../assets/brand/wordmark-light.svg",
+          "text": "Yellow Trip",
+          "x": 103,
+          "y": 387,
+          "w": 184,
+          "h": 35.2
+        }
+      ]
+    },
+    {
+      "id": "coast",
+      "component": "LaunchIllustration",
+      "anchor": "bottom",
+      "resize": "fitWidth",
+      "children": [
+        {
+          "kind": "vector",
+          "uri": "../assets/brand/shenzhen-light.svg",
+          "x": 0,
+          "y": 514,
+          "w": 390,
+          "h": 330
+        },
+        {
+          "kind": "icon",
+          "name": "plane",
+          "uri": "../assets/icons/plane.svg",
+          "x": 182,
+          "y": 547,
+          "size": 25,
+          "color": "ink",
+          "fill": "yellow"
+        }
+      ]
+    }
+  ]
+}

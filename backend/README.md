@@ -1,0 +1,105 @@
+# Yellow Trip 后端开发与部署约束
+
+[产品需求](../README.md) · [接口契约](../contract/README.md) · [文章推荐与商户投放](../RECOMMENDATION.md)
+
+已提供 Hono Worker 入口、健康检查与契约错误响应。业务 API、数据库和压测尚未完成。推荐算法、权重、投放价格及资金不变量以推荐文档为准。
+
+## GitHub CI 发布
+
+推送 dev 后，backend 或 contract 等公共依赖变化都必须重新部署。由 [GitHub Actions](../.github/workflows/dev.yml) 生成契约、检查类型、运行测试，再用 [Wrangler dev 配置](./wrangler.jsonc) 发布到 Cloudflare Workers 测试环境。用 `GET /health` 验证进程可用，该接口不检查数据库连接。PostGIS 在 Supabase PostgreSQL 中启用，Worker 负责调用。
+
+生产部署也只能从 GitHub Actions 发起。AWS Lambda、Google Cloud Run 和数据库迁移尚未接入发布流程，dev 不触发生产。见 [CI 发布手册](../ci/README.md)。
+
+## 1. 必须满足的技术选型
+
+| 范围 | 约束 |
+| --- | --- |
+| API | TypeScript + Hono。App 和 Admin 均经 Hono 调用同一套版本化接口 |
+| 测试环境 | 部署到 Cloudflare Workers，联调必须覆盖真实 Workers 运行时 |
+| 生产环境 | 同一代码库必须可部署到 AWS Lambda + API Gateway 或 Google Cloud Run。每次上线选一个目标，无需双云同时运行 |
+| 主数据库 | 使用 Supabase 托管的 PostgreSQL，启用 PostGIS。业务数据、推荐特征、推广额度和资金流水均以 PostgreSQL 为准 |
+| 缓存 | Redis 可选。首版允许仅用 PostgreSQL 实现快照和任务队列，缓存不可承担唯一的扣费记录或幂等判断 |
+| 接口边界 | 先修改 contract 中的 Zod 和 Hono 路由，再生成 OpenAPI 和客户端类型。禁止客户端直接写入数据库、提交推荐分或决定扣费金额 |
+
+## 2. 运行时与目录边界
+
+建议按以下目录组织。所有平台入口调用同一个 createApp(deps)，平台识别、凭证读取和事件格式转换只出现在入口与适配器中。
+
+~~~text
+backend/
+  src/
+    app.ts                  Hono 中间件、路由注册、统一错误响应
+    entries/
+      workers.ts            Cloudflare HTTP 与定时事件
+      lambda.ts             AWS API Gateway 与任务事件
+      cloud-run.ts          Cloud Run HTTP 服务
+    modules/                身份、地区、文章、互动、推荐、商户、钱包、投放
+    adapters/               Supabase、缓存、调度、对象存储及日志
+    jobs/                   可分批执行、重试和恢复的后台任务
+  supabase/migrations/      表、索引、扩展、函数、访问权限与数据迁移
+  tests/                    契约、排序回放、事务并发和压测
+  deploy/                   三个平台的构建与部署配置
+~~~
+
+| 平台 | HTTP 入口 | 后台任务建议 |
+| --- | --- | --- |
+| Cloudflare Workers | 通过 fetch 入口处理 Hono 请求，绑定从环境注入；参考 [Hono Workers](https://hono.dev/docs/getting-started/cloudflare-workers) | Cron Triggers 触发短批任务，必要时使用 Queues |
+| AWS Lambda | API Gateway 事件交给 Hono 的 Lambda 适配器，参考 [Hono Lambda](https://hono.dev/docs/getting-started/aws-lambda) | EventBridge Scheduler 触发任务 Lambda，必要时使用 SQS |
+| Google Cloud Run | 容器用 [Hono Node 适配器](https://hono.dev/docs/getting-started/nodejs) 监听 0.0.0.0 和平台注入的 PORT，遵循 [容器运行约定](https://docs.cloud.google.com/run/docs/container-contract) | Cloud Scheduler 触发 Cloud Run Jobs，必要时使用 Cloud Tasks |
+
+- 业务模块使用标准 Request、Response、fetch 和显式依赖。禁止直接依赖 Node 专用模块、Workers bindings 或云 SDK。禁止将本地磁盘、进程内变量、常驻循环或定时器作为跨请求状态与任务可靠性的前提。
+- 测试与生产分别使用独立的 Supabase 项目、缓存、媒体桶、密钥和支付配置。只在后端注入数据库凭证，生产密钥不得进入前端包、仓库或请求日志。切换平台只变更适配与配置，保持 /api/v1 路径、鉴权、错误码及分页语义一致。
+- 大图和视频通过受控上传凭证进入对象存储，数据库保存对象键、尺寸、时长、封面和顺序。发布时后端复核媒体归属及单段视频最长 15 分钟。当前仅管理员可直接发布文章，普通用户不可发布，草稿不得参与推荐。
+- 部署时优先缩短 API 执行位置到 Supabase 主库的网络距离。分别测量测试与生产的网络往返、冷启动和数据库耗时，不按测试环境耗时直接推算生产容量。
+
+## 3. Supabase PostgreSQL 连接与事务
+
+**首选跨平台路径**为 Hono 经 HTTPS 调用 Supabase Data API。简单查询使用参数化筛选，复杂空间召回和一致性写入使用版本化 PostgreSQL 函数。一个原子业务动作对应一次 RPC，不能把多次 HTTP 请求当作同一事务。参考 [Supabase 数据库函数](https://supabase.com/docs/guides/database/functions) 和 [PostgREST 请求事务](https://docs.postgrest.org/en/stable/references/transactions.html)。
+
+- 推荐明细、风控、钱包、流水和投放表放在非公开 schema。仅暴露需要的函数，撤销 PUBLIC、anon 和非授权角色的执行权限。对暴露的表启用 RLS。后端从已验证会话确定操作者，校验角色、商户归属和地区范围。高权限服务凭证不得代替业务授权。
+- 如需直接执行 SQL，单独实现数据库适配器并验证目标运行时兼容性。弹性实例默认使用 Supavisor 事务池，关闭命名预处理语句，不依赖跨事务的会话状态。迁移和需要固定会话的维护作业使用独立直连或会话池。参考 [Supabase 连接模式](https://supabase.com/docs/guides/database/connecting-to-postgres)。
+- 直连适配器的连接预算按“最大并发实例数 × 每实例池上限 + 任务连接 + 运维预留”估算。分别核对池客户端上限与实际 PostgreSQL 后端连接上限。HTTP 路径也要限制在途请求，监控 Data API 的连接等待和超时。禁止每次请求创建无上限的连接池。
+- 迁移由部署流水线单独执行，实例启动不执行 DDL。先扩展字段和索引，再回填、切读写、清理旧结构。测试项目必须验证从空库初始化、升级、恢复和旧版本兼容。
+
+## 4. 推荐系统的数据与查询设计
+
+完整字段见[推荐数据库设计](../RECOMMENDATION.md#5-数据库设计)。同一套表和函数必须支持城市、自定义频道、附近和关注模式。
+
+| 数据 | 持久化及查询要求 |
+| --- | --- |
+| 地区与内容 | 国家 → 城市 → 地区。文章、门店以 region_id 关联。posts 建仅覆盖已发布记录的 (region_id, published_at DESC, id) 部分索引，post_channels 建 (channel_id, post_id) 唯一索引 |
+| 空间检索 | 文章主地点及门店使用 geography(Point,4326) 和 GiST 索引。写入顺序为经度、纬度。先用 ST_DWithin 限定半径，再计算 ST_Distance 米数。Google 地图分享链接只用于跳转，不能直接作为坐标。参考 [Supabase PostGIS](https://supabase.com/docs/guides/database/extensions/postgis) |
+| 有效互动 | post_likes、post_viewers 分别保证 (post_id, user_id) 唯一。行为事件按事件 ID 去重。按文章增量维护 30 天有效浏览人数 V、点赞人数 L 和质量 Q，确保 0 ≤ L ≤ V。撤赞、风控回退和窗口过期均触发重算 |
+| 候选与特征 | post_features 保存公共统计、计算时间和版本，user_interests 按用户与分类联合索引。热点增长后维护按地区、频道和排序键索引的候选投影。不得每刷一页都扫描全部行为明细 |
+| 规则与投放 | ranking_rules、ranking_versions 记录运营配置和版本。campaigns 关联商户、授权文章、投放范围、档位和计费方式。时长与曝光次数分别由 campaign_runtime、campaign_quota 管理 |
+| 分页 | 无 Redis 时用 feed_snapshots 和 feed_pages 存候选顺序、双分、已出文章、频控状态与页结果，按 expires_at 清理，(snapshot_id, page_offset) 唯一。按实际写入量评估是否迁移到 Redis。持久化计费凭证必须独立于快照 |
+
+### 一次推荐请求
+
+1. Hono 校验身份、地区、频道、定位和游标。关注流只取已关注作者并按发布时间倒序。附近需要定位，按推荐规则限定 20 公里；缺少坐标的文章不进入附近流。
+2. 首屏批量召回热度、最新、附近、兴趣、投放及置顶候选。数据库负责权限过滤、空间查询、候选去重与特征读取。只返回打分需要的列，候选扩容时检查 Data API 行数上限，避免静默截断。严禁每篇文章独立查一次库。
+3. Hono 的纯评分函数根据同一快照时间和配置版本计算自然分与推广分。城市及频道投放最高 35 分，附近最高 30 分。按置顶、分数、发布时间和文章 ID 稳定排序，遵守推广频控。账户余额不直接加分。
+4. 仅为本页实际入选的推广位批量复核资格和预留额度。竞争失败按自然分补位。写入幂等页结果后批量组装卡片。客户端仅获得公开卡片、必要的推广标识与凭证、nextCursor。
+5. 翻页复用快照并重新检查下架、屏蔽与紧急停投。游标绑定会话、地区、筛选、位置网格与版本，建议有效期 10 分钟。失效返回 400 CURSOR_INVALID。快照不可用时允许重刷，资金预留不能因缓存丢失而重复创建。
+
+### 资金与异步任务
+
+- 管理员手工充值须核验收款凭证和权限。用唯一凭证号、业务幂等键防止重复入账。钱包余额、批次、复式流水、操作审计和 outbox 在同一事务提交。金额用整数最小货币单位。第三方支付请求放在数据库事务外。
+- 按时长只结算新增运行分钟，按次数仅在有效曝光后核销。预留、确认、过期释放均使用数据库条件更新与唯一键。并发确认和超时释放只能有一个成功。推广故障回退自然推荐，禁止无凭证扣费。
+- 互动聚合、过期释放、计时结算、快照清理和日对账拆成有批量上限的任务。事务中用 FOR UPDATE SKIP LOCKED 领取任务，写入租约与重试次数后提交。执行后校验租约再确认。超时可接管，重复执行按业务键幂等，持续失败进入人工处理。
+- 不依赖 HTTP 响应后的进程继续存活。数据库提交与 outbox 同事务，调度器只负责唤醒。切换生产云时先停止旧调度，再启用新调度，保留租约与幂等防线。
+
+## 5. 上线验收
+
+以下为建议起测基线，实际容量须按 Supabase 规格、数据分布和真实流量压测后确认。
+
+| 项目 | 最低验证内容 |
+| --- | --- |
+| 平台可移植性 | CI 构建 Workers、Lambda 和 Cloud Run 三个入口。Workers 测试部署通过，两个生产目标分别在隔离环境完成部署冒烟，使用同一套 contract 样例核对鉴权、Feed 和错误返回 |
+| 推荐正确性 | 固定时钟回放推荐文档的三篇样例，校验自然分、推广分、距离边界、置顶、频控、草稿过滤、连续翻页去重和版本切换 |
+| 数据库容量 | 建议以 10 万篇文章、100 万条互动事件、单城热点和跨城均匀两种分布起测。用 EXPLAIN (ANALYZE, BUFFERS) 检查召回、附近和分页查询，记录索引命中、扫描行数及数据库耗时 |
+| 流量 | 建议按每页 20 条、首屏与翻页 7:3，先 10 再 50 请求/秒，各持续 15 分钟。冷启动另测。建议稳态 Feed P95 ≤ 500 ms、5xx < 0.1%。记录连接等待、CPU、I/O、锁等待、快照增长和任务延迟 |
+| 一致性 | 同一充值请求重放 100 次只入账一次，最后一次曝光额度在 100 个并发预留中最多成功一次。模拟任务中断、重复回调、主库超时和缓存失效，余额不为负，对账差额为零 |
+
+性能不达标时先定位耗时环节，依次评估 SQL 与索引、减少跨网往返、候选预计算、缓存、连接和实例预算、数据库规格。只读副本可承担允许滞后的候选与统计查询。余额、扣费、投放资格和紧急下架以主库为准。
+

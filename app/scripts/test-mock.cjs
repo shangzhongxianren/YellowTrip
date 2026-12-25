@@ -1,0 +1,118 @@
+const assert = require("node:assert/strict");
+const { api } = require("../dist-api/src/api/client");
+const S = require("@yellow-trip/contract/schemas");
+const doc = require("../../contract/generated/openapi.json");
+const { mockRequest } = require("../dist-api/src/api/mock");
+async function test() {
+  const operations = Object.values(doc.paths).flatMap((obj) =>
+    Object.values(obj).map((v) => v.operationId),
+  );
+  assert.equal(new Set(operations).size, operations.length);
+  const sms = { channel: "sms", address: "+66812345678" };
+  const { challengeId, retryAfter } = await api.code(sms);
+  assert.equal(retryAfter, 60);
+  await assert.rejects(api.code(sms), /稍后/);
+  await assert.rejects(api.verify(challengeId, "000000"), /有误/);
+  const { ticket } = await api.verify(challengeId, "123456");
+  await assert.rejects(api.verify(challengeId, "123456"), /过期/);
+  const session = await api.register(ticket, "小满", 1);
+  assert.equal(session.nickname, "小满");
+  await assert.rejects(api.register(ticket, "小满", 1), /超时/);
+  const again = await api.code(sms);
+  assert.equal(
+    (await api.verify(again.challengeId, "123456")).userId,
+    session.userId,
+  );
+  const mail = await api.code({
+    channel: "email",
+    address: "demo@example.com",
+  });
+  assert.equal((await api.verify(mail.challengeId, "123456")).userId, "demo");
+  const { items: regions } = await api.regions();
+  const regionId = regions[0].id;
+  const config = await api.config(regionId);
+  assert.equal(config.shortcuts.length, 10);
+  const q = { regionId, mode: "city", limit: "4" };
+  const first = await api.feed(q);
+  const last = await api.feed({ ...q, cursor: first.nextCursor });
+  assert.equal(last.nextCursor, null);
+  assert.equal(
+    new Set([...first.items, ...last.items].map((item) => item.id)).size,
+    8,
+  );
+  assert.deepEqual(
+    first.items.slice(0, 2).map((p) => p.id),
+    ["0", "1"],
+  );
+  assert.equal((await api.search(regionId, "南头古城")).items[0].id, "0");
+  for (const invalid of [
+    { mode: "channel" },
+    { mode: "nearby" },
+    { limit: "51" },
+    { lat: "99", lng: "118" },
+  ]) {
+    assert.equal(S.FeedQuery.safeParse({ ...q, ...invalid }).success, false);
+  }
+  assert.equal(S.Toggle.safeParse({ active: "false" }).success, false);
+  assert.equal(S.NewComment.safeParse({ content: "   " }).success, false);
+  const post = await api.detail("0");
+  assert.equal(post.commentCount, 11);
+  assert.equal(post.merchant.distanceM, 800);
+  const root = (await api.comments(post.id, "hot")).items[0];
+  const replies = await api.replies(root.id);
+  assert.deepEqual(
+    replies.items.map((r) => r.likeCount),
+    [12, 9, 6],
+  );
+  assert.ok(replies.nextCursor);
+  const rest = await api.replies(root.id, replies.nextCursor);
+  assert.deepEqual(
+    rest.items.map((r) => r.likeCount),
+    [3, 1],
+  );
+  assert.equal(rest.nextCursor, null);
+  const target = replies.items[0].id;
+  const send = () => api.send(post.id, "回复测试", "dedupe-1", target);
+  const result = await send();
+  assert.equal(result.comment.rootId, root.id);
+  assert.equal(result.comment.replyTo.commentId, target);
+  assert.deepEqual(await send(), result);
+  await assert.rejects(
+    api.send(post.id, "不同内容", "dedupe-1", target),
+    /IDEMPOTENCY_CONFLICT/,
+  );
+  await assert.rejects(
+    api.send("1", "不能跨文章回复", "dedupe-2", target),
+    /FORBIDDEN/,
+  );
+  assert.equal((await api.detail("0")).commentCount, 12);
+  assert.deepEqual(
+    await api.react("0", "like", true),
+    await api.react("0", "like", true),
+  );
+  assert.equal((await api.detail("0")).likeCount, 327);
+  assert.equal((await api.likeComment(root.id, false)).count, 27);
+  await api.react("0", "save", true);
+  assert.equal((await api.saved()).items[0].id, post.id);
+  await api.follow(post.author.id, true);
+  assert(
+    (await api.feed({ ...q, mode: "following" })).items.some(
+      (p) => p.id === "0",
+    ),
+  );
+  assert.equal((await api.unread()).unreadCount, 3);
+  await api.read();
+  assert((await api.messages()).items.every((m) => !m.unread));
+  assert.equal((await api.unread()).unreadCount, 0);
+  assert.equal((await api.comments("8", "latest")).items.length, 0);
+  const missing = await mockRequest(
+    new Request("https://mock.yellowtrip.example/api/v1/posts/999"),
+  );
+  assert.equal(missing.status, 404);
+  S.ApiError.parse(await missing.json());
+  console.log(operations.length + " contract operations; mock checks passed");
+}
+test().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

@@ -1,0 +1,15 @@
+packages:
+  - admin
+  - app
+  - backend
+  - ci
+  - contract
+
+allowBuilds:
+  esbuild: true
+  workerd: true
+  protobufjs: false
+  fsevents: false
+
+minimumReleaseAgeExclude:
+  - "@hono/zod-openapi@1.7.0"

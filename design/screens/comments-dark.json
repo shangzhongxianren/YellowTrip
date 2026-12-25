@@ -1,0 +1,494 @@
+{
+  "id": "comments",
+  "theme": "dark",
+  "label": "评论状态 · 深色",
+  "width": 390,
+  "height": 1026,
+  "layers": [
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 1026,
+      "r": 0,
+      "fill": "canvas",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "id": "loading",
+      "component": "CommentVariant",
+      "state": "loading",
+      "children": [
+        {
+          "kind": "box",
+          "x": 12,
+          "y": 16,
+          "w": 366,
+          "h": 142,
+          "r": 14,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "加载中",
+          "x": 28,
+          "centerY": 40,
+          "style": "card",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "box",
+          "x": 28,
+          "y": 64,
+          "w": 30,
+          "h": 30,
+          "r": 15,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 69,
+          "y": 65,
+          "w": 72,
+          "h": 10,
+          "r": 5,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 69,
+          "y": 82,
+          "w": 258,
+          "h": 10,
+          "r": 5,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 28,
+          "y": 108,
+          "w": 30,
+          "h": 30,
+          "r": 15,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 69,
+          "y": 109,
+          "w": 72,
+          "h": 10,
+          "r": 5,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 69,
+          "y": 126,
+          "w": 192,
+          "h": 10,
+          "r": 5,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "component": "CommentVariant",
+      "state": "empty",
+      "children": [
+        {
+          "kind": "box",
+          "x": 12,
+          "y": 170,
+          "w": 366,
+          "h": 170,
+          "r": 14,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "评论 0",
+          "x": 28,
+          "centerY": 194,
+          "style": "card",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "message",
+          "uri": "../assets/icons/message.svg",
+          "x": 178,
+          "y": 214,
+          "size": 34,
+          "color": "sub",
+          "fill": "none"
+        },
+        {
+          "kind": "text",
+          "text": "还没有评论，来聊聊你的体验吧",
+          "x": 195,
+          "centerY": 269,
+          "style": "label",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 149,
+          "y": 291,
+          "w": 92,
+          "h": 32,
+          "r": 16,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "写评论",
+          "x": 195,
+          "centerY": 307,
+          "style": "label",
+          "color": "black",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "error",
+      "component": "CommentVariant",
+      "state": "error",
+      "children": [
+        {
+          "kind": "box",
+          "x": 12,
+          "y": 352,
+          "w": 366,
+          "h": 114,
+          "r": 14,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "加载失败",
+          "x": 28,
+          "centerY": 376,
+          "style": "card",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "评论未能加载",
+          "x": 28,
+          "centerY": 426,
+          "style": "label",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "box",
+          "x": 275,
+          "y": 407,
+          "w": 84,
+          "h": 36,
+          "r": 18,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "重新加载",
+          "x": 317,
+          "centerY": 425,
+          "style": "meta",
+          "color": "ink",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "composing",
+      "component": "CommentVariant",
+      "state": "composing",
+      "children": [
+        {
+          "kind": "box",
+          "x": 12,
+          "y": 478,
+          "w": 366,
+          "h": 158,
+          "r": 14,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "回复 晚风微甜",
+          "x": 28,
+          "centerY": 502,
+          "style": "card",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "取消",
+          "x": 326,
+          "centerY": 502,
+          "style": "meta",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "box",
+          "x": 28,
+          "y": 525,
+          "w": 330,
+          "h": 54,
+          "r": 10,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "下周一起去吧！",
+          "x": 42,
+          "centerY": 550,
+          "style": "label",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "box",
+          "x": 142,
+          "y": 540,
+          "w": 2,
+          "h": 20,
+          "r": 1,
+          "fill": "gold",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "7 字",
+          "x": 30,
+          "centerY": 606,
+          "style": "caption",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "box",
+          "x": 286,
+          "y": 590,
+          "w": 72,
+          "h": 32,
+          "r": 16,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "发送",
+          "x": 322,
+          "centerY": 606,
+          "style": "label",
+          "color": "black",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "pending",
+      "component": "CommentVariant",
+      "state": "pending",
+      "children": [
+        {
+          "kind": "box",
+          "x": 12,
+          "y": 648,
+          "w": 366,
+          "h": 106,
+          "r": 14,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "发送中",
+          "x": 28,
+          "centerY": 672,
+          "style": "card",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "下周一起去吧！",
+          "x": 28,
+          "centerY": 716,
+          "style": "label",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "正在发送…",
+          "x": 344,
+          "centerY": 716,
+          "style": "caption",
+          "color": "sub",
+          "align": "end"
+        }
+      ]
+    },
+    {
+      "id": "failed",
+      "component": "CommentVariant",
+      "state": "failed",
+      "children": [
+        {
+          "kind": "box",
+          "x": 12,
+          "y": 766,
+          "w": 366,
+          "h": 108,
+          "r": 14,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "发送失败",
+          "x": 28,
+          "centerY": 790,
+          "style": "card",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "下周一起去吧！",
+          "x": 28,
+          "centerY": 834,
+          "style": "label",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "未发送",
+          "x": 244,
+          "centerY": 834,
+          "style": "caption",
+          "color": "danger",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "重试",
+          "x": 321,
+          "centerY": 834,
+          "style": "label",
+          "color": "ink",
+          "align": "start"
+        }
+      ]
+    },
+    {
+      "id": "sent",
+      "component": "CommentVariant",
+      "state": "sent",
+      "children": [
+        {
+          "kind": "box",
+          "x": 12,
+          "y": 886,
+          "w": 366,
+          "h": 124,
+          "r": 14,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "已发布",
+          "x": 28,
+          "centerY": 910,
+          "style": "card",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "我  回复  晚风微甜",
+          "x": 28,
+          "centerY": 944,
+          "style": "meta",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "下周一起去吧！",
+          "x": 28,
+          "centerY": 977,
+          "style": "label",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "heart",
+          "uri": "../assets/icons/heart.svg",
+          "x": 311,
+          "y": 937,
+          "size": 16,
+          "color": "sub",
+          "fill": "none"
+        },
+        {
+          "kind": "text",
+          "text": "0",
+          "x": 332,
+          "centerY": 945,
+          "style": "caption",
+          "color": "sub",
+          "align": "start"
+        }
+      ]
+    }
+  ]
+}

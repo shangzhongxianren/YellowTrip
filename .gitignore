@@ -1,0 +1,16 @@
+/.android-tools/
+video-demo/
+node_modules/
+.pnpm-store/
+.wrangler/
+.env*
+!.env.example
+.dev.vars*
+*.p12
+*.mobileprovision
+*.jks
+*.keystore
+*.ipa
+*.apk
+*.aab
+/app/artifacts/

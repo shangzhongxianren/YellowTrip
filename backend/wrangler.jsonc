@@ -1,0 +1,7 @@
+{
+  "main": "src/entries/workers.ts",
+  "compatibility_date": "2025-10-01",
+  "env": {
+    "dev": { "name": "yellow-trip-api-dev", "workers_dev": true },
+  },
+}

@@ -1,0 +1,40 @@
+import { createRef } from "react";
+import { View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import type { StackNavigationProp } from "@react-navigation/stack";
+import type { Card } from "@yellow-trip/contract/schemas";
+export type Frame = { x: number; y: number; width: number; height: number };
+export type Routes = {
+  Home: undefined;
+  PostDetail: { post: Card; origin: Frame; sourceKey: string };
+};
+// The home and detail screens share the same safe-area origin.
+export const homeRoot = createRef<View>();
+export function measureCard(
+  node: View,
+  success: (frame: Frame) => void,
+  failure: () => void,
+) {
+  const root = homeRoot.current;
+  if (!root) return failure();
+  node.measureLayout(
+    root,
+    (x, y, width, height) => success({ x, y, width, height }),
+    failure,
+  );
+}
+export const sourceViews = new Map<string, View>();
+export const coverKey = (p: Card) => p.id + ":" + p.cover.id;
+export function useOpenPost() {
+  const nav = useNavigation<StackNavigationProp<Routes, "Home">>();
+
+  return (post: Card, sourceKey: string) => {
+    const node = sourceViews.get(sourceKey);
+    if (!node) return;
+    const show = (origin: Frame) => {
+      if (nav.isFocused())
+        nav.navigate("PostDetail", { post, sourceKey, origin });
+    };
+    measureCard(node, show, () => show({ x: 0, y: 0, width: 0, height: 0 }));
+  };
+}

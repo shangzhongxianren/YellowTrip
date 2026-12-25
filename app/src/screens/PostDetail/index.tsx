@@ -1,0 +1,295 @@
+import React, { useRef } from "react";
+import { View, StyleSheet, Share, Platform, Alert } from "react-native";
+import { guard } from "../../auth/store";
+import { Spinner } from "../../components";
+import Animated from "react-native-reanimated";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
+import type { StackScreenProps } from "@react-navigation/stack";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { Reply } from "@yellow-trip/contract/schemas";
+import type { Routes } from "../../navigation";
+import { useUI } from "../../hooks/useUI";
+import { api } from "../../api/client";
+import { postKey, useReaction } from "../../queries/useReaction";
+import {
+  Avatar,
+  Label,
+  Photo,
+  Icon,
+  IconButton,
+  Tap,
+  Button,
+  ListEnd,
+} from "../../components";
+import { useCoverTransition } from "./hooks/useCoverTransition";
+import { useComments } from "./hooks/useComments";
+import { Review } from "./components/Review";
+import { CommentRow } from "./components/CommentRow";
+
+export default function PostDetail(
+  props: StackScreenProps<Routes, "PostDetail">,
+) {
+  const { post } = props.route.params,
+    id = post.id,
+    author = post.author;
+  const { c, width, fontScale } = useUI(),
+    header = Math.max(56, Math.ceil(42 * fontScale + 10)),
+    insets = useSafeAreaInsets();
+  const { mediaStyle, sheet, cover, photo, content } = useCoverTransition(
+    props,
+    header,
+  );
+  const cache = useQueryClient();
+  const detail = useQuery({
+    queryKey: postKey(id),
+    queryFn: () => api.detail(id),
+  });
+  const p = detail.data;
+  const comments = useComments(id),
+    list = useRef<LegendListRef>(null);
+  const like = useReaction(id, "like"),
+    save = useReaction(id, "save");
+  const follow = useMutation({
+    mutationFn: () => api.follow(author.id, !p?.viewer.isFollowing),
+    onSuccess: () =>
+      Promise.all([
+        cache.invalidateQueries({ queryKey: postKey(id) }),
+        cache.invalidateQueries({ queryKey: ["feed"] }),
+      ]),
+  });
+  const back = () => props.navigation.goBack();
+  const swipe = Gesture.Pan()
+    .hitSlop({ left: 0, width: 25 })
+    .activeOffsetX(18)
+    .failOffsetY([-20, 20])
+    .runOnJS(true)
+    .onEnd((e) => {
+      if (e.translationX > width * 0.22 || e.velocityX > 550) back();
+    });
+  async function share() {
+    if (!p) return;
+    const message = p.title + "\n" + p.shareUrl;
+    try {
+      if (Platform.OS === "web") {
+        if (navigator.share)
+          await navigator.share({ title: p.title, url: p.shareUrl });
+        else if (navigator.clipboard) {
+          await navigator.clipboard.writeText(message);
+          window.alert("已复制分享链接");
+        } else window.prompt("复制分享链接", p.shareUrl);
+      } else await Share.share({ title: p.title, message });
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return;
+      if (Platform.OS === "web") window.prompt("复制分享链接", p.shareUrl);
+      else Alert.alert("分享失败，请稍后重试");
+    }
+  }
+  async function compose(target?: Reply) {
+    if (!(await guard())) return;
+    const sent = await comments.compose(target);
+    if (sent && !target)
+      setTimeout(() => {
+        void list.current?.scrollToIndex({ index: 0, animated: true });
+      }, 150);
+  }
+  const query = comments.roots;
+  const compact = width < 360 || fontScale > 1.25;
+  return (
+    <GestureDetector gesture={swipe}>
+      <View className="flex-1">
+        <Animated.View
+          style={[StyleSheet.absoluteFill, { backgroundColor: c.card }, sheet]}
+        >
+          <Animated.View style={[StyleSheet.absoluteFill, content]}>
+            <View
+              className="flex-row items-center px-1 gap-1"
+              style={{ height: header }}
+            >
+              <IconButton
+                icon="back"
+                accessibilityLabel="返回"
+                onPress={back}
+              />
+              <Avatar uri={author.avatarUrl} size={34} />
+              <View className="flex-1 pl-1">
+                <Label bold lines={1}>
+                  {author.nickname}
+                </Label>
+                <Label lines={1} muted size={11}>
+                  {[author.cityName, author.badge].filter(Boolean).join(" · ")}
+                </Label>
+              </View>
+              <Button
+                size="sm"
+                variant={p?.viewer.isFollowing ? "secondary" : "primary"}
+                label={p?.viewer.isFollowing ? "已关注" : "关注"}
+                disabled={!p}
+                loading={follow.isPending}
+                onPress={async () => {
+                  if (await guard()) follow.mutate();
+                }}
+              />
+              <IconButton
+                icon="share"
+                accessibilityLabel="分享文章"
+                onPress={share}
+                disabled={!p}
+              />
+            </View>
+            <LegendList
+              style={{ flex: 1 }}
+              ref={list}
+              testID="comments"
+              data={comments.rows}
+              estimatedItemSize={116}
+              keyExtractor={(x) => x.id}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              ListHeaderComponent={
+                <>
+                  <Review
+                    card={post}
+                    p={p}
+                    mediaStyle={mediaStyle}
+                    sort={comments.sort}
+                    changeSort={comments.changeSort}
+                  />
+                  {detail.isError && (
+                    <Button
+                      label="重新加载文章"
+                      onPress={() => detail.refetch()}
+                    />
+                  )}
+                </>
+              }
+              renderItem={({ item }) => {
+                if ("kind" in item)
+                  return (
+                    <View
+                      style={{
+                        paddingLeft: 56,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      {item.loading ? (
+                        <Spinner />
+                      ) : item.error || item.more ? (
+                        <Button
+                          variant="text"
+                          size="sm"
+                          label={item.error ? "重新加载回复" : "展开更多回复"}
+                          onPress={item.load}
+                        />
+                      ) : null}
+                      {item.collapse && (
+                        <Button
+                          variant="text"
+                          size="sm"
+                          label={"收起回复"}
+                          onPress={item.collapse}
+                        />
+                      )}
+                    </View>
+                  );
+                return (
+                  <CommentRow
+                    item={item}
+                    authorId={author.id}
+                    compose={() => compose(item)}
+                  />
+                );
+              }}
+              onEndReached={() => {
+                if (query.hasNextPage && !query.isFetching && !query.isError)
+                  void query.fetchNextPage();
+              }}
+              ListFooterComponent={
+                query.isError ? (
+                  <Button
+                    label="重新加载评论"
+                    onPress={() =>
+                      query.isFetchNextPageError
+                        ? query.fetchNextPage()
+                        : query.refetch()
+                    }
+                  />
+                ) : query.isFetching ? (
+                  <Spinner />
+                ) : !comments.rows.length ? (
+                  <ListEnd label="还没有评论，来聊聊你的体验吧" />
+                ) : !query.hasNextPage ? (
+                  <ListEnd label="暂无更多评论" />
+                ) : null
+              }
+            />
+            <View
+              className="flex-row items-center gap-2 px-3 pt-1"
+              style={{
+                borderTopWidth: 1,
+                borderColor: c.line,
+                paddingBottom: insets.bottom + 5,
+              }}
+            >
+              <Tap
+                accessibilityLabel="写评论"
+                disabled={!p?.viewer.canComment}
+                onPress={() => compose()}
+                className="flex-1 flex-row items-center rounded-full px-3 gap-1"
+                style={{ backgroundColor: c.soft, minHeight: 44 }}
+              >
+                <Icon name="edit" size={16} color={c.sub} />
+                <Label muted size={13} lines={1} style={{ flexShrink: 1 }}>
+                  {compact ? "评论" : "说点什么…"}
+                </Label>
+              </Tap>
+              <IconButton
+                icon="heart"
+                accessibilityLabel="点赞"
+                selected={p?.viewer.liked}
+                disabled={!p}
+                loading={like.isPending}
+                caption={String(p?.likeCount ?? post.likeCount)}
+                onPress={async () => {
+                  if (await guard()) like.mutate(!p?.viewer.liked);
+                }}
+              />
+              <IconButton
+                icon="star"
+                accessibilityLabel="收藏"
+                selected={p?.viewer.saved}
+                disabled={!p}
+                loading={save.isPending}
+                caption={String(p?.saveCount ?? 0)}
+                onPress={async () => {
+                  if (await guard()) save.mutate(!p?.viewer.saved);
+                }}
+              />
+              <IconButton
+                icon="message"
+                accessibilityLabel="查看评论"
+                caption={String(p?.commentCount ?? 0)}
+                onPress={() =>
+                  comments.rows.length
+                    ? list.current?.scrollToIndex({ index: 0, animated: true })
+                    : compose()
+                }
+              />
+            </View>
+          </Animated.View>
+        </Animated.View>
+        <Animated.View pointerEvents="none" style={cover}>
+          <Animated.View
+            renderToHardwareTextureAndroid
+            style={[StyleSheet.absoluteFill, photo]}
+          >
+            <Photo uri={post.cover.url} />
+          </Animated.View>
+        </Animated.View>
+      </View>
+    </GestureDetector>
+  );
+}

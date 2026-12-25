@@ -1,0 +1,188 @@
+name: Deploy dev
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.scan.outputs.web }}
+      mobile: ${{ steps.scan.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm --filter ./ci install --frozen-lockfile && pnpm -C ci test
+      - id: scan
+        run: node ci/state.mjs plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  web:
+    needs: plan
+    if: needs.plan.outputs.web != '[]'
+    permissions:
+      contents: read
+      deployments: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.web) }}
+    name: Deploy ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: |
+          pnpm --filter ./ci --filter ./contract --filter "./${{ matrix.target }}" install --frozen-lockfile
+          pnpm -C contract run build
+      - if: matrix.target == 'admin'
+        run: pnpm -C admin run build
+      - if: matrix.target == 'admin'
+        run: ci/node_modules/.bin/wrangler pages deploy admin/dist --project-name="${PAGES_PROJECT:?}" --branch=dev --commit-hash="$GITHUB_SHA"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_PAGES_TOKEN }}
+          PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+      - if: matrix.target == 'backend'
+        run: pnpm -C backend run check && pnpm -C backend test
+      - if: matrix.target == 'backend'
+        working-directory: backend
+        run: ../ci/node_modules/.bin/wrangler deploy --env dev
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+      - run: node ci/state.mjs record ${{ matrix.target }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  mobile:
+    needs: plan
+    if: needs.plan.outputs.mobile != '[]'
+    permissions:
+      contents: read
+      deployments: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.mobile) }}
+    name: Release ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    environment: dev
+    env:
+      PLATFORM: ${{ matrix.target }}
+      APP_IDENTIFIER: ${{ vars.APP_IDENTIFIER || 'com.yellowtrip.app' }}
+      EXPO_PUBLIC_APP_ENV: test
+      REVOPUSH_APP: ${{ vars[matrix.target == 'ios' && 'REVOPUSH_IOS_APP' || 'REVOPUSH_ANDROID_APP'] }}
+      REVOPUSH_DEPLOYMENT_KEY: ${{ secrets[matrix.target == 'ios' && 'REVOPUSH_IOS_KEY' || 'REVOPUSH_ANDROID_KEY'] }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - name: Configure native SDK
+        run: |
+          if [[ "$PLATFORM" == android ]]; then
+            echo "REVOPUSH_ANDROID_KEY=${REVOPUSH_DEPLOYMENT_KEY:?}" >> "$GITHUB_ENV"
+          else
+            echo "REVOPUSH_IOS_KEY=${REVOPUSH_DEPLOYMENT_KEY:?}" >> "$GITHUB_ENV"
+          fi
+      - id: release
+        run: node ci/revopush.mjs plan
+        env:
+          REVOPUSH_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY }}
+          NATIVE: ${{ matrix.native }}
+          PREVIOUS: ${{ toJSON(matrix.previous) }}
+      - run: |
+          pnpm --filter ./ci --filter ./contract --filter "./app" install --frozen-lockfile
+          pnpm -C contract run build
+          pnpm -C app run check
+      - if: steps.release.outputs.mode == 'native' && matrix.target == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: steps.release.outputs.mode == 'native'
+        working-directory: app
+        run: |
+          if [[ -z "$(git ls-files -- "$PLATFORM/")" ]]; then
+            pnpm exec expo prebuild --platform "$PLATFORM" --no-install
+          fi
+      - if: steps.release.outputs.mode == 'native' && matrix.target == 'android'
+        run: bash ci/android.sh
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - if: steps.release.outputs.mode == 'native' && matrix.target == 'ios'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - if: steps.release.outputs.mode == 'native' && matrix.target == 'ios'
+        run: |
+          gem install xcodeproj --no-document
+          bash ci/ios.sh
+        env:
+          IOS_P12_BASE64: ${{ secrets.IOS_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+      - if: steps.release.outputs.mode == 'native'
+        uses: actions/upload-artifact@v4
+        with:
+          name: yellow-trip-${{ matrix.target }}-${{ env.APP_VERSION }}-${{ env.NATIVE_BUILD }}
+          path: ${{ runner.temp }}/yellow-trip.${{ matrix.target == 'ios' && 'ipa' || 'apk' }}
+          if-no-files-found: error
+      - name: Register native baseline or publish OTA
+        working-directory: app
+        env:
+          REVOPUSH_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY }}
+          MODE: ${{ steps.release.outputs.mode }}
+        run: |
+          cli=../ci/node_modules/.bin/revopush
+          "$cli" login --accessKey "$REVOPUSH_ACCESS_KEY"
+          unset REVOPUSH_ACCESS_KEY
+          args=(-d Staging -t "$APP_VERSION" --buildNumber "$NATIVE_BUILD")
+          if [[ "$MODE" == native ]]; then
+            ext=apk
+            if [[ "$PLATFORM" == ios ]]; then ext=ipa; fi
+            "$cli" release-native "$REVOPUSH_APP" "$PLATFORM" "$RUNNER_TEMP/yellow-trip.$ext" "${args[@]}"
+          else
+            # The bundled demo photo atlas exceeds the CLI's 500 KiB asset threshold.
+            options=()
+            if [[ -f photos.png && $(wc -c < photos.png) -gt 512000 ]]; then options+=(--force); fi
+            "$cli" release-expo "$REVOPUSH_APP" "$PLATFORM" --useHermes --noDuplicateReleaseError "${options[@]}" "${args[@]}"
+          fi
+      - if: steps.release.outputs.mode == 'native'
+        run: node ci/revopush.mjs verify
+        env:
+          REVOPUSH_ACCESS_KEY: ${{ secrets.REVOPUSH_ACCESS_KEY }}
+      - run: node ci/state.mjs record ${{ matrix.target }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_STATE: ${{ steps.release.outputs.state }}

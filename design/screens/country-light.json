@@ -1,0 +1,686 @@
+{
+  "id": "country",
+  "theme": "light",
+  "label": "国家与地区 · 浅色",
+  "width": 390,
+  "height": 844,
+  "layers": [
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "r": 0,
+      "fill": "surface",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "id": "system-status",
+      "component": "SystemStatus",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "text",
+          "text": "9:41",
+          "x": 48,
+          "centerY": 23,
+          "style": "card",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 299,
+          "y": 26,
+          "w": 3.3,
+          "h": 4,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 303.5,
+          "y": 23.4,
+          "w": 3.3,
+          "h": 6.6,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 308,
+          "y": 20.8,
+          "w": 3.3,
+          "h": 9.2,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 312.5,
+          "y": 18.2,
+          "w": 3.3,
+          "h": 11.8,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 342,
+          "y": 18,
+          "w": 23,
+          "h": 11,
+          "r": 3,
+          "fill": "surface",
+          "stroke": "ink",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 344,
+          "y": 20,
+          "w": 18,
+          "h": 7,
+          "r": 1.5,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 366.5,
+          "y": 21,
+          "w": 1.7,
+          "h": 5,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "systemWifi"
+        }
+      ]
+    },
+    {
+      "id": "nav",
+      "component": "AuthNavigation",
+      "back": "previous",
+      "children": [
+        {
+          "kind": "box",
+          "x": 18,
+          "y": 50,
+          "w": 40,
+          "h": 40,
+          "r": 20,
+          "fill": "surface",
+          "stroke": "line",
+          "sw": 1
+        },
+        {
+          "kind": "icon",
+          "name": "back",
+          "uri": "../assets/icons/back.svg",
+          "x": 28,
+          "y": 60,
+          "size": 20,
+          "color": "ink",
+          "fill": "none"
+        }
+      ]
+    },
+    {
+      "kind": "text",
+      "text": "选择国家或地区",
+      "x": 195,
+      "centerY": 70,
+      "style": "action",
+      "color": "ink",
+      "align": "middle"
+    },
+    {
+      "id": "search",
+      "component": "RegionSearch",
+      "by": [
+        "country",
+        "dialCode"
+      ],
+      "children": [
+        {
+          "kind": "box",
+          "x": 20,
+          "y": 111,
+          "w": 350,
+          "h": 44,
+          "r": 22,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "symbol",
+          "name": "search",
+          "x": 37,
+          "y": 124,
+          "svg": "<path d=\"M14 7a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 5 5\" fill=\"none\" stroke=\"#616670\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"/>"
+        },
+        {
+          "kind": "text",
+          "text": "搜索国家、地区或区号",
+          "x": 66,
+          "centerY": 133,
+          "style": "label",
+          "color": "muted",
+          "align": "start"
+        }
+      ]
+    },
+    {
+      "id": "regions",
+      "component": "RegionList",
+      "selection": "TH",
+      "sample": true,
+      "children": [
+        {
+          "kind": "text",
+          "text": "常用",
+          "x": 24,
+          "centerY": 188,
+          "style": "meta",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "中国大陆",
+          "x": 36,
+          "centerY": 230,
+          "style": "tab",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "+86",
+          "x": 338,
+          "centerY": 230,
+          "style": "tab",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "text",
+          "text": "中国香港",
+          "x": 36,
+          "centerY": 280,
+          "style": "tab",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "+852",
+          "x": 338,
+          "centerY": 280,
+          "style": "tab",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "text",
+          "text": "新加坡",
+          "x": 36,
+          "centerY": 330,
+          "style": "tab",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "+65",
+          "x": 338,
+          "centerY": 330,
+          "style": "tab",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "box",
+          "x": 16,
+          "y": 357,
+          "w": 338,
+          "h": 46,
+          "r": 12,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 24,
+          "y": 370,
+          "w": 4,
+          "h": 20,
+          "r": 2,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "symbol",
+          "name": "check",
+          "x": 279,
+          "y": 375,
+          "svg": "<path d=\"M0 5l5 5 10-11\" fill=\"none\" stroke=\"#17191D\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"/>"
+        },
+        {
+          "kind": "text",
+          "text": "泰国",
+          "x": 36,
+          "centerY": 380,
+          "style": "tab",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "+66",
+          "x": 338,
+          "centerY": 380,
+          "style": "tab",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "text",
+          "text": "马来西亚",
+          "x": 36,
+          "centerY": 430,
+          "style": "tab",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "+60",
+          "x": 338,
+          "centerY": 430,
+          "style": "tab",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "text",
+          "text": "越南",
+          "x": 36,
+          "centerY": 480,
+          "style": "tab",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "+84",
+          "x": 338,
+          "centerY": 480,
+          "style": "tab",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "text",
+          "text": "A",
+          "x": 24,
+          "centerY": 524,
+          "style": "card",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "澳大利亚",
+          "x": 36,
+          "centerY": 568,
+          "style": "tab",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "+61",
+          "x": 338,
+          "centerY": 568,
+          "style": "tab",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "text",
+          "text": "奥地利",
+          "x": 36,
+          "centerY": 618,
+          "style": "tab",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "+43",
+          "x": 338,
+          "centerY": 618,
+          "style": "tab",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "text",
+          "text": "B",
+          "x": 24,
+          "centerY": 659,
+          "style": "card",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "巴西",
+          "x": 36,
+          "centerY": 698,
+          "style": "tab",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "+55",
+          "x": 338,
+          "centerY": 698,
+          "style": "tab",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "text",
+          "text": "比利时",
+          "x": 36,
+          "centerY": 748,
+          "style": "tab",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "+32",
+          "x": 338,
+          "centerY": 748,
+          "style": "tab",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "text",
+          "text": "A",
+          "x": 373,
+          "centerY": 218,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "B",
+          "x": 373,
+          "centerY": 238,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "C",
+          "x": 373,
+          "centerY": 258,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "D",
+          "x": 373,
+          "centerY": 278,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "E",
+          "x": 373,
+          "centerY": 298,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "F",
+          "x": 373,
+          "centerY": 318,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "G",
+          "x": 373,
+          "centerY": 338,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "H",
+          "x": 373,
+          "centerY": 358,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "I",
+          "x": 373,
+          "centerY": 378,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "J",
+          "x": 373,
+          "centerY": 398,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "K",
+          "x": 373,
+          "centerY": 418,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "L",
+          "x": 373,
+          "centerY": 438,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "M",
+          "x": 373,
+          "centerY": 458,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "N",
+          "x": 373,
+          "centerY": 478,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "O",
+          "x": 373,
+          "centerY": 498,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "P",
+          "x": 373,
+          "centerY": 518,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "Q",
+          "x": 373,
+          "centerY": 538,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "R",
+          "x": 373,
+          "centerY": 558,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "S",
+          "x": 373,
+          "centerY": 578,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "T",
+          "x": 373,
+          "centerY": 598,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "U",
+          "x": 373,
+          "centerY": 618,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "V",
+          "x": 373,
+          "centerY": 638,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "W",
+          "x": 373,
+          "centerY": 658,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "X",
+          "x": 373,
+          "centerY": 678,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "Y",
+          "x": 373,
+          "centerY": 698,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "Z",
+          "x": 373,
+          "centerY": 718,
+          "style": "micro",
+          "color": "sub",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "home-indicator",
+      "component": "SystemIndicator",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "box",
+          "x": 128,
+          "y": 831,
+          "w": 134,
+          "h": 5,
+          "r": 3,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        }
+      ]
+    }
+  ]
+}

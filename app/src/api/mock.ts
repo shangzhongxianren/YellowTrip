@@ -1,0 +1,356 @@
+import { mockAuth } from "./mockAuth";
+import * as S from "@yellow-trip/contract/schemas";
+import { posts, rank, cities, categories, type Post } from "../../feed";
+import { useConfig } from "../../config";
+const icons = [
+  "food",
+  "fun",
+  "hotel",
+  "coast",
+  "cafe",
+  "trips",
+  "night",
+  "gallery",
+  "ride",
+  "mountain",
+];
+const url = (n: number) => "https://mock.yellowtrip.example/photos/" + n;
+const picture = (id: number, ratio = 1): S.ImageData => ({
+  id: String(id),
+  kind: "image",
+  width: 400,
+  height: Math.round(400 * ratio),
+  url: url(id),
+});
+const author = (nickname: string, id: number) => ({
+  id: "a" + id,
+  nickname,
+  avatarUrl: url((id + 4) % 9),
+  cityName: "深圳",
+  badge: "本地体验官",
+});
+const writers = Array.from(new Set(posts.map((p) => p.author)));
+const user = (p: Post) => author(p.author, writers.indexOf(p.author));
+const liked = new Set<string>(),
+  saved = new Set<string>(),
+  following = new Set(["海边阿屿", "橙子汽水"]);
+let unread = 3;
+const date = (i: number) =>
+  new Date(Date.UTC(2026, 11, 8, 6, 30 - i * 5)).toISOString();
+const threads = new Map<string, S.Reply[]>();
+const sent = new Map<
+  string,
+  { body: string; response: ReturnType<typeof S.Posted.parse> }
+>();
+export function resetViewer() {
+  liked.clear();
+  saved.clear();
+  following.clear();
+  following.add("海边阿屿");
+  following.add("橙子汽水");
+  unread = 3;
+  threads.clear();
+  sent.clear();
+}
+function thread(postId: string) {
+  const cached = threads.get(postId);
+  if (cached) return cached;
+  const post = posts.find((p) => String(p.id) === postId)!;
+  const samples: [string, string, number?, number?][] =
+    post.id === 0
+      ? [
+          ["晚风微甜", "周末想带朋友去，下午三点还能坐到窗边吗？"],
+          [
+            post.author,
+            "三点人有点多，建议两点前来。院子里的座位也很舒服。",
+            0,
+          ],
+          ["晚风微甜", "谢谢，准备早点出门！", 0, 1],
+          [
+            "阿澄吃不饱",
+            "他家的可颂值得试试，外皮特别酥。早上去还有刚烤好的肉桂卷。",
+          ],
+          ["橙子汽水", "好想试试，明天就去。", 3],
+          ["山野小鹿", "肉桂卷也很香！", 3],
+          [
+            "周末在路上",
+            "从中山公园地铁站走过去也很方便，沿途有不少好逛的小店。",
+          ],
+          ["橙子汽水", "喜欢这种有树荫的小院，已收藏！"],
+          ["山野小鹿", "靠窗只有两桌，周末最好早点去。", 0],
+          ["木木", "上周六两点到，刚好坐到窗边。", 0],
+          ["海盐", "下雨天院子有遮雨棚吗？", 0],
+        ]
+      : post.id === 8
+        ? []
+        : [
+            ["木木", "收藏了，周末就去看看！"],
+            [post.author, "欢迎分享你的体验～", 0],
+            ["海盐", "这个地方好漂亮。"],
+          ];
+  const rows: S.Reply[] = [];
+  samples.forEach(([name, content, root, parent = root], i) => {
+    const target = parent === undefined ? null : rows[parent];
+    const base = root === undefined ? null : rows[root];
+    if (base) base.replyCount++;
+    rows.push({
+      id: postId + "_" + i,
+      postId,
+      content,
+      author: name === post.author ? user(post) : author(name, 10 + i),
+      createdAt: date(i),
+      rootId: base?.id ?? null,
+      replyTo: target
+        ? {
+            commentId: target.id,
+            userId: target.author.id,
+            nickname: target.author.nickname,
+          }
+        : null,
+      replyCount: 0,
+      likeCount: [28, 12, 3, 16, 4, 1, 6, 2, 9, 6, 1][i],
+      viewer: { liked: i === 0, canReply: true },
+    });
+  });
+  threads.set(postId, rows);
+  return rows;
+}
+function card(p: Post): S.Card {
+  const id = String(p.id);
+  return {
+    id,
+    title: p.title,
+    cover: picture(p.id, p.ratio),
+    author: user(p),
+    placeName: p.shop,
+    distanceM: Math.round(p.km * 1000),
+    likeCount: p.likes + Number(liked.has(id)),
+    viewer: { liked: liked.has(id) },
+  };
+}
+function detail(p: Post): S.Detail {
+  const item = card(p),
+    id = item.id;
+  return {
+    ...item,
+    viewer: {
+      ...item.viewer,
+      saved: saved.has(id),
+      isFollowing: following.has(p.author),
+      isBlocked: false,
+      canComment: true,
+    },
+    media: p.gallery.map((i) => picture(i)),
+    body: p.intro + "\n\n" + p.body,
+    publishedAt: date(0),
+    publishRegion: "广东",
+    authorRating: 5,
+    shareUrl: "https://yellowtrip.example/posts/" + id,
+    saveCount: Math.round(p.likes * 0.4) + Number(saved.has(id)),
+    commentCount: thread(id).length,
+    merchant: {
+      id: "m" + id,
+      name: p.shop,
+      image: picture(p.gallery[1]),
+      category: categories[p.cats[0]],
+      address: cities[p.city] + "市" + p.address,
+      rating: Number(p.stars),
+      distanceM: item.distanceM,
+      pricePerPerson: { currency: "CNY", amountMinor: 4200 },
+    },
+  };
+}
+function page<T>(items: T[], query: Record<string, string>) {
+  const q = S.Paging.parse(query),
+    start = Number(q.cursor ?? 0),
+    end = start + Number(q.limit ?? 20);
+  return {
+    items: items.slice(start, end),
+    nextCursor: end < items.length ? String(end) : null,
+  };
+}
+function update(set: Set<string>, value: string, on: boolean) {
+  if (on) set.add(value);
+  else set.delete(value);
+}
+const response = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+const error = (status: number, code: string) =>
+  response({ code, message: code, requestId: "local" }, status);
+export async function mockRequest(request: Request): Promise<Response> {
+  const [path, params = ""] = request.url.split("/api/v1/")[1].split("?");
+  const query: Record<string, string> = {};
+  for (const pair of params.split("&").filter(Boolean)) {
+    const [key, v] = pair.split("=");
+    query[key] = decodeURIComponent(v.replace(/\+/g, " "));
+  }
+  const [resource, id, action] = path.split("/");
+  if (resource === "auth" && request.method === "POST")
+    return mockAuth(id, await request.json());
+  const config = useConfig.getState().config;
+  const post = posts.find((p) => String(p.id) === id);
+  const method = request.method;
+  if (method === "GET") {
+    if (path === "regions")
+      return response({
+        items: cities.map((name, i) => ({ id: String(i), name })),
+      });
+    if (path === "home/config")
+      return response({
+        regionId: query.regionId,
+        version: 1,
+        searchHint: query.regionId === "0" ? "南头古城  咖啡" : "东山口  咖啡",
+        channels: config.channels.map(({ name }, i) => ({
+          id: String(i),
+          title: name,
+        })),
+        shortcuts: categories.map((label, i) => ({
+          id: String(i),
+          label,
+          iconKey: icons[i],
+          target: { kind: "category", targetId: String(i) },
+        })),
+      });
+    if (path === "feed" || path === "search") {
+      const search = path === "search";
+      const q = search ? S.SearchQuery.parse(query) : S.FeedQuery.parse(query);
+      const tab =
+        query.mode === "channel"
+          ? Number(query.channelId) + 3
+          : query.mode === "following"
+            ? 0
+            : query.mode === "nearby"
+              ? 2
+              : 1;
+      const list = rank(
+        Number(q.regionId),
+        tab,
+        [...following],
+        [],
+        query.q ?? "",
+        Number(query.categoryId ?? -1),
+        config,
+      ).map(card);
+      return response(
+        search
+          ? page(
+              list.map((post) => ({ kind: "post", post })),
+              query,
+            )
+          : page(list, query),
+      );
+    }
+    if (path === "me/messages/unread-count")
+      return response({ unreadCount: unread });
+    if (path === "me/saved")
+      return response(
+        page(posts.filter((p) => saved.has(String(p.id))).map(card), query),
+      );
+    if (path === "me/messages")
+      return response(
+        page(
+          ["回复了你的评论", "赞了你的动态", "关注了你"].map((text, i) => ({
+            id: String(i),
+            text,
+            author: user(posts[i]),
+            unread: unread > i,
+          })),
+          query,
+        ),
+      );
+    if (resource === "posts" && post) {
+      if (!action) return response(detail(post));
+      if (action === "comments") {
+        const roots = thread(id).filter((c) => !c.rootId);
+        roots.sort((a, b) =>
+          query.sort === "latest"
+            ? b.createdAt.localeCompare(a.createdAt)
+            : b.likeCount - a.likeCount,
+        );
+        return response(page(roots, query));
+      }
+    }
+    if (resource === "comments" && action === "replies")
+      return response(
+        page(
+          thread(id.split("_")[0])
+            .filter((c) => c.rootId === id)
+            .sort(
+              (a, b) => b.likeCount - a.likeCount || a.id.localeCompare(b.id),
+            ),
+          query,
+        ),
+      );
+  }
+  if (method === "PUT") {
+    if (path === "me/messages/read-all") {
+      unread = 0;
+      return response({ unreadCount: 0 });
+    }
+    const { active } = S.Toggle.parse(await request.json());
+    if (resource === "posts" && post) {
+      update(action === "like" ? liked : saved, id, active);
+      const p = detail(post);
+      return response({
+        active,
+        count: action === "like" ? p.likeCount : p.saveCount,
+      });
+    }
+    if (resource === "users") {
+      update(following, writers[Number(id.slice(1))], active);
+      return response({ isFollowing: active, isBlocked: false });
+    }
+    if (resource === "comments") {
+      const comment = thread(id.split("_")[0]).find((c) => c.id === id);
+      if (!comment) return error(404, "NOT_FOUND");
+      comment.likeCount += Number(active) - Number(comment.viewer.liked);
+      comment.viewer.liked = active;
+      return response({ active, count: comment.likeCount });
+    }
+  }
+  if (method === "POST" && action === "comments" && post) {
+    const body = S.NewComment.parse(await request.json());
+    const key = id + ":" + S.Id.parse(request.headers.get("Idempotency-Key"));
+    const old = sent.get(key);
+    if (old)
+      return old.body === JSON.stringify(body)
+        ? response(old.response, 201)
+        : error(409, "IDEMPOTENCY_CONFLICT");
+    const rows = thread(id);
+    const target = rows.find((c) => c.id === body.replyToId);
+    if (body.replyToId && !target?.viewer.canReply)
+      return error(403, "FORBIDDEN");
+    const root = rows.find((c) => c.id === (target?.rootId ?? target?.id));
+    if (root) root.replyCount++;
+    const comment: S.Reply = {
+      id: id + "_" + rows.length,
+      postId: id,
+      author: author("我", 99),
+      content: body.content,
+      createdAt: new Date().toISOString(),
+      rootId: root?.id ?? null,
+      replyTo: target
+        ? {
+            commentId: target.id,
+            userId: target.author.id,
+            nickname: target.author.nickname,
+          }
+        : null,
+      replyCount: 0,
+      likeCount: 0,
+      viewer: { liked: false, canReply: true },
+    };
+    rows.push(comment);
+    const result = {
+      comment,
+      commentCount: rows.length,
+      rootReplyCount: root?.replyCount ?? null,
+    };
+    sent.set(key, { body: JSON.stringify(body), response: result });
+    return response(result, 201);
+  }
+  return error(404, "NOT_FOUND");
+}

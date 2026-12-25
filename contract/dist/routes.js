@@ -1,0 +1,163 @@
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.routes = void 0;
+const zod_openapi_1 = require("@hono/zod-openapi");
+const s = __importStar(require("./schemas"));
+const json = (schema) => ({
+    content: { "application/json": { schema } },
+    description: "JSON",
+});
+const ok = (schema) => ({
+    200: json(schema),
+    default: json(s.ApiError),
+});
+const post = zod_openapi_1.z.object({ postId: s.Id });
+const toggle = { ...json(s.Toggle), required: true };
+exports.routes = [
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/auth/code",
+        request: { body: { ...json(s.Destination), required: true } },
+        responses: ok(s.Challenge),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/auth/verify",
+        request: { body: { ...json(s.VerifyCode), required: true } },
+        responses: ok(s.Verification),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/auth/register",
+        request: { body: { ...json(s.Registration), required: true } },
+        responses: ok(s.Session),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/regions",
+        responses: ok(s.Regions),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/home/config",
+        request: { query: zod_openapi_1.z.object({ regionId: s.Id }) },
+        responses: ok(s.HomeConfig),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/feed",
+        request: { query: s.FeedQuery },
+        responses: ok(s.Feed),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/search",
+        request: { query: s.SearchQuery },
+        responses: ok(s.Search),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/posts/{postId}",
+        request: { params: post },
+        responses: ok(s.PostDetail),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/posts/{postId}/comments",
+        request: {
+            params: post,
+            query: s.Paging.extend({ sort: zod_openapi_1.z.enum(["hot", "latest"]).optional() }),
+        },
+        responses: ok(s.Comments),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/comments/{rootId}/replies",
+        description: "按点赞数降序、回复 ID 升序排序后分页。首屏和后续页均传 limit=3，下一页传上页返回的 nextCursor。",
+        request: { params: zod_openapi_1.z.object({ rootId: s.Id }), query: s.Paging },
+        responses: ok(s.Comments),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/posts/{postId}/comments",
+        request: {
+            params: post,
+            headers: zod_openapi_1.z.object({ "Idempotency-Key": s.Id }),
+            body: { ...json(s.NewComment), required: true },
+        },
+        responses: { 201: json(s.Posted), default: json(s.ApiError) },
+    }),
+    ...["like", "save"].map((action) => (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: `/api/v1/posts/{postId}/${action}`,
+        request: { params: post, body: toggle },
+        responses: ok(s.Reaction),
+    })),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/comments/{commentId}/like",
+        request: { params: zod_openapi_1.z.object({ commentId: s.Id }), body: toggle },
+        responses: ok(s.Reaction),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/users/{userId}/follow",
+        request: { params: zod_openapi_1.z.object({ userId: s.Id }), body: toggle },
+        responses: ok(s.Relation),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/me/messages/unread-count",
+        responses: ok(s.Unread),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/me/saved",
+        request: { query: s.Paging },
+        responses: ok(s.Feed),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/me/messages",
+        request: { query: s.Paging },
+        responses: ok(s.Messages),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/me/messages/read-all",
+        responses: ok(s.Unread),
+    }),
+];

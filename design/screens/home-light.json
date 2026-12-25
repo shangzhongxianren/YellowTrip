@@ -1,0 +1,1798 @@
+{
+  "id": "home",
+  "theme": "light",
+  "label": "首页 · 浅色",
+  "width": 390,
+  "height": 1643,
+  "layers": [
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 1643,
+      "r": 0,
+      "fill": "surface",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 1643,
+      "r": 0,
+      "fill": "canvas",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 277,
+      "r": 0,
+      "fill": "surface",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "id": "system-status",
+      "component": "SystemStatus",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "text",
+          "text": "9:41",
+          "x": 48,
+          "centerY": 23,
+          "style": "card",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 299,
+          "y": 26,
+          "w": 3.3,
+          "h": 4,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 303.5,
+          "y": 23.4,
+          "w": 3.3,
+          "h": 6.6,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 308,
+          "y": 20.8,
+          "w": 3.3,
+          "h": 9.2,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 312.5,
+          "y": 18.2,
+          "w": 3.3,
+          "h": 11.8,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 342,
+          "y": 18,
+          "w": 23,
+          "h": 11,
+          "r": 3,
+          "fill": "surface",
+          "stroke": "ink",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 344,
+          "y": 20,
+          "w": 18,
+          "h": 7,
+          "r": 1.5,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 366.5,
+          "y": 21,
+          "w": 1.7,
+          "h": 5,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "systemWifi"
+        }
+      ]
+    },
+    {
+      "id": "channels",
+      "component": "ChannelTabs",
+      "layout": "horizontal-scroll",
+      "fixed": [
+        "关注",
+        "当前定位城市",
+        "附近"
+      ],
+      "append": "admin.channels",
+      "active": "city",
+      "children": [
+        {
+          "kind": "text",
+          "text": "关注",
+          "x": 14,
+          "centerY": 65,
+          "style": "tab",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "pin",
+          "uri": "../assets/icons/pin.svg",
+          "x": 65,
+          "y": 56,
+          "size": 17,
+          "color": "ink",
+          "fill": "none"
+        },
+        {
+          "kind": "text",
+          "text": "深圳",
+          "x": 84,
+          "centerY": 64,
+          "style": "active",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "down",
+          "uri": "../assets/icons/down.svg",
+          "x": 124,
+          "y": 58,
+          "size": 13,
+          "color": "ink",
+          "fill": "none"
+        },
+        {
+          "kind": "box",
+          "x": 89,
+          "y": 80,
+          "w": 27,
+          "h": 4,
+          "r": 2,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "附近",
+          "x": 151,
+          "centerY": 65,
+          "style": "tab",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "周末去哪",
+          "x": 197,
+          "centerY": 65,
+          "style": "tab",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "美食探店",
+          "x": 274,
+          "centerY": 65,
+          "style": "tab",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "热门",
+          "x": 350,
+          "centerY": 65,
+          "style": "tab",
+          "color": "sub",
+          "align": "start"
+        }
+      ]
+    },
+    {
+      "id": "city-search",
+      "component": "SearchBar",
+      "bounds": [
+        12,
+        93,
+        366,
+        40
+      ],
+      "action": "searchInCity",
+      "children": [
+        {
+          "kind": "box",
+          "x": 12,
+          "y": 93,
+          "w": 366,
+          "h": 40,
+          "r": 20,
+          "fill": "surface",
+          "stroke": "yellow",
+          "sw": 2
+        },
+        {
+          "kind": "text",
+          "text": "南头古城  咖啡",
+          "x": 30,
+          "centerY": 113,
+          "style": "label",
+          "color": "muted",
+          "align": "start"
+        },
+        {
+          "kind": "box",
+          "x": 303,
+          "y": 96,
+          "w": 72,
+          "h": 34,
+          "r": 17,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "搜索",
+          "x": 339,
+          "centerY": 113,
+          "style": "card",
+          "color": "black",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "quick-links",
+      "component": "CategoryGrid",
+      "columns": 5,
+      "rows": 2,
+      "source": "admin.shortcuts",
+      "children": [
+        {
+          "id": "category-food",
+          "component": "Shortcut",
+          "action": "filter:food",
+          "children": [
+            {
+              "kind": "icon",
+              "name": "food",
+              "uri": "../assets/icons/food.svg",
+              "x": 20,
+              "y": 143,
+              "size": 38,
+              "color": "original",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "美食",
+              "x": 39,
+              "centerY": 192,
+              "style": "meta",
+              "color": "ink",
+              "align": "middle"
+            }
+          ]
+        },
+        {
+          "id": "category-fun",
+          "component": "Shortcut",
+          "action": "filter:fun",
+          "children": [
+            {
+              "kind": "icon",
+              "name": "fun",
+              "uri": "../assets/icons/fun.svg",
+              "x": 98,
+              "y": 143,
+              "size": 38,
+              "color": "original",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "休闲玩乐",
+              "x": 117,
+              "centerY": 192,
+              "style": "meta",
+              "color": "ink",
+              "align": "middle"
+            }
+          ]
+        },
+        {
+          "id": "category-hotel",
+          "component": "Shortcut",
+          "action": "filter:hotel",
+          "children": [
+            {
+              "kind": "icon",
+              "name": "hotel",
+              "uri": "../assets/icons/hotel.svg",
+              "x": 176,
+              "y": 143,
+              "size": 38,
+              "color": "original",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "酒店民宿",
+              "x": 195,
+              "centerY": 192,
+              "style": "meta",
+              "color": "ink",
+              "align": "middle"
+            }
+          ]
+        },
+        {
+          "id": "category-coast",
+          "component": "Shortcut",
+          "action": "filter:coast",
+          "children": [
+            {
+              "kind": "icon",
+              "name": "coast",
+              "uri": "../assets/icons/coast.svg",
+              "x": 254,
+              "y": 143,
+              "size": 38,
+              "color": "original",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "景点游玩",
+              "x": 273,
+              "centerY": 192,
+              "style": "meta",
+              "color": "ink",
+              "align": "middle"
+            }
+          ]
+        },
+        {
+          "id": "category-cafe",
+          "component": "Shortcut",
+          "action": "filter:cafe",
+          "children": [
+            {
+              "kind": "icon",
+              "name": "cafe",
+              "uri": "../assets/icons/cafe.svg",
+              "x": 332,
+              "y": 143,
+              "size": 38,
+              "color": "original",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "咖啡茶饮",
+              "x": 351,
+              "centerY": 192,
+              "style": "meta",
+              "color": "ink",
+              "align": "middle"
+            }
+          ]
+        },
+        {
+          "id": "category-trips",
+          "component": "Shortcut",
+          "action": "filter:trips",
+          "children": [
+            {
+              "kind": "icon",
+              "name": "trips",
+              "uri": "../assets/icons/trips.svg",
+              "x": 20,
+              "y": 207,
+              "size": 38,
+              "color": "original",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "周末出游",
+              "x": 39,
+              "centerY": 256,
+              "style": "meta",
+              "color": "ink",
+              "align": "middle"
+            }
+          ]
+        },
+        {
+          "id": "category-night",
+          "component": "Shortcut",
+          "action": "filter:night",
+          "children": [
+            {
+              "kind": "icon",
+              "name": "night",
+              "uri": "../assets/icons/night.svg",
+              "x": 98,
+              "y": 207,
+              "size": 38,
+              "color": "original",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "夜宵",
+              "x": 117,
+              "centerY": 256,
+              "style": "meta",
+              "color": "ink",
+              "align": "middle"
+            }
+          ]
+        },
+        {
+          "id": "category-gallery",
+          "component": "Shortcut",
+          "action": "filter:gallery",
+          "children": [
+            {
+              "kind": "icon",
+              "name": "gallery",
+              "uri": "../assets/icons/gallery.svg",
+              "x": 176,
+              "y": 207,
+              "size": 38,
+              "color": "original",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "艺术展览",
+              "x": 195,
+              "centerY": 256,
+              "style": "meta",
+              "color": "ink",
+              "align": "middle"
+            }
+          ]
+        },
+        {
+          "id": "category-ride",
+          "component": "Shortcut",
+          "action": "filter:ride",
+          "children": [
+            {
+              "kind": "icon",
+              "name": "ride",
+              "uri": "../assets/icons/ride.svg",
+              "x": 254,
+              "y": 207,
+              "size": 38,
+              "color": "original",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "骑行",
+              "x": 273,
+              "centerY": 256,
+              "style": "meta",
+              "color": "ink",
+              "align": "middle"
+            }
+          ]
+        },
+        {
+          "id": "category-mountain",
+          "component": "Shortcut",
+          "action": "filter:mountain",
+          "children": [
+            {
+              "kind": "icon",
+              "name": "mountain",
+              "uri": "../assets/icons/mountain.svg",
+              "x": 332,
+              "y": 207,
+              "size": 38,
+              "color": "original",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "户外徒步",
+              "x": 351,
+              "centerY": 256,
+              "style": "meta",
+              "color": "ink",
+              "align": "middle"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "feed",
+      "component": "MasonryFeed",
+      "columns": 2,
+      "inset": 8,
+      "gap": 8,
+      "placement": "shortestColumn",
+      "priority": [
+        "pin",
+        "weightedScore"
+      ],
+      "children": [
+        {
+          "id": "post-0",
+          "component": "PostCard",
+          "key": 0,
+          "action": "openDetail",
+          "sharedElement": "cover-0",
+          "bounds": [
+            8,
+            285,
+            183,
+            298
+          ],
+          "children": [
+            {
+              "kind": "box",
+              "x": 8,
+              "y": 285,
+              "w": 183,
+              "h": 298,
+              "r": 10,
+              "fill": "surface",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 0,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 8,
+              "y": 285,
+              "w": 183,
+              "h": 217,
+              "r": 9
+            },
+            {
+              "kind": "box",
+              "x": 15,
+              "y": 474,
+              "w": 79,
+              "h": 21,
+              "r": 10,
+              "fill": "overlay",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "icon",
+              "name": "pin",
+              "uri": "../assets/icons/pin.svg",
+              "x": 21,
+              "y": 478,
+              "size": 13,
+              "color": "white",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "南头古城",
+              "x": 37,
+              "centerY": 484,
+              "style": "caption",
+              "color": "white",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "南头古城，藏在树荫",
+              "x": 17,
+              "centerY": 520,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "里的咖啡馆",
+              "x": 17,
+              "centerY": 541,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 4,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 17,
+              "y": 556,
+              "w": 19,
+              "h": 19,
+              "r": 10
+            },
+            {
+              "kind": "text",
+              "text": "小满在路上",
+              "x": 41,
+              "centerY": 566,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 138,
+              "y": 558,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "326",
+              "x": 158,
+              "centerY": 566,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "id": "post-1",
+          "component": "PostCard",
+          "key": 1,
+          "action": "openDetail",
+          "sharedElement": "cover-1",
+          "bounds": [
+            199,
+            285,
+            183,
+            261
+          ],
+          "children": [
+            {
+              "kind": "box",
+              "x": 199,
+              "y": 285,
+              "w": 183,
+              "h": 261,
+              "r": 10,
+              "fill": "surface",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 1,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 199,
+              "y": 285,
+              "w": 183,
+              "h": 180,
+              "r": 9
+            },
+            {
+              "kind": "box",
+              "x": 206,
+              "y": 437,
+              "w": 91,
+              "h": 21,
+              "r": 10,
+              "fill": "overlay",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "icon",
+              "name": "pin",
+              "uri": "../assets/icons/pin.svg",
+              "x": 212,
+              "y": 441,
+              "size": 13,
+              "color": "white",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "福田中心区",
+              "x": 228,
+              "centerY": 447,
+              "style": "caption",
+              "color": "white",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "深圳早茶｜这笼虾饺",
+              "x": 208,
+              "centerY": 483,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "值得我起个大早",
+              "x": 208,
+              "centerY": 504,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 5,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 208,
+              "y": 519,
+              "w": 19,
+              "h": 19,
+              "r": 10
+            },
+            {
+              "kind": "text",
+              "text": "阿澄吃不饱",
+              "x": 232,
+              "centerY": 529,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 329,
+              "y": 521,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "218",
+              "x": 349,
+              "centerY": 529,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "id": "post-2",
+          "component": "PostCard",
+          "key": 2,
+          "action": "openDetail",
+          "sharedElement": "cover-2",
+          "bounds": [
+            199,
+            554,
+            183,
+            313
+          ],
+          "children": [
+            {
+              "kind": "box",
+              "x": 199,
+              "y": 554,
+              "w": 183,
+              "h": 313,
+              "r": 10,
+              "fill": "surface",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 2,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 199,
+              "y": 554,
+              "w": 183,
+              "h": 232,
+              "r": 9
+            },
+            {
+              "kind": "box",
+              "x": 206,
+              "y": 758,
+              "w": 79,
+              "h": 21,
+              "r": 10,
+              "fill": "overlay",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "icon",
+              "name": "pin",
+              "uri": "../assets/icons/pin.svg",
+              "x": 212,
+              "y": 762,
+              "size": 13,
+              "color": "white",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "盐田海滨",
+              "x": 228,
+              "centerY": 768,
+              "style": "caption",
+              "color": "white",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "一路向海",
+              "x": 208,
+              "centerY": 804,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "深圳骑行路线",
+              "x": 208,
+              "centerY": 825,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 6,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 208,
+              "y": 840,
+              "w": 19,
+              "h": 19,
+              "r": 10
+            },
+            {
+              "kind": "text",
+              "text": "海边阿屿",
+              "x": 232,
+              "centerY": 850,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 329,
+              "y": 842,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "582",
+              "x": 349,
+              "centerY": 850,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "id": "post-4",
+          "component": "PostCard",
+          "key": 4,
+          "action": "openDetail",
+          "sharedElement": "cover-4",
+          "bounds": [
+            8,
+            591,
+            183,
+            278
+          ],
+          "children": [
+            {
+              "kind": "box",
+              "x": 8,
+              "y": 591,
+              "w": 183,
+              "h": 278,
+              "r": 10,
+              "fill": "surface",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 4,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 8,
+              "y": 591,
+              "w": 183,
+              "h": 197,
+              "r": 9
+            },
+            {
+              "kind": "box",
+              "x": 15,
+              "y": 760,
+              "w": 67,
+              "h": 21,
+              "r": 10,
+              "fill": "overlay",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "icon",
+              "name": "pin",
+              "uri": "../assets/icons/pin.svg",
+              "x": 21,
+              "y": 764,
+              "size": 13,
+              "color": "white",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "莲花山",
+              "x": 37,
+              "centerY": 770,
+              "style": "caption",
+              "color": "white",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "日落时分",
+              "x": 17,
+              "centerY": 806,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "整座城市都变粉了",
+              "x": 17,
+              "centerY": 827,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 8,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 17,
+              "y": 842,
+              "w": 19,
+              "h": 19,
+              "r": 10
+            },
+            {
+              "kind": "text",
+              "text": "橙子汽水",
+              "x": 41,
+              "centerY": 852,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 138,
+              "y": 844,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "170",
+              "x": 158,
+              "centerY": 852,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "id": "post-5",
+          "component": "PostCard",
+          "key": 5,
+          "action": "openDetail",
+          "sharedElement": "cover-5",
+          "bounds": [
+            8,
+            877,
+            183,
+            309
+          ],
+          "children": [
+            {
+              "kind": "box",
+              "x": 8,
+              "y": 877,
+              "w": 183,
+              "h": 309,
+              "r": 10,
+              "fill": "surface",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 5,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 8,
+              "y": 877,
+              "w": 183,
+              "h": 228,
+              "r": 9
+            },
+            {
+              "kind": "box",
+              "x": 15,
+              "y": 1077,
+              "w": 79,
+              "h": 21,
+              "r": 10,
+              "fill": "overlay",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "icon",
+              "name": "pin",
+              "uri": "../assets/icons/pin.svg",
+              "x": 21,
+              "y": 1081,
+              "size": 13,
+              "color": "white",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "大鹏半岛",
+              "x": 37,
+              "centerY": 1087,
+              "style": "caption",
+              "color": "white",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "推开窗就是海，这家",
+              "x": 17,
+              "centerY": 1123,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "民宿适合慢慢住",
+              "x": 17,
+              "centerY": 1144,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 0,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 17,
+              "y": 1159,
+              "w": 19,
+              "h": 19,
+              "r": 10
+            },
+            {
+              "kind": "text",
+              "text": "一颗椰子",
+              "x": 41,
+              "centerY": 1169,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 138,
+              "y": 1161,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "97",
+              "x": 158,
+              "centerY": 1169,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "id": "post-6",
+          "component": "PostCard",
+          "key": 6,
+          "action": "openDetail",
+          "sharedElement": "cover-6",
+          "bounds": [
+            199,
+            875,
+            183,
+            266
+          ],
+          "children": [
+            {
+              "kind": "box",
+              "x": 199,
+              "y": 875,
+              "w": 183,
+              "h": 266,
+              "r": 10,
+              "fill": "surface",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 6,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 199,
+              "y": 875,
+              "w": 183,
+              "h": 185,
+              "r": 9
+            },
+            {
+              "kind": "box",
+              "x": 206,
+              "y": 1032,
+              "w": 67,
+              "h": 21,
+              "r": 10,
+              "fill": "overlay",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "icon",
+              "name": "pin",
+              "uri": "../assets/icons/pin.svg",
+              "x": 212,
+              "y": 1036,
+              "size": 13,
+              "color": "white",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "桂庙路",
+              "x": 228,
+              "centerY": 1042,
+              "style": "caption",
+              "color": "white",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "下班后，一起去巷子",
+              "x": 208,
+              "centerY": 1078,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "里吃炭火烤串",
+              "x": 208,
+              "centerY": 1099,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 1,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 208,
+              "y": 1114,
+              "w": 19,
+              "h": 19,
+              "r": 10
+            },
+            {
+              "kind": "text",
+              "text": "阿澄吃不饱",
+              "x": 232,
+              "centerY": 1124,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 329,
+              "y": 1116,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "122",
+              "x": 349,
+              "centerY": 1124,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "id": "post-7",
+          "component": "PostCard",
+          "key": 7,
+          "action": "openDetail",
+          "sharedElement": "cover-7",
+          "bounds": [
+            199,
+            1149,
+            183,
+            311
+          ],
+          "children": [
+            {
+              "kind": "box",
+              "x": 199,
+              "y": 1149,
+              "w": 183,
+              "h": 311,
+              "r": 10,
+              "fill": "surface",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 7,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 199,
+              "y": 1149,
+              "w": 183,
+              "h": 230,
+              "r": 9
+            },
+            {
+              "kind": "box",
+              "x": 206,
+              "y": 1351,
+              "w": 67,
+              "h": 21,
+              "r": 10,
+              "fill": "overlay",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "icon",
+              "name": "pin",
+              "uri": "../assets/icons/pin.svg",
+              "x": 212,
+              "y": 1355,
+              "size": 13,
+              "color": "white",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "华侨城",
+              "x": 228,
+              "centerY": 1361,
+              "style": "caption",
+              "color": "white",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "从红砖到光影，周末",
+              "x": 208,
+              "centerY": 1397,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "逛展好去处",
+              "x": 208,
+              "centerY": 1418,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 2,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 208,
+              "y": 1433,
+              "w": 19,
+              "h": 19,
+              "r": 10
+            },
+            {
+              "kind": "text",
+              "text": "小满在路上",
+              "x": 232,
+              "centerY": 1443,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 329,
+              "y": 1435,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "91",
+              "x": 349,
+              "centerY": 1443,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "id": "post-8",
+          "component": "PostCard",
+          "key": 8,
+          "action": "openDetail",
+          "sharedElement": "cover-8",
+          "bounds": [
+            8,
+            1194,
+            183,
+            264
+          ],
+          "children": [
+            {
+              "kind": "box",
+              "x": 8,
+              "y": 1194,
+              "w": 183,
+              "h": 264,
+              "r": 10,
+              "fill": "surface",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 8,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 8,
+              "y": 1194,
+              "w": 183,
+              "h": 183,
+              "r": 9
+            },
+            {
+              "kind": "box",
+              "x": 15,
+              "y": 1349,
+              "w": 67,
+              "h": 21,
+              "r": 10,
+              "fill": "overlay",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "icon",
+              "name": "pin",
+              "uri": "../assets/icons/pin.svg",
+              "x": 21,
+              "y": 1353,
+              "size": 13,
+              "color": "white",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "梧桐山",
+              "x": 37,
+              "centerY": 1359,
+              "style": "caption",
+              "color": "white",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "躲进山林，沿着溪流",
+              "x": 17,
+              "centerY": 1395,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "散步的半日路线",
+              "x": 17,
+              "centerY": 1416,
+              "style": "card",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 3,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 17,
+              "y": 1431,
+              "w": 19,
+              "h": 19,
+              "r": 10
+            },
+            {
+              "kind": "text",
+              "text": "山野小鹿",
+              "x": 41,
+              "centerY": 1441,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 138,
+              "y": 1433,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "62",
+              "x": 158,
+              "centerY": 1441,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "end-of-feed",
+      "component": "FeedEnd",
+      "state": "exhausted",
+      "condition": "hasNextPage === false",
+      "children": [
+        {
+          "kind": "box",
+          "x": 113,
+          "y": 1526,
+          "w": 39,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 238,
+          "y": 1526,
+          "w": 39,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "暂无更多",
+          "x": 195,
+          "centerY": 1526,
+          "style": "meta",
+          "color": "sub",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "main-tabs",
+      "component": "TabBar",
+      "pinned": "bottom",
+      "selected": "home",
+      "badge": {
+        "value": 3,
+        "hideAt": 0,
+        "max": "99+"
+      },
+      "children": [
+        {
+          "kind": "box",
+          "x": 0,
+          "y": 1560,
+          "w": 390,
+          "h": 83,
+          "r": 0,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 0,
+          "y": 1560,
+          "w": 390,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "icon",
+          "name": "home",
+          "uri": "../assets/icons/home.svg",
+          "x": 53,
+          "y": 1567,
+          "size": 24,
+          "color": "ink",
+          "fill": "yellow"
+        },
+        {
+          "kind": "text",
+          "text": "首页",
+          "x": 65,
+          "centerY": 1602,
+          "style": "caption",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "icon",
+          "name": "message",
+          "uri": "../assets/icons/message.svg",
+          "x": 183,
+          "y": 1567,
+          "size": 24,
+          "color": "sub",
+          "fill": "none"
+        },
+        {
+          "kind": "text",
+          "text": "消息",
+          "x": 195,
+          "centerY": 1602,
+          "style": "caption",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "icon",
+          "name": "user",
+          "uri": "../assets/icons/user.svg",
+          "x": 313,
+          "y": 1567,
+          "size": 24,
+          "color": "sub",
+          "fill": "none"
+        },
+        {
+          "kind": "text",
+          "text": "我的",
+          "x": 325,
+          "centerY": 1602,
+          "style": "caption",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 199,
+          "y": 1563,
+          "w": 18,
+          "h": 18,
+          "r": 9,
+          "fill": "red",
+          "stroke": "surface",
+          "sw": 1.5
+        },
+        {
+          "kind": "text",
+          "text": "3",
+          "x": 208,
+          "centerY": 1572,
+          "style": "caption",
+          "color": "white",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "home-indicator",
+      "component": "SystemIndicator",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "box",
+          "x": 128,
+          "y": 1630,
+          "w": 134,
+          "h": 5,
+          "r": 3,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        }
+      ]
+    }
+  ]
+}

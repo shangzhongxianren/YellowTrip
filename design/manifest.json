@@ -1,0 +1,388 @@
+{
+  "project": "Yellow Trip",
+  "formatVersion": 1,
+  "tokens": "tokens.json",
+  "coordinateSpace": "absolute, top-left, 390 logical px; text uses centerY",
+  "screens": [
+    {
+      "id": "launch",
+      "theme": "light",
+      "label": "启动屏 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/launch-light.svg",
+      "layers": "screens/launch-light.json"
+    },
+    {
+      "id": "home",
+      "theme": "light",
+      "label": "首页 · 浅色",
+      "width": 390,
+      "height": 1643,
+      "svg": "screens/home-light.svg",
+      "layers": "screens/home-light.json"
+    },
+    {
+      "id": "detail",
+      "theme": "light",
+      "label": "详情页 · 浅色",
+      "width": 390,
+      "height": 1884,
+      "svg": "screens/detail-light.svg",
+      "layers": "screens/detail-light.json"
+    },
+    {
+      "id": "comments",
+      "theme": "light",
+      "label": "评论状态 · 浅色",
+      "width": 390,
+      "height": 1026,
+      "svg": "screens/comments-light.svg",
+      "layers": "screens/comments-light.json"
+    },
+    {
+      "id": "welcome",
+      "theme": "light",
+      "label": "登录入口 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/welcome-light.svg",
+      "layers": "screens/welcome-light.json"
+    },
+    {
+      "id": "login",
+      "theme": "light",
+      "label": "手机号登录 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/login-light.svg",
+      "layers": "screens/login-light.json"
+    },
+    {
+      "id": "country",
+      "theme": "light",
+      "label": "国家与地区 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/country-light.svg",
+      "layers": "screens/country-light.json"
+    },
+    {
+      "id": "email",
+      "theme": "light",
+      "label": "邮箱登录 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/email-light.svg",
+      "layers": "screens/email-light.json"
+    },
+    {
+      "id": "send-sms",
+      "theme": "light",
+      "label": "短信发送中 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/send-sms-light.svg",
+      "layers": "screens/send-sms-light.json"
+    },
+    {
+      "id": "verify",
+      "theme": "light",
+      "label": "短信倒计时 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/verify-light.svg",
+      "layers": "screens/verify-light.json"
+    },
+    {
+      "id": "send-email",
+      "theme": "light",
+      "label": "邮件发送中 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/send-email-light.svg",
+      "layers": "screens/send-email-light.json"
+    },
+    {
+      "id": "verify-email",
+      "theme": "light",
+      "label": "邮箱倒计时 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/verify-email-light.svg",
+      "layers": "screens/verify-email-light.json"
+    },
+    {
+      "id": "consent",
+      "theme": "light",
+      "label": "协议确认 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/consent-light.svg",
+      "layers": "screens/consent-light.json"
+    },
+    {
+      "id": "invalid",
+      "theme": "light",
+      "label": "验证码错误 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/invalid-light.svg",
+      "layers": "screens/invalid-light.json"
+    },
+    {
+      "id": "exit",
+      "theme": "light",
+      "label": "返回确认 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/exit-light.svg",
+      "layers": "screens/exit-light.json"
+    },
+    {
+      "id": "register",
+      "theme": "light",
+      "label": "注册资料 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/register-light.svg",
+      "layers": "screens/register-light.json"
+    },
+    {
+      "id": "failed",
+      "theme": "light",
+      "label": "发送失败 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/failed-light.svg",
+      "layers": "screens/failed-light.json"
+    },
+    {
+      "id": "resend",
+      "theme": "light",
+      "label": "重新发送 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/resend-light.svg",
+      "layers": "screens/resend-light.json"
+    },
+    {
+      "id": "expired",
+      "theme": "light",
+      "label": "验证码过期 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/expired-light.svg",
+      "layers": "screens/expired-light.json"
+    },
+    {
+      "id": "checking",
+      "theme": "light",
+      "label": "验证中 · 浅色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/checking-light.svg",
+      "layers": "screens/checking-light.json"
+    },
+    {
+      "id": "launch",
+      "theme": "dark",
+      "label": "启动屏 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/launch-dark.svg",
+      "layers": "screens/launch-dark.json"
+    },
+    {
+      "id": "home",
+      "theme": "dark",
+      "label": "首页 · 深色",
+      "width": 390,
+      "height": 1643,
+      "svg": "screens/home-dark.svg",
+      "layers": "screens/home-dark.json"
+    },
+    {
+      "id": "detail",
+      "theme": "dark",
+      "label": "详情页 · 深色",
+      "width": 390,
+      "height": 1884,
+      "svg": "screens/detail-dark.svg",
+      "layers": "screens/detail-dark.json"
+    },
+    {
+      "id": "comments",
+      "theme": "dark",
+      "label": "评论状态 · 深色",
+      "width": 390,
+      "height": 1026,
+      "svg": "screens/comments-dark.svg",
+      "layers": "screens/comments-dark.json"
+    },
+    {
+      "id": "welcome",
+      "theme": "dark",
+      "label": "登录入口 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/welcome-dark.svg",
+      "layers": "screens/welcome-dark.json"
+    },
+    {
+      "id": "login",
+      "theme": "dark",
+      "label": "手机号登录 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/login-dark.svg",
+      "layers": "screens/login-dark.json"
+    },
+    {
+      "id": "country",
+      "theme": "dark",
+      "label": "国家与地区 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/country-dark.svg",
+      "layers": "screens/country-dark.json"
+    },
+    {
+      "id": "email",
+      "theme": "dark",
+      "label": "邮箱登录 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/email-dark.svg",
+      "layers": "screens/email-dark.json"
+    },
+    {
+      "id": "send-sms",
+      "theme": "dark",
+      "label": "短信发送中 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/send-sms-dark.svg",
+      "layers": "screens/send-sms-dark.json"
+    },
+    {
+      "id": "verify",
+      "theme": "dark",
+      "label": "短信倒计时 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/verify-dark.svg",
+      "layers": "screens/verify-dark.json"
+    },
+    {
+      "id": "send-email",
+      "theme": "dark",
+      "label": "邮件发送中 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/send-email-dark.svg",
+      "layers": "screens/send-email-dark.json"
+    },
+    {
+      "id": "verify-email",
+      "theme": "dark",
+      "label": "邮箱倒计时 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/verify-email-dark.svg",
+      "layers": "screens/verify-email-dark.json"
+    },
+    {
+      "id": "consent",
+      "theme": "dark",
+      "label": "协议确认 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/consent-dark.svg",
+      "layers": "screens/consent-dark.json"
+    },
+    {
+      "id": "invalid",
+      "theme": "dark",
+      "label": "验证码错误 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/invalid-dark.svg",
+      "layers": "screens/invalid-dark.json"
+    },
+    {
+      "id": "exit",
+      "theme": "dark",
+      "label": "返回确认 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/exit-dark.svg",
+      "layers": "screens/exit-dark.json"
+    },
+    {
+      "id": "register",
+      "theme": "dark",
+      "label": "注册资料 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/register-dark.svg",
+      "layers": "screens/register-dark.json"
+    },
+    {
+      "id": "failed",
+      "theme": "dark",
+      "label": "发送失败 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/failed-dark.svg",
+      "layers": "screens/failed-dark.json"
+    },
+    {
+      "id": "resend",
+      "theme": "dark",
+      "label": "重新发送 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/resend-dark.svg",
+      "layers": "screens/resend-dark.json"
+    },
+    {
+      "id": "expired",
+      "theme": "dark",
+      "label": "验证码过期 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/expired-dark.svg",
+      "layers": "screens/expired-dark.json"
+    },
+    {
+      "id": "checking",
+      "theme": "dark",
+      "label": "验证中 · 深色",
+      "width": 390,
+      "height": 844,
+      "svg": "screens/checking-dark.svg",
+      "layers": "screens/checking-dark.json"
+    }
+  ],
+  "rules": {
+    "navigation": "Only home / messages / profile. No publish action. Unread badge hidden at 0.",
+    "theme": "Follow system or saved preference. No in-page theme control.",
+    "transition": {
+      "from": "home/post-0",
+      "to": "detail/gallery",
+      "key": "cover-0",
+      "durationMs": 320,
+      "reverse": "preserveScroll",
+      "reducedMotion": "crossfade"
+    },
+    "layout": "Full scroll captures show pinned bottom bars once. In a viewport anchor bars to the safe area, reserve matching content padding. System status and indicator are mock layers.",
+    "comments": "Replies nest one visual level. Keep drafts on network errors. Collapsed replies still count. Blocked authors are filtered; prevent replies.",
+    "share": "Use native share sheet. Cancel returns to detail without scrolling.",
+    "launch": "No artificial delay. Center brand independently from bottom art. Match system launch background before content is ready."
+  },
+  "assetBase": ".",
+  "pathResolution": "All SVG and JSON references including nested uri fields resolve relative to this manifest.",
+  "components": "components.json",
+  "handoff": "README.md"
+}

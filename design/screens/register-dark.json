@@ -1,0 +1,298 @@
+{
+  "id": "register",
+  "theme": "dark",
+  "label": "注册资料 · 深色",
+  "width": 390,
+  "height": 844,
+  "layers": [
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "r": 0,
+      "fill": "surface",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "id": "system-status",
+      "component": "SystemStatus",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "text",
+          "text": "9:41",
+          "x": 48,
+          "centerY": 23,
+          "style": "card",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 299,
+          "y": 26,
+          "w": 3.3,
+          "h": 4,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 303.5,
+          "y": 23.4,
+          "w": 3.3,
+          "h": 6.6,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 308,
+          "y": 20.8,
+          "w": 3.3,
+          "h": 9.2,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 312.5,
+          "y": 18.2,
+          "w": 3.3,
+          "h": 11.8,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 342,
+          "y": 18,
+          "w": 23,
+          "h": 11,
+          "r": 3,
+          "fill": "surface",
+          "stroke": "ink",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 344,
+          "y": 20,
+          "w": 18,
+          "h": 7,
+          "r": 1.5,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 366.5,
+          "y": 21,
+          "w": 1.7,
+          "h": 5,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "systemWifi"
+        }
+      ]
+    },
+    {
+      "id": "nav",
+      "component": "AuthNavigation",
+      "back": "previous",
+      "children": [
+        {
+          "kind": "box",
+          "x": 18,
+          "y": 50,
+          "w": 40,
+          "h": 40,
+          "r": 20,
+          "fill": "surface",
+          "stroke": "line",
+          "sw": 1
+        },
+        {
+          "kind": "icon",
+          "name": "back",
+          "uri": "../assets/icons/back.svg",
+          "x": 28,
+          "y": 60,
+          "size": 20,
+          "color": "ink",
+          "fill": "none"
+        }
+      ]
+    },
+    {
+      "kind": "text",
+      "text": "创建你的账号",
+      "x": 28,
+      "centerY": 149,
+      "style": "title",
+      "color": "ink",
+      "align": "start"
+    },
+    {
+      "kind": "text",
+      "text": "选个昵称，让旅友认出你",
+      "x": 28,
+      "centerY": 198,
+      "style": "label",
+      "color": "sub",
+      "align": "start"
+    },
+    {
+      "id": "avatar",
+      "component": "AvatarPicker",
+      "optional": true,
+      "children": [
+        {
+          "kind": "box",
+          "x": 147,
+          "y": 236,
+          "w": 96,
+          "h": 96,
+          "r": 48,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "icon",
+          "name": "plane",
+          "uri": "../assets/icons/plane.svg",
+          "x": 169,
+          "y": 258,
+          "size": 52,
+          "color": "black",
+          "fill": "white"
+        },
+        {
+          "kind": "box",
+          "x": 212,
+          "y": 301,
+          "w": 34,
+          "h": 34,
+          "r": 17,
+          "fill": "ink",
+          "stroke": "surface",
+          "sw": 3
+        },
+        {
+          "kind": "symbol",
+          "name": "camera",
+          "x": 220,
+          "y": 311,
+          "svg": "<path fill=\"#1B1D21\" fill-rule=\"evenodd\" d=\"M0 3H5L7 0H12L14 3H18V14H0ZM5 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0\"/>"
+        },
+        {
+          "kind": "text",
+          "text": "更换头像",
+          "x": 195,
+          "centerY": 357,
+          "style": "meta",
+          "color": "sub",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "field",
+      "component": "AuthField",
+      "title": "昵称",
+      "children": [
+        {
+          "kind": "text",
+          "text": "昵称",
+          "x": 28,
+          "centerY": 397,
+          "style": "card",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "box",
+          "x": 28,
+          "y": 420,
+          "w": 334,
+          "h": 56,
+          "r": 15,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "追风的旅人",
+          "x": 46,
+          "centerY": 448,
+          "style": "body",
+          "color": "ink",
+          "align": "start"
+        }
+      ]
+    },
+    {
+      "id": "submit",
+      "component": "PrimaryButton",
+      "next": "return",
+      "children": [
+        {
+          "kind": "box",
+          "x": 28,
+          "y": 508,
+          "w": 334,
+          "h": 54,
+          "r": 27,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "完成注册",
+          "x": 195,
+          "centerY": 535,
+          "style": "action",
+          "color": "black",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "home-indicator",
+      "component": "SystemIndicator",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "box",
+          "x": 128,
+          "y": 831,
+          "w": 134,
+          "h": 5,
+          "r": 3,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        }
+      ]
+    }
+  ]
+}

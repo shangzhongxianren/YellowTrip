@@ -1,0 +1,16 @@
+{
+  "name": "yellow-trip-ci",
+  "private": true,
+  "scripts": {
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "cd .. && prettier --write ci",
+    "format:check": "cd .. && prettier --check ci",
+    "test": "node --test *.test.mjs"
+  },
+  "dependencies": {
+    "@revopush/code-push-cli": "0.0.15",
+    "wrangler": "4.177.0",
+    "yaml": "2.9.1"
+  }
+}

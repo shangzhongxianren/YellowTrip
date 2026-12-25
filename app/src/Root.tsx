@@ -1,0 +1,130 @@
+import React, { useState, useCallback } from "react";
+import { Platform, StatusBar, View } from "react-native";
+import {
+  initialWindowMetrics,
+  SafeAreaProvider,
+  SafeAreaView,
+} from "react-native-safe-area-context";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import {
+  NavigationContainer,
+  DarkTheme,
+  DefaultTheme,
+} from "@react-navigation/native";
+import { createStackNavigator } from "@react-navigation/stack";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { PortalProvider } from "react-native-promise-portal";
+import { KeyboardProvider } from "react-native-keyboard-controller";
+import * as SplashScreen from "expo-splash-screen";
+import { useUI } from "./hooks/useUI";
+import type { Routes } from "./navigation";
+import Auth from "./screens/Auth";
+import { useAuthStore } from "./auth/store";
+import Launch from "./screens/Launch";
+import Home from "./screens/Home";
+import PostDetail from "./screens/PostDetail";
+import { syncUpdates } from "./updates";
+import PreviewAdmin from "../PreviewAdmin";
+const Stack = createStackNavigator<Routes>();
+const client = new QueryClient({
+  defaultOptions: { queries: { retry: 1, staleTime: 30000 } },
+});
+if (Platform.OS !== "web")
+  void SplashScreen.preventAutoHideAsync().catch(() => {});
+function Shell() {
+  const { width, c, dark } = useUI();
+  const [launched, setLaunched] = useState(false),
+    [ready, setReady] = useState(false);
+  const layout = useCallback(() => {
+    if (Platform.OS !== "web") void SplashScreen.hideAsync().catch(() => {});
+    requestAnimationFrame(() => setLaunched(true));
+  }, []);
+  const restoring = useAuthStore((s) => s.status === "restoring");
+  const auth = useAuthStore((s) => s.open);
+  const showLaunch =
+    Platform.OS === "web" && window.location.hash === "#launch";
+  return (
+    <View
+      style={{
+        width,
+        alignSelf: "center",
+        flex: 1,
+        backgroundColor: c.card,
+        overflow: "hidden",
+      }}
+    >
+      <StatusBar
+        translucent
+        backgroundColor="transparent"
+        barStyle={dark ? "light-content" : "dark-content"}
+      />
+      {launched && !restoring && !showLaunch && (
+        <SafeAreaView
+          pointerEvents={auth ? "none" : "auto"}
+          accessibilityElementsHidden={auth}
+          importantForAccessibility={auth ? "no-hide-descendants" : "auto"}
+          edges={["top", "left", "right"]}
+          style={{ flex: 1, backgroundColor: c.card }}
+        >
+          <NavigationContainer
+            theme={dark ? DarkTheme : DefaultTheme}
+            onReady={() =>
+              requestAnimationFrame(() => {
+                setReady(true);
+                syncUpdates();
+              })
+            }
+          >
+            <Stack.Navigator
+              detachInactiveScreens={Platform.OS === "web"}
+              screenOptions={{
+                headerShown: false,
+                cardStyle: { flex: 1 },
+                animation: "none",
+                gestureEnabled: false,
+              }}
+            >
+              <Stack.Screen name="Home" component={Home} />
+              <Stack.Screen
+                name="PostDetail"
+                component={PostDetail}
+                options={{
+                  presentation: "transparentModal",
+                  cardStyle: { flex: 1, backgroundColor: "transparent" },
+                }}
+              />
+            </Stack.Navigator>
+          </NavigationContainer>
+        </SafeAreaView>
+      )}
+      {auth && <Auth />}
+      {!ready && <Launch onLayout={layout} />}
+    </View>
+  );
+}
+export default function Root() {
+  const { c } = useUI();
+  return (
+    <GestureHandlerRootView
+      style={{
+        flex: 1,
+        backgroundColor: Platform.OS === "web" ? "#85899126" : c.card,
+      }}
+    >
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <KeyboardProvider
+          statusBarTranslucent
+          navigationBarTranslucent
+          preserveEdgeToEdge
+        >
+          <QueryClientProvider client={client}>
+            <PortalProvider>
+              <Shell />
+              <PreviewAdmin />
+            </PortalProvider>
+          </QueryClientProvider>
+        </KeyboardProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

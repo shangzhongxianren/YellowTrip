@@ -1,0 +1,492 @@
+import { homeRoot } from "../../navigation";
+import React, { useState, useRef } from "react";
+import { View, TextInput, Keyboard } from "react-native";
+import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  runOnJS,
+  type SharedValue,
+  useReducedMotion,
+} from "react-native-reanimated";
+import { useQuery } from "@tanstack/react-query";
+import { useUI } from "../../hooks/useUI";
+import { useTrip } from "../../store";
+import { api } from "../../api/client";
+import { useConfig } from "../../../config";
+import { guard, useAuthStore } from "../../auth/store";
+import {
+  Spinner,
+  Icon,
+  Label,
+  Button,
+  Tap,
+  ListEnd,
+  yellow,
+} from "../../components";
+import { Menu } from "./components/Menu";
+import { BottomTabs, Secondary } from "./components/BottomTabs";
+import PostCard from "./components/PostCard";
+import { useFeed } from "./hooks/useFeed";
+import { useSearchBar } from "./hooks/useSearchBar";
+import { useChannelMotion, ChannelTitle } from "./components/ChannelTitle";
+import { blocks } from "./helpers/layout";
+
+export default function Home() {
+  const { c, width, size, fontScale } = useUI(),
+    { city, setCity } = useTrip(),
+    config = useConfig((s) => s.config);
+  const [tab, setTab] = useState("city"),
+    [bottom, setBottom] = useState(0),
+    [choose, setChoose] = useState(false);
+  const [input, setInput] = useState(""),
+    [query, setQuery] = useState(""),
+    [category, setCategory] = useState<string>();
+  const regions = useQuery({ queryKey: ["regions"], queryFn: api.regions });
+  const home = useQuery({
+    queryKey: ["home", city, config],
+    queryFn: () => api.config(city),
+  });
+  const signedIn = useAuthStore((s) => !!s.session);
+  React.useEffect(() => {
+    if (!signedIn) {
+      if (tab === "following") setTab("city");
+      if (bottom === 1) setBottom(0);
+    }
+  }, [signedIn, tab, bottom]);
+  const scroll = useRef<LegendListRef>(null);
+  const channels = [
+    { id: "following", title: "关注" },
+    {
+      id: "city",
+      title: regions.data?.items.find((r) => r.id === city)?.name ?? "定位",
+    },
+    { id: "nearby", title: "附近" },
+    ...(home.data?.channels ?? []),
+  ];
+  const strip = useRef<LegendListRef>(null);
+  const index = channels.findIndex((item) => item.id === tab);
+
+  const position = useSharedValue(index);
+  const start = useSharedValue(index);
+  const reduced = useReducedMotion();
+  const motion = useChannelMotion(position, index, reduced);
+  const bar = useSearchBar();
+  const { reset: resetSearchBar } = bar;
+  React.useEffect(() => {
+    resetSearchBar();
+  }, [tab, city, category, query, bottom, choose, resetSearchBar]);
+  const last = channels.length - 1;
+  React.useLayoutEffect(() => {
+    position.value = index;
+  }, [index, position]);
+
+  React.useEffect(() => {
+    if (index >= 0 && bottom === 0) {
+      const frame = requestAnimationFrame(() => {
+        void strip.current?.scrollToIndex({
+          index,
+          animated: !reduced,
+          viewPosition: 0.5,
+        });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [index, channels.length, bottom, width, reduced]);
+  async function switchChannel(id: string) {
+    if (id === "following" && !(await guard())) return;
+    select(id);
+  }
+  const swipe = Gesture.Pan()
+    .enabled(!choose && bottom === 0)
+    .activeOffsetX([-16, 16])
+    .failOffsetY([-12, 12])
+    .onStart(() => {
+      start.value = position.value;
+    })
+    .onUpdate(({ translationX }) => {
+      const lower = Math.max(0, index - 1),
+        upper = Math.min(last, index + 1);
+      position.value = Math.max(
+        lower,
+        Math.min(upper, start.value - translationX / width),
+      );
+    })
+    .onEnd(({ velocityX }) => {
+      const delta = position.value - index;
+      const step =
+        Math.abs(delta) >= 0.28 ||
+        (Math.abs(velocityX) > 540 && delta * velocityX < 0)
+          ? Math.sign(delta)
+          : 0;
+      const target = index + step;
+      if (target === 0 && !signedIn && step) {
+        position.value = withTiming(index, { duration: 160 });
+        runOnJS(switchChannel)("following");
+        return;
+      }
+      position.value = withTiming(target, { duration: 180 }, (done) => {
+        if (done && step) runOnJS(switchChannel)(channels[target].id);
+      });
+    })
+    .onFinalize((_, success) => {
+      if (!success) position.value = withTiming(index, { duration: 150 });
+    });
+  function select(id: string, text = "") {
+    setChoose(id === "city" && tab === id && !choose && !text);
+
+    motion.select(channels.findIndex((item) => item.id === id));
+    setTab(id);
+    setCategory(undefined);
+    setInput(text);
+    setQuery(text);
+    Keyboard.dismiss();
+  }
+  const search = () => {
+    select("city", input.trim());
+    setChoose(false);
+  };
+  const navHeight = Math.max(46, size(28) * fontScale + 18);
+
+  return (
+    <View
+      ref={homeRoot}
+      collapsable={false}
+      className="flex-1"
+      style={{ backgroundColor: c.page }}
+    >
+      <GestureDetector gesture={swipe} touchAction="pan-y">
+        <View
+          className="flex-1"
+          style={{ display: bottom === 0 ? "flex" : "none" }}
+        >
+          <View style={{ backgroundColor: c.card }}>
+            <View testID="channels" style={{ height: navHeight }}>
+              <LegendList
+                ref={strip}
+                onScroll={motion.onScroll}
+                scrollEventThrottle={16}
+                scrollEnabled={false}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                data={channels}
+                keyExtractor={(x) => x.id}
+                extraData={tab}
+                estimatedItemSize={80}
+                renderItem={({ item, index: i }) => {
+                  const active = tab === item.id,
+                    local = item.id === "city";
+                  return (
+                    <Tap
+                      onLayout={(e) =>
+                        motion.measure(i, e.nativeEvent.layout.width)
+                      }
+                      onPress={() => switchChannel(item.id)}
+                      accessibilityState={{ selected: active }}
+                      style={{ height: navHeight, paddingHorizontal: size(10) }}
+                      className="flex-row items-center gap-0.5"
+                    >
+                      {local && <Icon name="pin" size={16} />}
+                      <ChannelTitle
+                        index={i}
+                        progress={motion.progress}
+                        title={item.title}
+                      />
+                      {local && <Icon name="down" size={13} />}
+                    </Tap>
+                  );
+                }}
+              />
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  {
+                    position: "absolute",
+                    bottom: 3,
+                    zIndex: 2,
+                    left: 0,
+                    height: 4,
+                    width: 26,
+                    borderRadius: 2,
+                    backgroundColor: yellow,
+                  },
+                  motion.line,
+                ]}
+              />
+            </View>
+            {choose && (
+              <View style={{ height: 46 }}>
+                <LegendList
+                  horizontal
+                  data={regions.data?.items ?? []}
+                  estimatedItemSize={72}
+                  keyExtractor={(x) => x.id}
+                  renderItem={({ item }) => (
+                    <Button
+                      label={item.name}
+                      variant={item.id === city ? "primary" : "text"}
+                      onPress={() => {
+                        setCity(item.id);
+                        setChoose(false);
+                      }}
+                    />
+                  )}
+                />
+              </View>
+            )}
+            <View
+              style={{ overflow: "hidden" }}
+              accessibilityElementsHidden={bar.hidden}
+              importantForAccessibility={
+                bar.hidden ? "no-hide-descendants" : "auto"
+              }
+            >
+              <Animated.View style={bar.style} onLayout={bar.measure}>
+                <View
+                  className="mx-3 my-1 flex-row items-center rounded-full pl-4"
+                  style={{ borderWidth: 2, borderColor: yellow, minHeight: 40 }}
+                >
+                  <TextInput
+                    accessibilityLabel="搜索内容"
+                    onFocus={bar.focus}
+                    onBlur={bar.blur}
+                    value={input}
+                    onChangeText={setInput}
+                    returnKeyType="search"
+                    onSubmitEditing={search}
+                    maxLength={80}
+                    placeholder={home.data?.searchHint}
+                    placeholderTextColor={c.sub}
+                    style={{
+                      fontSize: size(14),
+                      flex: 1,
+                      minWidth: 0,
+                      color: c.ink,
+                      padding: 0,
+                    }}
+                  />
+                  {!!query && (
+                    <Button
+                      label="清除"
+                      size="sm"
+                      variant="text"
+                      onPress={() => {
+                        select("city");
+                        setChoose(false);
+                      }}
+                    />
+                  )}
+                  <View style={{ marginVertical: -4, marginRight: 1 }}>
+                    <Button label="搜索" onPress={search} />
+                  </View>
+                </View>
+              </Animated.View>
+            </View>
+          </View>
+          <View style={{ flex: 1, overflow: "hidden" }}>
+            {channels.map(({ id }, i) => {
+              if (Math.abs(i - index) > 1) return null;
+              const active = i === index;
+              return (
+                <ChannelPage
+                  key={id}
+                  position={position}
+                  page={i}
+                  active={active}
+                >
+                  {id === "following" && !signedIn ? (
+                    <ListEnd label="登录后查看关注动态" />
+                  ) : (
+                    <Feed
+                      tab={id}
+                      query={active ? query : ""}
+                      category={active ? category : undefined}
+                      setCategory={setCategory}
+                      switchChannel={switchChannel}
+                      onScroll={active ? bar.onScroll : undefined}
+                      scroll={active ? scroll : undefined}
+                    />
+                  )}
+                </ChannelPage>
+              );
+            })}
+          </View>
+        </View>
+      </GestureDetector>
+      {bottom !== 0 && (
+        <View className="flex-1">
+          <Secondary tab={bottom} />
+        </View>
+      )}
+      <BottomTabs
+        active={bottom}
+        onChange={async (i) => {
+          if (i === 1 && !(await guard())) return;
+          if (i === 0 && bottom === 0)
+            void scroll.current?.scrollToOffset({ offset: 0 });
+          setBottom(i);
+        }}
+      />
+    </View>
+  );
+}
+
+function ChannelPage({
+  position,
+  page,
+  active,
+  children,
+}: React.PropsWithChildren<{
+  position: SharedValue<number>;
+  page: number;
+  active: boolean;
+}>) {
+  const { width } = useUI();
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateX: (page - position.value) * width }],
+  }));
+  return (
+    <Animated.View
+      pointerEvents={active ? "auto" : "none"}
+      accessibilityElementsHidden={!active}
+      importantForAccessibility={active ? "auto" : "no-hide-descendants"}
+      style={[{ position: "absolute", top: 0, bottom: 0, width }, style]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+function Feed({
+  tab,
+  query,
+  category,
+  setCategory,
+  switchChannel,
+  scroll,
+  onScroll,
+}: {
+  tab: string;
+  query: string;
+  category?: string;
+  setCategory: (value?: string) => void;
+  switchChannel: (id: string) => Promise<void>;
+  onScroll?: ReturnType<typeof useSearchBar>["onScroll"];
+  scroll?: React.RefObject<LegendListRef | null>;
+}) {
+  const { width, fontScale } = useUI(),
+    city = useTrip((s) => s.city),
+    config = useConfig((s) => s.config);
+  const regions = useQuery({ queryKey: ["regions"], queryFn: api.regions });
+  const home = useQuery({
+    queryKey: ["home", city, config],
+    queryFn: () => api.config(city),
+  });
+
+  const feed = useFeed(tab, query, category);
+  const single = tab === "following" || fontScale > 1.35;
+  const rows = blocks(feed.data?.pages.flatMap((p) => p.items) ?? [], single);
+
+  const failure = feed.isError || home.isError || regions.isError;
+  return (
+    <LegendList
+      style={{ flex: 1 }}
+      ref={scroll}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      testID={scroll ? "feed" : undefined}
+      key={[city, tab, category, query].join(":")}
+      data={rows}
+      keyExtractor={(x) => x.key}
+      estimatedItemSize={single ? width : width + 210}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={
+        tab === "city" && !query && home.data ? (
+          <Menu
+            items={home.data.shortcuts}
+            active={category}
+            onSelect={({ target }) =>
+              target.kind === "channel"
+                ? switchChannel(target.targetId)
+                : setCategory(
+                    category === target.targetId ? undefined : target.targetId,
+                  )
+            }
+          />
+        ) : query ? (
+          <Label bold style={{ padding: 12 }}>
+            “{query}” 相关结果
+          </Label>
+        ) : null
+      }
+      renderItem={({ item }) => (
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 8,
+            paddingHorizontal: 8,
+            paddingTop: 8,
+          }}
+        >
+          <View style={{ flex: 1, gap: 8 }}>
+            <PostCard post={item.left} single={single} />
+            {item.belowLeft && (
+              <PostCard post={item.belowLeft} fill={!!item.belowRight} />
+            )}
+          </View>
+          {!single && (
+            <View style={{ flex: 1, gap: 8 }}>
+              {item.right && <PostCard post={item.right} />}
+              {item.belowRight && (
+                <PostCard post={item.belowRight} fill={!!item.belowLeft} />
+              )}
+            </View>
+          )}
+        </View>
+      )}
+      onEndReachedThreshold={0.35}
+      onEndReached={() => {
+        if (scroll && feed.hasNextPage && !feed.isFetching && !feed.isError)
+          void feed.fetchNextPage();
+      }}
+      ListFooterComponent={
+        failure ? (
+          <Button
+            label="重新加载"
+            variant="secondary"
+            onPress={() => {
+              void home.refetch();
+              void regions.refetch();
+              void (feed.isFetchNextPageError
+                ? feed.fetchNextPage()
+                : feed.refetch());
+            }}
+          />
+        ) : feed.isFetching ? (
+          <View style={{ margin: 22 }}>
+            <Spinner />
+          </View>
+        ) : !rows.length ? (
+          <ListEnd
+            label={
+              tab === "following"
+                ? "关注作者后在这里查看动态"
+                : "没有匹配的内容"
+            }
+          />
+        ) : feed.hasNextPage ? (
+          <Button
+            label="加载更多"
+            variant="text"
+            onPress={() => feed.fetchNextPage()}
+          />
+        ) : (
+          <ListEnd />
+        )
+      }
+    />
+  );
+}

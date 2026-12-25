@@ -1,0 +1,1418 @@
+{
+  "id": "detail",
+  "theme": "light",
+  "label": "详情页 · 浅色",
+  "width": 390,
+  "height": 1884,
+  "layers": [
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 1884,
+      "r": 0,
+      "fill": "surface",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "id": "system-status",
+      "component": "SystemStatus",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "text",
+          "text": "9:41",
+          "x": 48,
+          "centerY": 23,
+          "style": "card",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 299,
+          "y": 26,
+          "w": 3.3,
+          "h": 4,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 303.5,
+          "y": 23.4,
+          "w": 3.3,
+          "h": 6.6,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 308,
+          "y": 20.8,
+          "w": 3.3,
+          "h": 9.2,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 312.5,
+          "y": 18.2,
+          "w": 3.3,
+          "h": 11.8,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 342,
+          "y": 18,
+          "w": 23,
+          "h": 11,
+          "r": 3,
+          "fill": "surface",
+          "stroke": "ink",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 344,
+          "y": 20,
+          "w": 18,
+          "h": 7,
+          "r": 1.5,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 366.5,
+          "y": 21,
+          "w": 1.7,
+          "h": 5,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "systemWifi"
+        }
+      ]
+    },
+    {
+      "id": "detail-header",
+      "component": "AuthorBar",
+      "pinned": "top",
+      "children": [
+        {
+          "kind": "icon",
+          "name": "back",
+          "uri": "../assets/icons/back.svg",
+          "x": 12,
+          "y": 59,
+          "size": 23,
+          "color": "ink",
+          "fill": "none"
+        },
+        {
+          "kind": "image",
+          "uri": "../assets/photos/travel.png",
+          "tile": 4,
+          "grid": [
+            3,
+            3
+          ],
+          "fit": "cover",
+          "x": 48,
+          "y": 53,
+          "w": 36,
+          "h": 36,
+          "r": 18
+        },
+        {
+          "kind": "text",
+          "text": "小满在路上",
+          "x": 94,
+          "centerY": 62,
+          "style": "card",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "深圳 · 本地体验官",
+          "x": 94,
+          "centerY": 81,
+          "style": "caption",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "id": "follow",
+          "component": "FollowButton",
+          "state": "notFollowing",
+          "action": "toggleFollow",
+          "children": [
+            {
+              "kind": "box",
+              "x": 255,
+              "y": 55,
+              "w": 74,
+              "h": 31,
+              "r": 16,
+              "fill": "yellow",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "icon",
+              "name": "plus",
+              "uri": "../assets/icons/plus.svg",
+              "x": 267,
+              "y": 63,
+              "size": 14,
+              "color": "black",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "关注",
+              "x": 286,
+              "centerY": 71,
+              "style": "label",
+              "color": "black",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "id": "share",
+          "component": "ShareButton",
+          "label": "分享",
+          "hitBox": [
+            338,
+            48,
+            48,
+            46
+          ],
+          "action": "openSystemShare",
+          "payload": [
+            "title",
+            "deepLink",
+            "cover"
+          ],
+          "children": [
+            {
+              "kind": "icon",
+              "name": "share",
+              "uri": "../assets/icons/share.svg",
+              "x": 350,
+              "y": 57,
+              "size": 25,
+              "color": "ink",
+              "fill": "none"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gallery",
+      "component": "MediaCarousel",
+      "sharedElement": "cover-0",
+      "index": 0,
+      "media": [
+        0,
+        3
+      ],
+      "gesture": "swipe",
+      "children": [
+        {
+          "kind": "image",
+          "uri": "../assets/photos/travel.png",
+          "tile": 0,
+          "grid": [
+            3,
+            3
+          ],
+          "fit": "cover",
+          "x": 0,
+          "y": 98,
+          "w": 390,
+          "h": 390,
+          "r": 0
+        },
+        {
+          "kind": "box",
+          "x": 334,
+          "y": 112,
+          "w": 42,
+          "h": 24,
+          "r": 12,
+          "fill": "overlay",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "1/2",
+          "x": 355,
+          "centerY": 124,
+          "style": "meta",
+          "color": "white",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 184,
+          "y": 498,
+          "w": 14,
+          "h": 5,
+          "r": 3,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 202,
+          "y": 498,
+          "w": 5,
+          "h": 5,
+          "r": 3,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "component": "ArticleBody",
+      "layout": "vertical",
+      "children": [
+        {
+          "kind": "text",
+          "text": "南头古城，藏在树荫里的咖啡馆",
+          "x": 16,
+          "centerY": 534,
+          "style": "headline",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "沿着中山南街走，拐过老榕树就能看见这家小店。",
+          "x": 16,
+          "centerY": 574,
+          "style": "body",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "最喜欢靠窗的圆桌，下午三点阳光刚好落在黄色",
+          "x": 16,
+          "centerY": 600,
+          "style": "body",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "的遮阳篷上，连影子都在跟着树叶晃。",
+          "x": 16,
+          "centerY": 626,
+          "style": "body",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "点了冰拿铁和刚出炉的可颂。咖啡有淡淡的坚果",
+          "x": 16,
+          "centerY": 668,
+          "style": "body",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "香，坐在院子里，慢慢喝完一整个下午。",
+          "x": 16,
+          "centerY": 694,
+          "style": "body",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "作者评分",
+          "x": 16,
+          "centerY": 736,
+          "style": "label",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "star",
+          "uri": "../assets/icons/star.svg",
+          "x": 82,
+          "y": 727,
+          "size": 17,
+          "color": "orange",
+          "fill": "orange"
+        },
+        {
+          "kind": "icon",
+          "name": "star",
+          "uri": "../assets/icons/star.svg",
+          "x": 101,
+          "y": 727,
+          "size": 17,
+          "color": "orange",
+          "fill": "orange"
+        },
+        {
+          "kind": "icon",
+          "name": "star",
+          "uri": "../assets/icons/star.svg",
+          "x": 120,
+          "y": 727,
+          "size": 17,
+          "color": "orange",
+          "fill": "orange"
+        },
+        {
+          "kind": "icon",
+          "name": "star",
+          "uri": "../assets/icons/star.svg",
+          "x": 139,
+          "y": 727,
+          "size": 17,
+          "color": "orange",
+          "fill": "orange"
+        },
+        {
+          "kind": "icon",
+          "name": "star",
+          "uri": "../assets/icons/star.svg",
+          "x": 158,
+          "y": 727,
+          "size": 17,
+          "color": "orange",
+          "fill": "orange"
+        },
+        {
+          "kind": "text",
+          "text": "很推荐",
+          "x": 186,
+          "centerY": 736,
+          "style": "label",
+          "color": "gold",
+          "align": "start"
+        }
+      ]
+    },
+    {
+      "id": "merchant",
+      "component": "MerchantCard",
+      "action": "openMerchant",
+      "shop": "树下咖啡",
+      "children": [
+        {
+          "kind": "box",
+          "x": 16,
+          "y": 758,
+          "w": 358,
+          "h": 102,
+          "r": 12,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "image",
+          "uri": "../assets/photos/travel.png",
+          "tile": 3,
+          "grid": [
+            3,
+            3
+          ],
+          "fit": "cover",
+          "x": 26,
+          "y": 770,
+          "w": 60,
+          "h": 60,
+          "r": 8
+        },
+        {
+          "kind": "text",
+          "text": "树下咖啡",
+          "x": 97,
+          "centerY": 782,
+          "style": "card",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "star",
+          "uri": "../assets/icons/star.svg",
+          "x": 169,
+          "y": 774,
+          "size": 15,
+          "color": "orange",
+          "fill": "orange"
+        },
+        {
+          "kind": "text",
+          "text": "4.8",
+          "x": 189,
+          "centerY": 782,
+          "style": "label",
+          "color": "gold",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "800 m",
+          "x": 340,
+          "centerY": 782,
+          "style": "meta",
+          "color": "sub",
+          "align": "end"
+        },
+        {
+          "kind": "icon",
+          "name": "next",
+          "uri": "../assets/icons/next.svg",
+          "x": 347,
+          "y": 775,
+          "size": 14,
+          "color": "sub",
+          "fill": "none"
+        },
+        {
+          "kind": "text",
+          "text": "咖啡厅  ·  人均 ¥42",
+          "x": 97,
+          "centerY": 811,
+          "style": "meta",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "pin",
+          "uri": "../assets/icons/pin.svg",
+          "x": 26,
+          "y": 836,
+          "size": 14,
+          "color": "sub",
+          "fill": "none"
+        },
+        {
+          "kind": "text",
+          "text": "深圳市南山区南头古城中山南街 36 号",
+          "x": 46,
+          "centerY": 843,
+          "style": "meta",
+          "color": "sub",
+          "align": "start"
+        }
+      ]
+    },
+    {
+      "kind": "text",
+      "text": "12 月 8 日  ·  发布于广东",
+      "x": 16,
+      "centerY": 888,
+      "style": "meta",
+      "color": "muted",
+      "align": "start"
+    },
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 914,
+      "w": 390,
+      "h": 8,
+      "r": 0,
+      "fill": "canvas",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "id": "comments",
+      "component": "CommentList",
+      "total": 8,
+      "roots": 4,
+      "visibleReplies": 2,
+      "hiddenReplies": 2,
+      "state": "exhausted",
+      "order": "hot",
+      "maxIndent": 1,
+      "children": [
+        {
+          "kind": "text",
+          "text": "评论 8",
+          "x": 16,
+          "centerY": 954,
+          "style": "active",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "按热度",
+          "x": 318,
+          "centerY": 954,
+          "style": "meta",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "down",
+          "uri": "../assets/icons/down.svg",
+          "x": 360,
+          "y": 947,
+          "size": 13,
+          "color": "sub",
+          "fill": "none"
+        },
+        {
+          "id": "c1",
+          "component": "Comment",
+          "parent": null,
+          "liked": true,
+          "state": "expanded",
+          "actions": [
+            "like",
+            "reply"
+          ],
+          "children": [
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 2,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 16,
+              "y": 988,
+              "w": 34,
+              "h": 34,
+              "r": 17
+            },
+            {
+              "kind": "text",
+              "text": "晚风微甜",
+              "x": 60,
+              "centerY": 999,
+              "style": "card",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 333,
+              "y": 991,
+              "size": 16,
+              "color": "red",
+              "fill": "red"
+            },
+            {
+              "kind": "text",
+              "text": "28",
+              "x": 354,
+              "centerY": 999,
+              "style": "caption",
+              "color": "danger",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "周末想带朋友去，下午三点还能坐到窗边吗？",
+              "x": 60,
+              "centerY": 1027,
+              "style": "label",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "昨天  14:20",
+              "x": 60,
+              "centerY": 1056,
+              "style": "caption",
+              "color": "muted",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "回复",
+              "x": 163,
+              "centerY": 1056,
+              "style": "meta",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "box",
+              "x": 60,
+              "y": 1085,
+              "w": 18,
+              "h": 1,
+              "r": 0,
+              "fill": "line",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "text",
+              "text": "收起回复",
+              "x": 86,
+              "centerY": 1085,
+              "style": "meta",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "id": "c1-disclosure",
+              "component": "ThreadToggle",
+              "action": "toggleReplies",
+              "rotation": 180,
+              "children": [
+                {
+                  "kind": "icon",
+                  "name": "down",
+                  "uri": "../assets/icons/down.svg",
+                  "x": 141,
+                  "y": 1079,
+                  "size": 12,
+                  "color": "sub",
+                  "fill": "none"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c1-r1",
+          "component": "Reply",
+          "parent": "c1",
+          "liked": false,
+          "state": "leaf",
+          "actions": [
+            "like",
+            "reply"
+          ],
+          "children": [
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 4,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 58,
+              "y": 1106,
+              "w": 25,
+              "h": 25,
+              "r": 12.5
+            },
+            {
+              "kind": "text",
+              "text": "小满在路上",
+              "x": 92,
+              "centerY": 1117,
+              "style": "label",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "box",
+              "x": 170,
+              "y": 1108,
+              "w": 34,
+              "h": 18,
+              "r": 5,
+              "fill": "yellow",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "text",
+              "text": "作者",
+              "x": 187,
+              "centerY": 1117,
+              "style": "caption",
+              "color": "black",
+              "align": "middle"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 333,
+              "y": 1109,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "12",
+              "x": 354,
+              "centerY": 1117,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "三点人有点多，建议两点前来。",
+              "x": 92,
+              "centerY": 1145,
+              "style": "label",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "院子里的座位也很舒服。",
+              "x": 92,
+              "centerY": 1168,
+              "style": "label",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "昨天  14:35",
+              "x": 92,
+              "centerY": 1197,
+              "style": "caption",
+              "color": "muted",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "回复",
+              "x": 195,
+              "centerY": 1197,
+              "style": "meta",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "id": "c1-r2",
+          "component": "Reply",
+          "parent": "c1",
+          "liked": true,
+          "state": "leaf",
+          "actions": [
+            "like",
+            "reply"
+          ],
+          "children": [
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 2,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 58,
+              "y": 1222,
+              "w": 25,
+              "h": 25,
+              "r": 12.5
+            },
+            {
+              "kind": "text",
+              "text": "晚风微甜",
+              "x": 92,
+              "centerY": 1233,
+              "style": "label",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 333,
+              "y": 1225,
+              "size": 16,
+              "color": "red",
+              "fill": "red"
+            },
+            {
+              "kind": "text",
+              "text": "3",
+              "x": 354,
+              "centerY": 1233,
+              "style": "caption",
+              "color": "danger",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "回复 小满在路上：谢谢，准备早点出门！",
+              "x": 92,
+              "centerY": 1261,
+              "style": "label",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "昨天  14:46",
+              "x": 92,
+              "centerY": 1290,
+              "style": "caption",
+              "color": "muted",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "回复",
+              "x": 195,
+              "centerY": 1290,
+              "style": "meta",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "kind": "box",
+          "x": 60,
+          "y": 1318,
+          "w": 314,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "id": "c2",
+          "component": "Comment",
+          "parent": null,
+          "liked": false,
+          "state": "collapsed",
+          "actions": [
+            "like",
+            "reply"
+          ],
+          "children": [
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 1,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 16,
+              "y": 1338,
+              "w": 34,
+              "h": 34,
+              "r": 17
+            },
+            {
+              "kind": "text",
+              "text": "阿澄吃不饱",
+              "x": 60,
+              "centerY": 1349,
+              "style": "card",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 333,
+              "y": 1341,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "16",
+              "x": 354,
+              "centerY": 1349,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "他家的可颂值得试试，外皮特别酥。",
+              "x": 60,
+              "centerY": 1377,
+              "style": "label",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "早上去还有刚烤好的肉桂卷。",
+              "x": 60,
+              "centerY": 1400,
+              "style": "label",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "昨天  11:30",
+              "x": 60,
+              "centerY": 1429,
+              "style": "caption",
+              "color": "muted",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "回复",
+              "x": 163,
+              "centerY": 1429,
+              "style": "meta",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "box",
+              "x": 60,
+              "y": 1458,
+              "w": 18,
+              "h": 1,
+              "r": 0,
+              "fill": "line",
+              "stroke": "none",
+              "sw": 1
+            },
+            {
+              "kind": "text",
+              "text": "展开 2 条回复",
+              "x": 86,
+              "centerY": 1458,
+              "style": "meta",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "id": "c2-disclosure",
+              "component": "ThreadToggle",
+              "action": "toggleReplies",
+              "rotation": 0,
+              "children": [
+                {
+                  "kind": "icon",
+                  "name": "down",
+                  "uri": "../assets/icons/down.svg",
+                  "x": 166,
+                  "y": 1452,
+                  "size": 12,
+                  "color": "sub",
+                  "fill": "none"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "box",
+          "x": 60,
+          "y": 1483,
+          "w": 314,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "id": "c3",
+          "component": "Comment",
+          "parent": null,
+          "liked": false,
+          "state": "leaf",
+          "actions": [
+            "like",
+            "reply"
+          ],
+          "children": [
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 8,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 16,
+              "y": 1504,
+              "w": 34,
+              "h": 34,
+              "r": 17
+            },
+            {
+              "kind": "text",
+              "text": "周末在路上",
+              "x": 60,
+              "centerY": 1515,
+              "style": "card",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 333,
+              "y": 1507,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "6",
+              "x": 354,
+              "centerY": 1515,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "从中山公园地铁站走过去也很方便，沿途有",
+              "x": 60,
+              "centerY": 1543,
+              "style": "label",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "不少好逛的小店。",
+              "x": 60,
+              "centerY": 1566,
+              "style": "label",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "前天  18:09",
+              "x": 60,
+              "centerY": 1595,
+              "style": "caption",
+              "color": "muted",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "回复",
+              "x": 163,
+              "centerY": 1595,
+              "style": "meta",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "kind": "box",
+          "x": 60,
+          "y": 1619,
+          "w": 314,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "id": "c4",
+          "component": "Comment",
+          "parent": null,
+          "liked": false,
+          "state": "leaf",
+          "actions": [
+            "like",
+            "reply"
+          ],
+          "children": [
+            {
+              "kind": "image",
+              "uri": "../assets/photos/travel.png",
+              "tile": 0,
+              "grid": [
+                3,
+                3
+              ],
+              "fit": "cover",
+              "x": 16,
+              "y": 1640,
+              "w": 34,
+              "h": 34,
+              "r": 17
+            },
+            {
+              "kind": "text",
+              "text": "橙子汽水",
+              "x": 60,
+              "centerY": 1651,
+              "style": "card",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "heart",
+              "uri": "../assets/icons/heart.svg",
+              "x": 333,
+              "y": 1643,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            },
+            {
+              "kind": "text",
+              "text": "2",
+              "x": 354,
+              "centerY": 1651,
+              "style": "caption",
+              "color": "sub",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "喜欢这种有树荫的小院，已收藏！",
+              "x": 60,
+              "centerY": 1679,
+              "style": "label",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "前天  09:16",
+              "x": 60,
+              "centerY": 1708,
+              "style": "caption",
+              "color": "muted",
+              "align": "start"
+            },
+            {
+              "kind": "text",
+              "text": "回复",
+              "x": 163,
+              "centerY": 1708,
+              "style": "meta",
+              "color": "sub",
+              "align": "start"
+            }
+          ]
+        },
+        {
+          "kind": "box",
+          "x": 113,
+          "y": 1752,
+          "w": 39,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 238,
+          "y": 1752,
+          "w": 39,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "暂无更多评论",
+          "x": 195,
+          "centerY": 1752,
+          "style": "meta",
+          "color": "sub",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "detail-actions",
+      "component": "ActionBar",
+      "pinned": "bottom",
+      "actions": [
+        "reply",
+        "toggleLike",
+        "toggleSave",
+        "jumpToComments"
+      ],
+      "liked": true,
+      "saved": true,
+      "children": [
+        {
+          "kind": "box",
+          "x": 0,
+          "y": 1790,
+          "w": 390,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 14,
+          "y": 1802,
+          "w": 151,
+          "h": 38,
+          "r": 19,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "icon",
+          "name": "edit",
+          "uri": "../assets/icons/edit.svg",
+          "x": 27,
+          "y": 1813,
+          "size": 16,
+          "color": "sub",
+          "fill": "none"
+        },
+        {
+          "kind": "text",
+          "text": "说点什么…",
+          "x": 51,
+          "centerY": 1821,
+          "style": "meta",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "heart",
+          "uri": "../assets/icons/heart.svg",
+          "x": 182,
+          "y": 1810,
+          "size": 23,
+          "color": "red",
+          "fill": "red"
+        },
+        {
+          "kind": "text",
+          "text": "327",
+          "x": 210,
+          "centerY": 1821,
+          "style": "meta",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "star",
+          "uri": "../assets/icons/star.svg",
+          "x": 252,
+          "y": 1810,
+          "size": 23,
+          "color": "yellow",
+          "fill": "yellow"
+        },
+        {
+          "kind": "text",
+          "text": "131",
+          "x": 280,
+          "centerY": 1821,
+          "style": "meta",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "icon",
+          "name": "message",
+          "uri": "../assets/icons/message.svg",
+          "x": 324,
+          "y": 1810,
+          "size": 23,
+          "color": "ink",
+          "fill": "none"
+        },
+        {
+          "kind": "text",
+          "text": "8",
+          "x": 353,
+          "centerY": 1821,
+          "style": "meta",
+          "color": "ink",
+          "align": "start"
+        }
+      ]
+    },
+    {
+      "id": "home-indicator",
+      "component": "SystemIndicator",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "box",
+          "x": 128,
+          "y": 1871,
+          "w": 134,
+          "h": 5,
+          "r": 3,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        }
+      ]
+    }
+  ]
+}

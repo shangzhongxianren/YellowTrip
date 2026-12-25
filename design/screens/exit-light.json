@@ -1,0 +1,634 @@
+{
+  "id": "exit",
+  "theme": "light",
+  "label": "返回确认 · 浅色",
+  "width": 390,
+  "height": 844,
+  "layers": [
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "r": 0,
+      "fill": "surface",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "id": "system-status",
+      "component": "SystemStatus",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "text",
+          "text": "9:41",
+          "x": 48,
+          "centerY": 23,
+          "style": "card",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 299,
+          "y": 26,
+          "w": 3.3,
+          "h": 4,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 303.5,
+          "y": 23.4,
+          "w": 3.3,
+          "h": 6.6,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 308,
+          "y": 20.8,
+          "w": 3.3,
+          "h": 9.2,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 312.5,
+          "y": 18.2,
+          "w": 3.3,
+          "h": 11.8,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 342,
+          "y": 18,
+          "w": 23,
+          "h": 11,
+          "r": 3,
+          "fill": "surface",
+          "stroke": "ink",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 344,
+          "y": 20,
+          "w": 18,
+          "h": 7,
+          "r": 1.5,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 366.5,
+          "y": 21,
+          "w": 1.7,
+          "h": 5,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "systemWifi"
+        }
+      ]
+    },
+    {
+      "id": "nav",
+      "component": "AuthNavigation",
+      "back": "exit",
+      "children": [
+        {
+          "kind": "box",
+          "x": 18,
+          "y": 50,
+          "w": 40,
+          "h": 40,
+          "r": 20,
+          "fill": "surface",
+          "stroke": "line",
+          "sw": 1
+        },
+        {
+          "kind": "icon",
+          "name": "back",
+          "uri": "../assets/icons/back.svg",
+          "x": 28,
+          "y": 60,
+          "size": 20,
+          "color": "ink",
+          "fill": "none"
+        }
+      ]
+    },
+    {
+      "kind": "text",
+      "text": "请输入验证码",
+      "x": 28,
+      "centerY": 139,
+      "style": "title",
+      "color": "ink",
+      "align": "start"
+    },
+    {
+      "id": "code",
+      "component": "CodeInput",
+      "autoSubmit": true,
+      "length": 6,
+      "channel": "sms",
+      "children": [
+        {
+          "kind": "text",
+          "text": "已发送至 +66 81 *** 4567",
+          "x": 28,
+          "centerY": 190,
+          "style": "label",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "box",
+          "x": 259,
+          "y": 173,
+          "w": 103,
+          "h": 34,
+          "r": 17,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "重新获取 (56)",
+          "x": 310,
+          "centerY": 190,
+          "style": "meta",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 28,
+          "y": 291,
+          "w": 49,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "2",
+          "x": 52,
+          "centerY": 261,
+          "style": "title",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 85,
+          "y": 291,
+          "w": 49,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "6",
+          "x": 109,
+          "centerY": 261,
+          "style": "title",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 142,
+          "y": 291,
+          "w": 49,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "8",
+          "x": 166,
+          "centerY": 261,
+          "style": "title",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 199,
+          "y": 291,
+          "w": 49,
+          "h": 2,
+          "r": 0,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 223,
+          "y": 248,
+          "w": 2,
+          "h": 25,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 256,
+          "y": 291,
+          "w": 49,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 313,
+          "y": 291,
+          "w": 49,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "没收到短信？请核对区号和手机号",
+          "x": 28,
+          "centerY": 322,
+          "style": "meta",
+          "color": "sub",
+          "align": "start"
+        }
+      ]
+    },
+    {
+      "id": "keyboard",
+      "component": "NumericKeyboard",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "box",
+          "x": 0,
+          "y": 552,
+          "w": 390,
+          "h": 292,
+          "r": 0,
+          "fill": "canvas",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 6,
+          "y": 568,
+          "w": 122,
+          "h": 51,
+          "r": 7,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "1",
+          "x": 67,
+          "centerY": 593,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 134,
+          "y": 568,
+          "w": 122,
+          "h": 51,
+          "r": 7,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "2",
+          "x": 195,
+          "centerY": 593,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 262,
+          "y": 568,
+          "w": 122,
+          "h": 51,
+          "r": 7,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "3",
+          "x": 323,
+          "centerY": 593,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 6,
+          "y": 627,
+          "w": 122,
+          "h": 51,
+          "r": 7,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "4",
+          "x": 67,
+          "centerY": 652,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 134,
+          "y": 627,
+          "w": 122,
+          "h": 51,
+          "r": 7,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "5",
+          "x": 195,
+          "centerY": 652,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 262,
+          "y": 627,
+          "w": 122,
+          "h": 51,
+          "r": 7,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "6",
+          "x": 323,
+          "centerY": 652,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 6,
+          "y": 686,
+          "w": 122,
+          "h": 51,
+          "r": 7,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "7",
+          "x": 67,
+          "centerY": 711,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 134,
+          "y": 686,
+          "w": 122,
+          "h": 51,
+          "r": 7,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "8",
+          "x": 195,
+          "centerY": 711,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 262,
+          "y": 686,
+          "w": 122,
+          "h": 51,
+          "r": 7,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "9",
+          "x": 323,
+          "centerY": 711,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 134,
+          "y": 745,
+          "w": 122,
+          "h": 51,
+          "r": 7,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "0",
+          "x": 195,
+          "centerY": 770,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "symbol",
+          "name": "delete",
+          "x": 310,
+          "y": 760,
+          "svg": "<path d=\"M0 10 8 0H27V20H8ZM13 6l8 8M21 6l-8 8\" fill=\"none\" stroke=\"#17191D\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"/>"
+        }
+      ]
+    },
+    {
+      "id": "dialog",
+      "component": "ConfirmDialog",
+      "type": "exit",
+      "children": [
+        {
+          "kind": "box",
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "r": 0,
+          "fill": "overlay",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 30,
+          "y": 315,
+          "w": 330,
+          "h": 184,
+          "r": 24,
+          "fill": "surface",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "要中断登录吗？",
+          "x": 195,
+          "centerY": 356,
+          "style": "headline",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "返回后将清空已输入的验证码",
+          "x": 195,
+          "centerY": 395,
+          "style": "label",
+          "color": "sub",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 50,
+          "y": 431,
+          "w": 139,
+          "h": 46,
+          "r": 23,
+          "fill": "surface",
+          "stroke": "line",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 201,
+          "y": 431,
+          "w": 139,
+          "h": 46,
+          "r": 23,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "确认返回",
+          "x": 119,
+          "centerY": 454,
+          "style": "card",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "text",
+          "text": "继续验证",
+          "x": 270,
+          "centerY": 454,
+          "style": "card",
+          "color": "black",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "home-indicator",
+      "component": "SystemIndicator",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "box",
+          "x": 128,
+          "y": 831,
+          "w": 134,
+          "h": 5,
+          "r": 3,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        }
+      ]
+    }
+  ]
+}

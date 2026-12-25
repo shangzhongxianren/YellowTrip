@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+**/dist*/
+**/generated/
+**/.expo/
+app/android/
+app/ios/
+app/design/
+design/*.json
+design/screens/
+design/index.html
+**/*.md
+**/*.yml

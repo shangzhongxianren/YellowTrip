@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "mode": "design-only",
+  "layout": {
+    "width": 390,
+    "viewportHeight": 844,
+    "adaptation": "flex",
+    "systemLayers": ["SystemStatus", "SystemIndicator"],
+    "systemManaged": true,
+    "minimumInteractiveSize": 44
+  },
+  "screens": {
+    "login": {
+      "method": "sms",
+      "switchTo": "email",
+      "next": "send-sms",
+      "countryCodeSelectable": true,
+      "country": "country"
+    },
+    "email": {
+      "method": "email",
+      "switchTo": "login",
+      "next": "send-email"
+    },
+    "verify": {
+      "length": 6,
+      "inputCount": 1,
+      "resend": "serverCountdown",
+      "existing": "return",
+      "new": "register",
+      "autoSubmit": true
+    },
+    "register": {
+      "required": ["nickname"],
+      "optional": ["avatar"],
+      "next": "return"
+    },
+    "launch": {
+      "order": ["brand-lockup", "coast"],
+      "align": "center",
+      "art": "bottom",
+      "wordmark": {
+        "light": "../assets/brand/wordmark-light.svg",
+        "dark": "../assets/brand/wordmark-dark.svg",
+        "scaleMode": "contain",
+        "label": "Yellow Trip",
+        "width": 184,
+        "gapFromMark": 21
+      },
+      "variants": ["light", "dark"]
+    },
+    "home": {
+      "pinnedTop": ["channels", "city-search"],
+      "scroll": ["quick-links", "feed", "end-of-feed"],
+      "pinnedBottom": ["main-tabs"],
+      "defaultTab": "city",
+      "hiddenControls": ["themeSwitch", "publish", "searchLogo"]
+    },
+    "detail": {
+      "pinnedTop": ["detail-header"],
+      "scroll": ["gallery", "review", "merchant", "comments"],
+      "pinnedBottom": ["detail-actions"],
+      "share": {
+        "target": "share",
+        "role": "button",
+        "label": "分享",
+        "presentation": "native-share-sheet",
+        "cancel": "preserveOffset"
+      }
+    },
+    "comments": {
+      "type": "variant-set",
+      "usage": "Pick the matching state. Do not stack in the product."
+    },
+    "welcome": {
+      "methods": ["login", "email"],
+      "reserved": ["Google", "Apple (iOS)"],
+      "consentDefault": false
+    },
+    "country": {
+      "search": ["name", "dialCode"],
+      "next": "login"
+    },
+    "send-sms": {
+      "busy": true,
+      "next": "verify",
+      "failure": "failed"
+    },
+    "send-email": {
+      "busy": true,
+      "next": "verify-email",
+      "failure": "failed"
+    },
+    "verify-email": {
+      "length": 6,
+      "inputCount": 1,
+      "resend": "serverCountdown",
+      "existing": "return",
+      "new": "register",
+      "channel": "email",
+      "autoSubmit": true
+    },
+    "consent": {
+      "accept": "resume",
+      "decline": "returnToForm"
+    },
+    "invalid": {
+      "retry": "edit"
+    },
+    "expired": {
+      "retry": "resend"
+    },
+    "failed": {
+      "retry": "sameChannel"
+    },
+    "resend": {
+      "busy": true,
+      "next": "sameChannelCountdown"
+    },
+    "checking": {
+      "busy": true,
+      "existing": "return",
+      "new": "register"
+    },
+    "exit": {
+      "cancel": "keepCode",
+      "confirm": "clearCodeAndReturnToForm"
+    }
+  },
+  "components": {
+    "ChannelTabs": {
+      "fixed": ["following", "activeCity", "nearby"],
+      "append": "adminChannel[]",
+      "overflow": "horizontalScroll",
+      "citySource": "adminRegions"
+    },
+    "CategoryGrid": {
+      "columns": 5,
+      "source": "adminShortcuts",
+      "action": "selectCategory"
+    },
+    "MasonryFeed": {
+      "gutter": 8,
+      "padding": 8,
+      "columns": 2,
+      "columnWidth": "(availableWidth - 24) / 2",
+      "itemHeight": "intrinsic",
+      "sort": ["pinned", "weightedRecommendation"],
+      "endWhen": "items.length > 0 && !hasNextPage && !isFetching && !error",
+      "endLabel": "暂无更多"
+    },
+    "PostCard": {
+      "titleLines": 2,
+      "cover": "aspectFill",
+      "onPress": "open detail with shared cover",
+      "onReturn": "preserve offset",
+      "deduplicateBy": "post.id"
+    },
+    "TabBar": {
+      "items": ["首页", "消息", "我的"],
+      "unread": {
+        "zero": "hidden",
+        "positive": "count",
+        "overflow": "99+"
+      }
+    },
+    "CommentList": {
+      "states": ["loading", "empty", "error", "ready", "exhausted"],
+      "rootReplies": ["leaf", "collapsed", "expanded"],
+      "maxVisualDepth": 1,
+      "like": ["default", "liked"],
+      "replyTo": "comment.id",
+      "hideBlockedUsers": true,
+      "canReplyToBlockedUser": false,
+      "endLabel": "暂无更多评论"
+    },
+    "CommentVariant": {
+      "transitions": {
+        "loading": ["empty", "error", "ready"],
+        "error": ["loading"],
+        "empty": ["composing"],
+        "ready": ["composing", "exhausted"],
+        "composing": ["pending", "cancel"],
+        "pending": ["sent", "failed"],
+        "failed": ["pending", "composing"],
+        "sent": ["ready"]
+      },
+      "preserveDraftOnFailure": true,
+      "preventDoubleSend": true
+    },
+    "ActionBar": {
+      "reply": "focusComposer",
+      "heart": "toggleLike",
+      "star": "toggleFavorite",
+      "message": "scrollToComments",
+      "keyboard": "anchorAboveKeyboard",
+      "count": "include collapsed replies"
+    }
+  }
+}

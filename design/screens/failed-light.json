@@ -1,0 +1,385 @@
+{
+  "id": "failed",
+  "theme": "light",
+  "label": "发送失败 · 浅色",
+  "width": 390,
+  "height": 844,
+  "layers": [
+    {
+      "kind": "box",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "r": 0,
+      "fill": "surface",
+      "stroke": "none",
+      "sw": 1
+    },
+    {
+      "id": "system-status",
+      "component": "SystemStatus",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "text",
+          "text": "9:41",
+          "x": 48,
+          "centerY": 23,
+          "style": "card",
+          "color": "ink",
+          "align": "middle"
+        },
+        {
+          "kind": "box",
+          "x": 299,
+          "y": 26,
+          "w": 3.3,
+          "h": 4,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 303.5,
+          "y": 23.4,
+          "w": 3.3,
+          "h": 6.6,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 308,
+          "y": 20.8,
+          "w": 3.3,
+          "h": 9.2,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 312.5,
+          "y": 18.2,
+          "w": 3.3,
+          "h": 11.8,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 342,
+          "y": 18,
+          "w": 23,
+          "h": 11,
+          "r": 3,
+          "fill": "surface",
+          "stroke": "ink",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 344,
+          "y": 20,
+          "w": 18,
+          "h": 7,
+          "r": 1.5,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "box",
+          "x": 366.5,
+          "y": 21,
+          "w": 1.7,
+          "h": 5,
+          "r": 1,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "systemWifi"
+        }
+      ]
+    },
+    {
+      "id": "nav",
+      "component": "AuthNavigation",
+      "back": "previous",
+      "children": [
+        {
+          "kind": "box",
+          "x": 18,
+          "y": 50,
+          "w": 40,
+          "h": 40,
+          "r": 20,
+          "fill": "surface",
+          "stroke": "line",
+          "sw": 1
+        },
+        {
+          "kind": "icon",
+          "name": "back",
+          "uri": "../assets/icons/back.svg",
+          "x": 28,
+          "y": 60,
+          "size": 20,
+          "color": "ink",
+          "fill": "none"
+        }
+      ]
+    },
+    {
+      "kind": "text",
+      "text": "手机号登录 / 注册",
+      "x": 28,
+      "centerY": 139,
+      "style": "title",
+      "color": "ink",
+      "align": "start"
+    },
+    {
+      "id": "account",
+      "component": "IdentityForm",
+      "channel": "sms",
+      "region": "TH",
+      "state": "failed",
+      "children": [
+        {
+          "id": "region",
+          "component": "DialCodePicker",
+          "region": "TH",
+          "accessibilityLabel": "泰国 +66",
+          "next": "country",
+          "children": [
+            {
+              "kind": "symbol",
+              "name": "flag-TH",
+              "x": 28,
+              "y": 220,
+              "svg": "<rect width=\"27\" height=\"18\" rx=\"3\" fill=\"#A51931\"/><path fill=\"#F4F5F8\" d=\"M0 3h27v12H0z\"/><path fill=\"#2D2A4A\" d=\"M0 6h27v6H0z\"/>"
+            },
+            {
+              "kind": "text",
+              "text": "+66",
+              "x": 63,
+              "centerY": 229,
+              "style": "tab",
+              "color": "ink",
+              "align": "start"
+            },
+            {
+              "kind": "icon",
+              "name": "down",
+              "uri": "../assets/icons/down.svg",
+              "x": 102,
+              "y": 221,
+              "size": 16,
+              "color": "sub",
+              "fill": "none"
+            }
+          ]
+        },
+        {
+          "kind": "box",
+          "x": 132,
+          "y": 219,
+          "w": 1,
+          "h": 20,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "81 234 4567",
+          "x": 149,
+          "centerY": 229,
+          "style": "body",
+          "color": "ink",
+          "align": "start"
+        },
+        {
+          "kind": "box",
+          "x": 341,
+          "y": 220,
+          "w": 18,
+          "h": 18,
+          "r": 9,
+          "fill": "soft",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "symbol",
+          "name": "clear",
+          "x": 346,
+          "y": 225,
+          "svg": "<path d=\"M0 0l8 8M8 0L0 8\" fill=\"none\" stroke=\"#616670\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"/>"
+        },
+        {
+          "kind": "box",
+          "x": 28,
+          "y": 255,
+          "w": 334,
+          "h": 1,
+          "r": 0,
+          "fill": "line",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "短信发送失败，请检查网络后重试",
+          "x": 28,
+          "centerY": 278,
+          "style": "meta",
+          "color": "danger",
+          "align": "start"
+        }
+      ]
+    },
+    {
+      "id": "submit",
+      "component": "PrimaryButton",
+      "next": "verify",
+      "children": [
+        {
+          "kind": "box",
+          "x": 28,
+          "y": 310,
+          "w": 334,
+          "h": 54,
+          "r": 27,
+          "fill": "yellow",
+          "stroke": "none",
+          "sw": 1
+        },
+        {
+          "kind": "text",
+          "text": "重新发送",
+          "x": 195,
+          "centerY": 337,
+          "style": "action",
+          "color": "black",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "kind": "text",
+      "text": "使用邮箱登录",
+      "x": 195,
+      "centerY": 408,
+      "style": "label",
+      "color": "gold",
+      "align": "middle"
+    },
+    {
+      "id": "terms",
+      "component": "TermsConsent",
+      "checked": true,
+      "anchor": "bottomSafeArea",
+      "align": "center",
+      "links": [
+        "terms",
+        "privacy"
+      ],
+      "children": [
+        {
+          "kind": "box",
+          "x": 52,
+          "y": 748,
+          "w": 16,
+          "h": 16,
+          "r": 8,
+          "fill": "yellow",
+          "stroke": "yellow",
+          "sw": 1
+        },
+        {
+          "kind": "symbol",
+          "name": "check",
+          "x": 55,
+          "y": 751,
+          "svg": "<path d=\"M0 5l4 4 6-8\" fill=\"none\" stroke=\"#121316\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.8\"/>"
+        },
+        {
+          "kind": "text",
+          "text": "我已阅读并同意",
+          "x": 76,
+          "centerY": 756,
+          "style": "meta",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "《用户协议》",
+          "x": 167,
+          "centerY": 756,
+          "style": "meta",
+          "color": "gold",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "和",
+          "x": 246,
+          "centerY": 756,
+          "style": "meta",
+          "color": "sub",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "《隐私政策》",
+          "x": 260,
+          "centerY": 756,
+          "style": "meta",
+          "color": "gold",
+          "align": "start"
+        },
+        {
+          "kind": "text",
+          "text": "首次验证后需完善资料以完成注册",
+          "x": 195,
+          "centerY": 778,
+          "style": "meta",
+          "color": "sub",
+          "align": "middle"
+        }
+      ]
+    },
+    {
+      "id": "home-indicator",
+      "component": "SystemIndicator",
+      "systemManaged": true,
+      "children": [
+        {
+          "kind": "box",
+          "x": 128,
+          "y": 831,
+          "w": 134,
+          "h": 5,
+          "r": 3,
+          "fill": "ink",
+          "stroke": "none",
+          "sw": 1
+        }
+      ]
+    }
+  ]
+}

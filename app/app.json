@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Yellow Trip",
+    "slug": "yellow-trip",
+    "icon": "./assets/icon.png",
+    "orientation": "portrait",
+    "web": { "bundler": "metro" }
+  }
+}
