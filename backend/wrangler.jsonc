@@ -1,7 +1,14 @@
 {
   "main": "src/entries/workers.ts",
   "compatibility_date": "2025-10-01",
+  "compatibility_flags": ["nodejs_compat"],
   "env": {
-    "dev": { "name": "yellow-trip-api-dev", "workers_dev": true },
+    "dev": {
+      "name": "yellow-trip-api-dev",
+      "workers_dev": true,
+      "hyperdrive": [
+        { "binding": "HYPERDRIVE", "id": "94728ab3904b403e9823f27890b04de4" },
+      ],
+    },
   },
 }

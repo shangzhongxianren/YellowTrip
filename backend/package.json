@@ -13,7 +13,8 @@
   "dependencies": {
     "@hono/zod-openapi": "1.7.0",
     "@yellow-trip/contract": "workspace:*",
-    "hono": "5.0.5"
+    "hono": "5.0.5",
+    "postgres": "3.4.7"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

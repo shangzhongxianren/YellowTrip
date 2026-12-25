@@ -4,59 +4,33 @@ import { ApiError } from "@yellow-trip/contract/schemas";
 import worker from "./entries/workers.ts";
 import { createApp } from "./app.ts";
 
-const env = {
-  SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
-  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
-};
+const env = { HYPERDRIVE: { connectionString: "postgres://test" } };
 
-test("ready probes only the fixed Supabase RPC", async () => {
-  const app = createApp(async (url, options) => {
-    assert.equal(url, env.SUPABASE_URL + "/rest/v1/rpc/yellow_trip_ready_v1");
-    assert.equal(options?.method, "POST");
-    assert.equal(options?.redirect, "manual");
-    const headers = new Headers(options?.headers);
-    assert.equal(headers.get("apikey"), env.SUPABASE_PUBLISHABLE_KEY);
-    assert.equal(headers.has("authorization"), false);
-    return Response.json(true);
+test("Worker readiness requires the Hyperdrive binding", async () => {
+  let calls = 0;
+  const app = createApp(async (connection) => {
+    calls++;
+    assert.equal(connection, env.HYPERDRIVE.connectionString);
+    return true;
   });
-  const res = await app.request(
-    "/ready",
-    { headers: { authorization: "private" } },
-    env,
-  );
+  assert.equal((await app.request("/ready")).status, 503);
+  const res = await app.request("/ready", {}, env);
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true });
+  assert.equal(calls, 1);
 });
 
-test("readiness fails closed and does not expose upstream errors", async () => {
-  for (const request of [
-    async () => Response.json(false),
-    async () => Response.redirect("https://example.org/"),
-    async () => new Response("sensitive", { status: 403 }),
+test("database failures produce 503 without disclosing credentials", async () => {
+  for (const probe of [
+    async () => false,
     async () => {
       throw Error("sensitive");
     },
-    async () => Response.json({ ok: true }),
   ]) {
-    const res = await createApp(request).request("/ready", {}, env);
+    const res = await createApp(probe).request("/ready", {}, env);
     assert.equal(res.status, 503);
     assert.deepEqual(await res.json(), { ok: false });
   }
-});
-
-test("missing configuration and unexpected hosts make no requests", async () => {
-  let calls = 0;
-  const app = createApp(async () => {
-    calls++;
-    return Response.json(true);
-  });
-  for (const bindings of [
-    {},
-    { ...env, SUPABASE_URL: env.SUPABASE_URL + ".example.org" },
-  ]) {
-    assert.equal((await app.request("/ready", {}, bindings)).status, 503);
-  }
-  assert.equal(calls, 0);
 });
 
 test("Worker health check", async () => {

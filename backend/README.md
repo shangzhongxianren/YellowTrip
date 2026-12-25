@@ -2,13 +2,16 @@
 
 [产品需求](../README.md) · [接口契约](../contract/README.md) · [文章推荐与商户投放](../RECOMMENDATION.md)
 
-已提供 Hono Worker 入口、健康检查与契约错误响应。已接入 Supabase Data API 和 PostGIS 就绪检查。业务表、业务 API 和压测尚未完成。推荐算法、权重、投放价格及资金不变量以推荐文档为准。
+已提供 Hono Worker 入口、健康检查与契约错误响应。已接入 Cloudflare Hyperdrive、Supabase PostgreSQL 和 PostGIS 就绪检查。业务表、业务 API 和压测尚未完成。推荐算法、权重、投放价格及资金不变量以推荐文档为准。
 
 ## Supabase 测试环境
 
-- GitHub 的 dev 环境变量为 `SUPABASE_URL`、`SUPABASE_PUBLISHABLE_KEY` 和 `SUPABASE_POOLER_HOST`。数据库密码只保存在环境 Secret `SUPABASE_DB_PASSWORD`，通过 PGPASSWORD 原样传给 psql，不拼接 URI。
+- GitHub 的 dev 环境变量为 `SUPABASE_URL` 和 `SUPABASE_POOLER_HOST`。数据库密码只保存在环境 Secret `SUPABASE_DB_PASSWORD`，通过 PGPASSWORD 原样传给 psql，不拼接 URI。
 - 后端测试通过后，[迁移脚本](./supabase/migrate.sh) 使用 TLS 验证会话池（5432），按文件名执行 [SQL 迁移](./supabase/migrations/)。新增文件按 UTC 时间命名为 `YYYYMMDDHHMM_description.sql`，每份迁移在单独事务中写入 yellow_trip_internal.migrations。已执行的文件不可改写，用新迁移修正。
-- Worker 只接收项目 URL 和 publishable key。本地在忽略的 backend/.dev.vars.dev 配置这两项，进入 backend 执行 `../ci/node_modules/.bin/wrangler dev --env dev`。GET /ready 调用只读函数 yellow_trip_ready_v1 检查 PostgreSQL 和 PostGIS，仅返回布尔状态，异常返回 503。该函数允许 anon 执行，不读取业务表。业务 RPC 仍需单独授权。
+- Worker 使用 [Wrangler dev 绑定](./wrangler.jsonc) 的 HYPERDRIVE，连接 Supabase PostgreSQL 直连地址 5432。数据库端连接由 Hyperdrive 跨请求复用，关闭查询缓存，软上限 10。迁移继续使用 Supavisor 会话池。迁移角色与业务角色隔离，Worker 无需配置数据库管理员密码或 Data API 键。
+- 业务角色 yellow_trip_worker 设置连接上限 15、语句超时 5 秒。dev 环境 Secret HYPERDRIVE_DB_PASSWORD 用于首次角色迁移与池初始化。初次创建连接池时通过 GitHub CI 运行 [初始化脚本](./supabase/bootstrap-hyperdrive.mjs)，需要 CF_HYPERDRIVE_TOKEN、CLOUDFLARE_ACCOUNT_ID、SUPABASE_URL 和 HYPERDRIVE_DB_PASSWORD，将返回的 ID 写入 dev 绑定。日常部署无需 Hyperdrive 编辑令牌。改密码时须同步修改数据库角色和连接池源站凭据。
+- 在请求内用 [withDatabase](./src/database.ts) 执行参数化 SQL，每个请求最多一个客户端连接，结束时释放。不要把请求的连接或 sql 实例缓存在模块全局。事务中的所有语句使用同一个 sql.begin 回调，避免跨事务会话依赖。
+- 本地开发时用忽略的 backend/.dev.vars.dev 配置 CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE，指向独立的本地 PostgreSQL 实例。GET /ready 查询当前角色并调用 yellow_trip_ready_v1 检查 PostGIS，缺少绑定或查询失败返回 503。GET /health 只检查进程。
 - 迁移通过后部署 Worker，线上 /ready 成功才记录部署进度。数据库密码轮换时同步修改 dev 环境 Secret。
 
 ## GitHub CI 发布
@@ -61,7 +64,7 @@ backend/
 
 ## 3. Supabase PostgreSQL 连接与事务
 
-**首选跨平台路径**为 Hono 经 HTTPS 调用 Supabase Data API。简单查询使用参数化筛选，复杂空间召回和一致性写入使用版本化 PostgreSQL 函数。一个原子业务动作对应一次 RPC，不能把多次 HTTP 请求当作同一事务。参考 [Supabase 数据库函数](https://supabase.com/docs/guides/database/functions) 和 [PostgREST 请求事务](https://docs.postgrest.org/en/stable/references/transactions.html)。
+**测试环境**由 Hono 经 Hyperdrive 访问 PostgreSQL。其他平台可通过独立适配器接入 Supavisor 或 Supabase Data API。简单查询使用参数化筛选，复杂空间召回和一致性写入使用版本化 PostgreSQL 函数。一个原子业务动作对应一次 RPC，不能把多次 HTTP 请求当作同一事务。参考 [Supabase 数据库函数](https://supabase.com/docs/guides/database/functions) 和 [PostgREST 请求事务](https://docs.postgrest.org/en/stable/references/transactions.html)。
 
 - 推荐明细、风控、钱包、流水和投放表放在非公开 schema。仅暴露需要的函数，撤销 PUBLIC、anon 和非授权角色的执行权限。对暴露的表启用 RLS。后端从已验证会话确定操作者，校验角色、商户归属和地区范围。高权限服务凭证不得代替业务授权。
 - 如需直接执行 SQL，单独实现数据库适配器并验证目标运行时兼容性。弹性实例默认使用 Supavisor 事务池，关闭命名预处理语句，不依赖跨事务的会话状态。迁移和需要固定会话的维护作业使用独立直连或会话池。参考 [Supabase 连接模式](https://supabase.com/docs/guides/database/connecting-to-postgres)。
