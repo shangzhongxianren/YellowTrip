@@ -121,6 +121,7 @@ jobs:
       HAS_IOS_SIGNING: ${{ secrets.IOS_P12_BASE64 != '' && secrets.IOS_P12_PASSWORD != '' && secrets.IOS_PROFILE_BASE64 != '' }}
       APP_IDENTIFIER: ${{ vars.APP_IDENTIFIER || 'com.yellowtrip.app' }}
       EXPO_PUBLIC_APP_ENV: test
+      EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN || vars.SENTRY_DSN }}
       REVOPUSH_APP: ${{ vars[matrix.target == 'ios' && 'REVOPUSH_IOS_APP' || 'REVOPUSH_ANDROID_APP'] }}
       REVOPUSH_DEPLOYMENT_KEY: ${{ secrets[matrix.target == 'ios' && 'REVOPUSH_IOS_STAGING_KEY' || 'REVOPUSH_ANDROID_STAGING_KEY'] }}
     steps:

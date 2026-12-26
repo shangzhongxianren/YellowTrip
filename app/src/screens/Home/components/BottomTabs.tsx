@@ -1,3 +1,4 @@
+import { useBodyPaint } from "../../../monitoring/Page";
 import { useTripNav } from "../../../navigation";
 import { guard, useAuthStore, logout } from "../../../auth/store";
 import React from "react";
@@ -121,6 +122,10 @@ export function Secondary({ tab }: { tab: number }) {
     queryFn: api.messages,
     enabled: !!session && tab === 1,
   });
+  useBodyPaint(
+    tab === 1 ? "Messages" : "Mine",
+    tab === 1 ? messages.dataUpdatedAt : saved.dataUpdatedAt,
+  );
   if (tab === 1)
     return (
       <LegendList

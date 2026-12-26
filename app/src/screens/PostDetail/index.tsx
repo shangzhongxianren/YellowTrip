@@ -1,3 +1,4 @@
+import { useBodyPaint } from "../../monitoring/Page";
 import { businessError } from "@yellow-trip/contract/schemas";
 import React, { useRef } from "react";
 import { View, StyleSheet, Share, Platform, Alert } from "react-native";
@@ -61,6 +62,7 @@ export default function PostDetail(
         ? previous
         : undefined,
   });
+  useBodyPaint(post.video ? "Video" : "PostDetail", detail.dataUpdatedAt);
   const p = detail.data,
     author = p?.author ?? post.author;
   React.useEffect(() => {

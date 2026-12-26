@@ -1,3 +1,4 @@
+import { useBodyPaint } from "../monitoring/Page";
 import {
   Favorite,
   ReviewBar,
@@ -169,6 +170,7 @@ export function Topic({ route }: StackScreenProps<Routes, "Topic">) {
     queryFn: ({ pageParam }) => api.search(regionId, "#" + topic, pageParam),
     getNextPageParam: (p) => p.nextCursor,
   });
+  useBodyPaint("Topic", q.dataUpdatedAt);
   if (!q.data) return <Wait error={q.error} retry={q.refetch} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
@@ -265,6 +267,7 @@ export function Connections({
     queryFn: ({ pageParam }) => api.connections(userId, tab, pageParam),
     getNextPageParam: (p) => p.nextCursor,
   });
+  useBodyPaint("Connections", q.dataUpdatedAt);
   if (!q.data) return <Wait error={q.error} retry={q.refetch} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
@@ -910,6 +913,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
     uid = useAuthStore((s) => s.session?.userId);
   const comments = useReviews({ shopId });
   const q = useInfiniteQuery(shopOptions(shopId, uid));
+  useBodyPaint("Shop", q.dataUpdatedAt);
   const count = new Set(q.data?.pages[0].products.map((p) => p.category)).size;
   const railH = Math.min(count * 46, Math.max(92, height * 0.56));
   const end =
@@ -1026,6 +1030,7 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
         : undefined;
     },
   });
+  useBodyPaint("Product", q.dataUpdatedAt);
   const p = q.data;
   if (!p) return <Wait error={q.error} retry={q.refetch} />;
   return (
@@ -1077,6 +1082,7 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
   const uid = useAuthStore((s) => s.session?.userId),
     { c } = useUI();
   const q = useInfiniteQuery(shopOptions(shopId, uid));
+  useBodyPaint("Block", q.dataUpdatedAt);
   const shop = q.data?.pages[0],
     section = shop?.sections.find((s) => s.id === sectionId),
     i = section?.items.find((entry) => entry.id === itemId);

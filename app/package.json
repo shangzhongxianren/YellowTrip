@@ -25,10 +25,12 @@
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",
     "@legendapp/list": "3.10.0",
+    "@react-native-community/netinfo": "11.4.1",
     "@react-navigation/native": "7.5.5",
     "@react-navigation/stack": "7.13.0",
     "@revopush/expo-code-push-plugin": "1.0.1",
     "@revopush/react-native-code-push": "2.5.4",
+    "@sentry/react-native": "~7.2.0",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.90.0",
     "@yellow-trip/contract": "workspace:*",

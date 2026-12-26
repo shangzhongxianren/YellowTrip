@@ -1,3 +1,4 @@
+import { useBodyPaint } from "../monitoring/Page";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -330,6 +331,7 @@ export function StoreFavorites() {
     getNextPageParam: (p) => p.nextCursor,
     enabled: !!uid,
   });
+  useBodyPaint("StoreFavorites", q.dataUpdatedAt);
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
       <View className="flex-row items-center p-4 gap-3">

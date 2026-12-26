@@ -1,6 +1,7 @@
 import { useTripNav } from "../../../navigation";
 import { guard } from "../../../auth/store";
 import React from "react";
+export default React.memo(PostCard);
 import { Play } from "lucide-react-native";
 import { api } from "../../../api/client";
 import { useIsFocused } from "@react-navigation/native";
@@ -17,7 +18,7 @@ import { useUI } from "../../../hooks/useUI";
 import { useReaction } from "../../../queries/useReaction";
 import { coverKey, sourceViews, useOpenPost } from "../../../navigation";
 import type { Card } from "@yellow-trip/contract/schemas";
-export default function PostCard({
+function PostCard({
   post: p,
   visible = false,
   single = false,

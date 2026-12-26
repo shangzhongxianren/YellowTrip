@@ -1,3 +1,4 @@
+import { useBodyPaint } from "../monitoring/Page";
 import React, { useState, useRef } from "react";
 import { Alert, View, StyleSheet } from "react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
@@ -160,6 +161,7 @@ export function Person({
     tab !== "posts",
   );
   const q = tab === "posts" ? posts : other;
+  useBodyPaint("Person", q.dataUpdatedAt);
   const d = posts.data?.pages[0],
     a = d?.author;
   const follow = useMutation({

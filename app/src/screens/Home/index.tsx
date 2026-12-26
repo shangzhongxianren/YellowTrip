@@ -1,3 +1,4 @@
+import { useBodyPaint, Page, Active } from "../../monitoring/Page";
 import { businessError } from "@yellow-trip/contract/schemas";
 import { FeedSkeleton } from "../../components/Skeleton";
 import { homeRoot } from "../../navigation";
@@ -357,9 +358,12 @@ export default function Home() {
       )}
       {bottom !== 0 && (
         <View className="flex-1">
-          <Secondary tab={bottom} />
+          <Page name={bottom === 1 ? "Messages" : "Mine"}>
+            <Secondary tab={bottom} />
+          </Page>
         </View>
       )}
+      {bottom === 0 && <Active name="Home" />}
       <BottomTabs
         active={bottom}
         onChange={async (i) => {
@@ -436,7 +440,11 @@ function Feed({
     !!regions.data?.items.some((r) => r.id === city),
   );
   const single = tab === "following" || fontScale > 1.35;
-  const rows = blocks(feed.data?.pages.flatMap((p) => p.items) ?? [], single);
+  useBodyPaint("Home", feed.dataUpdatedAt, !!scroll);
+  const rows = React.useMemo(
+    () => blocks(feed.data?.pages.flatMap((p) => p.items) ?? [], single),
+    [feed.data, single],
+  );
 
   const { point, status, canAsk } = usePosition();
   const failure = feed.isError || home.isError || regions.isError;

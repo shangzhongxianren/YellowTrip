@@ -13,7 +13,13 @@ import {
   DefaultTheme,
 } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Page } from "./monitoring/Page";
+import { failure } from "./monitoring/sentry";
+import {
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { PortalProvider } from "react-native-promise-portal";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import * as SplashScreen from "expo-splash-screen";
@@ -34,6 +40,7 @@ import { startLaunchUpdate, downloadStatus, type UpdateStatus } from "./ota";
 import PreviewAdmin from "../PreviewAdmin";
 const Stack = createStackNavigator<Routes>();
 const client = new QueryClient({
+  queryCache: new QueryCache({ onError: (error) => failure(error, "query") }),
   defaultOptions: { queries: { retry: 1, staleTime: 30000 } },
 });
 if (Platform.OS !== "web")
@@ -107,6 +114,17 @@ function Shell() {
             }
           >
             <Stack.Navigator
+              screenLayout={({ route, children }) => (
+                <Page
+                  name={
+                    route.name === "PostDetail" && route.params.post.video
+                      ? "Video"
+                      : route.name
+                  }
+                >
+                  {children}
+                </Page>
+              )}
               detachInactiveScreens={Platform.OS === "web"}
               screenOptions={{
                 headerShown: false,
@@ -121,8 +139,10 @@ function Shell() {
                   presentation: "transparentModal",
                   cardStyle: { flex: 1, backgroundColor: "transparent" },
                 }}
-                screenLayout={({ children }) => (
-                  <SlidePage>{children}</SlidePage>
+                screenLayout={({ route, children }) => (
+                  <Page name={route.name}>
+                    <SlidePage>{children}</SlidePage>
+                  </Page>
                 )}
               >
                 <Stack.Screen name="Topic" component={Topic} />
@@ -149,7 +169,11 @@ function Shell() {
           </NavigationContainer>
         </SafeAreaView>
       )}
-      {auth && <Auth />}
+      {auth && (
+        <Page name="Auth">
+          <Auth />
+        </Page>
+      )}
       {!ready && <Launch onLayout={layout} status={status} />}
     </View>
   );

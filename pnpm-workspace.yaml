@@ -10,6 +10,7 @@ allowBuilds:
   workerd: true
   protobufjs: false
   fsevents: false
+  "@sentry/cli": false
 
 minimumReleaseAgeExclude:
   - "@hono/zod-openapi@1.7.0"

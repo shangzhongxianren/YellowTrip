@@ -363,21 +363,22 @@ showcase.get(route("/api/v1/people/{userId}"), async (c) => {
   const { q, offset, limit } = read(c, S.PeopleQuery);
   return c.json(
     await withDatabase(dbUrl(c), async (sql) => {
-      const author = await person(sql, id);
-      const [stats] =
-        await sql`with links as not materialized (${links(sql)}), visible as not materialized (
+      const [author, [stats], rows] = await Promise.all([
+        person(sql, id),
+        sql`with links as not materialized (${links(sql)}), visible as not materialized (
  select a.id,a.author_id from trip.articles a left join trip.placements pl on pl.post_id=a.id where a.published_at<=now() and coalesce(pl.recommended,true))
  select (select count(*)::int from links where ${authorMatch(sql, id)}) fans,
  (select count(*)::int from links where member=${uuidParam(id)}) following,
  exists(select 1 from links where member=${user ?? null} and ${authorMatch(sql, id)}) "isFollowing",
  (select count(*)::int from trip.interactions i join visible v on v.id=i.post_id where i.liked and ${id === "editorial" ? sql`v.author_id is null` : sql`v.author_id=${uuidParam(id)}`}) likes,
- (select count(*)::int from trip.comments m join visible v on v.id=m.post_id where m.user_id=${uuidParam(id)}) comments`;
-      const rows = await catalog(sql, {
-        person: id,
-        activity: q.tab,
-        user,
-        locale: q.locale,
-      });
+ (select count(*)::int from trip.comments m join visible v on v.id=m.post_id where m.user_id=${uuidParam(id)}) comments`,
+        catalog(sql, {
+          person: id,
+          activity: q.tab,
+          user,
+          locale: q.locale,
+        }),
+      ]);
       const payload =
         q.tab === "comments"
           ? await reviews(sql, user, rows, offset, limit, id)
