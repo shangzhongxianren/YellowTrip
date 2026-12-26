@@ -1,3 +1,4 @@
+import { SkeletonRows, ActivitySkeleton } from "./ListSkeleton";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -79,9 +80,12 @@ function Activity({ user }: { user: UserRecord }) {
         ))}
       </div>
       {result.isError ? (
-        <p role="alert">{result.error.message}</p>
+        <p role="alert">
+          {result.error.message}
+          <Button onClick={() => result.refetch()}>重试</Button>
+        </p>
       ) : !result.data ? (
-        <p>加载中…</p>
+        <ActivitySkeleton />
       ) : (
         <>
           <div className="divide-y">
@@ -182,7 +186,7 @@ export function UsersPage() {
           </Button>
         </form>
         <div className="overflow-x-auto">
-          <table>
+          <table aria-busy={list.isPending} aria-label="App 用户列表">
             <thead>
               <tr>
                 <th>用户与邮箱</th>
@@ -193,6 +197,7 @@ export function UsersPage() {
               </tr>
             </thead>
             <tbody>
+              {list.isPending && <SkeletonRows columns={5} />}
               {list.data?.items.map((user) => (
                 <tr key={user.userId}>
                   <td>
@@ -261,18 +266,15 @@ export function UsersPage() {
             <Button onClick={() => list.refetch()}>重试</Button>
           </p>
         ) : (
-          !list.data?.items.length && (
+          list.isSuccess &&
+          !list.data.items.length && (
             <div className="grid justify-items-center py-10 gap-2 text-gray-500">
               <UserRound />
-              {list.isPending
-                ? "加载中…"
-                : q
-                  ? "没有匹配的用户"
-                  : "暂无 App 注册用户"}
+              {q ? "没有匹配的用户" : "暂无 App 注册用户"}
             </div>
           )
         )}
-        {pages(list.data?.total ?? 0, page, setPage)}
+        {list.data && pages(list.data.total, page, setPage)}
       </Card>
       <Dialog open={!!focus} onOpenChange={(v) => !v && show(undefined)}>
         {focus && <Activity user={focus} />}

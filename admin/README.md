@@ -37,6 +37,12 @@ pnpm run dev
 | [请求层](./src/api.ts) | TanStack React Query 负责异步请求和缓存，openapi-fetch 负责 HTTP 调用。服务端结果避免再复制到 Zustand。 |
 | [登录页](./src/Login.tsx) | 管理后台提供邮箱验证码登录和 Google 快速登录。 |
 
+## 列表加载规范
+
+- 所有列表首次请求、搜索或翻页没有缓存数据时，使用 [Skeleton](./src/components/ui/skeleton.tsx) 和 [ListSkeleton](./src/ListSkeleton.tsx)。表格保留表头、筛选条件和操作区，骨架行与实际列数对齐。用户动态按内容行占位。
+- React Query 使用 `isPending` 判断首次等待。后台刷新已有数据时保留原列表，避免闪屏。请求成功且结果为空才展示空状态，失败时显示错误和重试入口。加载时不显示虚假的零条记录。
+- 表格设置 `aria-busy`，占位元素不参与键盘操作和屏幕阅读。使用 `motion-safe:animate-pulse` 尊重减少动态效果设置。提交按钮独立显示操作状态。
+
 ## 通过 contract 与 backend 交互
 
 1. 在 [contract](../contract/README.md) 定义 Zod Schema 和 Hono 路由，声明参数、权限、成功及错误响应。构建生成 OpenAPI 和路径类型，禁止手改生成物。
@@ -48,7 +54,8 @@ pnpm run dev
 ## 正式登录接入
 
 - **邮箱验证码**复用公共契约 `POST /api/v1/auth/code`，传入 `{ channel: "email", address }`。根据 retryAfter 控制重发，再通过 `POST /api/v1/auth/verify` 提交 challengeId 和六位验证码。注册 ticket 不能作为管理会话。
-- **Google 快速登录**需先补充 Google 凭证交换契约和后端实现。由后端验证凭证、匹配获授权的管理账号并建立会话。客户端不保存 Google 客户端密钥。
+- **Google 快速登录**使用 PKCE 和后端凭证交换接口。由后端验证凭证、匹配获授权的管理账号并建立会话。客户端不保存 Google 客户端密钥。
+- 同一标签页刷新时从 `sessionStorage` 恢复短期访问凭据，按 API 源站隔离，只保存用户 ID、访问令牌和过期时间。使用 `/api/v1/auth/me` 重新校验身份与权限，再恢复当前路由。退出、过期或权限失效时清除凭据。不保存刷新令牌。
 - 两种登录均须通过后端管理员权限检查。恢复会话期间暂缓加载受保护页面。401 时清理会话并返回登录页，403 时显示权限不足。退出或切换账号时取消旧请求并清空私有缓存。
 
 ## 路由和地区

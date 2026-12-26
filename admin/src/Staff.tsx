@@ -1,3 +1,4 @@
+import { SkeletonRows } from "./ListSkeleton";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ShieldCheck, UserPlus } from "lucide-react";
@@ -77,7 +78,9 @@ export function StaffPage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="min-w-0 overflow-hidden !p-0">
           <div className="flex items-center justify-between gap-3 px-5 pt-5">
-            <h2 className="shrink-0">后台人员 · {list.data?.length ?? 0}</h2>
+            <h2 className="shrink-0">
+              后台人员{list.data && " · " + list.data.length}
+            </h2>
             <Input
               className="max-w-56"
               placeholder="搜索姓名或邮箱"
@@ -87,7 +90,7 @@ export function StaffPage() {
             />
           </div>
           <div className="overflow-x-auto">
-            <table>
+            <table aria-busy={list.isPending} aria-label="后台人员列表">
               <thead>
                 <tr>
                   <th>姓名与邮箱</th>
@@ -97,6 +100,7 @@ export function StaffPage() {
                 </tr>
               </thead>
               <tbody>
+                {list.isPending && <SkeletonRows columns={4} />}
                 {rows?.map((m) => (
                   <tr
                     key={m.email}
@@ -154,11 +158,8 @@ export function StaffPage() {
                 <Button onClick={() => list.refetch()}>重试</Button>
               </p>
             ) : (
-              !rows?.length && (
-                <p className="p-6 text-center">
-                  {list.isPending ? "正在加载…" : "没有匹配的人员"}
-                </p>
-              )
+              list.isSuccess &&
+              !rows?.length && <p className="p-6 text-center">没有匹配的人员</p>
             )}
           </div>
         </Card>

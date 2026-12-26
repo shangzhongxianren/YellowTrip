@@ -1,3 +1,4 @@
+import { SkeletonRows } from "./ListSkeleton";
 import { businessError } from "@yellow-trip/contract/schemas";
 import { useState } from "react";
 import { Plus, Store, Wallet } from "lucide-react";
@@ -204,7 +205,9 @@ export function Management({
                 .map((a) => a.city),
             )}
           </select>
-          <small className="ml-auto">共 {merchants.length} 条</small>
+          {query.isSuccess && (
+            <small className="ml-auto">共 {merchants.length} 条</small>
+          )}
         </div>
         {query.isError && (
           <Button variant="outline" onClick={() => query.refetch()}>
@@ -212,7 +215,7 @@ export function Management({
           </Button>
         )}
         <div className="overflow-auto">
-          <table>
+          <table aria-busy={query.isPending} aria-label="商户列表">
             <thead>
               <tr>
                 {[
@@ -228,53 +231,53 @@ export function Management({
               </tr>
             </thead>
             <tbody>
-              {merchants.map((s) => (
-                <tr key={s.i}>
-                  <td>
-                    <div className="flex items-center gap-3">
-                      <Store className="size-10 rounded-lg bg-amber-50 p-2 text-amber-700" />
-                      <div>
-                        <b>{s.name}</b>
-                        <small className="block">M{1001 + s.i}</small>
+              {query.isPending && <SkeletonRows columns={6} thumbnail />}
+              {!query.isPending &&
+                merchants.map((s) => (
+                  <tr key={s.i}>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <Store className="size-10 rounded-lg bg-amber-50 p-2 text-amber-700" />
+                        <div>
+                          <b>{s.name}</b>
+                          <small className="block">M{1001 + s.i}</small>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td>{s.category}</td>
-                  <td>
-                    {label(s.region)}
-                    <small className="block">{s.address}</small>
-                  </td>
-                  <td>{money((s.balanceMinor ?? 0) / 100)}</td>
-                  <td>
-                    <span
-                      className={
-                        "badge " +
-                        (s.active
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-slate-100 text-slate-600")
-                      }
-                    >
-                      {s.active ? "正常" : "已停用"}
-                    </span>
-                  </td>
-                  <td>
-                    <Button variant="ghost" onClick={() => open(s.i)}>
-                      编辑
-                    </Button>
-                    <Button variant="outline" onClick={() => onRecharge(s.i)}>
-                      <Wallet />
-                      {s.active ? "充值" : "查看流水"}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td>{s.category}</td>
+                    <td>
+                      {label(s.region)}
+                      <small className="block">{s.address}</small>
+                    </td>
+                    <td>{money((s.balanceMinor ?? 0) / 100)}</td>
+                    <td>
+                      <span
+                        className={
+                          "badge " +
+                          (s.active
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-slate-100 text-slate-600")
+                        }
+                      >
+                        {s.active ? "正常" : "已停用"}
+                      </span>
+                    </td>
+                    <td>
+                      <Button variant="ghost" onClick={() => open(s.i)}>
+                        编辑
+                      </Button>
+                      <Button variant="outline" onClick={() => onRecharge(s.i)}>
+                        <Wallet />
+                        {s.active ? "充值" : "查看流水"}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>
-        {!merchants.length && (
-          <p className="text-center p-8 text-gray-500">
-            {query.isPending ? "加载中…" : "暂无匹配结果"}
-          </p>
+        {query.isSuccess && !merchants.length && (
+          <p className="text-center p-8 text-gray-500">暂无匹配结果</p>
         )}
       </Card>
       <Dialog open={!!shop} onOpenChange={(v) => !v && close()}>

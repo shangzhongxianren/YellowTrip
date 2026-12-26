@@ -1,3 +1,4 @@
+import { SkeletonRows } from "./ListSkeleton";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Languages, Plus, LocateFixed, MapPin, Trash2 } from "lucide-react";
@@ -397,7 +398,8 @@ export function PlacesPage() {
                   search("");
                 }}
               >
-                {labels[k]} {all.filter((x) => x.kind === k).length}
+                {labels[k]}{" "}
+                {list.data && all.filter((x) => x.kind === k).length}
               </Button>
             ))}
           </div>
@@ -409,7 +411,7 @@ export function PlacesPage() {
           />
         </div>
         <div className="overflow-x-auto">
-          <table>
+          <table aria-busy={list.isPending} aria-label="地区列表">
             <thead>
               <tr>
                 <th>{labels[kind]}名称</th>
@@ -421,6 +423,9 @@ export function PlacesPage() {
               </tr>
             </thead>
             <tbody>
+              {list.isPending && (
+                <SkeletonRows columns={kind === "city" ? 6 : 5} />
+              )}
               {rows.map((x) => (
                 <tr key={x.id}>
                   <td>
@@ -490,11 +495,8 @@ export function PlacesPage() {
             <Button onClick={() => list.refetch()}>重试</Button>
           </p>
         ) : (
-          !rows.length && (
-            <p className="py-8 text-center">
-              {list.isPending ? "正在加载…" : "暂无匹配地区"}
-            </p>
-          )
+          list.isSuccess &&
+          !rows.length && <p className="py-8 text-center">暂无匹配地区</p>
         )}
       </Card>
       <Dialog open={!!editor} onOpenChange={(v) => !v && open(undefined)}>

@@ -12,10 +12,41 @@ export const useSession = create<{
   restoring: boolean;
   error?: string;
 }>(() => ({ restoring: true }));
+const sessionKey = "trip.admin.session:" + origin;
+const credentials = S.Session.pick({
+  userId: true,
+  token: true,
+  expiresAt: true,
+});
+function remember(value?: ReturnType<typeof credentials.parse>) {
+  try {
+    if (value)
+      sessionStorage.setItem(
+        sessionKey,
+        JSON.stringify(credentials.parse(value)),
+      );
+    else sessionStorage.removeItem(sessionKey);
+  } catch {
+    // Storage may be blocked in private browsing. In-memory login still works.
+  }
+}
+function savedSession() {
+  try {
+    const parsed = credentials.safeParse(
+      JSON.parse(sessionStorage.getItem(sessionKey) ?? "null"),
+    );
+    if (parsed.success && parsed.data.expiresAt > Date.now())
+      return parsed.data;
+  } catch {
+    // Discard corrupted or inaccessible session data.
+  }
+  remember();
+}
 let timer: number | undefined;
 export function logout() {
   const session = useSession.getState().session;
   window.clearTimeout(timer);
+  remember();
   useSession.setState({ session: undefined, restoring: false });
   if (session)
     void client
@@ -65,17 +96,33 @@ export async function sendCode(email: string) {
     S.Challenge,
   );
 }
-async function authorize(result: ReturnType<typeof S.Verification.parse>) {
+async function authorize(
+  result:
+    | ReturnType<typeof S.Verification.parse>
+    | ReturnType<typeof credentials.parse>,
+) {
   if ("ticket" in result) throw Error(S.businessError("ADMIN_ONLY"));
-  const me = await parse(
-    client.GET("/api/v1/auth/me", {
+  const response = await client
+    .GET("/api/v1/auth/me", {
       headers: { Authorization: "Bearer " + result.token },
-    }),
-    S.Identity,
-  );
-  if (!me.admin || me.userId !== result.userId)
+    })
+    .catch(() => {
+      throw Error(S.businessError("NETWORK"));
+    });
+  if ([401, 403].includes(response.response.status)) remember();
+  const me = await parse(Promise.resolve(response), S.Identity);
+  if (
+    !me.admin ||
+    me.userId !== result.userId ||
+    result.expiresAt <= Date.now()
+  ) {
+    remember();
     throw Error(S.businessError("ADMIN_ONLY"));
-  useSession.setState({ session: result, restoring: false, error: undefined });
+  }
+  const session = S.Session.parse({ ...result, ...me });
+  window.clearTimeout(timer);
+  remember(session);
+  useSession.setState({ session, restoring: false, error: undefined });
   timer = window.setTimeout(logout, Math.max(0, result.expiresAt - Date.now()));
 }
 export async function verify(challengeId: string, code: string) {
@@ -114,29 +161,36 @@ export async function google() {
   location.assign(url);
 }
 export async function restore() {
-  const params = new URLSearchParams(location.search);
-  const code = params.get("code"),
-    verifier = sessionStorage.getItem("trip.google");
-  const target = sessionStorage.getItem("trip.return");
-  sessionStorage.removeItem("trip.return");
-  if (code || params.has("error"))
-    history.replaceState(
-      null,
-      "",
-      target && /^\/[a-zA-Z0-9/_-]+$/.test(target) ? target : location.pathname,
-    );
-  sessionStorage.removeItem("trip.google");
   try {
-    if (params.has("error")) throw Error(S.businessError("GOOGLE"));
-    if (code && verifier)
-      await authorize(
-        await parse(
-          client.POST("/api/v1/auth/google/exchange", {
-            body: { code, verifier },
-          }),
-          S.Verification,
-        ),
+    const params = new URLSearchParams(location.search);
+    const code = params.get("code"),
+      verifier = sessionStorage.getItem("trip.google");
+    const target = sessionStorage.getItem("trip.return");
+    sessionStorage.removeItem("trip.return");
+    if (code || params.has("error"))
+      history.replaceState(
+        null,
+        "",
+        target && /^\/[a-zA-Z0-9/_-]+$/.test(target)
+          ? target
+          : location.pathname,
       );
+    sessionStorage.removeItem("trip.google");
+    if (params.has("error")) throw Error(S.businessError("GOOGLE"));
+    if (!code) {
+      const cached = savedSession();
+      if (cached) await authorize(cached);
+      return;
+    }
+    if (!verifier) throw Error(S.businessError("GOOGLE"));
+    await authorize(
+      await parse(
+        client.POST("/api/v1/auth/google/exchange", {
+          body: { code, verifier },
+        }),
+        S.Verification,
+      ),
+    );
   } catch (e) {
     useSession.setState({ error: e instanceof Error ? e.message : "登录失败" });
   } finally {
