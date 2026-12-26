@@ -241,3 +241,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_STATE: ${{ steps.release.outputs.state }}
+
+  video:
+    needs: [plan, web]
+    if: always() && needs.plan.result == 'success' && (needs.web.result == 'success' || needs.web.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Encode missing dev video renditions
+        run: bash ci/video.sh
