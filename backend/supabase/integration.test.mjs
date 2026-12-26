@@ -156,14 +156,19 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   const original = boot.articles.find((x) => x.id === "coffee");
   assert.ok(original);
-  async function upload(file, token, status = 200) {
+  async function upload(
+    file,
+    token,
+    status = 200,
+    endpoint = "/api/v1/admin/media",
+  ) {
     const bytes = readFileSync(
       new URL("../../admin/public/" + file, import.meta.url),
     );
     const form = new FormData();
     form.set("file", new Blob([bytes]), file);
     const res = await app.request(
-      "/api/v1/admin/media",
+      endpoint,
       {
         method: "POST",
         headers: { Authorization: "Bearer " + token },
@@ -313,7 +318,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   await call("posts/integration?channelId=other", undefined, null, 404);
   assert.deepEqual(await byTopic("#海边"), []);
   const inSection = await call("posts/integration?channelId=walk");
-  assert.equal(inSection.merchant.rating, 4.7);
+  assert.equal(inSection.merchant.rating, null);
   assert.equal(inSection.authorRating, 4.7);
   await call(
     navPath + "?kind=shortcut&id=parks",
@@ -513,6 +518,11 @@ test("email registration, Google sign-in, admin isolation and publishing", async
           {
             id: "pie",
             name: "派",
+            layout: "article",
+            blocks: [
+              { kind: "image", url: storePhoto.url },
+              { kind: "heading", text: "每日现烤", bold: true, italic: false },
+            ],
             image: storePhoto.url,
             description: "每日现烤",
             tag: "人气",
@@ -537,10 +547,15 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   await call("admin/store", design, owner.token, 409, "PUT");
   const openStore = await call("shops/coffee?locale=en-US");
-  assert.equal(openStore.items[0].comment.content, "hello");
+  assert.deepEqual(openStore.items, []);
+  assert.equal(openStore.comments, 0);
   assert.equal(openStore.products.length, 1);
   assert.equal(openStore.products[0].name, copy.name);
   assert.equal(openStore.sections[0].items[0].name, "派");
+  assert.deepEqual(
+    openStore.sections[0].items[0].blocks,
+    design.sections[0].items[0].blocks,
+  );
   const product = await call("shops/coffee/products/brew?locale=en");
   assert.equal(product.priceMinor, 2900);
   const pie = "shops/coffee/items/pie/comments?sectionId=food",
@@ -552,6 +567,63 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.equal((await call(brew)).items.length, 0);
   await call(brew, { content: "好喝" }, session.token);
   assert.equal((await call(brew)).items[0].content, "好喝");
+  const shopReviews = "shops/coffee/reviews",
+    fav = "shops/coffee/favorite",
+    favorites = "me/store-favorites";
+  await call(fav, { active: true }, null, 401, "PUT");
+  for (const productId of [undefined, "brew", "brew"])
+    await call(fav, { active: true, productId }, session.token, 200, "PUT");
+  assert.equal(
+    (await call(favorites, undefined, session.token)).items.length,
+    2,
+  );
+  assert.equal((await call(favorites, undefined, owner.token)).items.length, 0);
+  assert.equal((await call(brew, undefined, session.token)).saved, true);
+  await call(
+    fav,
+    { active: false, productId: "brew" },
+    session.token,
+    200,
+    "PUT",
+  );
+  assert.equal((await call(brew, undefined, session.token)).saved, false);
+  assert.equal((await call(shopReviews, undefined, session.token)).saved, true);
+  await call(
+    fav,
+    { active: true, productId: "secret" },
+    session.token,
+    404,
+    "PUT",
+  );
+  const imgPath = "/api/v1/review-images";
+  await upload("sample.mp4", session.token, 400, imgPath);
+  const photos = [];
+  for (let j = 0; j < 6; j++)
+    photos.push((await upload("travel.png", session.token, 200, imgPath)).url);
+  const review = { score: 5, content: "很好", images: photos, anonymous: true };
+  await call(shopReviews, review, owner.token, 400);
+  await call(
+    shopReviews,
+    { ...review, images: [...photos, storePhoto.url] },
+    session.token,
+    400,
+  );
+  await call(shopReviews, { ...review, score: 6 }, session.token, 400);
+  await call(shopReviews, { ...review, score: 3 }, session.token);
+  await call(brew, review, session.token);
+  await call(pie, { ...review, score: 1 }, session.token);
+  const rated = await call(brew);
+  assert.equal(rated.rating, 5);
+  assert.deepEqual(rated.items[0].images, photos);
+  assert.equal(rated.items[0].author.id, "anonymous");
+  assert.equal(rated.items[0].author.avatarUrl, null);
+  assert.equal((await call(pie)).rating, 1);
+  const allReviews = await call(shopReviews);
+  assert.equal(allReviews.rating, 4);
+  assert.equal(allReviews.total, 3);
+  assert.equal(allReviews.items[0].productName, item.source.name);
+  assert.equal((await call("shops/coffee")).rating, 4);
+  assert.equal((await call("posts/coffee")).merchant.rating, 4);
   await call("shops/coffee/items/secret/comments", undefined, null, 404);
   await call(
     "shops/coffee/items/pie/comments?sectionId=other",
@@ -658,6 +730,8 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     if (kind === "comments") assert.equal(page.items[0].content, "hello");
   }
   await change("mute");
+  await call(shopReviews, review, session.token, 403);
+  await upload("travel.png", session.token, 403, imgPath);
   assert.equal((await adminRead(usersPath)).items[0].muted, true);
   assert.equal(
     (

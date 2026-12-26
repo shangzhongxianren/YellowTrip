@@ -102,7 +102,10 @@ function images(d: S.Design) {
   const urls = new Set<string>();
   if (d.cover) urls.add(d.cover);
   for (const s of d.sections)
-    for (const i of s.items) if (i.image) urls.add(i.image);
+    for (const i of s.items) {
+      if (i.image) urls.add(i.image);
+      for (const b of i.blocks ?? []) if (b.kind === "image") urls.add(b.url);
+    }
   for (const p of d.products) {
     if (p.cover) urls.add(p.cover);
     for (const copy of [p.source, ...Object.values(p.translations)])

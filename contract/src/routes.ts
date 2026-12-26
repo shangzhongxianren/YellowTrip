@@ -13,6 +13,53 @@ const toggle = { ...json(s.Toggle), required: true };
 export const routes = [
   createRoute({
     method: "get",
+    path: "/api/v1/shops/{shopId}/reviews",
+    request: { params: s.StoreKey, query: s.Paging },
+    responses: ok(s.ItemComments),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/shops/{shopId}/reviews",
+    request: {
+      params: s.StoreKey,
+      body: { ...json(s.ShopReview), required: true },
+    },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/shops/{shopId}/favorite",
+    request: {
+      params: s.StoreKey,
+      body: { ...json(s.SaveStore), required: true },
+    },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/me/store-favorites",
+    request: { query: s.Paging },
+    responses: ok(s.SavedStores),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/review-images",
+    request: {
+      body: {
+        required: true,
+        content: {
+          "multipart/form-data": {
+            schema: z.object({
+              file: z.string().openapi({ format: "binary" }),
+            }),
+          },
+        },
+      },
+    },
+    responses: ok(s.Upload),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/shops/{shopId}/items/{itemId}/comments",
     request: { params: s.StoreItem, query: s.ItemQuery },
     responses: ok(s.ItemComments),

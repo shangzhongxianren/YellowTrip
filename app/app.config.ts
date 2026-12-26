@@ -52,6 +52,14 @@ export default ({ config }: ConfigContext) => {
     plugins: [
       "expo-secure-store",
       [
+        "expo-image-picker",
+        {
+          photosPermission: "用于选择评价照片。",
+          cameraPermission: false,
+          microphonePermission: false,
+        },
+      ],
+      [
         "expo-location",
         { locationWhenInUsePermission: "用于显示附近的文章和到目的地的距离。" },
       ],

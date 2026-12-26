@@ -544,6 +544,36 @@ function Designer({ initial }: { initial: S.Design }) {
                         }}
                       />
                     ))}
+                    <label className="flex gap-3 items-center">
+                      打开方式
+                      <select
+                        className="border rounded-md p-2"
+                        value={a.layout ?? "detail"}
+                        onChange={(e) => {
+                          const layout =
+                            e.target.value === "article" ? "article" : "detail";
+                          edit((v) => {
+                            v.sections[i].items[j].layout = layout;
+                          });
+                        }}
+                      >
+                        <option value="detail">商品式详情</option>
+                        <option value="article">富文本文章</option>
+                      </select>
+                    </label>
+                    <details open={a.layout === "article" || undefined}>
+                      <summary className="cursor-pointer py-2 font-medium">
+                        正文 · {a.blocks?.length ?? 0} 个内容块
+                      </summary>
+                      <RichBlocks
+                        blocks={a.blocks ?? []}
+                        edit={(change) =>
+                          edit((v) =>
+                            change((v.sections[i].items[j].blocks ??= [])),
+                          )
+                        }
+                      />
+                    </details>
                   </div>
                   <Order
                     i={j}
@@ -730,8 +760,26 @@ function ProductEditor({
         ))}
       </div>
       <h3>商品详情</h3>
-      {copy.blocks.map((b, i) => (
-        <div className="rounded-lg p-3 bg-stone-50" key={code + i}>
+      <RichBlocks
+        key={code}
+        blocks={copy.blocks}
+        edit={(change) => edit((v) => change(v.blocks))}
+      />
+    </div>
+  );
+}
+
+function RichBlocks({
+  blocks,
+  edit,
+}: {
+  blocks: S.Copy["blocks"];
+  edit: (change: (blocks: S.Copy["blocks"]) => void) => void;
+}) {
+  return (
+    <div className="grid gap-3">
+      {blocks.map((b, i) => (
+        <div className="rounded-lg p-3 bg-stone-50" key={i}>
           <div className="flex gap-2 items-center mb-1">
             {kinds[b.kind]}
             {b.kind !== "image" &&
@@ -743,7 +791,7 @@ function ProductEditor({
                   aria-pressed={b[k]}
                   onClick={() =>
                     edit((v) => {
-                      const block = v.blocks[i];
+                      const block = v[i];
                       if (block.kind !== "image") block[k] = !block[k];
                     })
                   }
@@ -752,9 +800,9 @@ function ProductEditor({
                 </Button>
               ))}
             <Order
-              list={copy.blocks}
+              list={blocks}
               i={i}
-              update={(m) => edit((v) => moveItem(v.blocks, i, m))}
+              update={(m) => edit((v) => moveItem(v, i, m))}
             />
           </div>
           {b.kind === "image" ? (
@@ -763,8 +811,8 @@ function ProductEditor({
               url={b.url}
               change={(url) =>
                 edit((v) => {
-                  if (url) v.blocks[i] = { kind: "image", url };
-                  else v.blocks.splice(i, 1);
+                  if (url) v[i] = { kind: "image", url };
+                  else v.splice(i, 1);
                 })
               }
             />
@@ -783,7 +831,7 @@ function ProductEditor({
               onChange={(e) => {
                 const text = e.target.value;
                 edit((v) => {
-                  const block = v.blocks[i];
+                  const block = v[i];
                   if (block.kind !== "image") block.text = text;
                 });
               }}
@@ -797,10 +845,10 @@ function ProductEditor({
             variant="outline"
             size="sm"
             key={kind}
-            disabled={copy.blocks.length >= 40}
+            disabled={blocks.length >= 40}
             onClick={() =>
               edit((v) =>
-                v.blocks.push(
+                v.push(
                   kind === "image"
                     ? { kind, url: "" }
                     : { kind, text: "", bold: false, italic: false },

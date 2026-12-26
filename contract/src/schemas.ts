@@ -389,6 +389,8 @@ export const ShopSection = z.object({
         description: z.string().trim().max(300),
         image: url.nullable(),
         tag: z.string().trim().max(24),
+        layout: z.enum(["detail", "article"]).optional(),
+        blocks: ProductCopy.shape.blocks.optional(),
       }),
     )
     .min(1)
@@ -398,14 +400,45 @@ export const StoreKey = z.object({ shopId: Id });
 export const StoreItem = StoreKey.extend({ itemId: Id });
 export const ItemScope = z.object({ sectionId: Id.optional() });
 export const ItemQuery = Paging.extend(ItemScope.shape);
+export const MAX_REVIEW_IMAGES = 6;
+const reviewImages = z.array(url).max(MAX_REVIEW_IMAGES);
+const stars = z.number().int().min(1).max(5);
 export const ItemComment = z.object({
+  score: stars.nullable().optional(),
+  images: reviewImages.optional(),
+  productName: z.string().nullable().optional(),
   id: Id,
   author: Author,
   content: z.string(),
   createdAt: z.string(),
 });
-export const ItemComments = Page(ItemComment);
-export const AddItemComment = NewComment.pick({ content: true });
+export const ItemComments = Page(ItemComment).extend({
+  rating: z.number().nullable().optional(),
+  total: Count.optional(),
+  saved: z.boolean().optional(),
+});
+export const AddItemComment = NewComment.pick({ content: true }).extend({
+  score: stars.optional(),
+  images: reviewImages.optional(),
+  anonymous: z.boolean().optional(),
+});
+export const ShopReview = AddItemComment.extend({ score: stars });
+export const SaveStore = Toggle.extend({ productId: Id.optional() });
+export const SavedStores = Page(
+  StoreKey.extend({
+    productId: Id.nullable(),
+    name: Name,
+    shopName: Name,
+    cover: url.nullable(),
+  }),
+);
+export type Review = z.infer<typeof ItemComment>;
+export type ReviewInput = z.infer<typeof ShopReview>;
+export type ReviewTarget = {
+  shopId: string;
+  itemId?: string;
+  sectionId?: string;
+};
 export const StoreDesign = StoreKey.extend({
   name: z.string().trim().min(1).max(80),
   address: z.string().trim().max(250),

@@ -36,8 +36,16 @@ export async function duration(file: Blob) {
   if (!scale || units === 0n || units > 900n * BigInt(scale)) throw invalid();
   return Math.ceil((Number(units) * 1000) / scale);
 }
-export async function upload(c: Ctx, adminId: string, shopId?: string) {
-  if (Number(c.req.header("content-length") ?? 0) > 52430848) throw invalid();
+export async function upload(
+  c: Ctx,
+  adminId: string,
+  shopId?: string,
+  review = false,
+) {
+  if (
+    Number(c.req.header("content-length") ?? 0) > (review ? 5244928 : 52430848)
+  )
+    throw invalid();
   const file = (
     await c.req.formData().catch(() => {
       throw invalid();
@@ -61,7 +69,7 @@ export async function upload(c: Ctx, adminId: string, shopId?: string) {
           : type(view, 4) === "ftyp"
             ? "mp4"
             : "";
-  if (!ext || (shopId && (ext === "mp4" || file.size > 5242880)))
+  if (!ext || ((shopId || review) && (ext === "mp4" || file.size > 5242880)))
     throw invalid();
   const ms = ext === "mp4" ? await duration(file) : undefined;
   const bucket = c.env.MEDIA,

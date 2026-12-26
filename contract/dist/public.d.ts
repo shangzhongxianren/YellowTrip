@@ -4,6 +4,70 @@
  */
 
 export interface paths {
+    "/api/v1/shops/{shopId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_shops_shopId_reviews"];
+        put?: never;
+        post: operations["post_shops_shopId_reviews"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shops/{shopId}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_shops_shopId_favorite"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/store-favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_me_store_favorites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_review_images"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/shops/{shopId}/items/{itemId}/comments": {
         parameters: {
             query?: never;
@@ -785,6 +849,249 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_shops_shopId_reviews: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: string;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            score?: number | null;
+                            images?: string[];
+                            productName?: string | null;
+                            id: string;
+                            author: {
+                                id: string;
+                                nickname: string;
+                                /** Format: uri */
+                                avatarUrl: string | null;
+                                cityName: string | null;
+                                badge: string | null;
+                            };
+                            content: string;
+                            createdAt: string;
+                        }[];
+                        nextCursor: string | null;
+                        rating?: number | null;
+                        total?: number;
+                        saved?: boolean;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    post_shops_shopId_reviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        /** @description JSON */
+        requestBody: {
+            content: {
+                "application/json": {
+                    content: string;
+                    score: number;
+                    images?: string[];
+                    anonymous?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    put_shops_shopId_favorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                shopId: string;
+            };
+            cookie?: never;
+        };
+        /** @description JSON */
+        requestBody: {
+            content: {
+                "application/json": {
+                    active: boolean;
+                    productId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    get_me_store_favorites: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            shopId: string;
+                            productId: string | null;
+                            name: string;
+                            shopName: string;
+                            /** Format: uri */
+                            cover: string | null;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    post_review_images: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uri */
+                        url: string;
+                        durationMs?: number;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
     get_shops_shopId_items_itemId_comments: {
         parameters: {
             query?: {
@@ -809,6 +1116,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            score?: number | null;
+                            images?: string[];
+                            productName?: string | null;
                             id: string;
                             author: {
                                 id: string;
@@ -822,6 +1132,9 @@ export interface operations {
                             createdAt: string;
                         }[];
                         nextCursor: string | null;
+                        rating?: number | null;
+                        total?: number;
+                        saved?: boolean;
                     };
                 };
             };
@@ -857,6 +1170,9 @@ export interface operations {
             content: {
                 "application/json": {
                     content: string;
+                    score?: number;
+                    images?: string[];
+                    anonymous?: boolean;
                 };
             };
         };
@@ -1062,6 +1378,20 @@ export interface operations {
                                 /** Format: uri */
                                 image: string | null;
                                 tag: string;
+                                /** @enum {string} */
+                                layout?: "detail" | "article";
+                                blocks?: ({
+                                    /** @enum {string} */
+                                    kind: "image";
+                                    /** Format: uri */
+                                    url: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "heading" | "paragraph" | "quote" | "bullet";
+                                    text: string;
+                                    bold: boolean;
+                                    italic: boolean;
+                                })[];
                             }[];
                         }[];
                     };
@@ -1159,6 +1489,20 @@ export interface operations {
                             /** Format: uri */
                             image: string | null;
                             tag: string;
+                            /** @enum {string} */
+                            layout?: "detail" | "article";
+                            blocks?: ({
+                                /** @enum {string} */
+                                kind: "image";
+                                /** Format: uri */
+                                url: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "heading" | "paragraph" | "quote" | "bullet";
+                                text: string;
+                                bold: boolean;
+                                italic: boolean;
+                            })[];
                         }[];
                     }[];
                 };
@@ -1238,6 +1582,20 @@ export interface operations {
                                 /** Format: uri */
                                 image: string | null;
                                 tag: string;
+                                /** @enum {string} */
+                                layout?: "detail" | "article";
+                                blocks?: ({
+                                    /** @enum {string} */
+                                    kind: "image";
+                                    /** Format: uri */
+                                    url: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "heading" | "paragraph" | "quote" | "bullet";
+                                    text: string;
+                                    bold: boolean;
+                                    italic: boolean;
+                                })[];
                             }[];
                         }[];
                     };
@@ -1658,6 +2016,20 @@ export interface operations {
                                 /** Format: uri */
                                 image: string | null;
                                 tag: string;
+                                /** @enum {string} */
+                                layout?: "detail" | "article";
+                                blocks?: ({
+                                    /** @enum {string} */
+                                    kind: "image";
+                                    /** Format: uri */
+                                    url: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "heading" | "paragraph" | "quote" | "bullet";
+                                    text: string;
+                                    bold: boolean;
+                                    italic: boolean;
+                                })[];
                             }[];
                         }[];
                     };

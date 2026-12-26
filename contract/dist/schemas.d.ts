@@ -906,6 +906,24 @@ export declare const ShopSection: z.ZodObject<{
         description: z.ZodString;
         image: z.ZodNullable<z.ZodURL>;
         tag: z.ZodString;
+        layout: z.ZodOptional<z.ZodEnum<{
+            detail: "detail";
+            article: "article";
+        }>>;
+        blocks: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
+            kind: z.ZodLiteral<"image">;
+            url: z.ZodURL;
+        }, z.core.$strip>, z.ZodObject<{
+            kind: z.ZodEnum<{
+                heading: "heading";
+                paragraph: "paragraph";
+                quote: "quote";
+                bullet: "bullet";
+            }>;
+            text: z.ZodString;
+            bold: z.ZodBoolean;
+            italic: z.ZodBoolean;
+        }, z.core.$strip>], "kind">>>;
     }, z.core.$strip>>;
 }, z.core.$strip>;
 export declare const StoreKey: z.ZodObject<{
@@ -923,7 +941,11 @@ export declare const ItemQuery: z.ZodObject<{
     limit: z.ZodOptional<z.ZodString>;
     sectionId: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
+export declare const MAX_REVIEW_IMAGES = 6;
 export declare const ItemComment: z.ZodObject<{
+    score: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+    productName: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     id: z.ZodString;
     author: z.ZodObject<{
         id: z.ZodString;
@@ -937,6 +959,9 @@ export declare const ItemComment: z.ZodObject<{
 }, z.core.$strip>;
 export declare const ItemComments: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
+        score: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+        productName: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         id: z.ZodString;
         author: z.ZodObject<{
             id: z.ZodString;
@@ -949,10 +974,43 @@ export declare const ItemComments: z.ZodObject<{
         createdAt: z.ZodString;
     }, z.core.$strip>>;
     nextCursor: z.ZodNullable<z.ZodString>;
+    rating: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    total: z.ZodOptional<z.ZodNumber>;
+    saved: z.ZodOptional<z.ZodBoolean>;
 }, z.core.$strip>;
 export declare const AddItemComment: z.ZodObject<{
     content: z.ZodString;
+    score: z.ZodOptional<z.ZodNumber>;
+    images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+    anonymous: z.ZodOptional<z.ZodBoolean>;
 }, z.core.$strict>;
+export declare const ShopReview: z.ZodObject<{
+    content: z.ZodString;
+    images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+    anonymous: z.ZodOptional<z.ZodBoolean>;
+    score: z.ZodNumber;
+}, z.core.$strict>;
+export declare const SaveStore: z.ZodObject<{
+    active: z.ZodBoolean;
+    productId: z.ZodOptional<z.ZodString>;
+}, z.core.$strict>;
+export declare const SavedStores: z.ZodObject<{
+    items: z.ZodArray<z.ZodObject<{
+        shopId: z.ZodString;
+        productId: z.ZodNullable<z.ZodString>;
+        name: z.ZodString;
+        shopName: z.ZodString;
+        cover: z.ZodNullable<z.ZodURL>;
+    }, z.core.$strip>>;
+    nextCursor: z.ZodNullable<z.ZodString>;
+}, z.core.$strip>;
+export type Review = z.infer<typeof ItemComment>;
+export type ReviewInput = z.infer<typeof ShopReview>;
+export type ReviewTarget = {
+    shopId: string;
+    itemId?: string;
+    sectionId?: string;
+};
 export declare const StoreDesign: z.ZodObject<{
     shopId: z.ZodString;
     name: z.ZodString;
@@ -1030,6 +1088,24 @@ export declare const StoreDesign: z.ZodObject<{
             description: z.ZodString;
             image: z.ZodNullable<z.ZodURL>;
             tag: z.ZodString;
+            layout: z.ZodOptional<z.ZodEnum<{
+                detail: "detail";
+                article: "article";
+            }>>;
+            blocks: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
+                kind: z.ZodLiteral<"image">;
+                url: z.ZodURL;
+            }, z.core.$strip>, z.ZodObject<{
+                kind: z.ZodEnum<{
+                    heading: "heading";
+                    paragraph: "paragraph";
+                    quote: "quote";
+                    bullet: "bullet";
+                }>;
+                text: z.ZodString;
+                bold: z.ZodBoolean;
+                italic: z.ZodBoolean;
+            }, z.core.$strip>], "kind">>>;
         }, z.core.$strip>>;
     }, z.core.$strip>>;
 }, z.core.$strip>;
@@ -1330,6 +1406,24 @@ export declare const StorePage: z.ZodObject<{
             description: z.ZodString;
             image: z.ZodNullable<z.ZodURL>;
             tag: z.ZodString;
+            layout: z.ZodOptional<z.ZodEnum<{
+                detail: "detail";
+                article: "article";
+            }>>;
+            blocks: z.ZodOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
+                kind: z.ZodLiteral<"image">;
+                url: z.ZodURL;
+            }, z.core.$strip>, z.ZodObject<{
+                kind: z.ZodEnum<{
+                    heading: "heading";
+                    paragraph: "paragraph";
+                    quote: "quote";
+                    bullet: "bullet";
+                }>;
+                text: z.ZodString;
+                bold: z.ZodBoolean;
+                italic: z.ZodBoolean;
+            }, z.core.$strip>], "kind">>>;
         }, z.core.$strip>>;
     }, z.core.$strip>>;
 }, z.core.$strip>;

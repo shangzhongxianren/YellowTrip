@@ -1,3 +1,4 @@
+import { upload } from "./media.ts";
 import { Hono } from "hono";
 import type postgres from "postgres";
 import * as S from "@yellow-trip/contract/schemas";
@@ -104,14 +105,12 @@ showcase.get(
 showcase.get(route("/api/v1/shops/{shopId}"), async (c) => {
   const shopId = c.req.param("shopId")!,
     user = await userId(c);
-  const { q, offset, limit } = read(c, S.SavedQuery);
+  const { q } = read(c, S.SavedQuery);
   return c.json(
     await withDatabase(dbUrl(c), async (sql) => {
       const d = await readStore(sql, shopId, true);
       const rows = await catalog(sql, { shop: shopId, locale: q.locale, user });
-      const ratings = rows.flatMap((a) =>
-        a.authorRating == null ? [] : [a.authorRating],
-      );
+      const summary = await stats(sql, shopId);
       const localize = await translations(sql, q.locale);
       const recent = rows.at(-1);
       const maps =
@@ -124,76 +123,187 @@ showcase.get(route("/api/v1/shops/{shopId}"), async (c) => {
         ...d,
         cover: d.cover ?? (recent ? card(recent).cover.url : null),
         maps,
-        rating: ratings.length
-          ? Math.round(
-              (ratings.reduce((x, y) => x + y, 0) * 10) / ratings.length,
-            ) / 10
-          : null,
-        comments: rows.reduce((n, a) => n + a.comments, 0),
+        rating: summary.rating,
+        comments: summary.total,
         posts: rows.slice(-12).reverse().map(card),
         products: d.products.filter((p) => p.active).map(localize),
-        ...(await reviews(sql, user, rows, offset, limit)),
+        items: [],
+        nextCursor: null,
       });
     }),
   );
 });
 
+const shopPath = route("/api/v1/shops/{shopId}/reviews");
 const itemPath = route("/api/v1/shops/{shopId}/items/{itemId}/comments");
-async function itemScope(sql: postgres.Sql, c: Ctx) {
-  const parsed = S.StoreItem.safeParse(c.req.param()),
-    scope = S.ItemScope.safeParse(c.req.query());
-  if (!parsed.success || !scope.success) throw invalid();
-  const { shopId, itemId } = parsed.data,
-    sectionId = scope.data.sectionId ?? "";
+async function scope(sql: postgres.Sql, c: Ctx, shop: boolean) {
+  const params = shop
+    ? S.StoreKey.safeParse(c.req.param())
+    : S.StoreItem.safeParse(c.req.param());
+  const query = S.ItemScope.safeParse(c.req.query());
+  if (!params.success || !query.success) throw invalid();
+  const shopId = params.data.shopId,
+    itemId = shop ? "" : c.req.param("itemId")!,
+    sectionId = shop ? "" : (query.data.sectionId ?? "");
   const d = await readStore(sql, shopId, true);
-  const found = sectionId
-    ? d.sections
-        .find((s) => s.id === sectionId)
-        ?.items.some((i) => i.id === itemId)
-    : d.products.some((p) => p.id === itemId && p.active);
-  if (!found) throw missing();
-  return { shopId, itemId, sectionId };
+  if (
+    !shop &&
+    !(sectionId
+      ? d.sections
+          .find((s) => s.id === sectionId)
+          ?.items.some((i) => i.id === itemId)
+      : d.products.some((p) => p.id === itemId && p.active))
+  )
+    throw missing();
+  return { shopId, itemId, sectionId, d };
 }
-showcase.get(itemPath, async (c) => {
-  const { offset, limit } = read(c, S.ItemQuery);
-  return c.json(
-    await withDatabase(dbUrl(c), async (sql) => {
-      const { shopId, itemId, sectionId } = await itemScope(sql, c);
-      const rows =
-        await sql`select m.id,m.content,m.created_at,p.id as uid,p.nickname,p.avatar_url,
+async function stats(
+  sql: postgres.Sql,
+  shopId: string,
+  itemId = "",
+  sectionId = "",
+) {
+  const [row] =
+    await sql`select round(avg(m.score),1)::float rating,count(*)::int total
+ from trip.item_comments m join trip.profiles p on p.id=m.user_id and p.enabled
+ where m.shop_id=${shopId} and m.section_id=${sectionId} ${itemId ? sql`and m.item_id=${itemId}` : sql``}`;
+  return { rating: row.rating, total: row.total };
+}
+for (const path of [shopPath, itemPath]) {
+  showcase.get(path, async (c) => {
+    const { offset, limit } = read(c, S.ItemQuery);
+    const uid = await userId(c);
+    return c.json(
+      await withDatabase(dbUrl(c), async (sql) => {
+        const { shopId, itemId, sectionId, d } = await scope(
+          sql,
+          c,
+          path === shopPath,
+        );
+        const summary = await stats(sql, shopId, itemId, sectionId);
+        const saved =
+          !!uid &&
+          !sectionId &&
+          !!(
+            await sql`select 1 from trip.store_favorites where user_id=${uid} and shop_id=${shopId} and product_id=${itemId}`
+          ).length;
+        const rows =
+          await sql`select m.id,m.content,m.score,to_json(m.images) images,m.anonymous,m.item_id,m.created_at,p.id as uid,p.nickname,p.avatar_url,
  exists(select 1 from trip.staff_access a where a.user_id=p.id and a.enabled and a.role in ('admin','super_admin')) official
  from trip.item_comments m join trip.profiles p on p.id=m.user_id and p.enabled
- where m.shop_id=${shopId} and m.section_id=${sectionId} and m.item_id=${itemId}
+ where m.shop_id=${shopId} and m.section_id=${sectionId} ${itemId ? sql`and m.item_id=${itemId}` : sql``}
  order by m.created_at desc,m.id desc limit ${limit + 1} offset ${offset}`;
-      return S.ItemComments.parse(
-        page(
-          rows.map((r) => ({
-            id: r.id,
-            content: r.content,
-            createdAt: new Date(r.created_at).toISOString(),
-            author: {
-              id: r.uid,
-              nickname: r.nickname,
-              avatarUrl: r.avatar_url,
-              cityName: null,
-              badge: r.official ? "官方" : null,
-            },
-          })),
-          offset,
-          limit,
-        ),
+        return S.ItemComments.parse({
+          ...summary,
+          saved,
+          ...page(
+            rows.map((r) => ({
+              id: r.id,
+              content: r.content,
+              score: r.score,
+              images: r.images,
+              productName:
+                !itemId && r.item_id
+                  ? (d.products.find((p) => p.active && p.id === r.item_id)
+                      ?.source.name ?? "已下架商品")
+                  : null,
+              createdAt: new Date(r.created_at).toISOString(),
+              author: r.anonymous
+                ? {
+                    id: "anonymous",
+                    nickname: "匿名用户",
+                    avatarUrl: null,
+                    badge: null,
+                    cityName: null,
+                  }
+                : {
+                    id: r.uid,
+                    nickname: r.nickname,
+                    avatarUrl: r.avatar_url,
+                    cityName: null,
+                    badge: r.official ? "官方" : null,
+                  },
+            })),
+            offset,
+            limit,
+          ),
+        });
+      }),
+    );
+  });
+  showcase.post(path, async (c) => {
+    const uid = (await actor(c)).userId;
+    const {
+      content,
+      images = [],
+      score,
+      anonymous = false,
+    } = await body(c, S.AddItemComment);
+    if (
+      (!score && (path === shopPath || images.length || anonymous)) ||
+      new Set(images).size !== images.length
+    )
+      throw invalid();
+    await withDatabase(dbUrl(c), async (sql) => {
+      const { shopId, itemId, sectionId } = await scope(
+        sql,
+        c,
+        path === shopPath,
       );
-    }),
-  );
+      await canReview(sql, uid);
+      if (images.length) {
+        const valid =
+          await sql`select url from trip.media where operator=${uid} and duration_ms is null and url in ${sql(images)}`;
+        if (valid.length !== images.length) throw invalid();
+      }
+      await sql`insert into trip.item_comments(shop_id,section_id,item_id,user_id,content,score,images,anonymous)
+ values(${shopId},${sectionId},${itemId},${uid},${content},${score ?? null},array(select jsonb_array_elements_text(${JSON.stringify(images)}::text::jsonb)),${anonymous})`;
+    });
+    return c.json({ ok: true });
+  });
+}
+async function canReview(sql: postgres.Sql, uid: string) {
+  const [user] =
+    await sql`select muted from trip.profiles where id=${uid} and enabled`;
+  if (!user || user.muted) throw new ApiFailure(403, "MUTED");
+}
+showcase.post(route("/api/v1/review-images"), async (c) => {
+  const uid = (await actor(c)).userId;
+  await withDatabase(dbUrl(c), (sql) => canReview(sql, uid));
+  return upload(c, uid, undefined, true);
 });
-showcase.post(itemPath, async (c) => {
+showcase.put(route("/api/v1/shops/{shopId}/favorite"), async (c) => {
   const uid = (await actor(c)).userId,
-    { content } = await body(c, S.AddItemComment);
+    shopId = c.req.param("shopId")!,
+    { active, productId = "" } = await body(c, S.SaveStore);
   await withDatabase(dbUrl(c), async (sql) => {
-    const { shopId, itemId, sectionId } = await itemScope(sql, c);
-    await sql`insert into trip.item_comments(shop_id,section_id,item_id,user_id,content) values(${shopId},${sectionId},${itemId},${uid},${content})`;
+    if (!active) {
+      await sql`delete from trip.store_favorites where user_id=${uid} and shop_id=${shopId} and product_id=${productId}`;
+      return;
+    }
+    const d = await readStore(sql, shopId, true);
+    if (productId && !d.products.some((p) => p.active && p.id === productId))
+      throw missing();
+    await sql`insert into trip.store_favorites(user_id,shop_id,product_id) values(${uid},${shopId},${productId}) on conflict do nothing`;
   });
   return c.json({ ok: true });
+});
+showcase.get(route("/api/v1/me/store-favorites"), async (c) => {
+  const uid = (await actor(c)).userId,
+    { offset, limit } = read(c, S.Paging);
+  return c.json(
+    await withDatabase(dbUrl(c), async (sql) => {
+      const rows =
+        await sql`select f.shop_id "shopId",nullif(f.product_id,'') "productId",s.name "shopName",
+ coalesce(p.item->'source'->>'name',s.name) "name",coalesce(p.item->>'cover',d.design->>'cover') cover
+ from trip.store_favorites f join trip.shops s on s.id=f.shop_id and s.active
+ left join trip.storefronts d on d.shop_id=s.id
+ left join lateral (select item from jsonb_array_elements(d.design->'products') item where item->>'id'=f.product_id and item->>'active'='true' limit 1) p on f.product_id<>''
+ where f.user_id=${uid} and (f.product_id='' or p.item is not null)
+ order by f.created_at desc,f.shop_id,f.product_id limit ${limit + 1} offset ${offset}`;
+      return S.SavedStores.parse(page([...rows], offset, limit));
+    }),
+  );
 });
 async function person(sql: postgres.Sql, id: string) {
   if (id === "editorial")

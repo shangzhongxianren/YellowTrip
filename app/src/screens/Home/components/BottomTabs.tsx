@@ -211,9 +211,20 @@ export function Secondary({ tab }: { tab: number }) {
             {option("light", "浅色")}
             {option("dark", "深色")}
           </View>
+          <Tap
+            onPress={async () => {
+              if (await guard()) nav.push("StoreFavorites");
+            }}
+            className="flex-row justify-between items-center py-3"
+          >
+            <Label bold size={16}>
+              收藏的商家与商品
+            </Label>
+            <Label muted>查看 ›</Label>
+          </Tap>
           <Tap onPress={() => void guard()}>
             <Label size={18} bold>
-              我的收藏
+              收藏的文章
             </Label>
           </Tap>
         </View>

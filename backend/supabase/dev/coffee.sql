@@ -59,3 +59,17 @@ select s.id,1,jsonb_build_object(
 ) from trip.shops s cross join products cross join photos
 where s.id='coffee' and s.name='橙光咖啡' and s.active
 on conflict (shop_id) do nothing;
+
+-- Add an article only to the untouched, first-revision coffee demo.
+update trip.storefronts set design=jsonb_set(
+ design,'{sections,3,items,0}',(design#>'{sections,3,items,0}') ||
+ jsonb_build_object('layout','article','blocks',jsonb_build_array(
+  jsonb_build_object('kind','heading','text','先从一把豆子开始','bold',true,'italic',false),
+  jsonb_build_object('kind','paragraph','text','坐在吧台，闻一闻刚磨开的豆子。第一杯试试花香明亮的浅烘，第二杯换成带坚果香的中烘。','bold',false,'italic',false),
+  jsonb_build_object('kind','image','url',design#>>'{products,3,cover}'),
+  jsonb_build_object('kind','quote','text','留一点咖啡，等它慢慢凉下来，再尝尝甜味有什么变化。','bold',false,'italic',false),
+  jsonb_build_object('kind','paragraph','text','体验包含两款单品豆和手冲器具。请在开始前十分钟到店，向吧台出示登记信息。','bold',false,'italic',false)
+ ))),revision=2,updated_at=now()
+where shop_id='coffee' and revision=1 and design#>>'{sections,3,items,0,id}'='feature-1'
+ and design#>>'{products,3,id}'='pour-over' and design#>'{sections,3,items,0,blocks}' is null
+ and design#>>'{sections,3,items,0,layout}' is null;

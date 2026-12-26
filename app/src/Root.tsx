@@ -24,6 +24,8 @@ import Launch from "./screens/Launch";
 import Home from "./screens/Home";
 import { SlidePage } from "./components/SlidePage";
 import { Person } from "./screens/Profile";
+import { StoreFavorites } from "./screens/Reviews";
+import { WriteReview } from "./screens/WriteReview";
 import { Topic, Connections, Shop, Product, Block } from "./screens/Showcase";
 import PostDetail from "./screens/PostDetail";
 import { syncUpdates } from "./updates";
@@ -113,6 +115,11 @@ function Shell() {
                 <Stack.Screen name="Topic" component={Topic} />
                 <Stack.Screen name="Person" component={Person} />
                 <Stack.Screen name="Connections" component={Connections} />
+                <Stack.Screen name="WriteReview" component={WriteReview} />
+                <Stack.Screen
+                  name="StoreFavorites"
+                  component={StoreFavorites}
+                />
                 <Stack.Screen name="Shop" component={Shop} />
                 <Stack.Screen name="Block" component={Block} />
                 <Stack.Screen name="Product" component={Product} />

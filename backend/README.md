@@ -168,7 +168,7 @@ App 和 Admin 通过 Hono 使用[公共认证路由](../contract/src/routes.ts)�
 
 迁移 202612260011 根据现有启用商户的分类初始化专栏及金刚区，历史文章默认保留推荐资格。trip.channels 管理专栏，trip.shortcuts 存储页码、顺序和目标，trip.placements 关联文章及展示规则。管理接口 /api/v1/admin/navigation 校验 Navigation 权限。自定义图标必须是已登记的图片。
 
-关闭推荐的文章必须关联专栏，仅对应专栏及带匹配 channelId 的详情可展示，普通搜索、关注、附近、收藏、分类和其他推荐均排除。该规则控制分发，专栏公开可访问。商户评分为已发布文章中非空作者评分的平均值，与内部排序分分开。详情附带最多四篇同城推荐，优先同类。
+关闭推荐的文章必须关联专栏，仅对应专栏及带匹配 channelId 的详情可展示，普通搜索、关注、附近、收藏、分类和其他推荐均排除。该规则控制分发，专栏公开可访问。商户评分为店铺直评和商品评价中有效星级的平均值，与内部排序分分开。详情附带最多四篇同城推荐，优先同类。
 
 ## 文章话题与历史作者
 
@@ -184,4 +184,4 @@ PUT /api/v1/admin/store-binding 由管理员和超级管理员绑定已注册 Ap
 
 GET 和 PUT /api/v1/admin/store 通过 revision 检查并发写入，冲突返回 409。每店最多 100 件商品、20 个板块，每个板块最多 24 个项目。金额使用整数分。POST /api/v1/admin/translate-product 仅翻译文字，保留正文结构和图片。未保存译文不会发布。
 
-公开接口 GET /api/v1/people/{userId} 和 /connections 提供个人动态及关系列表。GET /api/v1/shops/{shopId} 和 /products/{productId} 只返回启用店铺、上架商品及匹配语言的内容。店铺评论来自可见关联文章。公开主页沿用文章分发规则，排除草稿和仅专栏可见的文章。
+公开接口 GET /api/v1/people/{userId} 和 /connections 提供个人动态及关系列表。GET /api/v1/shops/{shopId} 和 /products/{productId} 只返回启用店铺、上架商品及匹配语言的内容。店铺底部通过 GET /api/v1/shops/{shopId}/reviews 分页读取店铺直评及商品评价，商品与自定义条目通过带 itemId 的评论接口读取独立评分。文章评论不进入店铺。评价支持 1 至 5 星、匿名和最多六张本人上传的照片。历史无星评论不参与均分。禁言账号不可发布评价或上传评价照片。PUT /api/v1/shops/{shopId}/favorite 按用户、店铺和可选商品 ID 幂等收藏或取消，GET /api/v1/me/store-favorites 返回可见收藏。公开主页沿用文章分发规则，排除草稿和仅专栏可见的文章。

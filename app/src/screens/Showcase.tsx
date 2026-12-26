@@ -1,3 +1,11 @@
+import {
+  Favorite,
+  ReviewBar,
+  ReviewTitle,
+  ReviewFooter,
+  ReviewCard,
+  useReviews,
+} from "./Reviews";
 import { CoverPanel } from "../components/CoverPanel";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import type { LegendListRef } from "@legendapp/list/react-native";
@@ -591,7 +599,7 @@ function StoreHeader({ d }: { d?: S.Store }) {
                 </Label>
               )}
               <Label color="#FFFFFFCC" size={12}>
-                · {d.comments} 条评论
+                · {d.comments} 条评价
               </Label>
             </View>
             {!!d.intro && (
@@ -740,38 +748,6 @@ function Related({ d }: { d: S.Store }) {
           )}
         </>
       )}
-      <SectionTitle text="文章评论" count={d.comments} />
-      {!d.comments && (
-        <View
-          className="items-center gap-2"
-          style={{
-            marginHorizontal: 16,
-            padding: 20,
-            borderRadius: 16,
-            backgroundColor: c.soft,
-          }}
-        >
-          <Icon name="message" size={22} color={c.sub} />
-          <Label muted size={13}>
-            还没有评论
-          </Label>
-          {first && (
-            <Tap
-              style={{
-                paddingVertical: 7,
-                paddingHorizontal: 14,
-                backgroundColor: c.card,
-                borderRadius: 18,
-              }}
-              onPress={() => read(first)}
-            >
-              <Label size={12} bold>
-                去文章聊聊 ›
-              </Label>
-            </Tap>
-          )}
-        </View>
-      )}
     </View>
   );
 }
@@ -786,6 +762,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
   const { shopId } = route.params,
     { c } = useUI(),
     uid = useAuthStore((s) => s.session?.userId);
+  const comments = useReviews({ shopId });
   const q = useInfiniteQuery({
     queryKey: ["shop", shopId, regionLocale, uid],
     initialPageParam: undefined as string | undefined,
@@ -828,7 +805,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
     | ProductRow
     | { kind: "section"; s: S.SectionBlock; id: string }
     | { kind: "related"; id: string }
-    | { kind: "comment"; review: S.Activity; id: string }
+    | { kind: "comment"; review: S.Review; id: string }
   )[] = [];
   for (const group of groups) {
     offsets.push(start + rows.length * rowH + offsets.length * 35);
@@ -841,13 +818,13 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
   for (const s of d.sections)
     rows.push({ kind: "section", s, id: "s:" + s.id });
   rows.push({ kind: "related", id: "related" });
-  for (const page of q.data.pages)
+  for (const page of comments.data?.pages ?? [])
     for (const review of page.items)
-      if (review.comment)
-        rows.push({ kind: "comment", review, id: "m:" + review.comment.id });
+      rows.push({ kind: "comment", review, id: "m:" + review.id });
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
       <Back />
+      <Favorite target={{ shopId }} saved={comments.data?.pages[0].saved} />
       <AnimatedLegendList
         ref={list}
         sharedValues={{ scrollOffset: scroll }}
@@ -875,11 +852,13 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
             ? rowH + (r.first ? 35 : 0)
             : undefined
         }
+        extraData={comments.data}
         data={rows}
         keyExtractor={(i) => i.id}
         estimatedItemSize={144}
         onEndReached={() => {
-          if (q.hasNextPage && !q.isFetching) void q.fetchNextPage();
+          if (comments.hasNextPage && !comments.isFetching && !comments.isError)
+            void comments.fetchNextPage();
         }}
         ListHeaderComponent={
           <View onLayout={(e) => setStart(e.nativeEvent.layout.height)}>
@@ -892,12 +871,15 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
           ) : item.kind === "section" ? (
             <Section s={item.s} shopId={shopId} />
           ) : item.kind === "related" ? (
-            <Related d={d} />
+            <>
+              <Related d={d} />
+              <ReviewTitle q={comments} />
+            </>
           ) : (
-            <ReviewRow item={item.review} />
+            <ReviewCard item={item.review} />
           )
         }
-        ListFooterComponent={<End query={q} />}
+        ListFooterComponent={<ReviewFooter q={comments} />}
       />
       {count > 1 && start > 0 && (
         <Animated.View
@@ -955,17 +937,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
           />
         </Animated.View>
       )}
-    </View>
-  );
-}
-function RichPhoto({ uri }: { uri: string }) {
-  const [ratio, set] = useState(1);
-  return (
-    <View
-      className="overflow-hidden rounded-xl"
-      style={{ aspectRatio: 1 / ratio }}
-    >
-      <Photo uri={uri} onRatio={set} />
+      <ReviewBar name={d.name} target={{ shopId }} />
     </View>
   );
 }
@@ -984,6 +956,7 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
       <ItemDiscussion
         shopId={shopId}
         itemId={productId}
+        name={p.name}
         blocks={p.blocks}
         header={
           <CoverPanel uri={p.cover} ratio={0.8}>
@@ -1016,38 +989,6 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
             </View>
           </CoverPanel>
         }
-        renderBlock={(b, i) => (
-          <View
-            style={{
-              backgroundColor: c.card,
-              marginHorizontal: 12,
-              paddingHorizontal: 16,
-              paddingVertical: 9,
-            }}
-          >
-            {b.kind === "image" ? (
-              <RichPhoto key={i + b.url} uri={b.url} />
-            ) : (
-              <Label
-                key={i}
-                size={b.kind === "heading" ? 19 : 15}
-                bold={b.bold || b.kind === "heading"}
-                style={[
-                  { fontStyle: b.italic ? "italic" : "normal" },
-                  b.kind === "quote" && {
-                    padding: 12,
-                    backgroundColor: c.soft,
-                    borderLeftWidth: 4,
-                    borderColor: yellow,
-                  },
-                ]}
-              >
-                {b.kind === "bullet" ? "•  " : ""}
-                {b.text}
-              </Label>
-            )}
-          </View>
-        )}
       />
     </View>
   );
@@ -1078,29 +1019,60 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
       <Back />
       <ItemDiscussion
         {...route.params}
+        name={i.name}
+        blocks={i.blocks}
         header={
-          <CoverPanel uri={i.image} ratio={0.83}>
-            <View className="gap-2">
-              <Label size={12} color="#FFE2A8">
+          i.layout === "article" ? (
+            <View
+              style={{
+                paddingTop: 56,
+                paddingHorizontal: 18,
+                paddingBottom: 12,
+              }}
+            >
+              <Label muted size={13}>
                 {shop.name} · {section.title}
               </Label>
-              <View className="flex-row items-center gap-3">
-                <Label bold size={22} color="white" style={{ flex: 1 }}>
-                  {i.name}
-                </Label>
-                {!!i.tag && (
-                  <Label bold color="#FFDA86">
-                    {i.tag}
-                  </Label>
-                )}
-              </View>
+              <Label bold size={25} style={{ marginVertical: 14 }}>
+                {i.name}
+              </Label>
+              {!!i.image && (
+                <View
+                  style={{ height: 210, overflow: "hidden", borderRadius: 16 }}
+                >
+                  <Photo uri={i.image} />
+                </View>
+              )}
               {!!i.description && (
-                <Label color="#FFFFFFDE" style={{ lineHeight: 23 }}>
+                <Label muted style={{ marginTop: 14, lineHeight: 23 }}>
                   {i.description}
                 </Label>
               )}
             </View>
-          </CoverPanel>
+          ) : (
+            <CoverPanel uri={i.image} ratio={0.83}>
+              <View className="gap-2">
+                <Label size={12} color="#FFE2A8">
+                  {shop.name} · {section.title}
+                </Label>
+                <View className="flex-row items-center gap-3">
+                  <Label bold size={22} color="white" style={{ flex: 1 }}>
+                    {i.name}
+                  </Label>
+                  {!!i.tag && (
+                    <Label bold color="#FFDA86">
+                      {i.tag}
+                    </Label>
+                  )}
+                </View>
+                {!!i.description && (
+                  <Label color="#FFFFFFDE" style={{ lineHeight: 23 }}>
+                    {i.description}
+                  </Label>
+                )}
+              </View>
+            </CoverPanel>
+          )
         }
       />
     </View>

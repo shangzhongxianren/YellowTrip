@@ -51,6 +51,57 @@ client.use({
   },
 });
 export const api = {
+  uploadReview: (form: FormData) =>
+    parse(
+      client.POST("/api/v1/review-images", {
+        body: { file: "" },
+        bodySerializer: () => form,
+      }),
+      S.Upload,
+    ),
+  favorites: (cursor?: string) =>
+    parse(
+      client.GET("/api/v1/me/store-favorites", {
+        params: { query: { cursor } },
+      }),
+      S.SavedStores,
+    ),
+  favorite: (shopId: string, productId: string | undefined, active: boolean) =>
+    parse(
+      client.PUT("/api/v1/shops/{shopId}/favorite", {
+        params: { path: { shopId } },
+        body: { productId, active },
+      }),
+      S.Success,
+    ),
+  reviews: ({ shopId, itemId, sectionId }: S.ReviewTarget, cursor?: string) =>
+    itemId
+      ? api.itemComments(shopId, itemId, sectionId, cursor)
+      : parse(
+          client.GET("/api/v1/shops/{shopId}/reviews", {
+            params: { path: { shopId }, query: { cursor } },
+          }),
+          S.ItemComments,
+        ),
+  review: (
+    { shopId, itemId, sectionId }: S.ReviewTarget,
+    body: S.ReviewInput,
+  ) =>
+    itemId
+      ? parse(
+          client.POST("/api/v1/shops/{shopId}/items/{itemId}/comments", {
+            params: { path: { shopId, itemId }, query: { sectionId } },
+            body,
+          }),
+          S.Success,
+        )
+      : parse(
+          client.POST("/api/v1/shops/{shopId}/reviews", {
+            params: { path: { shopId } },
+            body,
+          }),
+          S.Success,
+        ),
   person: (
     userId: string,
     tab: "posts" | "likes" | "comments",

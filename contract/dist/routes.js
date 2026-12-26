@@ -49,6 +49,53 @@ const toggle = { ...json(s.Toggle), required: true };
 exports.routes = [
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/shops/{shopId}/reviews",
+        request: { params: s.StoreKey, query: s.Paging },
+        responses: ok(s.ItemComments),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/shops/{shopId}/reviews",
+        request: {
+            params: s.StoreKey,
+            body: { ...json(s.ShopReview), required: true },
+        },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/shops/{shopId}/favorite",
+        request: {
+            params: s.StoreKey,
+            body: { ...json(s.SaveStore), required: true },
+        },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/me/store-favorites",
+        request: { query: s.Paging },
+        responses: ok(s.SavedStores),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/review-images",
+        request: {
+            body: {
+                required: true,
+                content: {
+                    "multipart/form-data": {
+                        schema: zod_openapi_1.z.object({
+                            file: zod_openapi_1.z.string().openapi({ format: "binary" }),
+                        }),
+                    },
+                },
+            },
+        },
+        responses: ok(s.Upload),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/shops/{shopId}/items/{itemId}/comments",
         request: { params: s.StoreItem, query: s.ItemQuery },
         responses: ok(s.ItemComments),

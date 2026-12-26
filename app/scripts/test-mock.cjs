@@ -68,7 +68,20 @@ async function test() {
   assert.ok((await api.person(post.author.id, "comments")).items.length);
   assert.ok((await api.connections(post.author.id, "fans")).items.length);
   const shop = await api.shop(post.merchant.id);
-  assert.equal(shop.items.length, 11);
+  assert.equal(shop.items.length, 0);
+  const storeTarget = { shopId: shop.shopId },
+    productTarget = { ...storeTarget, itemId: shop.products[0].id };
+  await api.favorite(shop.shopId, undefined, true);
+  await api.favorite(shop.shopId, productTarget.itemId, true);
+  assert.equal((await api.favorites()).items.length, 2);
+  await api.review(storeTarget, { score: 3, content: "不错" });
+  await api.review(productTarget, {
+    score: 5,
+    content: "满意",
+    anonymous: true,
+  });
+  assert.equal((await api.reviews(storeTarget)).rating, 4);
+  assert.equal((await api.reviews(productTarget)).rating, 5);
   assert.ok(shop.sections.length);
   const block = shop.sections[0],
     entry = block.items[0];
@@ -77,7 +90,10 @@ async function test() {
     (await api.itemComments(shop.shopId, entry.id, block.id)).items[0].content,
     "测试",
   );
-  assert.equal((await api.itemComments(shop.shopId, entry.id)).items.length, 0);
+  assert.equal(
+    (await api.itemComments(shop.shopId, entry.id)).items[0].score,
+    5,
+  );
   const product = await api.product(shop.shopId, shop.products[0].id);
   assert.equal(product.priceMinor, 4200);
   assert.equal(product.blocks[2].kind, "image");

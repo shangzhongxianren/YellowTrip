@@ -187,7 +187,17 @@ const response = (data: unknown, status = 200) =>
   });
 const error = (status: number, code: string) =>
   response({ code, message: code, requestId: "local" }, status);
-const itemMessages = new Map<string, S.Reply[]>();
+const itemMessages = new Map<string, S.Review[]>(),
+  favorites = new Map<
+    string,
+    {
+      shopId: string;
+      productId: string | null;
+      name: string;
+      shopName: string;
+      cover: string | null;
+    }
+  >();
 export async function mockRequest(request: Request): Promise<Response> {
   const [path, params = ""] = request.url.split("/api/v1/")[1].split("?");
   const query: Record<string, string> = {};
@@ -196,20 +206,53 @@ export async function mockRequest(request: Request): Promise<Response> {
     query[key] = decodeURIComponent(v.replace(/\+/g, " "));
   }
   const [resource, id, action] = path.split("/");
-  if (resource === "shops" && action === "items") {
-    const key = path + ":" + (query.sectionId ?? ""),
-      items = itemMessages.get(key) ?? [];
-    if (request.method === "GET") return response(page(items, query));
+  if (path === "review-images")
+    return response({ url: url(Math.floor(Math.random() * 8)) });
+  if (path === "me/store-favorites")
+    return response(page([...favorites.values()], query));
+  if (resource === "shops" && action === "favorite") {
+    const { productId, active } = S.SaveStore.parse(await request.json()),
+      key = id + ":" + (productId ?? "");
+    if (active)
+      favorites.set(key, {
+        shopId: id,
+        productId: productId ?? null,
+        shopName: "体验店",
+        name: productId ? "精选体验" : "体验店",
+        cover: url(3),
+      });
+    else favorites.delete(key);
+    return response({ ok: true });
+  }
+  if (resource === "shops" && (action === "items" || action === "reviews")) {
+    const itemId = path.split("/")[3] ?? "",
+      key = id + ":" + (query.sectionId ?? "") + ":" + itemId;
+    const items = itemMessages.get(key) ?? [];
+    if (request.method === "GET") {
+      const scored = items.flatMap((r) => (r.score ? [r.score] : []));
+      return response({
+        ...page(items, query),
+        rating: scored.length
+          ? scored.reduce((a, b) => a + b, 0) / scored.length
+          : null,
+        total: items.length,
+        saved: favorites.has(id + ":" + itemId),
+      });
+    }
     const input = S.AddItemComment.safeParse(await request.json());
     if (!input.success) return error(400, "INVALID_INPUT");
     const item = {
-      ...thread("0")[0],
-      id: "m" + items.length,
-      content: input.data.content,
+      ...input.data,
+      id: "m" + key.replaceAll(":", "_") + "_" + items.length,
       createdAt: new Date().toISOString(),
-      author: author("我", 1),
+      author: author(input.data.anonymous ? "匿名用户" : "我", 1),
     };
     itemMessages.set(key, [item, ...items]);
+    if (itemId && !query.sectionId)
+      itemMessages.set(id + "::", [
+        { ...item, productName: "精选体验" },
+        ...(itemMessages.get(id + "::") ?? []),
+      ]);
     return response({ ok: true });
   }
   if (resource === "auth" && request.method === "POST")
@@ -279,10 +322,7 @@ export async function mockRequest(request: Request): Promise<Response> {
           ],
         });
       }
-      const reviews = thread(String(p.id)).map((comment) => ({
-        comment,
-        post: card(p),
-      }));
+      const reviews = itemMessages.get(id + "::") ?? [];
       return response({
         ...m,
         shopId: id,
@@ -309,7 +349,8 @@ export async function mockRequest(request: Request): Promise<Response> {
             })),
           },
         ],
-        ...page(reviews, query),
+        items: [],
+        nextCursor: null,
       });
     }
     if (path === "regions")
