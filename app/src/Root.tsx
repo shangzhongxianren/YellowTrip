@@ -8,6 +8,7 @@ import {
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
   NavigationContainer,
+  useNavigationContainerRef,
   DarkTheme,
   DefaultTheme,
 } from "@react-navigation/native";
@@ -57,6 +58,8 @@ function Shell() {
     if (percent && /^\d{1,3}$/.test(percent))
       return downloadStatus(Number(percent), 100);
   });
+  const nav = useNavigationContainerRef<Routes>();
+  const [video, setVideo] = useState(false);
   const [navigationReady, setNavigationReady] = useState(false);
   useEffect(() => {
     if (!navigationReady) return;
@@ -78,17 +81,24 @@ function Shell() {
       <StatusBar
         translucent
         backgroundColor="transparent"
-        barStyle={dark ? "light-content" : "dark-content"}
+        barStyle={dark || (video && !auth) ? "light-content" : "dark-content"}
       />
       {launched && !restoring && !showLaunch && (
         <SafeAreaView
           pointerEvents={auth ? "none" : "auto"}
           accessibilityElementsHidden={auth}
           importantForAccessibility={auth ? "no-hide-descendants" : "auto"}
-          edges={["top", "left", "right"]}
+          edges={video ? ["left", "right"] : ["top", "left", "right"]}
           style={{ flex: 1, backgroundColor: c.card }}
         >
           <NavigationContainer
+            ref={nav}
+            onStateChange={() => {
+              const active = nav.getCurrentRoute();
+              setVideo(
+                active?.name === "PostDetail" && !!active.params.post.video,
+              );
+            }}
             theme={dark ? DarkTheme : DefaultTheme}
             onReady={() =>
               requestAnimationFrame(() => {

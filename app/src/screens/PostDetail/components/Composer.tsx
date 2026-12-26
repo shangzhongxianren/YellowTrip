@@ -23,7 +23,7 @@ export function Composer({
   target?: Reply;
   close: (value: Submission | null) => void;
 }) {
-  const { c, width, size } = useUI(),
+  const { c, width, size, height } = useUI(),
     insets = useSafeAreaInsets();
   const [text, setText] = useState("");
   const [mentions, change] = useState<Mention[]>([]),
@@ -98,7 +98,7 @@ export function Composer({
               setText(v);
               mutation.reset();
             }}
-            placeholder="说点什么…"
+            placeholder="有什么想法，展开说说"
             placeholderTextColor={c.sub}
             style={{
               fontSize: size(16),
@@ -189,6 +189,34 @@ export function Composer({
             onPress={submit}
           />
         </View>
+        {!open && height >= 650 && (
+          <ScrollView
+            horizontal
+            keyboardShouldPersistTaps="always"
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{
+              flexGrow: 1,
+              justifyContent: "space-between",
+            }}
+          >
+            {["👍", "🌹", "😂", "💯", "👏", "🥰", "😋", "🤔"].map((emoji) => (
+              <Tap
+                key={emoji}
+                disabled={
+                  mutation.isPending || text.length + emoji.length > 1000
+                }
+                onPress={() => {
+                  key.current = "";
+                  setText((t) => t + emoji);
+                  mutation.reset();
+                }}
+                style={{ padding: 5 }}
+              >
+                <Label size={20}>{emoji}</Label>
+              </Tap>
+            ))}
+          </ScrollView>
+        )}
         <Label muted size={11}>
           {mutation.isError
             ? "未发送，请检查图片及关注状态后重试"

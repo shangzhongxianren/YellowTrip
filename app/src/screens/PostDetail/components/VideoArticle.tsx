@@ -108,8 +108,8 @@ export function VideoArticle({
   compose,
   children,
 }: Props) {
-  const { c, height } = useUI(),
-    { bottom } = useSafeAreaInsets(),
+  const { c, height, width } = useUI(),
+    { bottom, top } = useSafeAreaInsets(),
     nav = useTripNav();
   const [paused, pause] = useState(false),
     [expanded, expand] = useState(false),
@@ -142,7 +142,28 @@ export function VideoArticle({
   }, [player, focused, foreground, paused, authOpen]);
   const amount = useSharedValue(0);
   const sheetHeight = Math.round(available * 0.62);
+  // Keep the native video surface at a constant size during the sheet gesture.
+  const { videoTrack } = useEvent(player, "videoTrackChange", {
+    videoTrack: player.videoTrack,
+  });
+  const dims = videoTrack?.size;
+  const aspect =
+    dims?.width && dims.height
+      ? dims.width / dims.height
+      : clip.width / clip.height;
+  const fitHeight = Math.min(available, width / aspect);
+  const startScale =
+    aspect < 1
+      ? Math.max(1, available / fitHeight, width / (available * aspect))
+      : 1;
+  const endScale = Math.min(1, (available - sheetHeight - top) / fitHeight);
   const playerStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: ((top - sheetHeight) * amount.value) / 2 },
+      { scale: startScale + (endScale - startScale) * amount.value },
+    ],
+  }));
+  const viewport = useAnimatedStyle(() => ({
     height: available - sheetHeight * amount.value,
   }));
   const sheetStyle = useAnimatedStyle(() => ({
@@ -194,17 +215,20 @@ export function VideoArticle({
       style={{ flex: 1, overflow: "hidden" }}
       onLayout={(e) => measure(e.nativeEvent.layout.height)}
     >
-      <Animated.View style={[playerStyle, { overflow: "hidden" }]}>
-        <VideoView
-          player={player}
-          onFirstFrameRender={() => paint(true)}
-          nativeControls={false}
-          surfaceType="textureView"
-          contentFit={
-            !visible && clip.height > clip.width ? "cover" : "contain"
-          }
-          style={{ width: "100%", height: "100%" }}
-        />
+      <Animated.View style={[viewport, { overflow: "hidden" }]}>
+        <Animated.View
+          pointerEvents="none"
+          style={[{ height: available, width }, playerStyle]}
+        >
+          <VideoView
+            player={player}
+            onFirstFrameRender={() => paint(true)}
+            nativeControls={false}
+            surfaceType="textureView"
+            contentFit="contain"
+            style={{ width: "100%", height: "100%" }}
+          />
+        </Animated.View>
         {!firstFrame && status !== "error" && (
           <View
             pointerEvents="none"
@@ -262,7 +286,8 @@ export function VideoArticle({
             </Svg>
           </View>
           <View
-            className="absolute top-2 left-3 right-3 flex-row gap-2"
+            className="absolute left-3 right-3 flex-row gap-2"
+            style={{ top: top + 8 }}
             pointerEvents="box-none"
           >
             <Tap style={styles.round} onPress={back} accessibilityLabel="返回">

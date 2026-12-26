@@ -287,7 +287,8 @@ export default function PostDetail(
                 <Photo uri={post.cover.url} />
               </View>
               <Tap
-                className="absolute left-3 top-3 p-2"
+                className="absolute left-3 p-2"
+                style={{ top: insets.top + 12 }}
                 accessibilityLabel="返回"
                 onPress={back}
               >
