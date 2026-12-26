@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { Image } from "expo-image";
+import Animated, { FadeOut } from "react-native-reanimated";
 import { Skeleton } from "./Skeleton";
 import { Spinner } from "./Spinner";
 export { Spinner };
@@ -214,8 +215,10 @@ export function IconButton({
 function RemotePhoto({
   uri,
   onRatio,
+  reveal,
 }: {
   uri: string;
+  reveal?: boolean;
   onRatio?: (ratio: number) => void;
 }) {
   const [state, set] = React.useState<"pending" | "ready" | "failed">(
@@ -223,7 +226,7 @@ function RemotePhoto({
   );
   return (
     <View style={{ width: "100%", height: "100%" }}>
-      {state === "pending" && (
+      {state === "pending" && !reveal && (
         <Skeleton
           style={{
             position: "absolute",
@@ -254,6 +257,18 @@ function RemotePhoto({
           onError={() => set("failed")}
         />
       )}
+      {reveal && state === "pending" && (
+        <Animated.View
+          pointerEvents="none"
+          className="absolute inset-0"
+          exiting={FadeOut.duration(150)}
+        >
+          <Skeleton
+            immediate
+            style={{ width: "100%", height: "100%", borderRadius: 0 }}
+          />
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -262,15 +277,20 @@ export function Photo({
   uri,
   ratio = 1,
   onRatio,
+  reveal,
 }: {
   uri: string;
+  reveal?: boolean;
   ratio?: number;
   onRatio?: (ratio: number) => void;
 }) {
   const tile = /^https:\/\/mock\.yellowtrip\.example\/photos\/([0-8])$/.exec(
     uri,
   );
-  if (!tile) return <RemotePhoto key={uri} uri={uri} onRatio={onRatio} />;
+  if (!tile)
+    return (
+      <RemotePhoto key={uri} uri={uri} onRatio={onRatio} reveal={reveal} />
+    );
   const id = Number(tile[1]);
   const scale = Math.max(1, ratio) * 1.018;
   return (

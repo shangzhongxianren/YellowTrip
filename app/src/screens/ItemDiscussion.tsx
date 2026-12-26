@@ -20,7 +20,39 @@ function RichPhoto({ uri }: { uri: string }) {
       className="overflow-hidden rounded-xl"
       style={{ aspectRatio: 1 / ratio }}
     >
-      <Photo uri={uri} onRatio={set} />
+      <Photo uri={uri} onRatio={set} reveal />
+    </View>
+  );
+}
+
+// Keep the first two cells in place when the product summary becomes a detail.
+const placeholders = [
+  { kind: "placeholder" as const, id: "block-0" },
+  { kind: "placeholder" as const, id: "block-1" },
+];
+function BodyPlaceholder({ first }: { first: boolean }) {
+  const { size, fontScale } = useUI();
+  const line = Math.round(size(26) * fontScale);
+  return (
+    <View
+      style={{
+        paddingHorizontal: 18,
+        paddingTop: first ? 18 : 8,
+        paddingBottom: 8,
+      }}
+    >
+      {first ? (
+        (["95%", "68%"] as const).map((width) => (
+          <View key={width} style={{ height: line, justifyContent: "center" }}>
+            <Skeleton immediate style={{ height: size(16), width }} />
+          </View>
+        ))
+      ) : (
+        <Skeleton
+          immediate
+          style={{ width: "100%", aspectRatio: 1, borderRadius: 12 }}
+        />
+      )}
     </View>
   );
 }
@@ -107,37 +139,41 @@ export function ItemDiscussion({
   const target = { shopId, itemId, sectionId },
     q = useReviews(target),
     { c } = useUI();
-  const rows = [
-    ...blocks.map((block, index) => ({
-      kind: "block" as const,
-      block,
-      id: "block-" + index,
-    })),
-    { kind: "title" as const, id: "title" },
-    ...(q.data?.pages.flatMap((p) => p.items) ?? []).map((comment) => ({
-      kind: "comment" as const,
-      id: comment.id,
-      comment,
-    })),
-  ];
+  const rows = loadingBody
+    ? placeholders
+    : [
+        ...blocks.map((block, index) => ({
+          kind: "block" as const,
+          block,
+          id: "block-" + index,
+        })),
+        { kind: "title" as const, id: "title" },
+        ...(q.data?.pages.flatMap((p) => p.items) ?? []).map((comment) => ({
+          kind: "comment" as const,
+          id: comment.id,
+          comment,
+        })),
+      ];
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
       {!sectionId && (
         <Favorite target={target} saved={q.data?.pages[0].saved} />
       )}
-      <LegendList
+      <LegendList<(typeof rows)[number]>
         style={{ flex: 1 }}
         extraData={q.data}
-        data={loadingBody ? [] : rows}
+        data={rows}
         keyExtractor={(row) => row.id}
         estimatedItemSize={105}
         ListHeaderComponent={header}
         onEndReached={() => {
-          if (q.hasNextPage && !q.isFetching && !q.isError)
+          if (!loadingBody && q.hasNextPage && !q.isFetching && !q.isError)
             void q.fetchNextPage();
         }}
         renderItem={({ item, index }) =>
-          item.kind === "block" ? (
+          item.kind === "placeholder" ? (
+            <BodyPlaceholder first={index === 0} />
+          ) : item.kind === "block" ? (
             <RichBody b={item.block} first={index === 0} />
           ) : item.kind === "title" ? (
             <ReviewTitle q={q} target={target} name={name} />
@@ -145,17 +181,7 @@ export function ItemDiscussion({
             <ReviewCard item={item.comment} />
           )
         }
-        ListFooterComponent={
-          loadingBody ? (
-            <View className="gap-3 p-4">
-              <Skeleton immediate style={{ height: 16, width: "95%" }} />
-              <Skeleton immediate style={{ height: 16, width: "68%" }} />
-              <Skeleton immediate style={{ height: 160, borderRadius: 12 }} />
-            </View>
-          ) : (
-            <ReviewFooter q={q} />
-          )
-        }
+        ListFooterComponent={loadingBody ? null : <ReviewFooter q={q} />}
       />
       <ReviewBar target={target} name={name} />
     </View>
