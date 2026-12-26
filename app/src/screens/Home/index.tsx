@@ -28,6 +28,7 @@ import {
   ListEnd,
   yellow,
 } from "../../components";
+import { RegionPicker } from "./components/RegionPicker";
 import { Menu } from "./components/Menu";
 import { BottomTabs, Secondary } from "./components/BottomTabs";
 import PostCard from "./components/PostCard";
@@ -47,7 +48,7 @@ function useRegions() {
 export default function Home() {
   useForegroundLocation();
   const { c, width, size, fontScale } = useUI(),
-    { city, setCity, autoCity, useLocation: enableLocation } = useTrip(),
+    { city, setCity, autoCity } = useTrip(),
     config = useConfig((s) => s.config);
   const [tab, setTab] = useState("city"),
     [bottom, setBottom] = useState(0),
@@ -56,7 +57,7 @@ export default function Home() {
     [query, setQuery] = useState(""),
     [category, setCategory] = useState<string>();
   const regions = useRegions();
-  const status = usePosition((s) => s.status);
+
   React.useEffect(() => {
     const list = regions.data;
     if (!list) return;
@@ -73,6 +74,7 @@ export default function Home() {
   const home = useQuery({
     queryKey: ["home", city, config],
     queryFn: () => api.config(city),
+    enabled: !!selected,
   });
   const signedIn = useAuthStore((s) => !!s.session);
   React.useEffect(() => {
@@ -92,7 +94,19 @@ export default function Home() {
     ...(home.data?.channels ?? []),
   ];
   const strip = useRef<LegendListRef>(null);
-  const index = channels.findIndex((item) => item.id === tab);
+  const found = channels.findIndex((item) => item.id === tab);
+  const index = found < 0 ? 1 : found;
+  React.useEffect(() => {
+    if (!home.data) return;
+    if (found < 0) setTab("city");
+    if (
+      category &&
+      !home.data.shortcuts.some(
+        (x) => x.target.kind === "category" && x.target.targetId === category,
+      )
+    )
+      setCategory(undefined);
+  }, [home.data, found, category]);
 
   const position = useSharedValue(index);
   const start = useSharedValue(index);
@@ -125,8 +139,12 @@ export default function Home() {
     if (id === "nearby") void locate(true);
     select(id);
   }
+  const navHeight = Math.max(46, size(28) * fontScale + 18);
   const swipe = Gesture.Pan()
     .enabled(!choose && bottom === 0)
+    .onTouchesDown((event, manager) => {
+      if (event.allTouches[0]?.y < navHeight) manager.fail();
+    })
     .activeOffsetX([-16, 16])
     .failOffsetY([-12, 12])
     .onStart(() => {
@@ -174,8 +192,6 @@ export default function Home() {
     select("city", input.trim());
     setChoose(false);
   };
-  const navHeight = Math.max(46, size(28) * fontScale + 18);
-
   return (
     <View
       ref={homeRoot}
@@ -194,7 +210,7 @@ export default function Home() {
                 ref={strip}
                 onScroll={motion.onScroll}
                 scrollEventThrottle={16}
-                scrollEnabled={false}
+                scrollEnabled
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 data={channels}
@@ -242,52 +258,6 @@ export default function Home() {
                 ]}
               />
             </View>
-            {choose && (
-              <View style={{ height: 46, flexDirection: "row" }}>
-                <Button
-                  variant={autoCity ? "primary" : "text"}
-                  label={
-                    status === "loading"
-                      ? "定位中"
-                      : autoCity &&
-                          status === "ready" &&
-                          regions.data &&
-                          !regions.data.locatedId
-                        ? "附近未开放"
-                        : autoCity && status === "denied"
-                          ? "定位未授权"
-                          : "自动定位"
-                  }
-                  onPress={() => {
-                    enableLocation();
-                    void locate(true);
-                  }}
-                />
-                <LegendList
-                  horizontal
-                  data={regions.data?.items ?? []}
-                  estimatedItemSize={72}
-                  keyExtractor={(x) => x.id}
-                  renderItem={({ item }) => (
-                    <Button
-                      label={
-                        item.city
-                          ? [item.country, item.city, item.name]
-                              .filter(Boolean)
-                              .join(" · ")
-                          : item.name
-                      }
-                      variant={item.id === city ? "primary" : "text"}
-                      onPress={() => {
-                        setCity(item.id);
-                        setCategory(undefined);
-                        setChoose(false);
-                      }}
-                    />
-                  )}
-                />
-              </View>
-            )}
             <View
               style={{ overflow: "hidden" }}
               accessibilityElementsHidden={bar.hidden}
@@ -352,6 +322,7 @@ export default function Home() {
                     <ListEnd label="登录后查看关注动态" />
                   ) : (
                     <Feed
+                      swipe={swipe}
                       tab={id}
                       query={active ? query : ""}
                       category={active ? category : undefined}
@@ -367,6 +338,19 @@ export default function Home() {
           </View>
         </View>
       </GestureDetector>
+      {choose && regions.data && (
+        <RegionPicker
+          regions={regions.data}
+          close={() => setChoose(false)}
+          choose={(id) => {
+            setCity(id);
+            setCategory(undefined);
+            setQuery("");
+            setInput("");
+            setChoose(false);
+          }}
+        />
+      )}
       {bottom !== 0 && (
         <View className="flex-1">
           <Secondary tab={bottom} />
@@ -412,6 +396,7 @@ function ChannelPage({
 }
 
 function Feed({
+  swipe,
   tab,
   query,
   category,
@@ -420,6 +405,7 @@ function Feed({
   scroll,
   onScroll,
 }: {
+  swipe: ReturnType<typeof Gesture.Pan>;
   tab: string;
   query: string;
   category?: string;
@@ -435,9 +421,15 @@ function Feed({
   const home = useQuery({
     queryKey: ["home", city, config],
     queryFn: () => api.config(city),
+    enabled: !!regions.data?.items.some((r) => r.id === city),
   });
 
-  const feed = useFeed(tab, query, category);
+  const feed = useFeed(
+    tab,
+    query,
+    category,
+    !!regions.data?.items.some((r) => r.id === city),
+  );
   const single = tab === "following" || fontScale > 1.35;
   const rows = blocks(feed.data?.pages.flatMap((p) => p.items) ?? [], single);
 
@@ -497,6 +489,8 @@ function Feed({
       ListHeaderComponent={
         tab === "city" && !query && home.data ? (
           <Menu
+            key={city}
+            parent={swipe}
             items={home.data.shortcuts}
             active={category}
             onSelect={({ target }) =>

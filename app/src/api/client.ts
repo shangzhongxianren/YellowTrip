@@ -168,10 +168,17 @@ export const api = {
       }),
       S.Success,
     ),
-  detail: (postId: string, point?: { lat: string; lng: string }) =>
+  detail: (
+    postId: string,
+    point?: { lat: string; lng: string },
+    channelId?: string,
+  ) =>
     parse(
       client.GET("/api/v1/posts/{postId}", {
-        params: { path: { postId }, query: { locale: regionLocale, ...point } },
+        params: {
+          path: { postId },
+          query: { locale: regionLocale, ...point, channelId },
+        },
       }),
       S.PostDetail,
     ),

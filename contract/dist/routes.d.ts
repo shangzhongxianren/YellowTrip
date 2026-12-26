@@ -1,6 +1,168 @@
 import { z } from "@hono/zod-openapi";
 export declare const routes: (({
     method: "get";
+    path: "/api/v1/admin/navigation";
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        channels: z.ZodArray<z.ZodObject<{
+                            id: z.ZodString;
+                            title: z.ZodString;
+                            position: z.ZodNumber;
+                        }, z.core.$strip>>;
+                        shortcuts: z.ZodArray<z.ZodObject<{
+                            id: z.ZodString;
+                            title: z.ZodString;
+                            page: z.ZodNumber;
+                            position: z.ZodNumber;
+                            iconKey: z.ZodEnum<{
+                                food: "food";
+                                fun: "fun";
+                                hotel: "hotel";
+                                coast: "coast";
+                                cafe: "cafe";
+                                trips: "trips";
+                                night: "night";
+                                gallery: "gallery";
+                                ride: "ride";
+                                mountain: "mountain";
+                                plane: "plane";
+                                pin: "pin";
+                            }>;
+                            iconUrl: z.ZodNullable<z.ZodURL>;
+                            channelId: z.ZodNullable<z.ZodString>;
+                            category: z.ZodNullable<z.ZodString>;
+                        }, z.core.$strip>>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/navigation";
+}) | ({
+    method: "put";
+    path: "/api/v1/admin/navigation";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodDiscriminatedUnion<[z.ZodObject<{
+                        id: z.ZodString;
+                        title: z.ZodString;
+                        position: z.ZodNumber;
+                        kind: z.ZodLiteral<"channel">;
+                    }, z.core.$strip>, z.ZodObject<{
+                        id: z.ZodString;
+                        title: z.ZodString;
+                        page: z.ZodNumber;
+                        position: z.ZodNumber;
+                        iconKey: z.ZodEnum<{
+                            food: "food";
+                            fun: "fun";
+                            hotel: "hotel";
+                            coast: "coast";
+                            cafe: "cafe";
+                            trips: "trips";
+                            night: "night";
+                            gallery: "gallery";
+                            ride: "ride";
+                            mountain: "mountain";
+                            plane: "plane";
+                            pin: "pin";
+                        }>;
+                        iconUrl: z.ZodNullable<z.ZodURL>;
+                        channelId: z.ZodNullable<z.ZodString>;
+                        category: z.ZodNullable<z.ZodString>;
+                        kind: z.ZodLiteral<"shortcut">;
+                    }, z.core.$strip>], "kind">;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/navigation";
+}) | ({
+    method: "delete";
+    path: "/api/v1/admin/navigation";
+    request: {
+        query: z.ZodObject<{
+            kind: z.ZodEnum<{
+                channel: "channel";
+                shortcut: "shortcut";
+            }>;
+            id: z.ZodString;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/navigation";
+}) | ({
+    method: "get";
     path: "/api/v1/admin/languages";
     responses: {
         200: {
@@ -749,6 +911,10 @@ export declare const routes: (({
                             lockedMinor: z.ZodNumber;
                         }, z.core.$strip>>;
                         articles: z.ZodArray<z.ZodObject<{
+                            channelId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+                            categoryId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+                            recommended: z.ZodOptional<z.ZodBoolean>;
+                            authorRating: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
                             id: z.ZodString;
                             title: z.ZodString;
                             regionId: z.ZodString;
@@ -959,6 +1125,10 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        channelId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+                        categoryId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+                        recommended: z.ZodOptional<z.ZodBoolean>;
+                        authorRating: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
                         id: z.ZodString;
                         title: z.ZodString;
                         regionId: z.ZodString;
@@ -1575,6 +1745,7 @@ export declare const routes: (({
                             city: z.ZodOptional<z.ZodString>;
                             cityId: z.ZodOptional<z.ZodString>;
                             countryId: z.ZodOptional<z.ZodString>;
+                            popular: z.ZodOptional<z.ZodBoolean>;
                         }, z.core.$strip>>;
                         locatedId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                     }, z.core.$strip>;
@@ -1622,6 +1793,8 @@ export declare const routes: (({
                             id: z.ZodString;
                             label: z.ZodString;
                             iconKey: z.ZodString;
+                            iconUrl: z.ZodOptional<z.ZodNullable<z.ZodURL>>;
+                            page: z.ZodOptional<z.ZodNumber>;
                             target: z.ZodObject<{
                                 kind: z.ZodEnum<{
                                     category: "category";
@@ -1677,6 +1850,7 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            channelId: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;
                             title: z.ZodString;
                             cover: z.ZodObject<{
@@ -1750,6 +1924,7 @@ export declare const routes: (({
                         items: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                             kind: z.ZodLiteral<"post">;
                             post: z.ZodObject<{
+                                channelId: z.ZodOptional<z.ZodString>;
                                 id: z.ZodString;
                                 title: z.ZodString;
                                 cover: z.ZodObject<{
@@ -1836,6 +2011,7 @@ export declare const routes: (({
             lat: z.ZodOptional<z.ZodString>;
             lng: z.ZodOptional<z.ZodString>;
             locale: z.ZodOptional<z.ZodString>;
+            channelId: z.ZodOptional<z.ZodString>;
         }, z.core.$strip>;
     };
     responses: {
@@ -1843,6 +2019,7 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        channelId: z.ZodOptional<z.ZodString>;
                         id: z.ZodString;
                         title: z.ZodString;
                         cover: z.ZodObject<{
@@ -1865,6 +2042,33 @@ export declare const routes: (({
                         impressionId: z.ZodOptional<z.ZodString>;
                         likeCount: z.ZodNumber;
                         viewId: z.ZodOptional<z.ZodString>;
+                        related: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                            channelId: z.ZodOptional<z.ZodString>;
+                            id: z.ZodString;
+                            title: z.ZodString;
+                            cover: z.ZodObject<{
+                                id: z.ZodString;
+                                kind: z.ZodLiteral<"image">;
+                                url: z.ZodURL;
+                                width: z.ZodNumber;
+                                height: z.ZodNumber;
+                            }, z.core.$strip>;
+                            author: z.ZodObject<{
+                                id: z.ZodString;
+                                nickname: z.ZodString;
+                                avatarUrl: z.ZodNullable<z.ZodURL>;
+                                cityName: z.ZodNullable<z.ZodString>;
+                                badge: z.ZodNullable<z.ZodString>;
+                            }, z.core.$strip>;
+                            placeName: z.ZodNullable<z.ZodString>;
+                            distanceM: z.ZodNullable<z.ZodNumber>;
+                            promoted: z.ZodOptional<z.ZodBoolean>;
+                            impressionId: z.ZodOptional<z.ZodString>;
+                            likeCount: z.ZodNumber;
+                            viewer: z.ZodObject<{
+                                liked: z.ZodBoolean;
+                            }, z.core.$strip>;
+                        }, z.core.$strip>>>;
                         regionId: z.ZodOptional<z.ZodString>;
                         googleMapsUrl: z.ZodOptional<z.ZodURL>;
                         media: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
@@ -2341,6 +2545,7 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            channelId: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;
                             title: z.ZodString;
                             cover: z.ZodObject<{

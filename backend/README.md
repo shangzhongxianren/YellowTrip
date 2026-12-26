@@ -163,3 +163,9 @@ App 和 Admin 通过 Hono 使用[公共认证路由](../contract/src/routes.ts)�
 
 - GET /api/v1/admin/users 只读取 trip.app_users，排除已绑定和待授权的后台人员。按昵称、邮箱或 ID 搜索，每页 20 条。GET /api/v1/admin/activity 读取当前点赞、收藏、已发布文章及评论。PUT /api/v1/admin/moderation 通过数据库函数校验权限和目标，写入操作日志。禁言拦截评论与回复。封号后每次验证账号均会拒绝。
 - /api/v1/admin/regions 使用 GET、POST、PUT、DELETE 管理国家、城市、区县。地名变更与关联更新使用同一事务。已引用记录由外键保护。GET /api/v1/regions 支持 locale 和配对的 lat、lng，按国家、城市和区县的可见语言取交集，优先完整语言代码，然后回退基础语言和默认名称。PostGIS 按城市半径和距离匹配，未命中时 locatedId 为空。
+
+## 首页专栏、金刚区与文章详情
+
+迁移 202612260011 根据现有启用商户的分类初始化专栏及金刚区，历史文章默认保留推荐资格。trip.channels 管理专栏，trip.shortcuts 存储页码、顺序和目标，trip.placements 关联文章及展示规则。管理接口 /api/v1/admin/navigation 校验 Navigation 权限。自定义图标必须是已登记的图片。
+
+关闭推荐的文章必须关联专栏，仅对应专栏及带匹配 channelId 的详情可展示，普通搜索、关注、附近、收藏、分类和其他推荐均排除。该规则控制分发，专栏公开可访问。商户评分为已发布文章中非空作者评分的平均值，与内部排序分分开。详情附带最多四篇同城推荐，优先同类。

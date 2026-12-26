@@ -1,3 +1,4 @@
+import { useNavigationConfig } from "./NavigationPage";
 import { businessError } from "@yellow-trip/contract/schemas";
 import { useState, useRef } from "react";
 import {
@@ -66,6 +67,7 @@ export function Editor({
   back: () => void;
 }) {
   const { shops } = useDirectory();
+  const navigation = useNavigationConfig();
   const { label } = useAreas();
   const [p, set] = useState<Post>(
     post
@@ -106,6 +108,10 @@ export function Editor({
     change({ blocks: next });
   }
   function submit(live: boolean) {
+    if (p.recommended === false && !p.channelId)
+      return setError(businessError("NAV_LINK"));
+    if (p.authorRating != null && (p.authorRating < 1 || p.authorRating > 5))
+      return setError("作者评分应在 1 到 5 之间");
     if (live && blocks.some((b) => b.type !== "text" && !b.value))
       return setError(businessError("EMPTY_MEDIA"));
     if (p.googleMapsUrl && !validMap(p.googleMapsUrl))
@@ -619,6 +625,77 @@ export function Editor({
           <small>
             使用 WGS84 主地点坐标。未填写坐标的文章不会进入附近推荐。
           </small>
+          <h2>展示位置</h2>
+          {navigation.isError && (
+            <Button variant="outline" onClick={() => void navigation.refetch()}>
+              重新加载专栏和分类
+            </Button>
+          )}
+          <label className="grid gap-2">
+            顶部专栏
+            <select
+              disabled={!navigation.data}
+              value={p.channelId ?? ""}
+              onChange={(e) => change({ channelId: e.target.value || null })}
+            >
+              <option value="">不关联专栏</option>
+              {navigation.data?.channels.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={p.recommended !== false}
+              onChange={(e) => change({ recommended: e.target.checked })}
+            />
+            出现在默认推荐中
+          </label>
+          {p.recommended === false ? (
+            <small className="text-amber-700">
+              仅在所选专栏展示，不进入推荐、附近、关注、分类和搜索。
+            </small>
+          ) : (
+            <label className="grid gap-2">
+              金刚区分类
+              <select
+                disabled={!navigation.data}
+                value={p.categoryId ?? ""}
+                onChange={(e) => change({ categoryId: e.target.value || null })}
+              >
+                <option value="">按商户分类匹配</option>
+                {navigation.data?.shortcuts
+                  .filter((x) => !x.channelId)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.title} · 第 {x.page} 页
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+          <label className="grid gap-2">
+            作者评分（选填）
+            <Input
+              type="number"
+              min={1}
+              max={5}
+              step={0.1}
+              placeholder="1–5 星"
+              value={p.authorRating ?? ""}
+              onChange={(e) =>
+                change({
+                  authorRating: e.target.value ? Number(e.target.value) : null,
+                })
+              }
+            />
+          </label>
+          <small>
+            作者评分对读者可见，关联商户的已发布文章评分用于计算商户均分。
+          </small>
           <label>
             运营权重（0–1000）
             <Input
@@ -652,7 +729,7 @@ export function Editor({
             </select>
           </label>
           <small>选择商户会同步所在地区。更改地区会解除商户关联。</small>
-          <small>演示内容仅保留到本页刷新。选择的文件仅在本机预览。</small>
+
           {error && (
             <p role="alert" className="text-red-600">
               {error}

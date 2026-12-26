@@ -10,12 +10,13 @@ import { api } from "../../../api/client";
 import { Composer } from "../components/Composer";
 import { postKey } from "../../../queries/useReaction";
 
-export function useComments(id: string) {
+export function useComments(id: string, enabled: boolean) {
   const cache = useQueryClient(),
     portal = usePortal();
   const [cursors, setCursors] = useState<Record<string, string[]>>({});
   const [sort, setSort] = useState<"hot" | "latest">("hot");
   const roots = useInfiniteQuery({
+    enabled,
     queryKey: ["comments", id, sort],
     queryFn: ({ pageParam }) => api.comments(id, sort, pageParam),
     initialPageParam: undefined as string | undefined,

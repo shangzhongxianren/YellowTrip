@@ -12,6 +12,7 @@ import {
   type Bindings,
 } from "./http.ts";
 import { userManagement } from "./users.ts";
+import { navigation } from "./navigation.ts";
 import { translations } from "./translations.ts";
 import { placeManagement } from "./places.ts";
 import { operator } from "./auth.ts";
@@ -42,6 +43,7 @@ admin.use("/api/v1/admin/*", async (c, next) => {
 admin.route("/", userManagement);
 admin.route("/", placeManagement);
 admin.route("/", translations);
+admin.route("/", navigation);
 const staffPath = route("/api/v1/admin/staff");
 admin.get(staffPath, async (c) =>
   c.json(
@@ -183,6 +185,21 @@ admin.put(route("/api/v1/admin/articles"), async (c) => {
   validatePost(p, c.env.MEDIA_CDN, c.env.SUPABASE_URL);
   await withDatabase(dbUrl(c), async (sql) =>
     sql.begin(async (tx) => {
+      if (p.recommended === false && !p.channelId) throw invalid("NAV_LINK");
+      if (
+        p.channelId &&
+        !(
+          await tx`select id from trip.channels where id=${p.channelId} for share`
+        ).length
+      )
+        throw conflict("NAV_CONFLICT");
+      if (
+        p.categoryId &&
+        !(
+          await tx`select id from trip.shortcuts where id=${p.categoryId} and channel_id is null for share`
+        ).length
+      )
+        throw conflict("NAV_CONFLICT");
       const media = p.blocks.filter(
         (b) => b.type !== "text" && !preview(b, c.env.MEDIA_CDN),
       );
@@ -211,6 +228,12 @@ admin.put(route("/api/v1/admin/articles"), async (c) => {
  on conflict(id) do update set title=excluded.title,shop_id=excluded.shop_id,region_id=excluded.region_id,place=excluded.place,
  lat=excluded.lat,lng=excluded.lng,maps=excluded.maps,video=excluded.video,blocks=excluded.blocks,weight=excluded.weight,
  updated_at=now(),published_at=coalesce(trip.articles.published_at,excluded.published_at)`;
+      await tx`insert into trip.placements(post_id,channel_id,category_id,recommended,author_rating)
+ values(${p.id},${p.channelId ?? null},${p.categoryId ?? null},${p.recommended ?? true},${p.authorRating ?? null})
+ on conflict(post_id) do update set channel_id=${p.channelId === undefined ? tx`trip.placements.channel_id` : tx`excluded.channel_id`},
+ category_id=${p.categoryId === undefined ? tx`trip.placements.category_id` : tx`excluded.category_id`},
+ recommended=${p.recommended === undefined ? tx`trip.placements.recommended` : tx`excluded.recommended`},
+ author_rating=${p.authorRating === undefined ? tx`trip.placements.author_rating` : tx`excluded.author_rating`}`;
     }),
   );
   return c.json({ ok: true });

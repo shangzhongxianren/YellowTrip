@@ -13,6 +13,23 @@ const toggle = { ...json(s.Toggle), required: true };
 export const routes = [
   createRoute({
     method: "get",
+    path: "/api/v1/admin/navigation",
+    responses: ok(s.Navigation),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/navigation",
+    request: { body: { ...json(s.NavigationItem), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "delete",
+    path: "/api/v1/admin/navigation",
+    request: { query: s.NavigationKey },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/admin/languages",
     responses: ok(s.Languages),
   }),
@@ -235,7 +252,7 @@ export const routes = [
   createRoute({
     method: "get",
     path: "/api/v1/posts/{postId}",
-    request: { params: post, query: s.Coordinates },
+    request: { params: post, query: s.DetailQuery },
     responses: ok(s.PostDetail),
   }),
   createRoute({

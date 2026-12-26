@@ -5,6 +5,11 @@ import { score, type Feature } from "./rank.ts";
 import { regionList } from "./places.ts";
 import { ApiFailure } from "./http.ts";
 export type Row = Feature & {
+  channelId: string | null;
+  categoryId: string | null;
+  recommended: boolean;
+  authorRating: number | null;
+  rating: number | null;
   country: string;
   author_id: string | null;
   author: string;
@@ -44,6 +49,7 @@ type Options = {
   id?: string;
   admin?: boolean;
   saved?: boolean;
+  relatedTo?: string;
 };
 export async function catalog(sql: postgres.Sql, q: Options) {
   const user = q.user ?? null;
@@ -51,7 +57,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
     q.lat && q.lng
       ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
       : sql`null::gis.geography`;
-  const category = q.categoryId ?? q.channelId;
+  const channel = q.mode === "channel" || q.id ? q.channelId : undefined;
   const locales = q.locale ? variants(q.locale) : [];
   const rows = await sql<(Row & { localized?: S.LocalizedText })[]>`
  with history as (
@@ -61,12 +67,13 @@ export async function catalog(sql: postgres.Sql, q: Options) {
   case when i.saved and i.saved_at>now()-interval '30 days' then 5 else 0 end) points
  from trip.interactions i join trip.articles p on p.id=i.post_id left join trip.shops s on s.id=p.shop_id
  where i.user_id=${user} group by 1)
- select a.*,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
+ select a.*,pl.channel_id "channelId",pl.category_id "categoryId",coalesce(pl.recommended,true) recommended,pl.author_rating::float8 "authorRating",
+ ${q.id ? sql`(select round(avg(pm.author_rating),1)::float8 from trip.placements pm join trip.articles pa on pa.id=pm.post_id where pa.shop_id=a.shop_id and pa.published_at<=now())` : sql`null`} rating,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
  to_char(a.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') "publishedAt",
  round(gis.st_distance(a.point,${point}))::int "distanceM",
  (coalesce(h.points,0)+5)::float8/(coalesce((select sum(points) from history),0)+10)::float8 interest,
  coalesce(i.liked,false) liked,coalesce(i.saved,false) saved, f.user_id is not null following
- from trip.catalog a left join trip.interactions i on i.post_id=a.id and i.user_id=${user}
+ from trip.catalog a left join trip.placements pl on pl.post_id=a.id left join trip.interactions i on i.post_id=a.id and i.user_id=${user}
  left join trip.follows f on f.author_id=a.author_id and f.user_id=${user}
  ${
    q.locale
@@ -86,9 +93,10 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  ${q.mode === "nearby" ? sql`and gis.st_dwithin(a.point,${point},20000)` : sql``}
  ${q.mode === "following" ? sql`and f.user_id is not null` : sql``}
  ${q.saved ? sql`and i.saved` : sql``}
- ${category ? sql`and a.category=(select category from trip.shops where id=${category})` : sql``}
+ ${q.admin ? sql`` : channel ? sql`and pl.channel_id=${channel}` : sql`and coalesce(pl.recommended,true)`}
+ ${q.categoryId ? sql`and exists(select 1 from trip.shortcuts sc where sc.id=${q.categoryId} and sc.channel_id is null and (pl.category_id=sc.id or (pl.category_id is null and sc.category=a.category)))` : sql``}
  ${q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,a.blocks::text${q.locale ? sql`,tr.content::text` : sql``})),lower(${q.q}))>0` : sql``}
- order by a.created_at,a.id`;
+ ${q.relatedTo ? sql`and a.id<>${q.relatedTo} order by a.valid_likes desc,a.created_at desc,a.id limit 24` : sql`order by a.created_at,a.id`}`;
   if (!q.locale || !rows.length) return rows;
   const regions = await regionList(
     sql,
@@ -162,6 +170,7 @@ export function card(a: Row) {
   return S.PostCard.parse({
     id: a.id,
     title: a.title,
+    channelId: a.recommended ? undefined : a.channelId,
     author: {
       id: a.author_id ?? "editorial",
       nickname: a.author,
@@ -176,14 +185,24 @@ export function card(a: Row) {
     viewer: { liked: a.liked },
   });
 }
-export function detail(a: Row, viewId?: string) {
+export function detail(a: Row, viewId?: string, related: S.Card[] = []) {
   if (!a) throw new ApiFailure(404, "NOT_FOUND");
   const c = card(a);
   return S.PostDetail.parse({
     ...c,
     viewId,
     regionId: a.region_id,
-    googleMapsUrl: a.maps || undefined,
+    related,
+    googleMapsUrl:
+      a.maps ||
+      "https://www.google.com/maps/search/?api=1&query=" +
+        encodeURIComponent(
+          a.lat !== null && a.lng !== null
+            ? a.lat + "," + a.lng
+            : [a.country, a.city, a.shop, a.address || a.place || a.region]
+                .filter(Boolean)
+                .join(" "),
+        ),
     media: media(a).items,
     blocks: a.blocks,
     body: a.blocks
@@ -192,15 +211,15 @@ export function detail(a: Row, viewId?: string) {
       .join("\n\n"),
     publishedAt: a.publishedAt,
     publishRegion: a.city + " · " + a.region,
-    authorRating: null,
+    authorRating: a.authorRating,
     merchant: a.shop
       ? {
           id: a.shopId,
           name: a.shop,
           image: c.cover,
           category: a.category,
-          address: a.address,
-          rating: null,
+          address: a.address || a.place || a.region,
+          rating: a.rating,
           pricePerPerson: null,
           distanceM: a.distanceM,
         }

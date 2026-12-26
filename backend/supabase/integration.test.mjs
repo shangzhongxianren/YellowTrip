@@ -201,6 +201,113 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   assert.deepEqual(detail.blocks, draft.blocks);
   assert.equal(detail.cover.url, photo.url);
+  assert.ok(
+    detail.related.length > 0 && detail.related.every((x) => x.id !== draft.id),
+  );
+  assert.match(detail.googleMapsUrl, /google\.com\/maps/);
+  const navPath = "admin/navigation";
+  const section = {
+    kind: "channel",
+    title: "City Walk",
+    id: "walk",
+    position: 0,
+  };
+  const shortcut = {
+    kind: "shortcut",
+    id: "parks",
+    title: "Parks",
+    page: 2,
+    position: 1,
+    iconKey: "mountain",
+    iconUrl: photo.url,
+    category: null,
+    channelId: null,
+  };
+  const putNav = (item, status = 200) =>
+    call(navPath, item, owner.token, status, "PUT");
+  const savePlacement = (props, status = 200) =>
+    call(
+      "admin/articles",
+      { ...draft, publish: true, ...props },
+      owner.token,
+      status,
+      "PUT",
+    );
+  await putNav(section);
+  await putNav({ ...shortcut, iconUrl: video.url }, 409);
+  await putNav(shortcut);
+  await putNav({ ...shortcut, id: "conflict", title: "Other" }, 409);
+  await putNav({
+    ...shortcut,
+    id: "to-walk",
+    title: "Walk",
+    position: 2,
+    channelId: section.id,
+  });
+  const home = S.HomeConfig.parse(
+    await call("home/config?regionId=sz&locale=en"),
+  );
+  assert.equal(home.channels[0].title, section.title);
+  assert.equal(home.shortcuts.find((x) => x.id === "parks").iconUrl, photo.url);
+  assert.equal(home.shortcuts.find((x) => x.id === "parks").page, 2);
+  assert.deepEqual(home.shortcuts.find((x) => x.id === "to-walk").target, {
+    kind: "channel",
+    targetId: "walk",
+  });
+  const target = {
+    channelId: "walk",
+    categoryId: "parks",
+    recommended: false,
+    authorRating: 4.7,
+  };
+  await savePlacement({ ...target, channelId: null }, 400);
+  await savePlacement(target);
+  const inFeed = async (filter) =>
+    (await call("feed?regionId=sz&locale=en&" + filter)).items.find(
+      (p) => p.id === draft.id,
+    );
+  assert.equal(await inFeed("mode=city"), undefined);
+  assert.equal(await inFeed("mode=nearby&lat=22.54&lng=113.93"), undefined);
+  assert.equal(await inFeed("mode=city&categoryId=parks"), undefined);
+  assert.equal(
+    (await call("search?regionId=sz&q=Integration")).items.length,
+    0,
+  );
+  assert.equal((await inFeed("mode=channel&channelId=walk")).channelId, "walk");
+  assert.equal(
+    (await call("posts/coffee")).related.some((x) => x.id === draft.id),
+    false,
+  );
+  await call("posts/integration", undefined, null, 404);
+  await call("posts/integration?channelId=other", undefined, null, 404);
+  const inSection = await call("posts/integration?channelId=walk");
+  assert.equal(inSection.merchant.rating, 4.7);
+  assert.equal(inSection.authorRating, 4.7);
+  await call(
+    navPath + "?kind=shortcut&id=parks",
+    undefined,
+    owner.token,
+    409,
+    "DELETE",
+  );
+  await savePlacement({ ...target, recommended: true });
+  assert.ok(await inFeed("mode=city&categoryId=parks"));
+  assert.ok(await inFeed("mode=city"));
+  assert.ok(await inFeed("mode=channel&channelId=walk"));
+  await savePlacement({
+    channelId: null,
+    categoryId: null,
+    recommended: true,
+    authorRating: null,
+  });
+  for (const item of [shortcut, { kind: "shortcut", id: "to-walk" }, section])
+    await call(
+      navPath + "?kind=" + item.kind + "&id=" + item.id,
+      undefined,
+      owner.token,
+      200,
+      "DELETE",
+    );
   assert.equal(detail.media[1].url, video.url);
   assert.ok(detail.distanceM > 0 && detail.distanceM < 20000);
   for (const action of ["like", "save"]) {
@@ -477,6 +584,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   for (const key of ["users", "receipts", "campaigns", "metrics"])
     assert.deepEqual(limited[key], []);
   assert.ok(limited.shops.every((x) => !x.balanceMinor && !x.lockedMinor));
+  await call(navPath, section, reviewer.token, 403, "PUT");
   await call("admin/languages", { code: "fr" }, reviewer.token, 403);
   await call("admin/translations", {}, reviewer.token, 403);
   await call(

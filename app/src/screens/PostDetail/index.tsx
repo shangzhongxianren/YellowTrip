@@ -50,8 +50,8 @@ export default function PostDetail(
     uid = useAuthStore((s) => s.session?.userId),
     focused = useIsFocused();
   const detail = useQuery({
-    queryKey: [...postKey(id), point, uid],
-    queryFn: () => api.detail(id, point),
+    queryKey: [...postKey(id), point, uid, post.channelId],
+    queryFn: () => api.detail(id, point, post.channelId),
   });
   const p = detail.data;
   React.useEffect(() => {
@@ -73,7 +73,7 @@ export default function PostDetail(
       clearTimeout(timer);
     };
   }, [id, focused, p?.viewId]);
-  const comments = useComments(id),
+  const comments = useComments(id, !!p),
     list = useRef<LegendListRef>(null);
   const like = useReaction(id, "like"),
     save = useReaction(id, "save");
@@ -166,147 +166,177 @@ export default function PostDetail(
                 disabled={!p}
               />
             </View>
-            <LegendList
-              style={{ flex: 1 }}
-              ref={list}
-              testID="comments"
-              data={comments.rows}
-              estimatedItemSize={116}
-              keyExtractor={(x) => x.id}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              ListHeaderComponent={
-                <>
-                  <Review
-                    card={post}
-                    p={p}
-                    mediaStyle={mediaStyle}
-                    sort={comments.sort}
-                    changeSort={comments.changeSort}
+            {!p ? (
+              <View className="flex-1 items-center justify-center">
+                {detail.isError ? (
+                  <Button
+                    label="重新加载文章"
+                    onPress={() => void detail.refetch()}
                   />
-                  {detail.isError && (
-                    <Button
-                      label="重新加载文章"
-                      onPress={() => detail.refetch()}
-                    />
-                  )}
-                </>
-              }
-              renderItem={({ item }) => {
-                if ("kind" in item)
-                  return (
-                    <View
-                      style={{
-                        paddingLeft: 56,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      {item.loading ? (
-                        <Spinner />
-                      ) : item.error || item.more ? (
+                ) : (
+                  <Spinner />
+                )}
+              </View>
+            ) : (
+              <>
+                <LegendList
+                  style={{ flex: 1 }}
+                  ref={list}
+                  testID="comments"
+                  data={comments.rows}
+                  estimatedItemSize={116}
+                  keyExtractor={(x) => x.id}
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                  ListHeaderComponent={
+                    <>
+                      <Review
+                        openRelated={(item) =>
+                          props.navigation.push("PostDetail", {
+                            post: item,
+                            origin: { width: 0, height: 0, x: 0, y: 0 },
+                            sourceKey: "related:" + item.id,
+                          })
+                        }
+                        p={p}
+                        mediaStyle={mediaStyle}
+                        sort={comments.sort}
+                        changeSort={comments.changeSort}
+                      />
+                      {detail.isError && (
                         <Button
-                          variant="text"
-                          size="sm"
-                          label={item.error ? "重新加载回复" : "展开更多回复"}
-                          onPress={item.load}
-                        />
-                      ) : null}
-                      {item.collapse && (
-                        <Button
-                          variant="text"
-                          size="sm"
-                          label={"收起回复"}
-                          onPress={item.collapse}
+                          label="重新加载文章"
+                          onPress={() => detail.refetch()}
                         />
                       )}
-                    </View>
-                  );
-                return (
-                  <CommentRow
-                    item={item}
-                    authorId={author.id}
-                    compose={() => compose(item)}
+                    </>
+                  }
+                  renderItem={({ item }) => {
+                    if ("kind" in item)
+                      return (
+                        <View
+                          style={{
+                            paddingLeft: 56,
+                            flexDirection: "row",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          {item.loading ? (
+                            <Spinner />
+                          ) : item.error || item.more ? (
+                            <Button
+                              variant="text"
+                              size="sm"
+                              label={
+                                item.error ? "重新加载回复" : "展开更多回复"
+                              }
+                              onPress={item.load}
+                            />
+                          ) : null}
+                          {item.collapse && (
+                            <Button
+                              variant="text"
+                              size="sm"
+                              label={"收起回复"}
+                              onPress={item.collapse}
+                            />
+                          )}
+                        </View>
+                      );
+                    return (
+                      <CommentRow
+                        item={item}
+                        authorId={author.id}
+                        compose={() => compose(item)}
+                      />
+                    );
+                  }}
+                  onEndReached={() => {
+                    if (
+                      query.hasNextPage &&
+                      !query.isFetching &&
+                      !query.isError
+                    )
+                      void query.fetchNextPage();
+                  }}
+                  ListFooterComponent={
+                    query.isError ? (
+                      <Button
+                        label="重新加载评论"
+                        onPress={() =>
+                          query.isFetchNextPageError
+                            ? query.fetchNextPage()
+                            : query.refetch()
+                        }
+                      />
+                    ) : query.isFetching ? (
+                      <Spinner />
+                    ) : !comments.rows.length ? (
+                      <ListEnd label="还没有评论，来聊聊你的体验吧" />
+                    ) : !query.hasNextPage ? (
+                      <ListEnd label="暂无更多评论" />
+                    ) : null
+                  }
+                />
+                <View
+                  className="flex-row items-center gap-2 px-3 pt-1"
+                  style={{
+                    borderTopWidth: 1,
+                    borderColor: c.line,
+                    paddingBottom: insets.bottom + 5,
+                  }}
+                >
+                  <Tap
+                    accessibilityLabel="写评论"
+                    disabled={!p?.viewer.canComment}
+                    onPress={() => compose()}
+                    className="flex-1 flex-row items-center rounded-full px-3 gap-1"
+                    style={{ backgroundColor: c.soft, minHeight: 44 }}
+                  >
+                    <Icon name="edit" size={16} color={c.sub} />
+                    <Label muted size={13} lines={1} style={{ flexShrink: 1 }}>
+                      {compact ? "评论" : "说点什么…"}
+                    </Label>
+                  </Tap>
+                  <IconButton
+                    icon="heart"
+                    accessibilityLabel="点赞"
+                    selected={p?.viewer.liked}
+                    disabled={!p}
+                    loading={like.isPending}
+                    caption={String(p?.likeCount ?? post.likeCount)}
+                    onPress={async () => {
+                      if (await guard()) like.mutate(!p?.viewer.liked);
+                    }}
                   />
-                );
-              }}
-              onEndReached={() => {
-                if (query.hasNextPage && !query.isFetching && !query.isError)
-                  void query.fetchNextPage();
-              }}
-              ListFooterComponent={
-                query.isError ? (
-                  <Button
-                    label="重新加载评论"
+                  <IconButton
+                    icon="star"
+                    accessibilityLabel="收藏"
+                    selected={p?.viewer.saved}
+                    disabled={!p}
+                    loading={save.isPending}
+                    caption={String(p?.saveCount ?? 0)}
+                    onPress={async () => {
+                      if (await guard()) save.mutate(!p?.viewer.saved);
+                    }}
+                  />
+                  <IconButton
+                    icon="message"
+                    accessibilityLabel="查看评论"
+                    caption={String(p?.commentCount ?? 0)}
                     onPress={() =>
-                      query.isFetchNextPageError
-                        ? query.fetchNextPage()
-                        : query.refetch()
+                      comments.rows.length
+                        ? list.current?.scrollToIndex({
+                            index: 0,
+                            animated: true,
+                          })
+                        : compose()
                     }
                   />
-                ) : query.isFetching ? (
-                  <Spinner />
-                ) : !comments.rows.length ? (
-                  <ListEnd label="还没有评论，来聊聊你的体验吧" />
-                ) : !query.hasNextPage ? (
-                  <ListEnd label="暂无更多评论" />
-                ) : null
-              }
-            />
-            <View
-              className="flex-row items-center gap-2 px-3 pt-1"
-              style={{
-                borderTopWidth: 1,
-                borderColor: c.line,
-                paddingBottom: insets.bottom + 5,
-              }}
-            >
-              <Tap
-                accessibilityLabel="写评论"
-                disabled={!p?.viewer.canComment}
-                onPress={() => compose()}
-                className="flex-1 flex-row items-center rounded-full px-3 gap-1"
-                style={{ backgroundColor: c.soft, minHeight: 44 }}
-              >
-                <Icon name="edit" size={16} color={c.sub} />
-                <Label muted size={13} lines={1} style={{ flexShrink: 1 }}>
-                  {compact ? "评论" : "说点什么…"}
-                </Label>
-              </Tap>
-              <IconButton
-                icon="heart"
-                accessibilityLabel="点赞"
-                selected={p?.viewer.liked}
-                disabled={!p}
-                loading={like.isPending}
-                caption={String(p?.likeCount ?? post.likeCount)}
-                onPress={async () => {
-                  if (await guard()) like.mutate(!p?.viewer.liked);
-                }}
-              />
-              <IconButton
-                icon="star"
-                accessibilityLabel="收藏"
-                selected={p?.viewer.saved}
-                disabled={!p}
-                loading={save.isPending}
-                caption={String(p?.saveCount ?? 0)}
-                onPress={async () => {
-                  if (await guard()) save.mutate(!p?.viewer.saved);
-                }}
-              />
-              <IconButton
-                icon="message"
-                accessibilityLabel="查看评论"
-                caption={String(p?.commentCount ?? 0)}
-                onPress={() =>
-                  comments.rows.length
-                    ? list.current?.scrollToIndex({ index: 0, animated: true })
-                    : compose()
-                }
-              />
-            </View>
+                </View>
+              </>
+            )}
           </Animated.View>
         </Animated.View>
         <Animated.View pointerEvents="none" style={cover}>

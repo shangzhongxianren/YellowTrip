@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/admin/navigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_admin_navigation"];
+        put: operations["put_admin_navigation"];
+        post?: never;
+        delete: operations["delete_admin_navigation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/languages": {
         parameters: {
             query?: never;
@@ -625,6 +641,156 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_admin_navigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        channels: {
+                            id: string;
+                            title: string;
+                            position: number;
+                        }[];
+                        shortcuts: {
+                            id: string;
+                            title: string;
+                            position: number;
+                            page: number;
+                            /** @enum {string} */
+                            iconKey: "food" | "fun" | "hotel" | "coast" | "cafe" | "trips" | "night" | "gallery" | "ride" | "mountain" | "plane" | "pin";
+                            /** Format: uri */
+                            iconUrl: string | null;
+                            channelId: string | null;
+                            category: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    put_admin_navigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description JSON */
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    title: string;
+                    position: number;
+                    /** @enum {string} */
+                    kind: "channel";
+                } | {
+                    id: string;
+                    title: string;
+                    position: number;
+                    page: number;
+                    /** @enum {string} */
+                    iconKey: "food" | "fun" | "hotel" | "coast" | "cafe" | "trips" | "night" | "gallery" | "ride" | "mountain" | "plane" | "pin";
+                    /** Format: uri */
+                    iconUrl: string | null;
+                    channelId: string | null;
+                    category: string | null;
+                    /** @enum {string} */
+                    kind: "shortcut";
+                };
+            };
+        };
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    delete_admin_navigation: {
+        parameters: {
+            query: {
+                kind: "channel" | "shortcut";
+                id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
     get_admin_languages: {
         parameters: {
             query?: never;
@@ -1498,6 +1664,10 @@ export interface operations {
                             lockedMinor: number;
                         }[];
                         articles: {
+                            channelId?: string | null;
+                            categoryId?: string | null;
+                            recommended?: boolean;
+                            authorRating?: number | null;
                             id: string;
                             title: string;
                             regionId: string;
@@ -1638,6 +1808,10 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    channelId?: string | null;
+                    categoryId?: string | null;
+                    recommended?: boolean;
+                    authorRating?: number | null;
                     id: string;
                     title: string;
                     regionId: string;
@@ -2268,6 +2442,7 @@ export interface operations {
                             city?: string;
                             cityId?: string;
                             countryId?: string;
+                            popular?: boolean;
                         }[];
                         locatedId?: string | null;
                     };
@@ -2318,6 +2493,9 @@ export interface operations {
                             id: string;
                             label: string;
                             iconKey: string;
+                            /** Format: uri */
+                            iconUrl?: string | null;
+                            page?: number;
                             target: {
                                 /** @enum {string} */
                                 kind: "category" | "channel";
@@ -2369,6 +2547,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            channelId?: string;
                             id: string;
                             title: string;
                             cover: {
@@ -2445,6 +2624,7 @@ export interface operations {
                             /** @enum {string} */
                             kind: "post";
                             post: {
+                                channelId?: string;
                                 id: string;
                                 title: string;
                                 cover: {
@@ -2531,6 +2711,7 @@ export interface operations {
                 lat?: string;
                 lng?: string;
                 locale?: string;
+                channelId?: string;
             };
             header?: never;
             path: {
@@ -2547,6 +2728,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        channelId?: string;
                         id: string;
                         title: string;
                         cover: {
@@ -2579,6 +2761,36 @@ export interface operations {
                             canComment: boolean;
                         };
                         viewId?: string;
+                        related?: {
+                            channelId?: string;
+                            id: string;
+                            title: string;
+                            cover: {
+                                id: string;
+                                /** @enum {string} */
+                                kind: "image";
+                                /** Format: uri */
+                                url: string;
+                                width: number;
+                                height: number;
+                            };
+                            author: {
+                                id: string;
+                                nickname: string;
+                                /** Format: uri */
+                                avatarUrl: string | null;
+                                cityName: string | null;
+                                badge: string | null;
+                            };
+                            placeName: string | null;
+                            distanceM: number | null;
+                            promoted?: boolean;
+                            impressionId?: string;
+                            likeCount: number;
+                            viewer: {
+                                liked: boolean;
+                            };
+                        }[];
                         regionId?: string;
                         /** Format: uri */
                         googleMapsUrl?: string;
@@ -3111,6 +3323,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            channelId?: string;
                             id: string;
                             title: string;
                             cover: {

@@ -9,6 +9,417 @@
     "parameters": {}
   },
   "paths": {
+    "/api/v1/admin/navigation": {
+      "get": {
+        "operationId": "get_admin_navigation",
+        "responses": {
+          "200": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "channels": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 16
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 999
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "position"
+                        ]
+                      }
+                    },
+                    "shortcuts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 16
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 15
+                          },
+                          "page": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          },
+                          "iconKey": {
+                            "type": "string",
+                            "enum": [
+                              "food",
+                              "fun",
+                              "hotel",
+                              "coast",
+                              "cafe",
+                              "trips",
+                              "night",
+                              "gallery",
+                              "ride",
+                              "mountain",
+                              "plane",
+                              "pin"
+                            ]
+                          },
+                          "iconUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uri"
+                          },
+                          "channelId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "category": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 80
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "position",
+                          "page",
+                          "iconKey",
+                          "iconUrl",
+                          "channelId",
+                          "category"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "channels",
+                    "shortcuts"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "put_admin_navigation",
+        "requestBody": {
+          "description": "JSON",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 16
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 999
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "channel"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "position",
+                      "kind"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 16
+                      },
+                      "position": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 15
+                      },
+                      "page": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20
+                      },
+                      "iconKey": {
+                        "type": "string",
+                        "enum": [
+                          "food",
+                          "fun",
+                          "hotel",
+                          "coast",
+                          "cafe",
+                          "trips",
+                          "night",
+                          "gallery",
+                          "ride",
+                          "mountain",
+                          "plane",
+                          "pin"
+                        ]
+                      },
+                      "iconUrl": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "format": "uri"
+                      },
+                      "channelId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                      },
+                      "category": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "shortcut"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "position",
+                      "page",
+                      "iconKey",
+                      "iconUrl",
+                      "channelId",
+                      "category",
+                      "kind"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_admin_navigation",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "channel",
+                "shortcut"
+              ]
+            },
+            "required": true,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/languages": {
       "get": {
         "operationId": "get_admin_languages",
@@ -2094,6 +2505,31 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "channelId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "categoryId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "recommended": {
+                            "type": "boolean"
+                          },
+                          "authorRating": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 5
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -2588,6 +3024,31 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "channelId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                  },
+                  "categoryId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                  },
+                  "recommended": {
+                    "type": "boolean"
+                  },
+                  "authorRating": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 5
+                  },
                   "id": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -4013,6 +4474,9 @@
                           "countryId": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "popular": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -4146,6 +4610,17 @@
                           "iconKey": {
                             "type": "string",
                             "minLength": 1
+                          },
+                          "iconUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uri"
+                          },
+                          "page": {
+                            "type": "integer",
+                            "minimum": 0
                           },
                           "target": {
                             "type": "object",
@@ -4324,6 +4799,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "channelId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -4611,6 +5090,10 @@
                               "post": {
                                 "type": "object",
                                 "properties": {
+                                  "channelId": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                  },
                                   "id": {
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -4993,6 +5476,15 @@
             "required": false,
             "name": "locale",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "required": false,
+            "name": "channelId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -5003,6 +5495,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "channelId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                    },
                     "id": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -5142,6 +5638,149 @@
                     "viewId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                    },
+                    "related": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "channelId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "cover": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "image"
+                                ]
+                              },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "exclusiveMinimum": 0
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "url",
+                              "width",
+                              "height"
+                            ]
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                              },
+                              "nickname": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "avatarUrl": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "uri"
+                              },
+                              "cityName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "minLength": 1
+                              },
+                              "badge": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "nickname",
+                              "avatarUrl",
+                              "cityName",
+                              "badge"
+                            ]
+                          },
+                          "placeName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "distanceM": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 0
+                          },
+                          "promoted": {
+                            "type": "boolean"
+                          },
+                          "impressionId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "likeCount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "viewer": {
+                            "type": "object",
+                            "properties": {
+                              "liked": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "liked"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "cover",
+                          "author",
+                          "placeName",
+                          "distanceM",
+                          "likeCount",
+                          "viewer"
+                        ]
+                      },
+                      "maxItems": 6
                     },
                     "regionId": {
                       "type": "string",
@@ -6663,6 +7302,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "channelId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"

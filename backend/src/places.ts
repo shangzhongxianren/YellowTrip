@@ -150,12 +150,19 @@ export async function regionList(
   sql: postgres.Sql,
   q: ReturnType<typeof S.Coordinates.parse>,
   id?: string,
+  includePopular = false,
 ) {
   const point =
     q.lng && q.lat
       ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
       : sql`null::gis.geography`;
   const rows = await sql`select r.id,r.city_id,n.id country_id,to_jsonb(r) area,
+ ${
+   includePopular
+     ? sql`r.city_id in (select rr.city_id from trip.articles a join trip.regions rr on rr.id=a.region_id left join trip.placements p on p.post_id=a.id
+ where a.published_at<=now() and coalesce(p.recommended,true) group by rr.city_id order by count(*) desc,rr.city_id limit 12)`
+     : sql`false`
+ } popular,
  jsonb_build_object('name',c.name,'translations',c.translations,'languages',c.languages) city,
  to_jsonb(n) country,case when gis.st_dwithin(c.center,${point},c.radius_km*1000) then gis.st_distance(c.center,${point}) end distance
  from trip.regions r join trip.cities c on c.id=r.city_id join trip.countries n on n.id=c.country_id
@@ -180,6 +187,7 @@ export async function regionList(
       id: row.id,
       cityId: row.city_id,
       countryId: row.country_id,
+      popular: row.popular,
       name,
       city,
       country,

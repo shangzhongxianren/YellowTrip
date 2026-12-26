@@ -7,13 +7,16 @@ const city = preferences.getString("regionId") ?? "sz";
 export const useTrip = create<{
   theme: Theme;
   city: string;
+  recent: string[];
   autoCity: boolean;
   useLocation: () => void;
   setTheme: (theme: Theme) => void;
   setCity: (city: string) => void;
-}>((set) => ({
+}>((set, get) => ({
   theme: mode === "light" || mode === "dark" ? mode : "system",
   city: String(city),
+  recent:
+    preferences.getString("recentRegions")?.split(",").filter(Boolean) ?? [],
   autoCity:
     preferences.getBoolean("autoCity") ?? !preferences.contains("regionId"),
   useLocation: () => {
@@ -27,6 +30,11 @@ export const useTrip = create<{
   setCity: (city) => {
     preferences.set("regionId", city);
     preferences.set("autoCity", false);
-    set({ city, autoCity: false });
+    const recent = [city, ...get().recent.filter((id) => id !== city)].slice(
+      0,
+      8,
+    );
+    preferences.set("recentRegions", recent.join(","));
+    set({ city, recent, autoCity: false });
   },
 }));

@@ -263,6 +263,17 @@ export const submitTranslation = (
       : client.POST("/api/v1/admin/translations", { body: key }),
     S.Success,
   );
+export const loadNavigation = () =>
+  parse(client.GET("/api/v1/admin/navigation"), S.Navigation);
+export const saveNavigation = (body: S.NavItem) =>
+  parse(client.PUT("/api/v1/admin/navigation", { body }), S.Success);
+export const removeNavigation = (
+  query: ReturnType<typeof S.NavigationKey.parse>,
+) =>
+  parse(
+    client.DELETE("/api/v1/admin/navigation", { params: { query } }),
+    S.Success,
+  );
 export const loadStaff = () =>
   parse(client.GET("/api/v1/admin/staff"), S.StaffList);
 export function saveStaff(

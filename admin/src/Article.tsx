@@ -42,6 +42,10 @@ export type Block = {
 };
 export type Post = {
   id?: string;
+  channelId?: string | null;
+  categoryId?: string | null;
+  recommended?: boolean;
+  authorRating?: number | null;
   weight?: number;
   lat?: number | null;
   lng?: number | null;
@@ -230,6 +234,14 @@ export function Article({
         <div className="grid gap-5">
           <Card className="!gap-4">
             <h2>发布信息</h2>
+            <p>
+              {p.recommended === false
+                ? "仅专栏展示"
+                : p.channelId
+                  ? "默认推荐与专栏"
+                  : "默认推荐"}
+              {p.authorRating ? " · 作者评分 " + p.authorRating + " 星" : ""}
+            </p>
             <div className="flex justify-between">
               发布人<b>{p.author || "管理员"}</b>
             </div>

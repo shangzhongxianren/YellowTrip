@@ -140,6 +140,10 @@ function detail(p: Post): S.Detail {
       isBlocked: false,
       canComment: true,
     },
+    related: posts
+      .filter((x) => x.id !== p.id && x.city === p.city)
+      .slice(0, 3)
+      .map(card),
     media: p.gallery.map((i) => picture(i)),
     body: p.intro + "\n\n" + p.body,
     publishedAt: date(0),

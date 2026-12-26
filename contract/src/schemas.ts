@@ -10,11 +10,51 @@ export const Region = z.object({
   city: Name.optional(),
   cityId: Id.optional(),
   countryId: Id.optional(),
+  popular: z.boolean().optional(),
 });
 export const Regions = z.object({
   items: z.array(Region),
   locatedId: Id.nullable().optional(),
 });
+export const Section = z.object({
+  id: Id,
+  title: z.string().trim().min(1).max(16),
+  position: Count.max(999),
+});
+export const Shortcut = Section.extend({
+  page: Count.min(1).max(20),
+  position: Count.min(1).max(15),
+  iconKey: z.enum([
+    "food",
+    "fun",
+    "hotel",
+    "coast",
+    "cafe",
+    "trips",
+    "night",
+    "gallery",
+    "ride",
+    "mountain",
+    "plane",
+    "pin",
+  ]),
+  iconUrl: url.nullable(),
+  channelId: Id.nullable(),
+  category: z.string().trim().min(1).max(80).nullable(),
+});
+export const NavigationItem = z.discriminatedUnion("kind", [
+  Section.extend({ kind: z.literal("channel") }),
+  Shortcut.extend({ kind: z.literal("shortcut") }),
+]);
+export const NavigationKey = z.object({
+  kind: z.enum(["channel", "shortcut"]),
+  id: Id,
+});
+export const Navigation = z.object({
+  channels: z.array(Section),
+  shortcuts: z.array(Shortcut),
+});
+export type NavItem = z.infer<typeof NavigationItem>;
 export const HomeConfig = z.object({
   regionId: Id,
   searchHint: z.string(),
@@ -25,6 +65,8 @@ export const HomeConfig = z.object({
       id: Id,
       label: Name,
       iconKey: Name,
+      iconUrl: url.nullable().optional(),
+      page: Count.optional(),
       target: z.object({ kind: z.enum(["category", "channel"]), targetId: Id }),
     }),
   ),
@@ -50,6 +92,7 @@ export const Video = Picture.extend({
 });
 const viewer = z.object({ liked: z.boolean() });
 export const PostCard = z.object({
+  channelId: Id.optional(),
   id: Id,
   title: Name,
   cover: Picture,
@@ -82,6 +125,7 @@ export const ContentBlock = z.object({
 });
 export const PostDetail = PostCard.extend({
   viewId: Id.optional(),
+  related: z.array(PostCard).max(6).optional(),
   regionId: Id.optional(),
   googleMapsUrl: url.optional(),
   media: z.array(z.discriminatedUnion("kind", [Picture, Video])).min(1),
@@ -288,6 +332,14 @@ export type Reply = z.infer<typeof Comment>;
 export type ImageData = z.infer<typeof Picture>;
 export type Query = z.infer<typeof FeedQuery>;
 
+export const DetailQuery = z
+  .object({
+    lat: coord(90),
+    lng: coord(180),
+    locale: Language.optional(),
+    channelId: Id.optional(),
+  })
+  .refine((q) => !!q.lat === !!q.lng);
 export const Coordinates = z
   .object({ lat: coord(90), lng: coord(180), locale: Language.optional() })
   .refine((q) => !!q.lat === !!q.lng);
@@ -380,6 +432,10 @@ export const Upload = z.object({
   durationMs: Count.max(900000).optional(),
 });
 export const ArticleInput = z.object({
+  channelId: Id.nullable().optional(),
+  categoryId: Id.nullable().optional(),
+  recommended: z.boolean().optional(),
+  authorRating: z.number().min(1).max(5).nullable().optional(),
   id: Id,
   title: z.string().trim().min(1).max(160),
   regionId: Id,
@@ -545,6 +601,14 @@ export const errors = {
   TRANSLATION_FAILED: [
     "Translation unavailable. Retry later.",
     "AI 翻译暂时不可用，请稍后重试或手动填写",
+  ],
+  NAV_LINK: [
+    "Assign a section before disabling recommendations.",
+    "关闭默认推荐前请关联专栏",
+  ],
+  NAV_CONFLICT: [
+    "Check references, title, icon and position.",
+    "请检查关联、名称、图标或页内位置是否冲突",
   ],
   INVALID_INPUT: ["Check the submitted fields.", "请检查输入内容"],
   NOT_FOUND: ["Content not found.", "内容不存在"],

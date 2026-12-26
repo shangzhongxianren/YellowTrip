@@ -9,12 +9,14 @@ export type Resource =
   | "Region"
   | "Merchant"
   | "Billing"
+  | "Navigation"
   | "Language"
   | "Staff";
 type Action = "read" | "write";
 export function adminAbility(role?: Role) {
   const operations: Resource[] = [
     "Article",
+    "Navigation",
     "Dashboard",
     "User",
     "Region",

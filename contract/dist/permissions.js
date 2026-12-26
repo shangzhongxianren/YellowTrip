@@ -5,6 +5,7 @@ const ability_1 = require("@casl/ability");
 function adminAbility(role) {
     const operations = [
         "Article",
+        "Navigation",
         "Dashboard",
         "User",
         "Region",

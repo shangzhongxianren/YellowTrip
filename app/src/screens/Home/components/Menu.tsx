@@ -1,68 +1,203 @@
-import React from "react";
-import { View } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
+import React, { useState } from "react";
+import { View } from "react-native";
+import { Image } from "expo-image";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, {
+  runOnJS,
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  useReducedMotion,
+} from "react-native-reanimated";
 import { Icon, Label, Tap, yellow, type IconName } from "../../../components";
 import { artwork } from "../../../artwork";
 import { useUI } from "../../../hooks/useUI";
-import { api } from "../../../api/client";
+import type { api } from "../../../api/client";
 type Items = Awaited<ReturnType<typeof api.config>>["shortcuts"];
+function TileIcon({ item, size }: { item: Items[number]; size: number }) {
+  const [broken, setBroken] = useState("");
+  if (item.iconUrl && item.iconUrl !== broken)
+    return (
+      <Image
+        source={{ uri: item.iconUrl, cacheKey: item.iconUrl }}
+        recyclingKey={item.iconUrl}
+        cachePolicy="disk"
+        contentFit="contain"
+        style={{ width: size, height: size, borderRadius: 10 }}
+        onError={() => setBroken(item.iconUrl!)}
+      />
+    );
+  return (
+    <Icon
+      name={
+        "icons/" + item.iconKey in artwork ? (item.iconKey as IconName) : "pin"
+      }
+      size={size}
+    />
+  );
+}
 export function Menu({
   items,
   active,
   onSelect,
+  parent,
 }: {
   items: Items;
   active?: string;
   onSelect: (item: Items[number]) => void;
+  parent: ReturnType<typeof Gesture.Pan>;
 }) {
-  const { c, size, fontScale, width } = useUI();
-  const columns = Math.max(
-    2,
-    Math.min(5, Math.floor(width / (size(13) * 4.5 * fontScale))),
-  );
-  const h = size(43) + Math.ceil(size(13) * 1.5 * fontScale);
+  const { c, width, size, fontScale } = useUI();
+  const grouped = new Map<number, Items>();
+  for (const item of items) {
+    const page = item.page ?? 1;
+    if (!grouped.has(page)) grouped.set(page, []);
+    grouped.get(page)!.push(item);
+  }
+  const pages = [...grouped.values()];
+  const last = pages.length - 1;
+  const [current, setCurrent] = useState(0);
+  const position = useSharedValue(0);
+  const reduce = useReducedMotion();
+  const h = size(46) + Math.ceil(size(13) * 1.5 * fontScale);
+  const heights = pages.map((list) => Math.ceil(list.length / 5) * h);
+  const index = Math.min(current, Math.max(0, last));
+  React.useEffect(() => {
+    position.value = index;
+  }, [position, index, last]);
+  const animate = useAnimatedStyle(() => {
+    const value = Math.max(0, Math.min(position.value, last));
+    const low = Math.floor(value),
+      high = Math.ceil(value);
+    return {
+      height:
+        (heights[low] ?? 0) +
+        ((heights[high] ?? 0) - (heights[low] ?? 0)) * (value - low),
+      transform: [{ translateX: -value * width }],
+    };
+  });
+  const duration = reduce ? 0 : 205;
+  const pan = Gesture.Pan()
+    .enabled(last > 0)
+    .activeOffsetX([-10, 10])
+    .failOffsetY([-10, 10])
+    .blocksExternalGesture(parent)
+    .onUpdate((e) => {
+      position.value = Math.max(
+        0,
+        Math.min(index - e.translationX / width, last),
+      );
+    })
+    .onEnd((e) => {
+      const dir =
+        Math.abs(e.velocityX) > 450
+          ? -Math.sign(e.velocityX)
+          : Math.abs(e.translationX) > width * 0.22
+            ? -Math.sign(e.translationX)
+            : 0;
+      const target = Math.max(0, Math.min(index + dir, last));
+      position.value = withTiming(target, { duration }, (ok) => {
+        if (ok) runOnJS(setCurrent)(target);
+      });
+    })
+    .onFinalize((_, ok) => {
+      if (!ok) position.value = withTiming(index, { duration });
+    });
+  if (!items.length) return null;
   return (
     <View
-      style={{
-        height: h * Math.ceil(items.length / columns) + 12,
-        backgroundColor: c.card,
-        paddingVertical: 6,
-      }}
+      testID="shortcuts"
+      style={{ backgroundColor: c.card, paddingTop: 6, overflow: "hidden" }}
     >
-      <LegendList
-        data={items}
-        estimatedItemSize={h}
-        scrollEnabled={false}
-        numColumns={columns}
-        keyExtractor={(x) => x.id}
-        extraData={active}
-        renderItem={({ item }) => (
-          <Tap
-            onPress={() => onSelect(item)}
-            accessibilityState={{ selected: item.target.targetId === active }}
-            className="items-center justify-center"
-            style={{ height: h }}
-          >
+      <GestureDetector gesture={pan} touchAction="pan-y">
+        <Animated.View
+          style={[
+            {
+              width: width * pages.length,
+              flexDirection: "row",
+              overflow: "hidden",
+            },
+            animate,
+          ]}
+        >
+          {pages.map((list, i) => (
             <View
-              className="rounded-xl"
+              key={list[0].page ?? 1}
+              accessibilityElementsHidden={i !== index}
+              importantForAccessibility={
+                i !== index ? "no-hide-descendants" : "auto"
+              }
               style={{
-                backgroundColor:
-                  active === item.target.targetId ? yellow : "transparent",
+                width,
+                height: heights[i],
               }}
             >
-              <Icon
-                name={
-                  "icons/" + item.iconKey in artwork
-                    ? (item.iconKey as IconName)
-                    : "pin"
-                }
-                size={size(37)}
+              <LegendList
+                data={list}
+                numColumns={5}
+                scrollEnabled={false}
+                estimatedItemSize={h}
+                keyExtractor={(item) => item.id}
+                extraData={active}
+                renderItem={({ item }) => {
+                  const selected =
+                    item.target.kind === "category" &&
+                    item.target.targetId === active;
+                  return (
+                    <Tap
+                      key={item.id}
+                      accessibilityState={{ selected }}
+                      onPress={() => onSelect(item)}
+                      className="items-center justify-center"
+                      style={{ height: h }}
+                    >
+                      <View
+                        className="rounded-xl"
+                        style={{
+                          backgroundColor: selected ? yellow : "transparent",
+                          padding: 2,
+                        }}
+                      >
+                        <TileIcon item={item} size={size(36)} />
+                      </View>
+                      <Label lines={1} size={12} bold={selected}>
+                        {item.label}
+                      </Label>
+                    </Tap>
+                  );
+                }}
               />
             </View>
-            <Label size={13}>{item.label}</Label>
-          </Tap>
-        )}
-      />
+          ))}
+        </Animated.View>
+      </GestureDetector>
+      {last > 0 && (
+        <View className="flex-row justify-center">
+          {pages.map((p, i) => (
+            <Tap
+              key={p[0].page ?? 1}
+              accessibilityLabel={"分类第" + (i + 1) + "页"}
+              accessibilityState={{ selected: index === i }}
+              onPress={() => {
+                position.value = withTiming(i, { duration }, (ok) => {
+                  if (ok) runOnJS(setCurrent)(i);
+                });
+              }}
+              style={{ paddingVertical: 9, paddingHorizontal: 2 }}
+            >
+              <View
+                style={{
+                  height: 4,
+                  borderRadius: 3,
+                  width: index === i ? 16 : 8,
+                  backgroundColor: index === i ? yellow : c.line,
+                }}
+              />
+            </Tap>
+          ))}
+        </View>
+      )}
     </View>
   );
 }

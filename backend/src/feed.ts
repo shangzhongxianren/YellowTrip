@@ -8,6 +8,7 @@ import {
   type Bindings,
   type Ctx,
 } from "./http.ts";
+import { readNavigation } from "./navigation.ts";
 import { regionList } from "./places.ts";
 import { actor } from "./auth.ts";
 import { withDatabase } from "./database.ts";
@@ -26,30 +27,32 @@ function query<T>(c: Ctx, schema: { parse: (x: unknown) => T }) {
 }
 feed.get(route("/api/v1/regions"), async (c) => {
   const q = query(c, S.Coordinates);
-  return c.json(await withDatabase(dbUrl(c), (sql) => regionList(sql, q)));
+  return c.json(
+    await withDatabase(dbUrl(c), (sql) => regionList(sql, q, undefined, true)),
+  );
 });
 feed.get(route("/api/v1/home/config"), async (c) => {
   const { regionId, locale } = query(c, S.HomeQuery);
-  const channels = await withDatabase(dbUrl(c), async (sql) => {
-    const visible = locale
-      ? (await regionList(sql, { locale })).items.map((x) => x.id)
-      : null;
-    if (visible && !visible.includes(regionId)) return [];
-    return sql`select min(s.id) id,s.category title from trip.shops s join trip.regions r on s.region=r.id
- where s.active and r.city_id=(select city_id from trip.regions where id=${regionId})
- ${visible ? sql`and r.id in ${sql(visible)}` : sql``} group by s.category order by 2`;
+  const { channels, shortcuts } = await withDatabase(dbUrl(c), async (sql) => {
+    if (!(await regionList(sql, { locale }, regionId)).items.length)
+      return { channels: [], shortcuts: [] };
+    return readNavigation(sql);
   });
   return c.json(
     S.HomeConfig.parse({
       regionId,
       searchHint: "搜索文章、地点或商户",
-      version: 1,
+      version: 2,
       channels,
-      shortcuts: channels.map((x) => ({
+      shortcuts: shortcuts.map((x) => ({
         id: x.id,
         label: x.title,
-        iconKey: "pin",
-        target: { kind: "category", targetId: x.id },
+        page: x.page,
+        iconKey: x.iconKey,
+        iconUrl: x.iconUrl,
+        target: x.channelId
+          ? { kind: "channel", targetId: x.channelId }
+          : { kind: "category", targetId: x.id },
       })),
     }),
   );
@@ -192,7 +195,7 @@ feed.get(route("/api/v1/search"), async (c) => {
   );
 });
 feed.get(route("/api/v1/posts/{postId}"), async (c) => {
-  const q = query(c, S.Coordinates),
+  const q = query(c, S.DetailQuery),
     user = await userId(c),
     id = c.req.param("postId")!;
   const result = await withDatabase(dbUrl(c), async (sql) => {
@@ -200,7 +203,27 @@ feed.get(route("/api/v1/posts/{postId}"), async (c) => {
     if (!row) throw new ApiFailure(404, "NOT_FOUND");
     const [view] =
       await sql`insert into trip.views(post_id,user_id) values(${id},${user ?? null}) returning id`;
-    return detail(row, view.id);
+    const related = await catalog(sql, {
+      locale: q.locale,
+      lat: q.lat,
+      lng: q.lng,
+      user,
+      regionId: row.region_id,
+      relatedTo: id,
+    });
+    return detail(
+      row,
+      view.id,
+      related
+        .sort(
+          (a, b) =>
+            Number(b.category === row.category) -
+              Number(a.category === row.category) ||
+            score(b).natural - score(a).natural,
+        )
+        .slice(0, 4)
+        .map(card),
+    );
   });
   return c.json(result);
 });

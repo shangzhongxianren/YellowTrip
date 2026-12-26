@@ -4,7 +4,12 @@ import { useAuthStore } from "../../../auth/store";
 import { api } from "../../../api/client";
 import { useConfig } from "../../../../config";
 import { useTrip } from "../../../store";
-export function useFeed(tab: string, search: string, categoryId?: string) {
+export function useFeed(
+  tab: string,
+  search: string,
+  categoryId?: string,
+  validRegion = true,
+) {
   const { config } = useConfig(),
     regionId = useTrip((s) => s.city);
   const point = usePosition((s) => s.point),
@@ -13,7 +18,10 @@ export function useFeed(tab: string, search: string, categoryId?: string) {
     tab === "city" || tab === "following" || tab === "nearby" ? tab : "channel";
   return useInfiniteQuery({
     queryKey: ["feed", regionId, tab, search, categoryId, config, point, uid],
-    enabled: (mode !== "nearby" || !!point) && (mode !== "following" || !!uid),
+    enabled:
+      validRegion &&
+      (mode !== "nearby" || !!point) &&
+      (mode !== "following" || !!uid),
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) =>
       search

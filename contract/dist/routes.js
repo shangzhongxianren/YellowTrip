@@ -49,6 +49,23 @@ const toggle = { ...json(s.Toggle), required: true };
 exports.routes = [
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/admin/navigation",
+        responses: ok(s.Navigation),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/admin/navigation",
+        request: { body: { ...json(s.NavigationItem), required: true } },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "delete",
+        path: "/api/v1/admin/navigation",
+        request: { query: s.NavigationKey },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/admin/languages",
         responses: ok(s.Languages),
     }),
@@ -271,7 +288,7 @@ exports.routes = [
     (0, zod_openapi_1.createRoute)({
         method: "get",
         path: "/api/v1/posts/{postId}",
-        request: { params: post, query: s.Coordinates },
+        request: { params: post, query: s.DetailQuery },
         responses: ok(s.PostDetail),
     }),
     (0, zod_openapi_1.createRoute)({

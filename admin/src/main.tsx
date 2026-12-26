@@ -48,6 +48,8 @@ import { Store } from "lucide-react";
 import { Dashboard } from "./Dashboard";
 import { restore, logout, useSession, saveArticle, loadAdmin } from "./api";
 import { Login } from "./Login";
+import { NavigationPage } from "./NavigationPage";
+import { PanelsTopLeft, LayoutGrid } from "lucide-react";
 import { LanguagesPage } from "./Languages";
 import { StaffPage, roles } from "./Staff";
 import "./style.css";
@@ -62,6 +64,8 @@ const pages = [
   "商户管理",
   "管理员管理",
   "语言管理",
+  "专栏管理",
+  "金刚区",
 ];
 const icons = [
   LayoutDashboard,
@@ -73,6 +77,8 @@ const icons = [
   Store,
   ShieldCheck,
   Languages,
+  PanelsTopLeft,
+  LayoutGrid,
 ];
 const paths = [
   "/overview",
@@ -84,6 +90,8 @@ const paths = [
   "/merchants",
   "/staff",
   "/languages",
+  "/channels",
+  "/shortcuts",
 ] as const;
 const pageResources: Record<(typeof paths)[number], Resource> = {
   "/overview": "Dashboard",
@@ -95,6 +103,8 @@ const pageResources: Record<(typeof paths)[number], Resource> = {
   "/merchants": "Merchant",
   "/staff": "Staff",
   "/languages": "Language",
+  "/channels": "Navigation",
+  "/shortcuts": "Navigation",
 };
 const root = createRootRoute({
   component: App,
@@ -246,7 +256,7 @@ function Console({
   const page = requested;
   const canWrite = ability.can("write", "Article");
   const editing = editRequested && canWrite;
-  const visible = [0, 1, 2, 6, 5, 3, 7, 4, 8].filter((i) =>
+  const visible = [0, 1, 2, 9, 10, 6, 5, 3, 7, 4, 8].filter((i) =>
     ability.can(i === 2 ? "write" : "read", pageResources[paths[i]]),
   );
   useLayoutEffect(() => {
@@ -464,6 +474,13 @@ function Console({
               post={current}
               back={() => navigate(1)}
               publish={canWrite ? () => save(current, true) : undefined}
+            />
+          ) : page === 9 || page === 10 ? (
+            <NavigationPage
+              key={page}
+              shortcut={page === 10}
+              articles={data.articles}
+              shops={data.shops}
             />
           ) : page === 8 ? (
             <LanguagesPage writable={ability.can("write", "Language")} />
