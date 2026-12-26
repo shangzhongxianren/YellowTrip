@@ -19,6 +19,7 @@ export default function Launch({
   return (
     <View
       testID="launch"
+      collapsable={false}
       onLayout={onLayout}
       style={[
         StyleSheet.absoluteFill,

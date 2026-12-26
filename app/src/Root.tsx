@@ -28,7 +28,7 @@ import { StoreFavorites } from "./screens/Reviews";
 import { WriteReview } from "./screens/WriteReview";
 import { Topic, Connections, Shop, Product, Block } from "./screens/Showcase";
 import PostDetail from "./screens/PostDetail";
-import { syncUpdates } from "./updates";
+import { releaseLaunchOverlay, syncUpdates } from "./updates";
 import { startLaunchUpdate, downloadStatus, type UpdateStatus } from "./ota";
 import PreviewAdmin from "../PreviewAdmin";
 const Stack = createStackNavigator<Routes>();
@@ -62,6 +62,9 @@ function Shell() {
     if (!navigationReady) return;
     return startLaunchUpdate(syncUpdates, setStatus, () => setReady(true));
   }, [navigationReady]);
+  useEffect(() => {
+    if (ready) releaseLaunchOverlay();
+  }, [ready]);
   return (
     <View
       style={{

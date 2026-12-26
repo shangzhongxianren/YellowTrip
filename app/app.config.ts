@@ -64,6 +64,7 @@ export default ({ config }: ConfigContext) => {
         { locationWhenInUsePermission: "用于显示附近的文章和到目的地的距离。" },
       ],
       fixRevopushOnCreate,
+      "./native/withLaunchOverlay.cjs",
       ["expo-build-properties", { ios: { deploymentTarget: "15.5" } }],
       [
         "expo-splash-screen",

@@ -54,6 +54,36 @@ test("disabled OTA skips the wait and offline errors allow startup", async (t) =
   assert.deepEqual(events, ["home", "更新暂不可用，继续使用当前版本", "home"]);
 });
 
+test("new runtime goes directly to the mounted home without replaying launch status", async () => {
+  const events = [];
+  startLaunchUpdate(
+    async () => "applied",
+    assert.fail,
+    () => events.push("home"),
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(events, ["home"]);
+});
+
+test("a slow native handoff cannot restart after the launch deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const events = [];
+  const frame = Promise.withResolvers();
+  startLaunchUpdate(
+    async () => async (stillLaunching) => {
+      await frame.promise;
+      if (stillLaunching()) events.push("restart");
+    },
+    () => {},
+    () => events.push("home"),
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(5000);
+  frame.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(events, ["home"]);
+});
+
 test("an active download can outlast the check and reloads before home", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const events = [];

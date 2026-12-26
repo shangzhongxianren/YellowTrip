@@ -16,7 +16,11 @@ export function downloadStatus(received: number, total: number): UpdateStatus {
 // Only the launch screen may reload JS. A slow sync can finish in the
 // background, but must never interrupt someone already using the app.
 export function startLaunchUpdate(
-  sync: (report: Report) => Promise<void | (() => void)> | undefined,
+  sync: (
+    report: Report,
+  ) =>
+    | Promise<void | "applied" | ((stillLaunching: () => boolean) => void)>
+    | undefined,
   render: Report,
   finish: () => void,
 ) {
@@ -49,6 +53,7 @@ export function startLaunchUpdate(
     void task
       .then((reload) => {
         if (closed) return;
+        if (reload === "applied") return done();
         if (!reload) {
           wait(650);
           return;
@@ -56,7 +61,7 @@ export function startLaunchUpdate(
         clearTimeout(limit);
         render({ message: "正在启用最新版本" });
         wait(5000); // Fall through if the native runtime cannot reload.
-        return reload();
+        return reload(() => !closed);
       })
       .catch(() => {
         if (closed) return;

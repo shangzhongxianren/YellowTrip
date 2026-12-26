@@ -1,7 +1,14 @@
 import Constants from "expo-constants";
 import CodePush from "@revopush/react-native-code-push";
-import { Platform } from "react-native";
+import { NativeModules, Platform } from "react-native";
 import { downloadStatus, type Report } from "./ota";
+
+const overlay = NativeModules.TripLaunchOverlay as
+  { hold(): Promise<void>; release(): void } | undefined;
+
+export function releaseLaunchOverlay() {
+  overlay?.release();
+}
 
 let started = false;
 export function syncUpdates(report: Report) {
@@ -16,6 +23,12 @@ export function syncUpdates(report: Report) {
 }
 
 async function synchronize(report: Report) {
+  // Navigation has mounted. A new bundle must acknowledge startup for rollback
+  // protection, but should not start another network check during the handoff.
+  if ((await CodePush.getUpdateMetadata().catch(() => null))?.isFirstRun) {
+    await CodePush.notifyAppReady();
+    return "applied" as const;
+  }
   const status = CodePush.SyncStatus;
   report({ message: "正在检查更新" });
   const result = await CodePush.sync(
@@ -34,7 +47,17 @@ async function synchronize(report: Report) {
       report(downloadStatus(receivedBytes, totalBytes)),
   );
   if (result === status.UPDATE_INSTALLED) {
-    return () => CodePush.restartApp(true);
+    return async (stillLaunching: () => boolean) => {
+      if (overlay) {
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+        if (!stillLaunching()) return;
+        await overlay.hold().catch(() => {});
+      }
+      if (stillLaunching()) CodePush.restartApp(true);
+      else releaseLaunchOverlay();
+    };
   } else if (result === status.UP_TO_DATE) {
     report({ message: "已是最新版本" });
   } else {
