@@ -17,7 +17,7 @@ import Animated, {
   useAnimatedStyle,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import { ItemDiscussion, RichBody } from "./ItemDiscussion";
+import { ItemDiscussion } from "./ItemDiscussion";
 import React, { useState } from "react";
 import { View, Linking, Alert } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
@@ -410,7 +410,6 @@ function SectionTile({
     portrait = s.kind === "team",
     gallery = s.kind === "gallery",
     solo = !hero && s.items.length === 1;
-  const rich = hero && i.blocks?.length ? i.blocks.slice(0, 5) : null;
   return (
     <Tap
       onPress={() =>
@@ -472,38 +471,13 @@ function SectionTile({
         className="p-3 gap-1"
         style={solo ? { flex: 1, justifyContent: "center" } : undefined}
       >
-        <Label bold size={rich ? 18 : 15}>
+        <Label bold size={15}>
           {i.name}
         </Label>
         {!!i.description && (
-          <Label
-            muted
-            size={rich ? 14 : 12}
-            style={rich ? { lineHeight: 22 } : undefined}
-          >
+          <Label muted size={12}>
             {i.description}
           </Label>
-        )}
-        {rich && (
-          <>
-            {rich.map((b, index) => (
-              <RichBody key={index} b={b} i={index} compact />
-            ))}
-            <View
-              style={{
-                borderTopWidth: 1,
-                borderColor: c.line,
-                marginTop: 8,
-                paddingTop: 12,
-              }}
-              className="flex-row justify-between items-center"
-            >
-              <Label size={13} bold color={c.gold}>
-                查看全文与评价
-              </Label>
-              <Icon name="next" size={14} color={c.gold} />
-            </View>
-          </>
         )}
       </View>
     </Tap>

@@ -24,22 +24,14 @@ function RichPhoto({ uri }: { uri: string }) {
   );
 }
 
-export function RichBody({
-  b,
-  i,
-  compact = false,
-}: {
-  b: S.Copy["blocks"][number];
-  i: number;
-  compact?: boolean;
-}) {
+function RichBody({ b, i }: { b: S.Copy["blocks"][number]; i: number }) {
   const { c } = useUI();
   return (
     <View
       style={{
-        backgroundColor: compact ? "transparent" : c.card,
-        marginHorizontal: compact ? 0 : 12,
-        paddingHorizontal: compact ? 0 : 16,
+        backgroundColor: c.card,
+        marginHorizontal: 12,
+        paddingHorizontal: 16,
         paddingVertical: 9,
       }}
     >
@@ -54,7 +46,7 @@ export function RichBody({
             { fontStyle: b.italic ? "italic" : "normal" },
             b.kind === "quote" && {
               padding: 12,
-              backgroundColor: compact ? c.card : c.soft,
+              backgroundColor: c.soft,
               borderLeftWidth: 4,
               borderColor: yellow,
             },

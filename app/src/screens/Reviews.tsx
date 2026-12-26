@@ -1,3 +1,11 @@
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  useReducedMotion,
+  cancelAnimation,
+  withTiming,
+  withRepeat,
+} from "react-native-reanimated";
 import React, { useState } from "react";
 import { View, Modal, Alert } from "react-native";
 import { Image } from "expo-image";
@@ -142,6 +150,94 @@ export function ReviewTitle({
     </Tap>
   );
 }
+const reviewFrame = {
+  flexDirection: "row",
+  gap: 12,
+  marginHorizontal: 16,
+  borderBottomWidth: 1,
+  paddingTop: 10,
+  paddingBottom: 20,
+  marginBottom: 8,
+} as const;
+const photoSide = (width: number) => Math.floor((width - 84) / 3);
+function ReviewPlaceholder({ photos = false }: { photos?: boolean }) {
+  const { c, width } = useUI();
+  return (
+    <View style={[reviewFrame, { borderColor: c.line }]}>
+      <Skeleton immediate style={{ width: 32, height: 32, borderRadius: 16 }} />
+      <View className="flex-1 gap-2">
+        <View
+          className="flex-row justify-between items-center"
+          style={{ height: 20 }}
+        >
+          <Skeleton
+            immediate
+            style={{ height: 13, width: photos ? "32%" : "24%" }}
+          />
+          <Skeleton immediate style={{ height: 10, width: "19%" }} />
+        </View>
+        <View className="flex-row gap-1">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Star key={i} size={14} color="transparent" fill={c.line} />
+          ))}
+        </View>
+        <View className="justify-center" style={{ height: 46, gap: 11 }}>
+          <Skeleton
+            immediate
+            style={{ height: 12, width: photos ? "94%" : "83%" }}
+          />
+          <Skeleton
+            immediate
+            style={{ height: 12, width: photos ? "65%" : "47%" }}
+          />
+        </View>
+        {photos && (
+          <View className="flex-row" style={{ gap: 4 }}>
+            {[1, 2, 3].map((i) => (
+              <Skeleton
+                key={i}
+                immediate
+                style={{
+                  width: photoSide(width),
+                  aspectRatio: 1,
+                  borderRadius: 10,
+                }}
+              />
+            ))}
+          </View>
+        )}
+      </View>
+    </View>
+  );
+}
+function ReviewSkeleton({ more }: { more: boolean }) {
+  const alpha = useSharedValue(0),
+    reduced = useReducedMotion();
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      alpha.value = 1;
+      if (!reduced)
+        alpha.value = withRepeat(withTiming(0.56, { duration: 850 }), -1, true);
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimation(alpha);
+    };
+  }, [alpha, reduced]);
+  const pulse = useAnimatedStyle(() => ({ opacity: alpha.value }));
+  return (
+    <Animated.View
+      testID={more ? "review-more-loading" : "review-loading"}
+      style={pulse}
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {!more && <ReviewPlaceholder photos />}
+      <ReviewPlaceholder />
+    </Animated.View>
+  );
+}
 export function ReviewFooter({ q }: { q: ReviewQuery }) {
   return q.isError ? (
     <Tap
@@ -153,7 +249,7 @@ export function ReviewFooter({ q }: { q: ReviewQuery }) {
       <Label muted>评价加载失败，点击重试</Label>
     </Tap>
   ) : q.isPending || q.isFetchingNextPage ? (
-    <Skeleton immediate style={{ height: 58, margin: 16 }} />
+    <ReviewSkeleton more={q.isFetchingNextPage} />
   ) : !q.data?.pages[0].items.length ? (
     <View className="items-center p-6">
       <Label muted>还没有评价，分享你的体验吧</Label>
@@ -200,19 +296,9 @@ export function ReviewCard({ item }: { item: S.Review }) {
   const { c, width } = useUI(),
     [index, show] = useState(-1),
     images = item.images ?? [],
-    side = Math.floor((width - 84) / 3);
+    side = photoSide(width);
   return (
-    <View
-      style={{
-        marginHorizontal: 16,
-        borderBottomWidth: 1,
-        borderColor: c.line,
-        paddingTop: 10,
-        paddingBottom: 20,
-        marginBottom: 8,
-      }}
-      className="flex-row gap-3"
-    >
+    <View style={[reviewFrame, { borderColor: c.line }]}>
       <Avatar uri={item.author.avatarUrl} size={32} />
       <View className="flex-1 gap-2">
         <View className="flex-row items-center gap-2">
