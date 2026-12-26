@@ -1,3 +1,4 @@
+import { timed } from "./timing.ts";
 import { Hono } from "hono";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { eq } from "drizzle-orm";
@@ -74,7 +75,9 @@ export async function authCall(
     : ((await res.json()) as Record<string, unknown>);
 }
 async function subject(c: Ctx, token: string) {
-  const user = await authCall(c.env, "user", undefined, token);
+  const user = await timed("auth", () =>
+    authCall(c.env, "user", undefined, token),
+  );
   if (typeof user.id !== "string" || !user.email_confirmed_at)
     throw unauthorized();
   return user.id;

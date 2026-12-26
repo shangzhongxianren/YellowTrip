@@ -1,3 +1,4 @@
+import { timed } from "./timing.ts";
 import postgres from "postgres";
 
 // Keep socket ownership within one request. The upstream pool reuses physical
@@ -7,18 +8,20 @@ export async function withDatabase<T>(
   run: (sql: postgres.Sql) => Promise<T>,
   connect = postgres,
 ) {
-  const sql = connect(connectionString, {
-    max: 1,
-    prepare: false,
-    connect_timeout: 5,
-    idle_timeout: 2,
-    fetch_types: false,
+  return timed("db", async () => {
+    const sql = connect(connectionString, {
+      max: 1,
+      prepare: false,
+      connect_timeout: 5,
+      idle_timeout: 2,
+      fetch_types: false,
+    });
+    try {
+      return await run(sql);
+    } finally {
+      await sql.end({ timeout: 1 });
+    }
   });
-  try {
-    return await run(sql);
-  } finally {
-    await sql.end({ timeout: 1 });
-  }
 }
 
 export async function checkPool(connectionString: string) {

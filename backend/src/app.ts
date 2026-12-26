@@ -1,3 +1,4 @@
+import { timing } from "./timing.ts";
 import { Hono } from "hono";
 import { ApiError } from "@yellow-trip/contract/schemas";
 import { checkPool } from "./database.ts";
@@ -10,10 +11,13 @@ import { ApiFailure, type Bindings } from "./http.ts";
 
 export function createApp(probe = checkPool) {
   const app = new Hono<{ Bindings: Bindings }>();
+  app.use("*", timing);
   app.use(
     "/api/*",
     cors({
       origin: "*",
+      maxAge: 600,
+      exposeHeaders: ["Server-Timing"],
       allowHeaders: ["Authorization", "Content-Type", "Idempotency-Key"],
       allowMethods: ["GET", "POST", "PUT", "OPTIONS", "DELETE"],
     }),

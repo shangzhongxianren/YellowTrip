@@ -78,6 +78,7 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
       ability.cannot("read", "Merchant") ||
       ability.cannot("read", "Billing");
     if (!review) await sql`select trip.settle()`;
+    // Drizzle changes timestamp decoding on the shared client. Map native dates first.
     const articles = (await catalog(sql, { admin: true })).map(adminRow);
     const merchants = await drizzle(sql)
       .select()
@@ -97,17 +98,22 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
         metrics: [],
       });
     }
-    const receipts =
-      await sql`select id,shop_id "shopId",amount_minor "amountMinor",after_minor "afterMinor",ref,memo,created_at::text "createdAt" from trip.credits order by created_at desc`;
-    const campaigns =
-      await sql`select id,shop_id "shopId",post_id "postId",tier,mode,quantity,remaining,locked_minor "lockedMinor",status from trip.campaigns order by created_at desc`;
-    const metrics = await sql`
- with days as (select (now() at time zone 'Asia/Shanghai')::date-i as metric_day from generate_series(0,59) i)
- select metric_day::text as "date",
- (select count(distinct user_id)::int from trip.views where (confirmed_at at time zone 'Asia/Shanghai')::date=metric_day) active,
- (select count(*)::int from trip.views where (confirmed_at at time zone 'Asia/Shanghai')::date=metric_day) views,
- (select count(*)::int from trip.articles where (published_at at time zone 'Asia/Shanghai')::date=metric_day) posts,
- (select count(*)::int from trip.comments where (created_at at time zone 'Asia/Shanghai')::date=metric_day) comments from days order by metric_day`;
+    const [receipts, campaigns, metrics] = await Promise.all([
+      sql`select id,shop_id "shopId",amount_minor "amountMinor",after_minor "afterMinor",ref,memo,created_at::text "createdAt" from trip.credits order by created_at desc`,
+      sql`select id,shop_id "shopId",post_id "postId",tier,mode,quantity,remaining,locked_minor "lockedMinor",status from trip.campaigns order by created_at desc`,
+      sql`
+ with bounds as (select (now() at time zone 'Asia/Shanghai')::date as today),
+ days as (select today-i as metric_day from bounds,generate_series(0,59) i),
+ views as (select (confirmed_at at time zone 'Asia/Shanghai')::date metric_day,count(distinct user_id)::int active,count(*)::int views
+ from trip.views,bounds where confirmed_at >= ((today-59)::timestamp at time zone 'Asia/Shanghai') group by 1),
+ articles as (select (published_at at time zone 'Asia/Shanghai')::date metric_day,count(*)::int posts
+ from trip.articles,bounds where published_at >= ((today-59)::timestamp at time zone 'Asia/Shanghai') group by 1),
+ comments as (select (created_at at time zone 'Asia/Shanghai')::date metric_day,count(*)::int comments
+ from trip.comments,bounds where created_at >= ((today-59)::timestamp at time zone 'Asia/Shanghai') group by 1)
+ select metric_day::text as "date",coalesce(v.active,0) active,coalesce(v.views,0) views,
+ coalesce(a.posts,0) posts,coalesce(c.comments,0) comments
+ from days left join views v using(metric_day) left join articles a using(metric_day) left join comments c using(metric_day) order by metric_day`,
+    ]);
     return S.AdminData.parse({
       articles,
       operator,

@@ -6,6 +6,7 @@
     "dev": {
       "name": "yellow-trip-api-dev",
       "workers_dev": true,
+      "placement": { "region": "aws:eu-central-1" },
       "ai": { "binding": "AI" },
       "triggers": { "crons": ["* * * * *"] },
       "vars": { "MEDIA_CDN": "https://media-dev.mewpupu.com" },
