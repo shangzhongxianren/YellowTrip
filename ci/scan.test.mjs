@@ -64,7 +64,7 @@ test("independent checkpoints recover skipped pushes and detect renames", async 
   });
   await new Promise((resolve) => api.listen(0, "127.0.0.1", resolve));
   t.after(() => api.close());
-  async function plan() {
+  async function plan(enableIos = false) {
     const output = join(cwd, "out");
     writeFileSync(output, "");
     await promisify(execFile)(
@@ -75,6 +75,7 @@ test("independent checkpoints recover skipped pushes and detect renames", async 
         env: {
           ...process.env,
           GH_TOKEN: "fixture",
+          ENABLE_IOS_RELEASE: String(enableIos),
           GITHUB_REF: "refs/heads/dev",
           GITHUB_SHA: sha,
           GITHUB_OUTPUT: output,
@@ -88,7 +89,7 @@ test("independent checkpoints recover skipped pushes and detect renames", async 
       .flatMap((line) => JSON.parse(line.slice(line.indexOf("=") + 1)));
   }
   assert.deepEqual(
-    (await plan()).map((job) => job.target),
+    (await plan(true)).map((job) => job.target),
     ["admin", "backend", "android", "ios"],
   );
   Object.assign(checkpoints, {
@@ -120,7 +121,7 @@ test("independent checkpoints recover skipped pushes and detect renames", async 
   sha = git("rev-parse", "HEAD");
   assert.deepEqual(
     (await plan()).map((job) => job.target),
-    ["admin", "backend", "android", "ios"],
+    ["admin", "backend", "android"],
   );
   mkdirSync(join(cwd, "contract"));
   writeFileSync(join(cwd, "contract/routes.ts"), "export {};");
@@ -129,6 +130,10 @@ test("independent checkpoints recover skipped pushes and detect renames", async 
   const consumers = await plan();
   assert.deepEqual(
     consumers.map((job) => job.target),
+    ["admin", "backend", "android"],
+  );
+  assert.deepEqual(
+    (await plan(true)).map((job) => job.target),
     ["admin", "backend", "android", "ios"],
   );
   assert.ok(consumers.every((job) => !job.native));

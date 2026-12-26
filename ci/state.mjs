@@ -32,6 +32,10 @@ if (action === "plan") {
   }).includes("[deploy all]");
   if (deployAll) console.log("Full dev deployment requested");
   for (const name of targets) {
+    if (name === "ios" && env.ENABLE_IOS_RELEASE !== "true") {
+      console.log("iOS releases are paused");
+      continue;
+    }
     const [last] = await github(
       "/deployments?task=" + task + "&environment=dev-" + name + "&per_page=1",
     );

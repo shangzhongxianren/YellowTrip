@@ -4,7 +4,9 @@
 
 ## 触发规则
 
-在 dev 最新提交的标题中加入 `[deploy all]` 可显式触发四端发布。仍按各平台的原生变更和基线选择打包或 OTA。缺少 REVOPUSH_ACCESS_KEY 时仅构建测试包。未注册基线的记录不包含基线标识，恢复凭证后下次发布将重新打包并注册基线。
+当前暂停 iOS 发布。推送 dev、手动运行、公共依赖变更和 `[deploy all]` 均跳过 iOS 原生包、模拟器和 OTA，不更新 dev-ios 检查点。恢复时将 [工作流](../.github/workflows/dev.yml) 扫描步骤的 `ENABLE_IOS_RELEASE` 改为 `"true"`，从上次成功发布继续扫描。
+
+在 dev 最新提交的标题中加入 `[deploy all]` 可显式触发所有已启用目标发布。仍按各平台的原生变更和基线选择打包或 OTA。缺少 REVOPUSH_ACCESS_KEY 时仅构建测试包。未注册基线的记录不包含基线标识，恢复凭证后下次发布将重新打包并注册基线。
 
 iOS 需要原生构建但缺少签名配置时，CI 生成与 macOS runner 同架构的模拟器 Release 包，保留 30 天，禁用 OTA，不注册真机基线。从 Artifacts 下载 yellow-trip-ios-simulator 开头的压缩包，解压外层后在 Mac 执行 `ditto -x -k YellowTrip.app.zip .`，启动模拟器并执行 `xcrun simctl install booted YellowTrip.app`。真机 IPA 需要下表的三项签名凭据。配齐后可通过 `[deploy all]` 触发重建。
 

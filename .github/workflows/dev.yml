@@ -32,6 +32,7 @@ jobs:
       - id: scan
         run: node ci/state.mjs plan
         env:
+          ENABLE_IOS_RELEASE: "false"
           GH_TOKEN: ${{ github.token }}
 
   web:
