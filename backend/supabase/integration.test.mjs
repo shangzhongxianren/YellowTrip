@@ -106,6 +106,12 @@ test("email registration, Google sign-in, admin isolation and publishing", async
       { method, headers, body: JSON.stringify(body) },
       env,
     );
+    if (path === "admin/data" && status === 200) {
+      assert.match(
+        res.headers.get("Server-Timing") ?? "",
+        /^worker;dur=\d+, auth;dur=\d+, db;dur=\d+$/,
+      );
+    }
     const data = await res.json();
     assert.equal(
       res.status,
@@ -140,7 +146,15 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const preview = S.PostDetail.parse(await call("posts/r2-preview"));
   assert.equal(preview.media[1].durationMs, 24000);
   assert.equal(preview.cover.url, "https://media-dev.mewpupu.com/travel.png");
-  const original = (await readAdmin()).articles.find((x) => x.id === "coffee");
+  const boot = await readAdmin();
+  assert.equal(boot.identity.userId, owner.userId);
+  assert.equal(boot.identity.admin, true);
+  assert.equal(boot.metrics.length, 60);
+  assert.equal(
+    preview.preview.mediaCount,
+    preview.blocks.findIndex((b) => b.type === "text"),
+  );
+  const original = boot.articles.find((x) => x.id === "coffee");
   assert.ok(original);
   async function upload(file, token, status = 200) {
     const bytes = readFileSync(

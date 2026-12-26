@@ -1,6 +1,7 @@
 import { LegendList } from "@legendapp/list/react-native";
 import React, { useState } from "react";
 import { View } from "react-native";
+import { Skeleton } from "../../../components/Skeleton";
 import { Image } from "expo-image";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -17,16 +18,30 @@ import type { api } from "../../../api/client";
 type Items = Awaited<ReturnType<typeof api.config>>["shortcuts"];
 function TileIcon({ item, size }: { item: Items[number]; size: number }) {
   const [broken, setBroken] = useState("");
+  const [shown, setShown] = useState("");
   if (item.iconUrl && item.iconUrl !== broken)
     return (
-      <Image
-        source={{ uri: item.iconUrl, cacheKey: item.iconUrl }}
-        recyclingKey={item.iconUrl}
-        cachePolicy="disk"
-        contentFit="contain"
-        style={{ width: size, height: size, borderRadius: 10 }}
-        onError={() => setBroken(item.iconUrl!)}
-      />
+      <View style={{ width: size, height: size }}>
+        {shown !== item.iconUrl && (
+          <Skeleton
+            style={{
+              position: "absolute",
+              width: size,
+              height: size,
+              borderRadius: 10,
+            }}
+          />
+        )}
+        <Image
+          onDisplay={() => setShown(item.iconUrl!)}
+          source={{ uri: item.iconUrl, cacheKey: item.iconUrl }}
+          recyclingKey={item.iconUrl}
+          cachePolicy="disk"
+          contentFit="contain"
+          style={{ width: size, height: size, borderRadius: 10 }}
+          onError={() => setBroken(item.iconUrl!)}
+        />
+      </View>
     );
   return (
     <Icon

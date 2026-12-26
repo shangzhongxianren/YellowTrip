@@ -1,0 +1,94 @@
+import React from "react";
+import { View, type ViewStyle } from "react-native";
+import { useUI } from "../hooks/useUI";
+
+// Mount the slot immediately; only the placeholder paint is delayed.
+export function Skeleton({ style }: { style?: ViewStyle }) {
+  const { c } = useUI();
+  const [visible, show] = React.useState(false);
+  React.useEffect(() => {
+    const timer = setTimeout(() => show(true), 300);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <View
+      testID="skeleton"
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        { backgroundColor: c.line, borderRadius: 5, opacity: visible ? 1 : 0 },
+        style,
+      ]}
+    />
+  );
+}
+export function CommentSkeleton({ reply = false }: { reply?: boolean }) {
+  const size = reply ? 25 : 34;
+  return (
+    <View
+      className="flex-row gap-2 pr-4 pt-1"
+      style={{ paddingLeft: reply ? 0 : 16, minHeight: 88 }}
+    >
+      <Skeleton
+        style={{
+          width: size,
+          height: size,
+          marginTop: 8,
+          borderRadius: size / 2,
+        }}
+      />
+      <View className="flex-1 gap-3 pt-3">
+        <Skeleton style={{ height: 14, width: "32%" }} />
+        <Skeleton style={{ height: 16, width: "92%" }} />
+        <Skeleton style={{ height: 11, width: "48%" }} />
+      </View>
+    </View>
+  );
+}
+
+export function FeedSkeleton({ single }: { single: boolean }) {
+  const { c, size, fontScale } = useUI();
+  return (
+    <View style={{ flexDirection: "row", padding: 8, gap: 8 }}>
+      {Array.from({ length: single ? 1 : 2 }, (_, i) => (
+        <View
+          key={i}
+          style={{
+            flex: 1,
+            borderRadius: 12,
+            backgroundColor: c.card,
+            overflow: "hidden",
+          }}
+        >
+          {single && (
+            <View className="flex-row p-3 items-center gap-2">
+              <Skeleton style={{ width: 32, height: 32, borderRadius: 16 }} />
+              <Skeleton style={{ height: 14, width: "36%" }} />
+            </View>
+          )}
+          <Skeleton
+            style={{ width: "100%", aspectRatio: 1, borderRadius: 9 }}
+          />
+          <View
+            style={{
+              marginHorizontal: 9,
+              marginTop: 6,
+              height: Math.round(size(15) * 1.42) * fontScale,
+              justifyContent: "center",
+            }}
+          >
+            <Skeleton style={{ height: size(14), width: "92%" }} />
+          </View>
+          <View
+            className="flex-row gap-1 items-center px-2"
+            style={{ height: 44 }}
+          >
+            <Skeleton style={{ height: 20, width: 20, borderRadius: 10 }} />
+            <Skeleton style={{ width: "48%", height: 12 }} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}

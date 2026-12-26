@@ -19,17 +19,24 @@ import {
   PieChart,
   Pie,
 } from "recharts";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { useState } from "react";
 import type { AdminSnapshot } from "@yellow-trip/contract/schemas";
 const colors = ["#ffcf16", "#5786f7", "#39c7a3", "#a184f8", "#e4e8ef"];
 const metrics = ["活跃用户人次", "内容浏览量", "新增文章", "新增评论"];
 const icons = [Users, Eye, FileText, MessageCircle];
-export function Dashboard({ dataSet }: { dataSet: AdminSnapshot }) {
+export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
+  const pending = !dataSet;
+  const {
+    metrics: series,
+    articles,
+    shops,
+  } = dataSet ?? { metrics: [], articles: [], shops: [] };
   const [days, setDays] = useState(7),
     [metric, setMetric] = useState(0);
-  const recent = dataSet.metrics.slice(-days),
-    prior = dataSet.metrics.slice(-days * 2, -days);
+  const recent = series.slice(-days),
+    prior = series.slice(-days * 2, -days);
   const keys = ["active", "views", "posts", "comments"] as const;
   const totals = keys.map((k) => recent.reduce((a, b) => a + b[k], 0));
   const previous = keys.map((k) => prior.reduce((a, b) => a + b[k], 0));
@@ -39,7 +46,7 @@ export function Dashboard({ dataSet }: { dataSet: AdminSnapshot }) {
     上期: prior[i]?.[keys[metric]] ?? 0,
   }));
   const counts = new Map<string, number>();
-  for (const article of dataSet.articles) {
+  for (const article of articles) {
     if (
       !article.publishedAt ||
       new Date(Date.parse(article.publishedAt) + 28800000)
@@ -47,8 +54,7 @@ export function Dashboard({ dataSet }: { dataSet: AdminSnapshot }) {
         .slice(0, 10) < (recent[0]?.date ?? "")
     )
       continue;
-    const name =
-      dataSet.shops.find((x) => x.id === article.shopId)?.category ?? "其他";
+    const name = shops.find((x) => x.id === article.shopId)?.category ?? "其他";
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   const parts = Array.from(counts, ([name, n], i) => ({
@@ -66,6 +72,7 @@ export function Dashboard({ dataSet }: { dataSet: AdminSnapshot }) {
             size={16}
           />
           <select
+            disabled={pending}
             aria-label="统计周期"
             className="appearance-none pl-9 pr-9"
             value={days}
@@ -99,48 +106,60 @@ export function Dashboard({ dataSet }: { dataSet: AdminSnapshot }) {
                 {name}
               </div>
               <strong className="my-2 text-3xl tracking-tight">
-                {totals[i].toLocaleString()}
+                {pending ? (
+                  <Skeleton className="h-9 w-20" />
+                ) : (
+                  totals[i].toLocaleString()
+                )}
               </strong>
-              <div className="flex items-center gap-1 text-xs">
-                <span
-                  className={
-                    totals[i] < previous[i]
-                      ? "text-rose-500"
-                      : "text-emerald-600"
-                  }
-                >
-                  {totals[i] < previous[i] ? (
-                    <ArrowDownRight size={15} />
-                  ) : (
-                    <ArrowUpRight size={15} />
-                  )}
-                  {previous[i]
-                    ? Math.abs(
-                        (100 * (totals[i] - previous[i])) / previous[i],
-                      ).toFixed(1) + "%"
-                    : "—"}
-                </span>
-                <small>较上期</small>
-              </div>
+              {pending ? (
+                <Skeleton className="h-[18px] w-24" />
+              ) : (
+                <div className="flex h-[18px] items-center gap-1 text-xs">
+                  <span
+                    className={
+                      totals[i] < previous[i]
+                        ? "text-rose-500"
+                        : "text-emerald-600"
+                    }
+                  >
+                    {totals[i] < previous[i] ? (
+                      <ArrowDownRight size={15} />
+                    ) : (
+                      <ArrowUpRight size={15} />
+                    )}
+                    {previous[i]
+                      ? Math.abs(
+                          (100 * (totals[i] - previous[i])) / previous[i],
+                        ).toFixed(1) + "%"
+                      : "—"}
+                  </span>
+                  <small>较上期</small>
+                </div>
+              )}
               <div className="absolute right-4 bottom-5 hidden h-11 w-[32%] sm:block">
-                <ResponsiveContainer>
-                  <AreaChart data={recent.map((r) => ({ v: r[keys[i]] }))}>
-                    <defs>
-                      <linearGradient id={"g" + i} x2="0" y2="1">
-                        <stop stopColor={color} stopOpacity=".28" />
-                        <stop offset="1" stopColor={color} stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-                    <Area
-                      type="monotone"
-                      dataKey="v"
-                      stroke={color}
-                      strokeWidth={2}
-                      fill={"url(#g" + i + ")"}
-                      isAnimationActive={false}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                {pending ? (
+                  <Skeleton className="h-full w-full rounded-lg" />
+                ) : (
+                  <ResponsiveContainer>
+                    <AreaChart data={recent.map((r) => ({ v: r[keys[i]] }))}>
+                      <defs>
+                        <linearGradient id={"g" + i} x2="0" y2="1">
+                          <stop stopColor={color} stopOpacity=".28" />
+                          <stop offset="1" stopColor={color} stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      <Area
+                        type="monotone"
+                        dataKey="v"
+                        stroke={color}
+                        strokeWidth={2}
+                        fill={"url(#g" + i + ")"}
+                        isAnimationActive={false}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             </Card>
           );
@@ -151,6 +170,7 @@ export function Dashboard({ dataSet }: { dataSet: AdminSnapshot }) {
           <div className="flex items-center justify-between">
             <h2>数据趋势</h2>
             <select
+              disabled={pending}
               aria-label="趋势指标"
               value={metric}
               onChange={(e) => setMetric(+e.target.value)}
@@ -173,74 +193,101 @@ export function Dashboard({ dataSet }: { dataSet: AdminSnapshot }) {
             </span>
           </div>
           <div className="h-52">
-            <ResponsiveContainer>
-              <AreaChart data={data} margin={{ right: 18, top: 6 }}>
-                <defs>
-                  <linearGradient id="sun" x2="0" y2="1">
-                    <stop stopColor="#ffda23" stopOpacity=".4" />
-                    <stop offset="1" stopColor="#ffda23" stopOpacity=".02" />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  vertical={false}
-                  strokeDasharray="4 4"
-                  stroke="#e6e9ef"
-                />
-                <XAxis
-                  dataKey="date"
-                  axisLine={false}
-                  tickLine={false}
-                  dy={8}
-                  minTickGap={20}
-                />
-                <YAxis width={46} axisLine={false} tickLine={false} />
-                <Tooltip />
-                <Area
-                  type="monotone"
-                  dataKey="上期"
-                  stroke="#a9b5c7"
-                  strokeDasharray="5 5"
-                  strokeWidth={2}
-                  fill="none"
-                />
-                <Area
-                  type="monotone"
-                  dataKey="本期"
-                  stroke="#fac500"
-                  strokeWidth={3}
-                  dot={{ fill: "white", r: 3 }}
-                  fill="url(#sun)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            {pending ? (
+              <div className="grid h-full grid-rows-5 px-2" aria-hidden="true">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="flex items-center gap-4">
+                    <Skeleton className="w-7 h-2" />
+                    <Skeleton className="flex-1 h-px" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <ResponsiveContainer>
+                <AreaChart data={data} margin={{ right: 18, top: 6 }}>
+                  <defs>
+                    <linearGradient id="sun" x2="0" y2="1">
+                      <stop stopColor="#ffda23" stopOpacity=".4" />
+                      <stop offset="1" stopColor="#ffda23" stopOpacity=".02" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    vertical={false}
+                    strokeDasharray="4 4"
+                    stroke="#e6e9ef"
+                  />
+                  <XAxis
+                    dataKey="date"
+                    axisLine={false}
+                    tickLine={false}
+                    dy={8}
+                    minTickGap={20}
+                  />
+                  <YAxis width={46} axisLine={false} tickLine={false} />
+                  <Tooltip />
+                  <Area
+                    type="monotone"
+                    dataKey="上期"
+                    stroke="#a9b5c7"
+                    strokeDasharray="5 5"
+                    strokeWidth={2}
+                    fill="none"
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="本期"
+                    stroke="#fac500"
+                    strokeWidth={3}
+                    dot={{ fill: "white", r: 3 }}
+                    fill="url(#sun)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </Card>
         <Card>
           <h2>文章分类占比</h2>
           <div className="flex flex-1 items-center justify-evenly gap-3 py-6">
             <div className="relative aspect-square w-[51%] max-w-52">
-              <ResponsiveContainer>
-                <PieChart>
-                  <Pie
-                    data={parts}
-                    dataKey="value"
-                    innerRadius="72%"
-                    outerRadius="97%"
-                    startAngle={90}
-                    endAngle={-270}
-                    paddingAngle={1}
-                    cornerRadius={3}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              {pending ? (
+                <Skeleton className="absolute inset-[2%] rounded-full [mask-image:radial-gradient(closest-side,transparent_73%,black_74%)]" />
+              ) : (
+                <ResponsiveContainer>
+                  <PieChart>
+                    <Pie
+                      data={parts}
+                      dataKey="value"
+                      innerRadius="72%"
+                      outerRadius="97%"
+                      startAngle={90}
+                      endAngle={-270}
+                      paddingAngle={1}
+                      cornerRadius={3}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <strong className="text-2xl">
-                  {totals[2].toLocaleString()}
+                <strong className="min-w-10 text-center text-2xl">
+                  {pending ? (
+                    <Skeleton className="h-8 w-10" />
+                  ) : (
+                    totals[2].toLocaleString()
+                  )}
                 </strong>
                 <small>新增文章</small>
               </div>
             </div>
-            <div className="grid flex-1 gap-5">
+            <div className="flex flex-col flex-1 gap-5 h-52 overflow-auto [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto">
+              {pending &&
+                [1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex gap-2 items-center h-5">
+                    <Skeleton className="size-2.5 rounded-full" />
+                    <Skeleton className="h-3 w-1/2" />
+                    <Skeleton className="ml-auto h-3 w-6" />
+                  </div>
+                ))}
               {parts.map((p) => (
                 <div
                   className="flex items-center justify-between gap-2 whitespace-nowrap text-[13px]"

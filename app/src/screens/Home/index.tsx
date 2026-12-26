@@ -1,4 +1,5 @@
 import { businessError } from "@yellow-trip/contract/schemas";
+import { FeedSkeleton } from "../../components/Skeleton";
 import { homeRoot } from "../../navigation";
 import React, { useState, useRef } from "react";
 import { locate, usePosition, useForegroundLocation } from "../../location";
@@ -74,7 +75,10 @@ export default function Home() {
   const home = useQuery({
     queryKey: ["home", city, config],
     queryFn: () => api.config(city),
-    enabled: !!selected,
+    // Prefetch public configuration while validating the stored city.
+    // Do not expose it or request a ranked feed until the region is valid.
+    enabled: !!city && (!regions.data || !!selected),
+    staleTime: 60000,
   });
   const signedIn = useAuthStore((s) => !!s.session);
   React.useEffect(() => {
@@ -91,13 +95,13 @@ export default function Home() {
       title: selected?.city ?? selected?.name ?? "定位",
     },
     { id: "nearby", title: "附近" },
-    ...(home.data?.channels ?? []),
+    ...(selected ? (home.data?.channels ?? []) : []),
   ];
   const strip = useRef<LegendListRef>(null);
   const found = channels.findIndex((item) => item.id === tab);
   const index = found < 0 ? 1 : found;
   React.useEffect(() => {
-    if (!home.data) return;
+    if (!home.data || !selected) return;
     if (found < 0) setTab("city");
     if (
       category &&
@@ -106,7 +110,7 @@ export default function Home() {
       )
     )
       setCategory(undefined);
-  }, [home.data, found, category]);
+  }, [home.data, selected, found, category]);
 
   const position = useSharedValue(index);
   const start = useSharedValue(index);
@@ -422,6 +426,7 @@ function Feed({
     queryKey: ["home", city, config],
     queryFn: () => api.config(city),
     enabled: !!regions.data?.items.some((r) => r.id === city),
+    staleTime: 60000,
   });
 
   const feed = useFeed(
@@ -487,7 +492,10 @@ function Feed({
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
-        tab === "city" && !query && home.data ? (
+        tab === "city" &&
+        !query &&
+        home.data &&
+        regions.data?.items.some((r) => r.id === city) ? (
           <Menu
             key={city}
             parent={swipe}
@@ -558,10 +566,8 @@ function Feed({
                 : feed.refetch());
             }}
           />
-        ) : feed.isFetching ? (
-          <View style={{ margin: 22 }}>
-            <Spinner />
-          </View>
+        ) : feed.isPending || feed.isFetchingNextPage ? (
+          <FeedSkeleton single={single} />
         ) : !rows.length ? (
           <ListEnd
             label={

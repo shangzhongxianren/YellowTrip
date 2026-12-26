@@ -169,6 +169,10 @@ export declare const Video: z.ZodObject<{
     }, z.core.$strip>;
 }, z.core.$strip>;
 export declare const PostCard: z.ZodObject<{
+    preview: z.ZodOptional<z.ZodObject<{
+        intro: z.ZodString;
+        mediaCount: z.ZodNumber;
+    }, z.core.$strip>>;
     channelId: z.ZodOptional<z.ZodString>;
     id: z.ZodString;
     title: z.ZodString;
@@ -226,6 +230,10 @@ export declare const ContentBlock: z.ZodObject<{
     durationMs: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strip>;
 export declare const PostDetail: z.ZodObject<{
+    preview: z.ZodOptional<z.ZodObject<{
+        intro: z.ZodString;
+        mediaCount: z.ZodNumber;
+    }, z.core.$strip>>;
     channelId: z.ZodOptional<z.ZodString>;
     id: z.ZodString;
     title: z.ZodString;
@@ -250,6 +258,10 @@ export declare const PostDetail: z.ZodObject<{
     likeCount: z.ZodNumber;
     viewId: z.ZodOptional<z.ZodString>;
     related: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        preview: z.ZodOptional<z.ZodObject<{
+            intro: z.ZodString;
+            mediaCount: z.ZodNumber;
+        }, z.core.$strip>>;
         channelId: z.ZodOptional<z.ZodString>;
         id: z.ZodString;
         title: z.ZodString;
@@ -375,6 +387,10 @@ export declare const Page: <T extends z.ZodType>(schema: T) => z.ZodObject<{
 }, z.core.$strip>;
 export declare const Feed: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
+        preview: z.ZodOptional<z.ZodObject<{
+            intro: z.ZodString;
+            mediaCount: z.ZodNumber;
+        }, z.core.$strip>>;
         channelId: z.ZodOptional<z.ZodString>;
         id: z.ZodString;
         title: z.ZodString;
@@ -543,6 +559,10 @@ export declare const Search: z.ZodObject<{
     items: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
         kind: z.ZodLiteral<"post">;
         post: z.ZodObject<{
+            preview: z.ZodOptional<z.ZodObject<{
+                intro: z.ZodString;
+                mediaCount: z.ZodNumber;
+            }, z.core.$strip>>;
             channelId: z.ZodOptional<z.ZodString>;
             id: z.ZodString;
             title: z.ZodString;
@@ -1066,6 +1086,12 @@ export declare const StaffList: z.ZodArray<z.ZodObject<{
 }, z.core.$strict>>;
 export type Staff = z.infer<typeof StaffMember>;
 export declare const AdminData: z.ZodObject<{
+    identity: z.ZodOptional<z.ZodObject<{
+        nickname: z.ZodString;
+        avatar: z.ZodNullable<z.ZodNumber>;
+        userId: z.ZodString;
+        admin: z.ZodBoolean;
+    }, z.core.$strip>>;
     operator: z.ZodObject<{
         name: z.ZodString;
         role: z.ZodEnum<{

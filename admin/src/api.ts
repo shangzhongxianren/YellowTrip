@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import createClient from "openapi-fetch";
 import type { paths } from "@yellow-trip/contract/public";
 import * as S from "@yellow-trip/contract/schemas";
@@ -6,6 +7,7 @@ import { create } from "zustand";
 const origin =
   import.meta.env?.VITE_API_ORIGIN ||
   "https://yellow-trip-api-dev.seasplayoffical.workers.dev";
+export const queryClient = new QueryClient();
 export const client = createClient<paths>({ baseUrl: origin });
 export const useSession = create<{
   session?: S.AuthSession;
@@ -49,6 +51,7 @@ export function logout() {
   const session = useSession.getState().session;
   window.clearTimeout(timer);
   remember();
+  queryClient.clear();
   useSession.setState({
     session: undefined,
     restoring: false,
@@ -120,7 +123,7 @@ async function authorize(
   if ("ticket" in result) throw Error(S.businessError("ADMIN_ONLY"));
   remember(result);
   const response = await client
-    .GET("/api/v1/auth/me", {
+    .GET("/api/v1/admin/data", {
       signal: AbortSignal.timeout(15000),
       headers: { Authorization: "Bearer " + result.token },
     })
@@ -128,7 +131,15 @@ async function authorize(
       throw Error(S.businessError("NETWORK"));
     });
   if ([401, 403].includes(response.response.status)) remember();
-  const me = await parse(Promise.resolve(response), S.Identity);
+  const snapshot = await parse(Promise.resolve(response), S.AdminData);
+  const me =
+    snapshot.identity ??
+    (await parse(
+      client.GET("/api/v1/auth/me", {
+        headers: { Authorization: "Bearer " + result.token },
+      }),
+      S.Identity,
+    ));
   if (
     !me.admin ||
     me.userId !== result.userId ||
@@ -139,6 +150,7 @@ async function authorize(
   }
   const session = S.Session.parse({ ...result, ...me });
   window.clearTimeout(timer);
+  queryClient.setQueryData(["admin", session.userId], snapshot);
   useSession.setState({ session, restoring: false, error: undefined });
   timer = window.setTimeout(logout, Math.max(0, result.expiresAt - Date.now()));
 }

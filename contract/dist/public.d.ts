@@ -1648,6 +1648,12 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        identity?: {
+                            nickname: string;
+                            avatar: number | null;
+                            userId: string;
+                            admin: boolean;
+                        };
                         operator: {
                             name: string;
                             /** @enum {string} */
@@ -2547,6 +2553,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            preview?: {
+                                intro: string;
+                                mediaCount: number;
+                            };
                             channelId?: string;
                             id: string;
                             title: string;
@@ -2624,6 +2634,10 @@ export interface operations {
                             /** @enum {string} */
                             kind: "post";
                             post: {
+                                preview?: {
+                                    intro: string;
+                                    mediaCount: number;
+                                };
                                 channelId?: string;
                                 id: string;
                                 title: string;
@@ -2728,6 +2742,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        preview?: {
+                            intro: string;
+                            mediaCount: number;
+                        };
                         channelId?: string;
                         id: string;
                         title: string;
@@ -2762,6 +2780,10 @@ export interface operations {
                         };
                         viewId?: string;
                         related?: {
+                            preview?: {
+                                intro: string;
+                                mediaCount: number;
+                            };
                             channelId?: string;
                             id: string;
                             title: string;
@@ -3323,6 +3345,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            preview?: {
+                                intro: string;
+                                mediaCount: number;
+                            };
                             channelId?: string;
                             id: string;
                             title: string;

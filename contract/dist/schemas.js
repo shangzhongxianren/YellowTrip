@@ -94,6 +94,9 @@ exports.Video = exports.Picture.extend({
 });
 const viewer = zod_1.z.object({ liked: zod_1.z.boolean() });
 exports.PostCard = zod_1.z.object({
+    preview: zod_1.z
+        .object({ intro: zod_1.z.string().max(512), mediaCount: Count })
+        .optional(),
     channelId: exports.Id.optional(),
     id: exports.Id,
     title: Name,
@@ -477,6 +480,7 @@ exports.StaffMember = exports.StaffInput.extend({
 });
 exports.StaffList = zod_1.z.array(exports.StaffMember);
 exports.AdminData = zod_1.z.object({
+    identity: exports.Identity.optional(),
     operator: zod_1.z.object({ name: Name, role: exports.StaffRole }),
     shops: zod_1.z.array(exports.ShopRow),
     articles: zod_1.z.array(exports.ArticleRow),

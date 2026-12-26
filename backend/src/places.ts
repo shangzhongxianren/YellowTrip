@@ -1,4 +1,4 @@
-import { languages, variants } from "./languages.ts";
+import { variants } from "./languages.ts";
 import { Hono } from "hono";
 import type postgres from "postgres";
 import * as S from "@yellow-trip/contract/schemas";
@@ -157,6 +157,7 @@ export async function regionList(
       ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
       : sql`null::gis.geography`;
   const rows = await sql`select r.id,r.city_id,n.id country_id,to_jsonb(r) area,
+ ${q.locale ? sql`(select jsonb_agg(code) from trip.languages where enabled)` : sql`null`} enabled_codes,
  ${
    includePopular
      ? sql`r.city_id in (select rr.city_id from trip.articles a join trip.regions rr on rr.id=a.region_id left join trip.placements p on p.post_id=a.id
@@ -170,9 +171,7 @@ export async function regionList(
   let locatedId: string | null = null,
     nearest = Infinity;
   const keys = q.locale ? variants(q.locale) : [];
-  const enabled = new Set(
-    q.locale ? (await languages(sql)).map((x) => x.code) : [],
-  );
+  const enabled = new Set<string>(rows[0]?.enabled_codes ?? []);
   const items = [];
   for (const row of rows) {
     const country = localize(row.country, keys, enabled),

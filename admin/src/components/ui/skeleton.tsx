@@ -5,10 +5,7 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
     <div
       data-slot="skeleton"
       aria-hidden="true"
-      className={cn(
-        "rounded-md bg-slate-200/80 motion-safe:animate-pulse",
-        className,
-      )}
+      className={cn("rounded-md bg-slate-200/80", className)}
       {...props}
     />
   );

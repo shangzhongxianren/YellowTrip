@@ -892,6 +892,12 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        identity: z.ZodOptional<z.ZodObject<{
+                            nickname: z.ZodString;
+                            avatar: z.ZodNullable<z.ZodNumber>;
+                            userId: z.ZodString;
+                            admin: z.ZodBoolean;
+                        }, z.core.$strip>>;
                         operator: z.ZodObject<{
                             name: z.ZodString;
                             role: z.ZodEnum<{
@@ -1850,6 +1856,10 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            preview: z.ZodOptional<z.ZodObject<{
+                                intro: z.ZodString;
+                                mediaCount: z.ZodNumber;
+                            }, z.core.$strip>>;
                             channelId: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;
                             title: z.ZodString;
@@ -1924,6 +1934,10 @@ export declare const routes: (({
                         items: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                             kind: z.ZodLiteral<"post">;
                             post: z.ZodObject<{
+                                preview: z.ZodOptional<z.ZodObject<{
+                                    intro: z.ZodString;
+                                    mediaCount: z.ZodNumber;
+                                }, z.core.$strip>>;
                                 channelId: z.ZodOptional<z.ZodString>;
                                 id: z.ZodString;
                                 title: z.ZodString;
@@ -2019,6 +2033,10 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        preview: z.ZodOptional<z.ZodObject<{
+                            intro: z.ZodString;
+                            mediaCount: z.ZodNumber;
+                        }, z.core.$strip>>;
                         channelId: z.ZodOptional<z.ZodString>;
                         id: z.ZodString;
                         title: z.ZodString;
@@ -2043,6 +2061,10 @@ export declare const routes: (({
                         likeCount: z.ZodNumber;
                         viewId: z.ZodOptional<z.ZodString>;
                         related: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                            preview: z.ZodOptional<z.ZodObject<{
+                                intro: z.ZodString;
+                                mediaCount: z.ZodNumber;
+                            }, z.core.$strip>>;
                             channelId: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;
                             title: z.ZodString;
@@ -2545,6 +2567,10 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            preview: z.ZodOptional<z.ZodObject<{
+                                intro: z.ZodString;
+                                mediaCount: z.ZodNumber;
+                            }, z.core.$strip>>;
                             channelId: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;
                             title: z.ZodString;

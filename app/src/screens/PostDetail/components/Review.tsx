@@ -1,3 +1,4 @@
+import { Skeleton } from "../../../components/Skeleton";
 import Animated from "react-native-reanimated";
 import { Linking, Alert } from "react-native";
 import React, { useState } from "react";
@@ -69,12 +70,16 @@ function Video({ url, active }: { url: string; active: boolean }) {
 }
 export function Review({
   p,
+  post,
+  failed,
   openRelated,
   sort,
   changeSort,
   mediaStyle,
 }: {
-  p: Detail;
+  p?: Detail;
+  post: Card;
+  failed: boolean;
   openRelated: (item: Card) => void;
   sort: string;
   changeSort: () => void;
@@ -85,9 +90,13 @@ export function Review({
   const blocks = p?.blocks;
   const firstText = blocks?.findIndex((b) => b.type === "text") ?? -1;
   const inline = firstText > 0 ? blocks?.slice(firstText) : undefined;
-  const media = inline ? p.media.slice(0, firstText) : p.media,
-    m = p.merchant;
+  const media = p ? (inline ? p.media.slice(0, firstText) : p.media) : [];
+  const m = p?.merchant;
+  const count = media.length || post.preview?.mediaCount || 1;
+  const intro = post.preview?.intro;
+  const line = size(26);
   function openMap() {
+    if (!p) return;
     const fallback =
       "https://www.google.com/maps/search/?api=1&query=" +
       encodeURIComponent(
@@ -101,179 +110,228 @@ export function Review({
   }
   return (
     <View>
-      <Animated.View style={[{ height: width }, mediaStyle]}>
-        <Carousel
-          data={media}
-          loop={false}
-          itemSize={width}
-          style={{ width, height: width }}
-          onSnapToItem={setIndex}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item, index: i }) => (
-            <View style={{ width, height: width }}>
-              {item.kind === "image" ? (
-                <Photo uri={item.url} />
-              ) : (
-                <Video url={item.url} active={index === i} />
-              )}
-            </View>
-          )}
-        />
+      <Animated.View
+        testID="review-cover"
+        style={[{ width, height: width, overflow: "hidden" }, mediaStyle]}
+      >
+        {index === 0 && (
+          <View pointerEvents="none" className="absolute inset-0">
+            <Photo uri={post.cover.url} />
+          </View>
+        )}
+        {media.length > 0 && (
+          <Carousel
+            data={media}
+            loop={false}
+            itemSize={width}
+            style={{ width, height: width }}
+            onSnapToItem={setIndex}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item, index: i }) => (
+              <View style={{ width, height: width }}>
+                {item.kind === "image" ? (
+                  <Photo uri={item.url} />
+                ) : (
+                  <Video url={item.url} active={index === i} />
+                )}
+              </View>
+            )}
+          />
+        )}
         <View
           className="absolute top-3 right-3 rounded-full px-3 py-1"
           style={{ backgroundColor: "#0008" }}
         >
           <Label color="white" size={12}>
-            {index + 1}/{media.length}
+            {Math.min(index + 1, count)}/{count}
           </Label>
         </View>
       </Animated.View>
       <View
         className="self-center my-2 rounded-full"
-        style={{ height: 5, width: media.length * 12, backgroundColor: c.line }}
+        style={{
+          height: 5,
+          width: Math.min(width - 32, count * 12),
+          overflow: "hidden",
+          backgroundColor: c.line,
+        }}
       >
         <View
           className="bg-brand rounded-full"
-          style={{ height: 5, width: 12, left: index * 12 }}
+          style={{
+            height: 5,
+            width: Math.min(12, (width - 32) / count),
+            left:
+              Math.min(index, count - 1) * Math.min(12, (width - 32) / count),
+          }}
         />
       </View>
       <View className="px-4 pt-1 pb-4 gap-3">
-        {(p.placeName || m || p.googleMapsUrl) && (
+        {(post.placeName || m || p?.googleMapsUrl) && (
           <Tap
+            disabled={!p}
             onPress={openMap}
             accessibilityLabel="在 Google 地图中查看位置"
             className="self-start flex-row items-center gap-1 rounded-full px-3 py-1"
-            style={{ backgroundColor: c.soft, maxWidth: "100%" }}
+            style={{
+              backgroundColor: c.soft,
+              width: Math.min(width - 32, size(220)),
+            }}
           >
             <Icon name="pin" size={14} />
             <Label lines={1} style={{ flexShrink: 1 }} size={13}>
-              {m?.name || p.placeName || "Google 地图"}
+              {m?.name || post.placeName || "Google 地图"}
               {m?.rating != null ? " · " + m.rating.toFixed(1) + " 星" : ""}
             </Label>
           </Tap>
         )}
         <Label size={20} bold>
-          {p.title}
+          {p?.title ?? post.title}
         </Label>
-        <>
-          {inline ? (
-            inline.map((block, i) =>
-              block.type === "text" ? (
-                <Label key={i} size={16} style={{ lineHeight: size(26) }}>
-                  {block.value}
-                </Label>
-              ) : (
+        {!p && !failed && intro !== "" && (
+          <View
+            testID="review-intro"
+            style={{ overflow: "hidden" }}
+            aria-hidden
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Label lines={4} size={16} style={{ lineHeight: line, opacity: 0 }}>
+              {intro ?? "　"}
+            </Label>
+            <View className="absolute inset-0">
+              {([100, 93, 98, 66] as const).map((w, i) => (
                 <View
                   key={i}
+                  style={{ height: line, justifyContent: "center" }}
+                >
+                  <Skeleton style={{ height: size(15), width: `${w}%` }} />
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+        {p && (
+          <>
+            {inline ? (
+              inline.map((block, i) =>
+                block.type === "text" ? (
+                  <Label key={i} size={16} style={{ lineHeight: size(26) }}>
+                    {block.value}
+                  </Label>
+                ) : (
+                  <View
+                    key={i}
+                    style={{
+                      width: "100%",
+                      aspectRatio: (block.width ?? 800) / (block.height ?? 800),
+                    }}
+                  >
+                    {block.type === "image" ? (
+                      <Photo uri={block.value} />
+                    ) : (
+                      <Video active url={block.value} />
+                    )}
+                  </View>
+                ),
+              )
+            ) : (
+              <Label size={16} style={{ lineHeight: size(26) }}>
+                {p.body}
+              </Label>
+            )}
+            {p.authorRating != null && (
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Label muted>TA 的评价</Label>
+                <Label bold color="#EC632D">
+                  {p.authorRating >= 4.5
+                    ? "超预期"
+                    : p.authorRating >= 4
+                      ? "推荐"
+                      : p.authorRating >= 3
+                        ? "还不错"
+                        : "体验一般"}
+                </Label>
+                <Stars value={p.authorRating} />
+              </View>
+            )}
+            {m && (
+              <Tap
+                accessibilityLabel={"在 Google 地图中打开 " + m.name}
+                onPress={openMap}
+                className="rounded-xl gap-3 p-3"
+                style={{ backgroundColor: c.soft }}
+              >
+                <View className="flex-row items-center gap-3">
+                  <View
+                    className="rounded-lg overflow-hidden"
+                    style={{ width: size(62), height: size(62) }}
+                  >
+                    <Photo uri={m.image.url} />
+                  </View>
+                  <View className="flex-1 gap-1">
+                    <View className="flex-row items-center gap-1">
+                      <Label lines={1} style={{ flexShrink: 1 }} bold size={16}>
+                        {m.name}
+                      </Label>
+                      {m.distanceM !== null && (
+                        <Label size={12} muted>
+                          {" "}
+                          ·{" "}
+                          {m.distanceM < 1000
+                            ? m.distanceM + " m"
+                            : (m.distanceM / 1000).toFixed(1) + " km"}
+                        </Label>
+                      )}
+                    </View>
+                    <View className="flex-row flex-wrap items-center gap-1">
+                      {m.rating !== null ? (
+                        <Stars value={m.rating} />
+                      ) : (
+                        <Label muted size={12}>
+                          暂无评分
+                        </Label>
+                      )}
+                      <Label muted size={12}>
+                        {m.category}
+                        {m.pricePerPerson
+                          ? " · 人均 " +
+                            new Intl.NumberFormat("zh-CN", {
+                              style: "currency",
+                              currency: m.pricePerPerson.currency,
+                              maximumFractionDigits: 2,
+                              minimumFractionDigits: 0,
+                            }).format(m.pricePerPerson.amountMinor / 100)
+                          : ""}
+                      </Label>
+                    </View>
+                  </View>
+                  <Icon name="next" size={16} color={c.sub} />
+                </View>
+                <View
+                  className="flex-row items-center gap-1"
                   style={{
-                    width: "100%",
-                    aspectRatio: (block.width ?? 800) / (block.height ?? 800),
+                    borderTopWidth: 1,
+                    borderColor: c.line,
+                    paddingTop: 9,
                   }}
                 >
-                  {block.type === "image" ? (
-                    <Photo uri={block.value} />
-                  ) : (
-                    <Video active url={block.value} />
-                  )}
+                  <Icon name="pin" color={c.sub} size={15} />
+                  <Label lines={2} size={13} muted style={{ flex: 1 }}>
+                    {m.address}
+                  </Label>
+                  <Label color={c.gold} size={12} bold>
+                    Google 地图 ↗
+                  </Label>
                 </View>
-              ),
-            )
-          ) : (
-            <Label size={16} style={{ lineHeight: size(26) }}>
-              {p.body}
+              </Tap>
+            )}
+            <Label muted size={12}>
+              {p.publishedAt.slice(0, 10)} · 发布于{p.publishRegion}
             </Label>
-          )}
-          {p.authorRating != null && (
-            <View className="flex-row flex-wrap items-center gap-2">
-              <Label muted>TA 的评价</Label>
-              <Label bold color="#EC632D">
-                {p.authorRating >= 4.5
-                  ? "超预期"
-                  : p.authorRating >= 4
-                    ? "推荐"
-                    : p.authorRating >= 3
-                      ? "还不错"
-                      : "体验一般"}
-              </Label>
-              <Stars value={p.authorRating} />
-            </View>
-          )}
-          {m && (
-            <Tap
-              accessibilityLabel={"在 Google 地图中打开 " + m.name}
-              onPress={openMap}
-              className="rounded-xl gap-3 p-3"
-              style={{ backgroundColor: c.soft }}
-            >
-              <View className="flex-row items-center gap-3">
-                <View
-                  className="rounded-lg overflow-hidden"
-                  style={{ width: size(62), height: size(62) }}
-                >
-                  <Photo uri={m.image.url} />
-                </View>
-                <View className="flex-1 gap-1">
-                  <View className="flex-row items-center gap-1">
-                    <Label lines={1} style={{ flexShrink: 1 }} bold size={16}>
-                      {m.name}
-                    </Label>
-                    {m.distanceM !== null && (
-                      <Label size={12} muted>
-                        {" "}
-                        ·{" "}
-                        {m.distanceM < 1000
-                          ? m.distanceM + " m"
-                          : (m.distanceM / 1000).toFixed(1) + " km"}
-                      </Label>
-                    )}
-                  </View>
-                  <View className="flex-row flex-wrap items-center gap-1">
-                    {m.rating !== null ? (
-                      <Stars value={m.rating} />
-                    ) : (
-                      <Label muted size={12}>
-                        暂无评分
-                      </Label>
-                    )}
-                    <Label muted size={12}>
-                      {m.category}
-                      {m.pricePerPerson
-                        ? " · 人均 " +
-                          new Intl.NumberFormat("zh-CN", {
-                            style: "currency",
-                            currency: m.pricePerPerson.currency,
-                            maximumFractionDigits: 2,
-                            minimumFractionDigits: 0,
-                          }).format(m.pricePerPerson.amountMinor / 100)
-                        : ""}
-                    </Label>
-                  </View>
-                </View>
-                <Icon name="next" size={16} color={c.sub} />
-              </View>
-              <View
-                className="flex-row items-center gap-1"
-                style={{
-                  borderTopWidth: 1,
-                  borderColor: c.line,
-                  paddingTop: 9,
-                }}
-              >
-                <Icon name="pin" color={c.sub} size={15} />
-                <Label lines={2} size={13} muted style={{ flex: 1 }}>
-                  {m.address}
-                </Label>
-                <Label color={c.gold} size={12} bold>
-                  Google 地图 ↗
-                </Label>
-              </View>
-            </Tap>
-          )}
-          <Label muted size={12}>
-            {p.publishedAt.slice(0, 10)} · 发布于{p.publishRegion}
-          </Label>
-        </>
-        {!!p.related?.length && (
+          </>
+        )}
+        {!!p?.related?.length && (
           <View
             className="gap-3"
             style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 14 }}
@@ -307,20 +365,22 @@ export function Review({
           </View>
         )}
       </View>
-      <View
-        className="flex-row justify-between items-center px-4 py-2"
-        style={{ borderTopWidth: 8, borderColor: c.page }}
-      >
-        <Label bold size={18}>
-          评论 {p?.commentCount}
-        </Label>
-        <Button
-          label={sort === "hot" ? "按热度" : "按时间"}
-          variant="text"
-          size="sm"
-          onPress={changeSort}
-        />
-      </View>
+      {p && (
+        <View
+          className="flex-row justify-between items-center px-4 py-2"
+          style={{ borderTopWidth: 8, borderColor: c.page }}
+        >
+          <Label bold size={18}>
+            评论 {p?.commentCount}
+          </Label>
+          <Button
+            label={sort === "hot" ? "按热度" : "按时间"}
+            variant="text"
+            size="sm"
+            onPress={changeSort}
+          />
+        </View>
+      )}
     </View>
   );
 }

@@ -110,7 +110,7 @@ async function profile(c: Ctx, id: string) {
 export async function operator(c: Ctx) {
   const p = await profile(c, await subject(c, bearer(c)));
   if (!p?.operator) throw forbidden();
-  return { ...p.operator, userId: p.identity.userId };
+  return { ...p.operator, identity: p.identity };
 }
 export async function actor(c: Ctx, admin = false) {
   const p = await profile(c, await subject(c, bearer(c)));

@@ -2428,6 +2428,37 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "identity": {
+                      "type": "object",
+                      "properties": {
+                        "nickname": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        "avatar": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "maximum": 8
+                        },
+                        "userId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "admin": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "nickname",
+                        "avatar",
+                        "userId",
+                        "admin"
+                      ]
+                    },
                     "operator": {
                       "type": "object",
                       "properties": {
@@ -4799,6 +4830,23 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "preview": {
+                            "type": "object",
+                            "properties": {
+                              "intro": {
+                                "type": "string",
+                                "maxLength": 512
+                              },
+                              "mediaCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "intro",
+                              "mediaCount"
+                            ]
+                          },
                           "channelId": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -5090,6 +5138,23 @@
                               "post": {
                                 "type": "object",
                                 "properties": {
+                                  "preview": {
+                                    "type": "object",
+                                    "properties": {
+                                      "intro": {
+                                        "type": "string",
+                                        "maxLength": 512
+                                      },
+                                      "mediaCount": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "intro",
+                                      "mediaCount"
+                                    ]
+                                  },
                                   "channelId": {
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -5495,6 +5560,23 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "preview": {
+                      "type": "object",
+                      "properties": {
+                        "intro": {
+                          "type": "string",
+                          "maxLength": 512
+                        },
+                        "mediaCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "intro",
+                        "mediaCount"
+                      ]
+                    },
                     "channelId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -5644,6 +5726,23 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "preview": {
+                            "type": "object",
+                            "properties": {
+                              "intro": {
+                                "type": "string",
+                                "maxLength": 512
+                              },
+                              "mediaCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "intro",
+                              "mediaCount"
+                            ]
+                          },
                           "channelId": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -7302,6 +7401,23 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "preview": {
+                            "type": "object",
+                            "properties": {
+                              "intro": {
+                                "type": "string",
+                                "maxLength": 512
+                              },
+                              "mediaCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "intro",
+                              "mediaCount"
+                            ]
+                          },
                           "channelId": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"

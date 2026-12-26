@@ -92,6 +92,9 @@ export const Video = Picture.extend({
 });
 const viewer = z.object({ liked: z.boolean() });
 export const PostCard = z.object({
+  preview: z
+    .object({ intro: z.string().max(512), mediaCount: Count })
+    .optional(),
   channelId: Id.optional(),
   id: Id,
   title: Name,
@@ -504,6 +507,7 @@ export const StaffMember = StaffInput.extend({
 export const StaffList = z.array(StaffMember);
 export type Staff = z.infer<typeof StaffMember>;
 export const AdminData = z.object({
+  identity: Identity.optional(),
   operator: z.object({ name: Name, role: StaffRole }),
   shops: z.array(ShopRow),
   articles: z.array(ArticleRow),

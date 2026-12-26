@@ -28,15 +28,17 @@ export const admin = new Hono<{
   Variables: {
     ability: ReturnType<typeof adminAbility>;
     adminId: string;
+    identity: ReturnType<typeof S.Identity.parse>;
     operator: S.AdminSnapshot["operator"];
   };
 }>();
 admin.use("/api/v1/admin/*", async (c, next) => {
-  const { userId, ...staff } = await operator(c);
+  const { identity, ...staff } = await operator(c);
   const ability = adminAbility(staff.role);
   if (!allowsRequest(ability, c.req.method, c.req.path)) throw forbidden();
   c.set("ability", ability);
-  c.set("adminId", userId);
+  c.set("adminId", identity.userId);
+  c.set("identity", identity);
   c.set("operator", staff);
   await next();
 });
@@ -72,6 +74,7 @@ admin.post(route("/api/v1/admin/media"), async (c) =>
 admin.get(route("/api/v1/admin/data"), async (c) => {
   const result = await withDatabase(dbUrl(c), async (sql) => {
     const operator = c.get("operator");
+    const identity = c.get("identity");
     const ability = c.get("ability");
     const review =
       ability.cannot("read", "Dashboard") ||
@@ -88,6 +91,7 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
       const linked = new Set(articles.map((a) => a.shopId));
       return S.AdminData.parse({
         operator,
+        identity,
         articles,
         shops: merchants
           .filter((m) => linked.has(m.id))
@@ -117,6 +121,7 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
     return S.AdminData.parse({
       articles,
       operator,
+      identity,
       shops: merchants,
       users: [],
       receipts,

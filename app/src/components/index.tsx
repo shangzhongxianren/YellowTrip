@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { Image } from "expo-image";
+import { Skeleton } from "./Skeleton";
 import { Spinner } from "./Spinner";
 export { Spinner };
 import { artwork } from "../artwork";
@@ -201,19 +202,48 @@ export function IconButton({
     </Tap>
   );
 }
+function RemotePhoto({ uri }: { uri: string }) {
+  const [state, set] = React.useState<"pending" | "ready" | "failed">(
+    "pending",
+  );
+  return (
+    <View style={{ width: "100%", height: "100%" }}>
+      {state === "pending" && (
+        <Skeleton
+          style={{
+            position: "absolute",
+            width: "100%",
+            height: "100%",
+            borderRadius: 0,
+          }}
+        />
+      )}
+      {state === "failed" ? (
+        <View className="flex-1 items-center justify-center">
+          <Label muted size={12}>
+            图片暂不可用
+          </Label>
+        </View>
+      ) : (
+        <Image
+          source={{ uri }}
+          recyclingKey={uri}
+          cachePolicy="memory-disk"
+          style={{ width: "100%", height: "100%" }}
+          contentFit="cover"
+          onDisplay={() => set("ready")}
+          onError={() => set("failed")}
+        />
+      )}
+    </View>
+  );
+}
 // A single cached local atlas supplies the nine design fixtures.
 export function Photo({ uri, ratio = 1 }: { uri: string; ratio?: number }) {
   const tile = /^https:\/\/mock\.yellowtrip\.example\/photos\/([0-8])$/.exec(
     uri,
   );
-  if (!tile)
-    return (
-      <Image
-        source={{ uri }}
-        style={{ width: "100%", height: "100%" }}
-        contentFit="cover"
-      />
-    );
+  if (!tile) return <RemotePhoto key={uri} uri={uri} />;
   const id = Number(tile[1]);
   const scale = Math.max(1, ratio) * 1.018;
   return (

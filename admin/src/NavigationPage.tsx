@@ -15,6 +15,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SkeletonRows } from "./ListSkeleton";
 import {
   loadNavigation,
@@ -207,7 +208,14 @@ export function NavigationPage({
                 <span className="max-w-full truncate">{x.title}</span>
               </button>
             ))}
-            {!slots.length && (
+            {query.isPending &&
+              [1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="flex flex-col items-center gap-1">
+                  <Skeleton className="size-10 rounded-xl" />
+                  <Skeleton className="h-4 w-10" />
+                </div>
+              ))}
+            {query.isSuccess && !slots.length && (
               <small className="col-span-5 text-center">
                 添加分类后本页将在 App 中展示
               </small>

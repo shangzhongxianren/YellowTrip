@@ -167,7 +167,19 @@ function media(a: Row) {
   };
 }
 export function card(a: Row) {
+  const firstText = a.blocks.findIndex((b) => b.type === "text");
+  const intro =
+    firstText < 0
+      ? ""
+      : a.blocks[firstText].value.slice(0, 512).replace(/[\uD800-\uDBFF]$/, "");
   return S.PostCard.parse({
+    preview: {
+      intro,
+      mediaCount:
+        firstText > 0
+          ? firstText
+          : a.blocks.filter((b) => b.type !== "text").length,
+    },
     id: a.id,
     title: a.title,
     channelId: a.recommended ? undefined : a.channelId,

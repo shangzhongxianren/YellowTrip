@@ -10,13 +10,9 @@ import { adminAbility, type Resource } from "@yellow-trip/contract/permissions";
 import { businessError } from "@yellow-trip/contract/schemas";
 import { PageSkeleton } from "./ListSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useState, useEffect, useLayoutEffect } from "react";
+import { useState, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  useQuery,
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { useQuery, QueryClientProvider } from "@tanstack/react-query";
 import { create } from "zustand";
 import {
   Languages,
@@ -46,7 +42,14 @@ import { Management } from "./Management";
 import { useDirectory } from "./directory";
 import { Store } from "lucide-react";
 import { Dashboard } from "./Dashboard";
-import { restore, logout, useSession, saveArticle, loadAdmin } from "./api";
+import {
+  queryClient,
+  restore,
+  logout,
+  useSession,
+  saveArticle,
+  loadAdmin,
+} from "./api";
 import { Login } from "./Login";
 import { NavigationPage } from "./NavigationPage";
 import { PanelsTopLeft, LayoutGrid } from "lucide-react";
@@ -193,22 +196,14 @@ const useUI = create<{
   collapsed: false,
   toggle: () => set((s) => ({ collapsed: !s.collapsed })),
 }));
-const queryClient = new QueryClient();
+
 useSession.subscribe((state, previous) => {
   if (state.permissionRevision !== previous.permissionRevision)
     void queryClient.invalidateQueries({ queryKey: ["admin"] });
 });
 function App() {
   const { session, restoring, retryRestore, error } = useSession();
-  useEffect(() => {
-    if (!session) queryClient.clear();
-  }, [session]);
-  if (restoring)
-    return (
-      <main className="mx-auto max-w-[1600px] p-4 md:p-7">
-        <PageSkeleton />
-      </main>
-    );
+  if (restoring) return <Outlet />;
   if (retryRestore)
     return (
       <main role="alert" className="grid gap-4 place-content-center h-screen">
@@ -248,8 +243,10 @@ function Console({
   const snapshot = useQuery({
     queryKey: ["admin", useSession.getState().session?.userId],
     queryFn: loadAdmin,
+    enabled: !!useSession.getState().session,
+    staleTime: 15000,
     retry: 1,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: "always",
   });
   const data = snapshot.data;
   const ability = adminAbility(data?.operator.role);
@@ -340,7 +337,7 @@ function Console({
     logout();
     void router.navigate({ to: "/login", replace: true });
   }
-  if (snapshot.isError)
+  if (snapshot.isError && !data)
     return (
       <main role="alert" className="grid gap-4 place-content-center h-screen">
         {snapshot.error.message}
@@ -372,8 +369,21 @@ function Console({
         </div>
         <nav>
           {!data
-            ? Array.from({ length: 7 }, (_, i) => (
-                <Skeleton key={i} className="my-5 h-6 w-3/4" />
+            ? [1, 4, 2, 4].map((n, group) => (
+                <div key={group} aria-hidden="true">
+                  <small>
+                    <Skeleton className="h-[18px] w-12" />
+                  </small>
+                  {Array.from({ length: n }, (_, i) => (
+                    <div
+                      key={i}
+                      className="my-1 flex h-[45px] items-center justify-center gap-[13px] md:justify-start md:px-[15px]"
+                    >
+                      <Skeleton className="size-[18px] shrink-0" />
+                      <Skeleton className="hidden h-3 w-16 md:block" />
+                    </div>
+                  ))}
+                </div>
               ))
             : visible.map((i) => {
                 const p = pages[i];
@@ -403,7 +413,12 @@ function Console({
                 );
               })}
         </nav>
-        <button className="mt-auto" onClick={signOut} title="退出登录">
+        <button
+          disabled={!data}
+          className="mt-auto"
+          onClick={signOut}
+          title="退出登录"
+        >
           <LogOut size={18} />
           <span>退出登录</span>
         </button>
@@ -425,7 +440,11 @@ function Console({
           <ChevronRight size={14} className="hidden text-gray-400 md:block" />
           {editing ? "编辑文章" : detail !== null ? "文章详情" : pages[page]}
           {!data ? (
-            <Skeleton className="ml-auto h-8 w-32" />
+            <div className="ml-auto flex items-center gap-3">
+              <Skeleton className="h-6 w-16" />
+              <Skeleton className="size-8 rounded-full" />
+              <Skeleton className="hidden sm:block h-4 w-16" />
+            </div>
           ) : (
             <div className="ml-auto flex items-center gap-3">
               <small className="rounded-md bg-gray-100 px-2 py-1">
@@ -449,9 +468,14 @@ function Console({
           {!data || data.shops !== shops ? (
             <PageSkeleton
               columns={
-                requested === 7 ? 4 : requested === 3 || requested === 4 ? 5 : 6
+                [7, 9, 10].includes(requested)
+                  ? 4
+                  : requested === 3 || requested === 4
+                    ? 5
+                    : 6
               }
               overview={requested === 0}
+              articles={requested === 1 && detail === null}
               detail={detail !== null || requested === 2}
             />
           ) : detail !== null && !current ? (
@@ -562,7 +586,7 @@ function Console({
                   </div>
                 )}
                 <div className="overflow-x-auto">
-                  <table>
+                  <table className="article-table">
                     <thead>
                       <tr>
                         {[
@@ -584,6 +608,7 @@ function Console({
                             (posts[b].modifiedAt ?? 0) -
                             (posts[a].modifiedAt ?? 0),
                         )
+                        .slice(0, page === 0 ? 6 : undefined)
                         .map((i) => {
                           const p = posts[i],
                             media = p.blocks.find((b) => b.type !== "text");

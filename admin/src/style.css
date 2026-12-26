@@ -236,3 +236,61 @@ main.login {
     padding: 12px;
   }
 }
+
+/* Delay paint, never layout. Respect reduced motion even during a long request. */
+[data-slot="skeleton"] {
+  opacity: 0;
+  animation: skeleton-reveal 0s 300ms forwards;
+}
+@keyframes skeleton-reveal {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="skeleton"] {
+    background-image: linear-gradient(
+      105deg,
+      transparent 28%,
+      #ffffff9c 50%,
+      transparent 72%
+    );
+    background-size: 240% 100%;
+    animation:
+      skeleton-reveal 0s 300ms forwards,
+      skeleton-sweep 1.8s 300ms linear infinite;
+  }
+}
+@keyframes skeleton-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -110% 0;
+  }
+}
+
+.article-table {
+  table-layout: fixed;
+  min-width: 940px;
+}
+.article-table th:first-child {
+  width: 30%;
+}
+.article-table th:nth-child(4) {
+  width: 19%;
+}
+.article-table th:last-child {
+  width: 16%;
+}
+.article-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 65px;
+}
+.article-table td:first-child button {
+  max-width: 100%;
+}
+.article-table td:first-child button > div {
+  flex-shrink: 0;
+}

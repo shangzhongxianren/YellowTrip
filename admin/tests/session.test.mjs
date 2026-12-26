@@ -28,6 +28,17 @@ test("reload, temporary auth failure, permission change and revocation", async (
     if (path.endsWith("/verify")) return Response.json(session);
     assert.equal(req.headers.get("Authorization"), "Bearer test");
     if (path.endsWith("/logout")) return Response.json({});
+    if (status === 200 && path.endsWith("/data"))
+      return Response.json({
+        identity,
+        operator: { role: "admin", name: "Owner" },
+        shops: [],
+        articles: [],
+        users: [],
+        metrics: [],
+        campaigns: [],
+        receipts: [],
+      });
     return Response.json(identity, { status });
   });
   const api = await import("../src/api.ts");
@@ -40,6 +51,16 @@ test("reload, temporary auth failure, permission change and revocation", async (
   };
   await api.verify("challenge", "123456");
   await reload(200);
+  assert.equal(
+    api.queryClient.getQueryData(["admin", "owner"]).identity.userId,
+    "owner",
+  );
+  assert.equal(
+    globalThis.fetch.mock.calls.filter((x) =>
+      x.arguments[0].url.endsWith("/auth/me"),
+    ).length,
+    0,
+  );
   assert.equal(state().session.userId, "owner");
   await reload(503);
   assert.equal(state().session, undefined);
@@ -52,6 +73,7 @@ test("reload, temporary auth failure, permission change and revocation", async (
   await api.client.GET("/api/v1/admin/data");
   assert.equal(state().session, undefined);
   assert.equal(storage.size, 0);
+  assert.equal(api.queryClient.getQueryData(["admin", "owner"]), undefined);
   status = 200;
   await api.verify("challenge", "123456");
   await reload(401);
