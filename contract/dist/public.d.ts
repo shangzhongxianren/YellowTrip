@@ -871,6 +871,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            mentions?: {
+                                id: string;
+                                nickname: string;
+                            }[];
                             score?: number | null;
                             images?: string[];
                             productName?: string | null;
@@ -924,6 +928,7 @@ export interface operations {
                     content: string;
                     score: number;
                     images?: string[];
+                    mentionIds?: string[];
                     anonymous?: boolean;
                 };
             };
@@ -1116,6 +1121,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            mentions?: {
+                                id: string;
+                                nickname: string;
+                            }[];
                             score?: number | null;
                             images?: string[];
                             productName?: string | null;
@@ -1172,6 +1181,7 @@ export interface operations {
                     content: string;
                     score?: number;
                     images?: string[];
+                    mentionIds?: string[];
                     anonymous?: boolean;
                 };
             };
@@ -1714,6 +1724,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             post: {
+                                video?: boolean;
                                 topics?: string[];
                                 preview?: {
                                     intro: string;
@@ -1749,6 +1760,11 @@ export interface operations {
                                 };
                             };
                             comment?: {
+                                images?: string[];
+                                mentions?: {
+                                    id: string;
+                                    nickname: string;
+                                }[];
                                 id: string;
                                 postId: string;
                                 author: {
@@ -1883,6 +1899,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             post: {
+                                video?: boolean;
                                 topics?: string[];
                                 preview?: {
                                     intro: string;
@@ -1918,6 +1935,11 @@ export interface operations {
                                 };
                             };
                             comment?: {
+                                images?: string[];
+                                mentions?: {
+                                    id: string;
+                                    nickname: string;
+                                }[];
                                 id: string;
                                 postId: string;
                                 author: {
@@ -1959,6 +1981,7 @@ export interface operations {
                         rating: number | null;
                         comments: number;
                         posts: {
+                            video?: boolean;
                             topics?: string[];
                             preview?: {
                                 intro: string;
@@ -4035,6 +4058,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            video?: boolean;
                             topics?: string[];
                             preview?: {
                                 intro: string;
@@ -4117,6 +4141,7 @@ export interface operations {
                             /** @enum {string} */
                             kind: "post";
                             post: {
+                                video?: boolean;
                                 topics?: string[];
                                 preview?: {
                                     intro: string;
@@ -4226,6 +4251,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        video?: boolean;
                         topics?: string[];
                         preview?: {
                             intro: string;
@@ -4265,6 +4291,7 @@ export interface operations {
                         };
                         viewId?: string;
                         related?: {
+                            video?: boolean;
                             topics?: string[];
                             preview?: {
                                 intro: string;
@@ -4408,6 +4435,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            images?: string[];
+                            mentions?: {
+                                id: string;
+                                nickname: string;
+                            }[];
                             id: string;
                             postId: string;
                             author: {
@@ -4468,6 +4500,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    images?: string[];
+                    mentionIds?: string[];
                     content: string;
                     replyToId?: string;
                 };
@@ -4482,6 +4516,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         comment: {
+                            images?: string[];
+                            mentions?: {
+                                id: string;
+                                nickname: string;
+                            }[];
                             id: string;
                             postId: string;
                             author: {
@@ -4550,6 +4589,11 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            images?: string[];
+                            mentions?: {
+                                id: string;
+                                nickname: string;
+                            }[];
                             id: string;
                             postId: string;
                             author: {
@@ -4831,6 +4875,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            video?: boolean;
                             topics?: string[];
                             preview?: {
                                 intro: string;

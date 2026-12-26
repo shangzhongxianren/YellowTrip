@@ -93,6 +93,43 @@ const author = (id: string, nickname: string) => ({
   cityName: null,
   badge: null,
 });
+export async function commentMedia(
+  sql: postgres.Sql,
+  uid: string,
+  images: string[] = [],
+  ids: string[] = [],
+) {
+  if (images.length) {
+    const valid =
+      await sql`select url from trip.media where operator=${uid} and duration_ms is null and url in ${sql(images)}`;
+    if (
+      valid.length !== images.length ||
+      new Set(images).size !== images.length
+    )
+      throw invalid();
+  }
+  if (!ids.length) return [];
+  const followed =
+    await sql`select p.id::text id,p.nickname from trip.follows f join trip.profiles p on p.id=f.author_id and p.enabled where f.user_id=${uid} and p.id::text in ${sql(ids)}
+ union all select 'editorial','Yellow Trip' from trip.editorial_followers where user_id=${uid} and 'editorial' in ${sql(ids)}`;
+  if (followed.length !== ids.length || new Set(ids).size !== ids.length)
+    throw invalid();
+  return ids.map((id) => ({
+    id,
+    nickname: followed.find((p) => p.id === id)!.nickname as string,
+  }));
+}
+export async function notifyMentions(
+  sql: postgres.Sql,
+  uid: string,
+  ids: string[],
+  content: string,
+  skip?: string,
+) {
+  const recipients = ids.filter((id) => id !== skip && id !== "editorial");
+  if (recipients.length)
+    await sql`insert into trip.messages(recipient,sender,body) select p.id,${uid},${"在评论中提到了你 · " + content} from trip.profiles p where p.id::text in ${sql(recipients)}`;
+}
 export async function comments(
   sql: postgres.Sql,
   user: string | undefined,
@@ -108,7 +145,7 @@ export async function comments(
   },
 ) {
   const rows = await sql`
- select m.*,u.avatar_url,u.nickname,r.user_id target,t.nickname target_name,
+ select m.*,to_json(m.images) photos,u.avatar_url,u.nickname,r.user_id target,t.nickname target_name,
  (select count(*)::int from trip.comments a where a.root_id=m.id) replies,
  (select count(*)::int from trip.comment_likes l where l.comment_id=m.id) likes,
  exists(select 1 from trip.comment_likes l where l.comment_id=m.id and l.user_id=${user ?? null}) liked
@@ -123,6 +160,8 @@ export async function comments(
       id: r.id,
       postId: r.post_id,
       content: r.content,
+      images: r.photos,
+      mentions: r.mentions,
       author: { ...author(r.user_id, r.nickname), avatarUrl: r.avatar_url },
       createdAt: r.created_at.toISOString(),
       rootId: r.root_id,
@@ -173,16 +212,20 @@ social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
         ? await tx`select * from trip.comments where id::text=${data.replyToId} and post_id=${id}`
         : [];
       if (data.replyToId && !parent) throw missing();
+      const { images = [], mentionIds = [] } = data;
+      const mentions = await commentMedia(tx, uid, images, mentionIds);
+      const photos = tx`array(select jsonb_array_elements_text(${JSON.stringify(images)}::text::jsonb))`;
       const [saved] =
-        await tx`insert into trip.comments(post_id,user_id,content,root_id,reply_to,request_key)
- values(${id},${uid},${data.content},${parent?.root_id ?? parent?.id ?? null},${parent?.id ?? null},${key.data}) on conflict do nothing returning id`;
+        await tx`insert into trip.comments(post_id,user_id,content,root_id,reply_to,request_key,images,mentions)
+ values(${id},${uid},${data.content},${parent?.root_id ?? parent?.id ?? null},${parent?.id ?? null},${key.data},${photos},${JSON.stringify(mentions)}::text::jsonb) on conflict do nothing returning id`;
       if (!saved) {
         const [duplicate] =
-          await tx`select id from trip.comments where user_id=${uid} and request_key=${key.data} and post_id=${id} and content=${data.content} and reply_to is not distinct from ${parent?.id ?? null}::uuid`;
+          await tx`select id from trip.comments where user_id=${uid} and request_key=${key.data} and post_id=${id} and content=${data.content} and images=${photos} and (select coalesce(jsonb_agg(e->>'id' order by ord),'[]') from jsonb_array_elements(mentions) with ordinality t(e,ord))=${JSON.stringify(mentionIds)}::text::jsonb and reply_to is not distinct from ${parent?.id ?? null}::uuid`;
         if (!duplicate) throw invalid();
         return duplicate;
       }
       const to = parent?.user_id ?? post.author_id;
+      await notifyMentions(tx, uid, mentionIds, data.content, to);
       if (to && to !== uid)
         await tx`insert into trip.messages(recipient,sender,body) values(${to},${uid},${data.content})`;
       return saved;

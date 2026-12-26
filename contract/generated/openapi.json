@@ -54,6 +54,27 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "mentions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "nickname": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "nickname"
+                              ]
+                            },
+                            "maxItems": 10
+                          },
                           "score": {
                             "type": [
                               "integer",
@@ -234,6 +255,14 @@
                       "format": "uri"
                     },
                     "maxItems": 6
+                  },
+                  "mentionIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                    },
+                    "maxItems": 10
                   },
                   "anonymous": {
                     "type": "boolean"
@@ -656,6 +685,27 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "mentions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "nickname": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "nickname"
+                              ]
+                            },
+                            "maxItems": 10
+                          },
                           "score": {
                             "type": [
                               "integer",
@@ -854,6 +904,14 @@
                       "format": "uri"
                     },
                     "maxItems": 6
+                  },
+                  "mentionIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                    },
+                    "maxItems": 10
                   },
                   "anonymous": {
                     "type": "boolean"
@@ -2730,6 +2788,9 @@
                           "post": {
                             "type": "object",
                             "properties": {
+                              "video": {
+                                "type": "boolean"
+                              },
                               "topics": {
                                 "type": "array",
                                 "items": {
@@ -2896,6 +2957,35 @@
                           "comment": {
                             "type": "object",
                             "properties": {
+                              "images": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "maxItems": 6
+                              },
+                              "mentions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                    },
+                                    "nickname": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "nickname"
+                                  ]
+                                },
+                                "maxItems": 10
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -3351,6 +3441,9 @@
                           "post": {
                             "type": "object",
                             "properties": {
+                              "video": {
+                                "type": "boolean"
+                              },
                               "topics": {
                                 "type": "array",
                                 "items": {
@@ -3517,6 +3610,35 @@
                           "comment": {
                             "type": "object",
                             "properties": {
+                              "images": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
+                                "maxItems": 6
+                              },
+                              "mentions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                    },
+                                    "nickname": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "nickname"
+                                  ]
+                                },
+                                "maxItems": 10
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -3703,6 +3825,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "video": {
+                            "type": "boolean"
+                          },
                           "topics": {
                             "type": "array",
                             "items": {
@@ -9206,6 +9331,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "video": {
+                            "type": "boolean"
+                          },
                           "topics": {
                             "type": "array",
                             "items": {
@@ -9524,6 +9652,9 @@
                               "post": {
                                 "type": "object",
                                 "properties": {
+                                  "video": {
+                                    "type": "boolean"
+                                  },
                                   "topics": {
                                     "type": "array",
                                     "items": {
@@ -9956,6 +10087,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "video": {
+                      "type": "boolean"
+                    },
                     "topics": {
                       "type": "array",
                       "items": {
@@ -10132,6 +10266,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "video": {
+                            "type": "boolean"
+                          },
                           "topics": {
                             "type": "array",
                             "items": {
@@ -10722,6 +10859,35 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "images": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            "maxItems": 6
+                          },
+                          "mentions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "nickname": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "nickname"
+                              ]
+                            },
+                            "maxItems": 10
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -10926,6 +11092,22 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "images": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "maxItems": 6
+                  },
+                  "mentionIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                    },
+                    "maxItems": 10
+                  },
                   "content": {
                     "type": "string",
                     "minLength": 1,
@@ -10955,6 +11137,35 @@
                     "comment": {
                       "type": "object",
                       "properties": {
+                        "images": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "maxItems": 6
+                        },
+                        "mentions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                              },
+                              "nickname": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "nickname"
+                            ]
+                          },
+                          "maxItems": 10
+                        },
                         "id": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -11180,6 +11391,35 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "images": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            "maxItems": 6
+                          },
+                          "mentions": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "nickname": {
+                                  "type": "string",
+                                  "minLength": 1
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "nickname"
+                              ]
+                            },
+                            "maxItems": 10
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -11817,6 +12057,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "video": {
+                            "type": "boolean"
+                          },
                           "topics": {
                             "type": "array",
                             "items": {

@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.HomeQuery = exports.Translations = exports.TranslationEdit = exports.ArticleText = exports.TranslationKey = exports.TranslatedName = exports.PlaceTranslation = exports.ArticleKey = exports.Languages = exports.LanguageKey = exports.SavedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Topics = exports.Topic = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Navigation = exports.NavigationKey = exports.NavigationItem = exports.Shortcut = exports.Section = exports.Regions = exports.Region = exports.Id = void 0;
-exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = exports.ConnectionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.SavedStores = exports.SaveStore = exports.ShopReview = exports.AddItemComment = exports.ItemComments = exports.ItemComment = exports.MAX_REVIEW_IMAGES = exports.ItemQuery = exports.ItemScope = exports.StoreItem = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.EditProfile = exports.Identity = exports.Verification = exports.Session = exports.Registration = void 0;
+exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.HomeQuery = exports.Translations = exports.TranslationEdit = exports.ArticleText = exports.TranslationKey = exports.TranslatedName = exports.PlaceTranslation = exports.ArticleKey = exports.Languages = exports.LanguageKey = exports.SavedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.MAX_REVIEW_IMAGES = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Topics = exports.Topic = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Navigation = exports.NavigationKey = exports.NavigationItem = exports.Shortcut = exports.Section = exports.Regions = exports.Region = exports.Id = void 0;
+exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = exports.ConnectionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.SavedStores = exports.SaveStore = exports.ShopReview = exports.AddItemComment = exports.ItemComments = exports.ItemComment = exports.ItemQuery = exports.ItemScope = exports.StoreItem = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.EditProfile = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = void 0;
 exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
@@ -101,6 +101,7 @@ exports.Topic = zod_1.z
     .regex(/^[\p{L}\p{M}\p{N}_-]+$/u);
 exports.Topics = zod_1.z.array(exports.Topic).max(8);
 exports.PostCard = zod_1.z.object({
+    video: zod_1.z.boolean().optional(),
     topics: exports.Topics.optional(),
     preview: zod_1.z
         .object({ intro: zod_1.z.string().max(512), mediaCount: Count })
@@ -158,7 +159,16 @@ exports.PostDetail = exports.PostCard.extend({
         canComment: zod_1.z.boolean(),
     }),
 });
+exports.MAX_REVIEW_IMAGES = 6;
+const reviewImages = zod_1.z.array(url).max(exports.MAX_REVIEW_IMAGES);
+const mentions = zod_1.z.array(zod_1.z.object({ id: exports.Id, nickname: Name })).max(10);
+const attachments = {
+    images: reviewImages.optional(),
+    mentionIds: zod_1.z.array(exports.Id).max(10).optional(),
+};
 exports.Comment = zod_1.z.object({
+    images: reviewImages.optional(),
+    mentions: mentions.optional(),
     id: exports.Id,
     postId: exports.Id,
     author: exports.Author,
@@ -260,6 +270,7 @@ exports.Search = (0, exports.Page)(zod_1.z.discriminatedUnion("kind", [
     }),
 ]));
 exports.NewComment = zod_1.z.strictObject({
+    ...attachments,
     content: zod_1.z.string().trim().min(1).max(1000),
     replyToId: exports.Id.optional(),
 });
@@ -386,10 +397,9 @@ exports.StoreKey = zod_1.z.object({ shopId: exports.Id });
 exports.StoreItem = exports.StoreKey.extend({ itemId: exports.Id });
 exports.ItemScope = zod_1.z.object({ sectionId: exports.Id.optional() });
 exports.ItemQuery = exports.Paging.extend(exports.ItemScope.shape);
-exports.MAX_REVIEW_IMAGES = 6;
-const reviewImages = zod_1.z.array(url).max(exports.MAX_REVIEW_IMAGES);
 const stars = zod_1.z.number().int().min(1).max(5);
 exports.ItemComment = zod_1.z.object({
+    mentions: mentions.optional(),
     score: stars.nullable().optional(),
     images: reviewImages.optional(),
     productName: zod_1.z.string().nullable().optional(),
@@ -405,7 +415,7 @@ exports.ItemComments = (0, exports.Page)(exports.ItemComment).extend({
 });
 exports.AddItemComment = exports.NewComment.pick({ content: true }).extend({
     score: stars.optional(),
-    images: reviewImages.optional(),
+    ...attachments,
     anonymous: zod_1.z.boolean().optional(),
 });
 exports.ShopReview = exports.AddItemComment.extend({ score: stars });

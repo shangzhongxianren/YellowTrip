@@ -24,7 +24,7 @@ function clock(seconds: number) {
   );
 }
 
-function Timeline({
+export function Timeline({
   player,
   hold,
   reset,

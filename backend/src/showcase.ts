@@ -14,7 +14,7 @@ import {
 import { withDatabase } from "./database.ts";
 import { catalog, card, type Row } from "./catalog.ts";
 import { userId } from "./feed.ts";
-import { comments } from "./social.ts";
+import { comments, commentMedia, notifyMentions } from "./social.ts";
 import { readStore } from "./storefront.ts";
 import { variants, languages } from "./languages.ts";
 export const showcase = new Hono<{ Bindings: Bindings }>();
@@ -201,7 +201,7 @@ for (const path of [shopPath, itemPath]) {
             await sql`select 1 from trip.store_favorites where user_id=${uid} and shop_id=${shopId} and product_id=${itemId}`
           ).length;
         const rows =
-          await sql`select m.id,m.content,m.score,to_json(m.images) images,m.anonymous,m.item_id,m.created_at,p.id as uid,p.nickname,p.avatar_url,
+          await sql`select m.id,m.content,m.mentions,m.score,to_json(m.images) images,m.anonymous,m.item_id,m.created_at,p.id as uid,p.nickname,p.avatar_url,
  exists(select 1 from trip.staff_access a where a.user_id=p.id and a.enabled and a.role in ('admin','super_admin')) official
  from trip.item_comments m join trip.profiles p on p.id=m.user_id and p.enabled
  where m.shop_id=${shopId} and m.section_id=${sectionId} ${itemId ? sql`and m.item_id=${itemId}` : sql``}
@@ -215,6 +215,7 @@ for (const path of [shopPath, itemPath]) {
               content: r.content,
               score: r.score,
               images: r.images,
+              mentions: r.mentions,
               productName:
                 !itemId && r.item_id
                   ? (d.products.find((p) => p.active && p.id === r.item_id)
@@ -249,11 +250,12 @@ for (const path of [shopPath, itemPath]) {
     const {
       content,
       images = [],
+      mentionIds = [],
       score,
       anonymous = false,
     } = await body(c, S.AddItemComment);
     if (
-      (!score && (path === shopPath || images.length || anonymous)) ||
+      (!score && (path === shopPath || anonymous)) ||
       new Set(images).size !== images.length
     )
       throw invalid();
@@ -264,13 +266,12 @@ for (const path of [shopPath, itemPath]) {
         path === shopPath,
       );
       await canReview(sql, uid);
-      if (images.length) {
-        const valid =
-          await sql`select url from trip.media where operator=${uid} and duration_ms is null and url in ${sql(images)}`;
-        if (valid.length !== images.length) throw invalid();
-      }
-      await sql`insert into trip.item_comments(shop_id,section_id,item_id,user_id,content,score,images,anonymous)
- values(${shopId},${sectionId},${itemId},${uid},${content},${score ?? null},array(select jsonb_array_elements_text(${JSON.stringify(images)}::text::jsonb)),${anonymous})`;
+      await sql.begin(async (tx) => {
+        const mentions = await commentMedia(tx, uid, images, mentionIds);
+        await tx`insert into trip.item_comments(shop_id,section_id,item_id,user_id,content,score,images,anonymous,mentions)
+ values(${shopId},${sectionId},${itemId},${uid},${content},${score ?? null},array(select jsonb_array_elements_text(${JSON.stringify(images)}::text::jsonb)),${anonymous},${JSON.stringify(mentions)}::text::jsonb)`;
+        if (!anonymous) await notifyMentions(tx, uid, mentionIds, content);
+      });
     });
     return c.json({ ok: true });
   });

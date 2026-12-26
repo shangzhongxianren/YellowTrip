@@ -1,3 +1,4 @@
+import { CommentMedia } from "../../../components/CommentMedia";
 import { guard } from "../../../auth/store";
 import React from "react";
 import { View } from "react-native";
@@ -70,8 +71,9 @@ export function CommentRow({
           {item.replyTo && item.replyTo.commentId !== item.rootId
             ? "回复 " + item.replyTo.nickname + "："
             : ""}
-          {item.content}
+          {item.images?.length && item.content === "[图片]" ? "" : item.content}
         </Label>
+        <CommentMedia item={item} reply={!!item.rootId} />
         <View className="flex-row items-center flex-wrap">
           <Label muted size={12}>
             {item.createdAt.slice(5, 10)}

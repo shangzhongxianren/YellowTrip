@@ -98,6 +98,7 @@ export const Topic = z
   .regex(/^[\p{L}\p{M}\p{N}_-]+$/u);
 export const Topics = z.array(Topic).max(8);
 export const PostCard = z.object({
+  video: z.boolean().optional(),
   topics: Topics.optional(),
   preview: z
     .object({ intro: z.string().max(512), mediaCount: Count })
@@ -155,7 +156,16 @@ export const PostDetail = PostCard.extend({
     canComment: z.boolean(),
   }),
 });
+export const MAX_REVIEW_IMAGES = 6;
+const reviewImages = z.array(url).max(MAX_REVIEW_IMAGES);
+const mentions = z.array(z.object({ id: Id, nickname: Name })).max(10);
+const attachments = {
+  images: reviewImages.optional(),
+  mentionIds: z.array(Id).max(10).optional(),
+};
 export const Comment = z.object({
+  images: reviewImages.optional(),
+  mentions: mentions.optional(),
   id: Id,
   postId: Id,
   author: Author,
@@ -268,6 +278,7 @@ export const Search = Page(
   ]),
 );
 export const NewComment = z.strictObject({
+  ...attachments,
   content: z.string().trim().min(1).max(1000),
   replyToId: Id.optional(),
 });
@@ -400,10 +411,9 @@ export const StoreKey = z.object({ shopId: Id });
 export const StoreItem = StoreKey.extend({ itemId: Id });
 export const ItemScope = z.object({ sectionId: Id.optional() });
 export const ItemQuery = Paging.extend(ItemScope.shape);
-export const MAX_REVIEW_IMAGES = 6;
-const reviewImages = z.array(url).max(MAX_REVIEW_IMAGES);
 const stars = z.number().int().min(1).max(5);
 export const ItemComment = z.object({
+  mentions: mentions.optional(),
   score: stars.nullable().optional(),
   images: reviewImages.optional(),
   productName: z.string().nullable().optional(),
@@ -419,7 +429,7 @@ export const ItemComments = Page(ItemComment).extend({
 });
 export const AddItemComment = NewComment.pick({ content: true }).extend({
   score: stars.optional(),
-  images: reviewImages.optional(),
+  ...attachments,
   anonymous: z.boolean().optional(),
 });
 export const ShopReview = AddItemComment.extend({ score: stars });

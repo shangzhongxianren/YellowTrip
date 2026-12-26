@@ -35,6 +35,12 @@ const liked = new Set<string>(),
   saved = new Set<string>(),
   following = new Set(["海边阿屿", "橙子汽水"]);
 let unread = 3;
+function mentioned(ids?: string[]) {
+  return writers
+    .map(author)
+    .filter((p) => ids?.includes(p.id) && following.has(p.nickname))
+    .map(({ id, nickname }) => ({ id, nickname }));
+}
 const date = (i: number) =>
   new Date(Date.UTC(2026, 11, 8, 6, 30 - i * 5)).toISOString();
 const threads = new Map<string, S.Reply[]>();
@@ -243,6 +249,7 @@ export async function mockRequest(request: Request): Promise<Response> {
     if (!input.success) return error(400, "INVALID_INPUT");
     const item = {
       ...input.data,
+      mentions: mentioned(input.data.mentionIds),
       id: "m" + key.replaceAll(":", "_") + "_" + items.length,
       createdAt: new Date().toISOString(),
       author: author(input.data.anonymous ? "匿名用户" : "我", 1),
@@ -498,6 +505,8 @@ export async function mockRequest(request: Request): Promise<Response> {
       postId: id,
       author: author("我", 99),
       content: body.content,
+      images: body.images,
+      mentions: mentioned(body.mentionIds),
       createdAt: new Date().toISOString(),
       rootId: root?.id ?? null,
       replyTo: target

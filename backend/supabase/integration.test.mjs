@@ -96,10 +96,11 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     token,
     status = 200,
     method = body ? "POST" : "GET",
+    requestKey = "test-comment",
   ) {
     const headers = { "Content-Type": "application/json" };
     if (path.endsWith("/comments") && body)
-      headers["Idempotency-Key"] = "test-comment";
+      headers["Idempotency-Key"] = requestKey;
     if (token) headers.Authorization = "Bearer " + token;
     const res = await app.request(
       "/api/v1/" + path,
@@ -145,6 +146,13 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     S.AdminData.parse(await call("admin/data", undefined, owner.token));
   const preview = S.PostDetail.parse(await call("posts/r2-preview"));
   assert.equal(preview.preview.mediaCount, 6);
+  assert.equal(preview.video, false);
+  const shortFilm = S.PostDetail.parse(await call("posts/coffee-video"));
+  assert.equal(shortFilm.video, true);
+  assert.equal(shortFilm.media[0].kind, "video");
+  assert.equal(shortFilm.merchant.id, "coffee");
+  assert.equal(shortFilm.media[0].durationMs, 24000);
+  assert.ok(shortFilm.body.length > 30);
   assert.equal(preview.media.at(-1).durationMs, 24000);
   assert.deepEqual(
     preview.blocks.slice(6).map((block) => block.type),
@@ -747,6 +755,40 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     );
     if (kind === "comments") assert.equal(page.items[0].content, "hello");
   }
+  const rich = {
+    content: "一起去吧",
+    images: photos,
+    mentionIds: [owner.userId],
+    replyToId: posted.comment.id,
+  };
+  const reply = (body, status = 200, token = session.token) =>
+    call(
+      "posts/integration/comments",
+      body,
+      token,
+      status,
+      "POST",
+      "rich-reply",
+    );
+  await reply(rich, 400);
+  await call(followPath, { active: true }, session.token, 200, "PUT");
+  await reply({ ...rich, images: [...photos, photos[0]] }, 400);
+  await reply({ ...rich, images: [photos[0], photos[0]] }, 400);
+  await reply({ ...rich, mentionIds: [] }, 400, owner.token);
+  const resultReply = await reply(rich);
+  assert.equal((await reply(rich)).comment.id, resultReply.comment.id);
+  await reply({ ...rich, images: [] }, 400);
+  const received = (await call("comments/" + posted.comment.id + "/replies"))
+    .items[0];
+  assert.deepEqual(received.images, photos);
+  assert.equal(received.mentions[0].id, owner.userId);
+  await call(
+    brew,
+    { ...review, anonymous: false, mentionIds: rich.mentionIds },
+    session.token,
+  );
+  assert.equal((await call(brew)).items[0].mentions[0].id, owner.userId);
+  await call(followPath, { active: false }, session.token, 200, "PUT");
   await change("mute");
   await call(shopReviews, review, session.token, 403);
   await upload("travel.png", session.token, 403, imgPath);

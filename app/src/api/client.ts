@@ -310,11 +310,18 @@ export const api = {
       }),
       S.Comments,
     ),
-  send: (postId: string, content: string, key: string, replyToId?: string) =>
+  send: (
+    postId: string,
+    content: string,
+    key: string,
+    replyToId?: string,
+    images?: string[],
+    mentionIds?: string[],
+  ) =>
     parse(
       client.POST("/api/v1/posts/{postId}/comments", {
         params: { path: { postId }, header: { "Idempotency-Key": key } },
-        body: S.NewComment.parse({ content, replyToId }),
+        body: S.NewComment.parse({ content, replyToId, images, mentionIds }),
       }),
       S.Posted,
     ),

@@ -171,6 +171,7 @@ export declare const Video: z.ZodObject<{
 export declare const Topic: z.ZodString;
 export declare const Topics: z.ZodArray<z.ZodString>;
 export declare const PostCard: z.ZodObject<{
+    video: z.ZodOptional<z.ZodBoolean>;
     topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
     preview: z.ZodOptional<z.ZodObject<{
         intro: z.ZodString;
@@ -233,6 +234,7 @@ export declare const ContentBlock: z.ZodObject<{
     durationMs: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strip>;
 export declare const PostDetail: z.ZodObject<{
+    video: z.ZodOptional<z.ZodBoolean>;
     topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
     preview: z.ZodOptional<z.ZodObject<{
         intro: z.ZodString;
@@ -262,6 +264,7 @@ export declare const PostDetail: z.ZodObject<{
     likeCount: z.ZodNumber;
     viewId: z.ZodOptional<z.ZodString>;
     related: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        video: z.ZodOptional<z.ZodBoolean>;
         topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
         preview: z.ZodOptional<z.ZodObject<{
             intro: z.ZodString;
@@ -361,7 +364,13 @@ export declare const PostDetail: z.ZodObject<{
         canComment: z.ZodBoolean;
     }, z.core.$strip>;
 }, z.core.$strip>;
+export declare const MAX_REVIEW_IMAGES = 6;
 export declare const Comment: z.ZodObject<{
+    images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+    mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        nickname: z.ZodString;
+    }, z.core.$strip>>>;
     id: z.ZodString;
     postId: z.ZodString;
     author: z.ZodObject<{
@@ -392,6 +401,7 @@ export declare const Page: <T extends z.ZodType>(schema: T) => z.ZodObject<{
 }, z.core.$strip>;
 export declare const Feed: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
+        video: z.ZodOptional<z.ZodBoolean>;
         topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
         preview: z.ZodOptional<z.ZodObject<{
             intro: z.ZodString;
@@ -426,6 +436,11 @@ export declare const Feed: z.ZodObject<{
     nextCursor: z.ZodNullable<z.ZodString>;
 }, z.core.$strip>, Comments: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
+        images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+        mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            nickname: z.ZodString;
+        }, z.core.$strip>>>;
         id: z.ZodString;
         postId: z.ZodString;
         author: z.ZodObject<{
@@ -565,6 +580,7 @@ export declare const Search: z.ZodObject<{
     items: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
         kind: z.ZodLiteral<"post">;
         post: z.ZodObject<{
+            video: z.ZodOptional<z.ZodBoolean>;
             topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
             preview: z.ZodOptional<z.ZodObject<{
                 intro: z.ZodString;
@@ -630,9 +646,16 @@ export declare const Search: z.ZodObject<{
 export declare const NewComment: z.ZodObject<{
     content: z.ZodString;
     replyToId: z.ZodOptional<z.ZodString>;
+    images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+    mentionIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
 }, z.core.$strict>;
 export declare const Posted: z.ZodObject<{
     comment: z.ZodObject<{
+        images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+        mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            nickname: z.ZodString;
+        }, z.core.$strip>>>;
         id: z.ZodString;
         postId: z.ZodString;
         author: z.ZodObject<{
@@ -941,8 +964,11 @@ export declare const ItemQuery: z.ZodObject<{
     limit: z.ZodOptional<z.ZodString>;
     sectionId: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
-export declare const MAX_REVIEW_IMAGES = 6;
 export declare const ItemComment: z.ZodObject<{
+    mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        nickname: z.ZodString;
+    }, z.core.$strip>>>;
     score: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
     productName: z.ZodOptional<z.ZodNullable<z.ZodString>>;
@@ -959,6 +985,10 @@ export declare const ItemComment: z.ZodObject<{
 }, z.core.$strip>;
 export declare const ItemComments: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
+        mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            nickname: z.ZodString;
+        }, z.core.$strip>>>;
         score: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
         images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
         productName: z.ZodOptional<z.ZodNullable<z.ZodString>>;
@@ -980,14 +1010,16 @@ export declare const ItemComments: z.ZodObject<{
 }, z.core.$strip>;
 export declare const AddItemComment: z.ZodObject<{
     content: z.ZodString;
-    score: z.ZodOptional<z.ZodNumber>;
-    images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
     anonymous: z.ZodOptional<z.ZodBoolean>;
+    images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+    mentionIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
+    score: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strict>;
 export declare const ShopReview: z.ZodObject<{
     content: z.ZodString;
-    images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
     anonymous: z.ZodOptional<z.ZodBoolean>;
+    images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+    mentionIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
     score: z.ZodNumber;
 }, z.core.$strict>;
 export declare const SaveStore: z.ZodObject<{
@@ -1111,6 +1143,7 @@ export declare const StoreDesign: z.ZodObject<{
 }, z.core.$strip>;
 export declare const ActivityEntry: z.ZodObject<{
     post: z.ZodObject<{
+        video: z.ZodOptional<z.ZodBoolean>;
         topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
         preview: z.ZodOptional<z.ZodObject<{
             intro: z.ZodString;
@@ -1143,6 +1176,11 @@ export declare const ActivityEntry: z.ZodObject<{
         }, z.core.$strip>;
     }, z.core.$strip>;
     comment: z.ZodOptional<z.ZodObject<{
+        images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+        mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            id: z.ZodString;
+            nickname: z.ZodString;
+        }, z.core.$strip>>>;
         id: z.ZodString;
         postId: z.ZodString;
         author: z.ZodObject<{
@@ -1181,6 +1219,7 @@ export declare const PeopleQuery: z.ZodObject<{
 export declare const PersonPage: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
         post: z.ZodObject<{
+            video: z.ZodOptional<z.ZodBoolean>;
             topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
             preview: z.ZodOptional<z.ZodObject<{
                 intro: z.ZodString;
@@ -1213,6 +1252,11 @@ export declare const PersonPage: z.ZodObject<{
             }, z.core.$strip>;
         }, z.core.$strip>;
         comment: z.ZodOptional<z.ZodObject<{
+            images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+            mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                id: z.ZodString;
+                nickname: z.ZodString;
+            }, z.core.$strip>>>;
             id: z.ZodString;
             postId: z.ZodString;
             author: z.ZodObject<{
@@ -1274,6 +1318,7 @@ export declare const Connections: z.ZodObject<{
 export declare const StorePage: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
         post: z.ZodObject<{
+            video: z.ZodOptional<z.ZodBoolean>;
             topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
             preview: z.ZodOptional<z.ZodObject<{
                 intro: z.ZodString;
@@ -1306,6 +1351,11 @@ export declare const StorePage: z.ZodObject<{
             }, z.core.$strip>;
         }, z.core.$strip>;
         comment: z.ZodOptional<z.ZodObject<{
+            images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+            mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                id: z.ZodString;
+                nickname: z.ZodString;
+            }, z.core.$strip>>>;
             id: z.ZodString;
             postId: z.ZodString;
             author: z.ZodObject<{
@@ -1343,6 +1393,7 @@ export declare const StorePage: z.ZodObject<{
     rating: z.ZodNullable<z.ZodNumber>;
     comments: z.ZodNumber;
     posts: z.ZodArray<z.ZodObject<{
+        video: z.ZodOptional<z.ZodBoolean>;
         topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
         preview: z.ZodOptional<z.ZodObject<{
             intro: z.ZodString;

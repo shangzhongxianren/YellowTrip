@@ -17,6 +17,10 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                id: z.ZodString;
+                                nickname: z.ZodString;
+                            }, z.core.$strip>>>;
                             score: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
                             images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
                             productName: z.ZodOptional<z.ZodNullable<z.ZodString>>;
@@ -68,8 +72,9 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         content: z.ZodString;
-                        images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
                         anonymous: z.ZodOptional<z.ZodBoolean>;
+                        images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+                        mentionIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
                         score: z.ZodNumber;
                     }, z.core.$strict>;
                 };
@@ -253,6 +258,10 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                id: z.ZodString;
+                                nickname: z.ZodString;
+                            }, z.core.$strip>>>;
                             score: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
                             images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
                             productName: z.ZodOptional<z.ZodNullable<z.ZodString>>;
@@ -308,9 +317,10 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         content: z.ZodString;
-                        score: z.ZodOptional<z.ZodNumber>;
-                        images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
                         anonymous: z.ZodOptional<z.ZodBoolean>;
+                        images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+                        mentionIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
+                        score: z.ZodOptional<z.ZodNumber>;
                     }, z.core.$strict>;
                 };
             };
@@ -892,6 +902,7 @@ export declare const routes: (({
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
                             post: z.ZodObject<{
+                                video: z.ZodOptional<z.ZodBoolean>;
                                 topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
                                 preview: z.ZodOptional<z.ZodObject<{
                                     intro: z.ZodString;
@@ -924,6 +935,11 @@ export declare const routes: (({
                                 }, z.core.$strip>;
                             }, z.core.$strip>;
                             comment: z.ZodOptional<z.ZodObject<{
+                                images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+                                mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                    id: z.ZodString;
+                                    nickname: z.ZodString;
+                                }, z.core.$strip>>>;
                                 id: z.ZodString;
                                 postId: z.ZodString;
                                 author: z.ZodObject<{
@@ -1052,6 +1068,7 @@ export declare const routes: (({
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
                             post: z.ZodObject<{
+                                video: z.ZodOptional<z.ZodBoolean>;
                                 topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
                                 preview: z.ZodOptional<z.ZodObject<{
                                     intro: z.ZodString;
@@ -1084,6 +1101,11 @@ export declare const routes: (({
                                 }, z.core.$strip>;
                             }, z.core.$strip>;
                             comment: z.ZodOptional<z.ZodObject<{
+                                images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+                                mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                    id: z.ZodString;
+                                    nickname: z.ZodString;
+                                }, z.core.$strip>>>;
                                 id: z.ZodString;
                                 postId: z.ZodString;
                                 author: z.ZodObject<{
@@ -1121,6 +1143,7 @@ export declare const routes: (({
                         rating: z.ZodNullable<z.ZodNumber>;
                         comments: z.ZodNumber;
                         posts: z.ZodArray<z.ZodObject<{
+                            video: z.ZodOptional<z.ZodBoolean>;
                             topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
                             preview: z.ZodOptional<z.ZodObject<{
                                 intro: z.ZodString;
@@ -3157,6 +3180,7 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            video: z.ZodOptional<z.ZodBoolean>;
                             topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
                             preview: z.ZodOptional<z.ZodObject<{
                                 intro: z.ZodString;
@@ -3236,6 +3260,7 @@ export declare const routes: (({
                         items: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
                             kind: z.ZodLiteral<"post">;
                             post: z.ZodObject<{
+                                video: z.ZodOptional<z.ZodBoolean>;
                                 topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
                                 preview: z.ZodOptional<z.ZodObject<{
                                     intro: z.ZodString;
@@ -3336,6 +3361,7 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        video: z.ZodOptional<z.ZodBoolean>;
                         topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
                         preview: z.ZodOptional<z.ZodObject<{
                             intro: z.ZodString;
@@ -3365,6 +3391,7 @@ export declare const routes: (({
                         likeCount: z.ZodNumber;
                         viewId: z.ZodOptional<z.ZodString>;
                         related: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                            video: z.ZodOptional<z.ZodBoolean>;
                             topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
                             preview: z.ZodOptional<z.ZodObject<{
                                 intro: z.ZodString;
@@ -3505,6 +3532,11 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+                            mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                id: z.ZodString;
+                                nickname: z.ZodString;
+                            }, z.core.$strip>>>;
                             id: z.ZodString;
                             postId: z.ZodString;
                             author: z.ZodObject<{
@@ -3569,6 +3601,11 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+                            mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                id: z.ZodString;
+                                nickname: z.ZodString;
+                            }, z.core.$strip>>>;
                             id: z.ZodString;
                             postId: z.ZodString;
                             author: z.ZodObject<{
@@ -3631,6 +3668,8 @@ export declare const routes: (({
                     schema: z.ZodObject<{
                         content: z.ZodString;
                         replyToId: z.ZodOptional<z.ZodString>;
+                        images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+                        mentionIds: z.ZodOptional<z.ZodArray<z.ZodString>>;
                     }, z.core.$strict>;
                 };
             };
@@ -3643,6 +3682,11 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         comment: z.ZodObject<{
+                            images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+                            mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                id: z.ZodString;
+                                nickname: z.ZodString;
+                            }, z.core.$strip>>>;
                             id: z.ZodString;
                             postId: z.ZodString;
                             author: z.ZodObject<{
@@ -3872,6 +3916,7 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            video: z.ZodOptional<z.ZodBoolean>;
                             topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
                             preview: z.ZodOptional<z.ZodObject<{
                                 intro: z.ZodString;

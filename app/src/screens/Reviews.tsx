@@ -6,13 +6,12 @@ import Animated, {
   withTiming,
   withRepeat,
 } from "react-native-reanimated";
-import React, { useState } from "react";
-import { View, Modal, Alert } from "react-native";
-import { Image } from "expo-image";
+import React from "react";
+import { View, Alert } from "react-native";
+import { CommentMedia } from "../components/CommentMedia";
 import {
   Star,
   Bookmark,
-  X,
   ChevronRight,
   ChevronLeft,
   PenLine,
@@ -289,10 +288,7 @@ export function ReviewBar({
   );
 }
 export function ReviewCard({ item }: { item: S.Review }) {
-  const { c, width } = useUI(),
-    [index, show] = useState(-1),
-    images = item.images ?? [],
-    side = photoSide(width);
+  const { c } = useUI();
   return (
     <View style={[reviewFrame, { borderColor: c.line }]}>
       <Avatar uri={item.author.avatarUrl} size={32} />
@@ -317,85 +313,8 @@ export function ReviewCard({ item }: { item: S.Review }) {
           </View>
         )}
         <Label variant="review">{item.content}</Label>
-        {!!images.length && (
-          <View className="flex-row flex-wrap" style={{ gap: 4 }}>
-            {images.map((uri, i) => (
-              <Tap
-                key={i}
-                accessibilityLabel={"查看评价照片 " + (i + 1)}
-                onPress={() => show(i)}
-                style={{
-                  width: images.length === 1 ? side * 2 : side,
-                  aspectRatio: 1,
-                  borderRadius: 10,
-                  overflow: "hidden",
-                  backgroundColor: c.soft,
-                }}
-              >
-                <Photo uri={uri} />
-              </Tap>
-            ))}
-          </View>
-        )}
+        <CommentMedia item={item} />
       </View>
-      {index >= 0 && (
-        <Modal visible transparent onRequestClose={() => show(-1)}>
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: "#0A0909",
-              justifyContent: "center",
-            }}
-          >
-            <Tap
-              accessibilityLabel="关闭大图"
-              onPress={() => show(-1)}
-              style={{ flex: 1 }}
-            >
-              <Image
-                source={{ uri: images[index] }}
-                contentFit="contain"
-                style={{ flex: 1 }}
-              />
-            </Tap>
-            <Tap
-              style={{
-                position: "absolute",
-                top: 48,
-                right: 20,
-                backgroundColor: "#222B",
-                padding: 10,
-                borderRadius: 30,
-              }}
-              onPress={() => show(-1)}
-            >
-              <X color="white" />
-            </Tap>
-            <View
-              className="flex-row items-center justify-center gap-6"
-              style={{ paddingBottom: 36 }}
-            >
-              <Tap
-                disabled={index === 0}
-                onPress={() => show(index - 1)}
-                className="p-3"
-              >
-                <ChevronLeft color="white" />
-              </Tap>
-              <Label color="white">
-                {index + 1} / {images.length}
-              </Label>
-              <Tap
-                disabled={index === images.length - 1}
-                onPress={() => show(index + 1)}
-                className="p-3"
-              >
-                <ChevronRight color="white" />
-              </Tap>
-            </View>
-          </View>
-        </Modal>
-      )}
     </View>
   );
 }

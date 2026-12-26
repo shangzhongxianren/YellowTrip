@@ -20,6 +20,7 @@ export type Row = Feature & {
   place: string;
   maps: string;
   video: boolean;
+  video_cover?: string | null;
   blocks: S.ArticleDraft["blocks"];
   lat: number | null;
   lng: number | null;
@@ -91,7 +92,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
   case when i.saved and i.saved_at>now()-interval '30 days' then 5 else 0 end) points
  from trip.interactions i join trip.articles p on p.id=i.post_id left join trip.shops s on s.id=p.shop_id
  where i.user_id=${user} group by 1)
- select a.*,array_to_json(coalesce(pl.topics,'{}'::text[])) topics,ap.avatar_url,coalesce(pl.official,false) official,pl.channel_id "channelId",pl.category_id "categoryId",coalesce(pl.recommended,true) recommended,pl.author_rating::float8 "authorRating",
+ select a.*,case when a.video then (select design->>'cover' from trip.storefronts where shop_id=a.shop_id) end video_cover,array_to_json(coalesce(pl.topics,'{}'::text[])) topics,ap.avatar_url,coalesce(pl.official,false) official,pl.channel_id "channelId",pl.category_id "categoryId",coalesce(pl.recommended,true) recommended,pl.author_rating::float8 "authorRating",
  ${q.detailId ? sql`case when a.id=${q.detailId} then (select round(avg(m.score),1)::float8 from trip.item_comments m join trip.profiles u on u.id=m.user_id and u.enabled where m.shop_id=a.shop_id and m.section_id='') end` : sql`null`} rating,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
  to_char(a.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') "publishedAt",
  round(gis.st_distance(a.point,${point}))::int "distanceM",
@@ -172,7 +173,7 @@ function media(a: Row) {
   const cover = image(
     a.blocks.find((b) => b.type === "image") ?? {
       type: "image",
-      value: fallback,
+      value: a.video_cover || fallback,
     },
     "cover",
   );
@@ -199,6 +200,7 @@ export function card(a: Row) {
       ? ""
       : a.blocks[firstText].value.slice(0, 512).replace(/[\uD800-\uDBFF]$/, "");
   return S.PostCard.parse({
+    video: a.video,
     preview: {
       intro,
       mediaCount:

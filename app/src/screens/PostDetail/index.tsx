@@ -32,6 +32,7 @@ import {
 import { useCoverTransition } from "./hooks/useCoverTransition";
 import { useComments } from "./hooks/useComments";
 import { useVideoViewport } from "./hooks/useVideoViewport";
+import { VideoArticle } from "./components/VideoArticle";
 import { Review } from "./components/Review";
 import { CommentRow } from "./components/CommentRow";
 
@@ -52,7 +53,14 @@ export default function PostDetail(
     uid = useAuthStore((s) => s.session?.userId),
     focused = useIsFocused();
   const videos = useVideoViewport(focused);
-  const detail = useQuery(postOptions(post, point, uid));
+  const detail = useQuery({
+    ...postOptions(post, point, uid),
+    // Keep the public player and the open sheet mounted while login refreshes viewer state.
+    placeholderData: (previous, query) =>
+      uid && previous?.video && previous.id === id && !query?.queryKey[3]
+        ? previous
+        : undefined,
+  });
   const p = detail.data,
     author = p?.author ?? post.author;
   React.useEffect(() => {
@@ -124,6 +132,179 @@ export default function PostDetail(
       }, 150);
   }
   const query = comments.roots;
+  const isVideo = p?.video ?? post.video;
+  const commentList = (
+    <LegendList
+      style={{ flex: 1 }}
+      ref={list}
+      testID="comments"
+      onScroll={isVideo ? undefined : videos.onScroll}
+      scrollEventThrottle={16}
+      onLayout={isVideo ? undefined : videos.onLayout}
+      data={p ? comments.rows : []}
+      estimatedItemSize={116}
+      keyExtractor={(x) => x.id}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={
+        isVideo ? null : (
+          <>
+            <Review
+              videos={videos}
+              openRelated={(item) =>
+                props.navigation.push("PostDetail", {
+                  post: item,
+                  origin: { width: 0, height: 0, x: 0, y: 0 },
+                  sourceKey: "related:" + item.id,
+                })
+              }
+              post={post}
+              failed={detail.isError}
+              p={p}
+              mediaStyle={mediaStyle}
+              sort={comments.sort}
+              changeSort={comments.changeSort}
+            />
+            {detail.isError && (
+              <Button label="重新加载文章" onPress={() => detail.refetch()} />
+            )}
+          </>
+        )
+      }
+      renderItem={({ item }) => {
+        if ("kind" in item)
+          return (
+            <View
+              style={{
+                paddingLeft: 56,
+                flexDirection: "row",
+                alignItems: "center",
+                flexWrap: "wrap",
+              }}
+            >
+              {item.loading ? (
+                <CommentSkeleton reply />
+              ) : item.error || item.more ? (
+                <Button
+                  variant="text"
+                  size="sm"
+                  label={item.error ? "重新加载回复" : "展开更多回复"}
+                  onPress={item.load}
+                />
+              ) : null}
+              {item.collapse && (
+                <Button
+                  variant="text"
+                  size="sm"
+                  label={"收起回复"}
+                  onPress={item.collapse}
+                />
+              )}
+            </View>
+          );
+        return (
+          <CommentRow
+            item={item}
+            authorId={author.id}
+            compose={() => compose(item)}
+          />
+        );
+      }}
+      onEndReached={() => {
+        if (p && query.hasNextPage && !query.isFetching && !query.isError)
+          void query.fetchNextPage();
+      }}
+      ListFooterComponent={
+        !p ? null : query.isError ? (
+          <Button
+            label="重新加载评论"
+            onPress={() =>
+              query.isFetchNextPageError
+                ? query.fetchNextPage()
+                : query.refetch()
+            }
+          />
+        ) : query.isFetching ? (
+          <CommentSkeleton />
+        ) : !comments.rows.length ? (
+          <ListEnd label="还没有评论，来聊聊你的体验吧" />
+        ) : !query.hasNextPage ? (
+          <ListEnd label="暂无更多评论" />
+        ) : null
+      }
+    />
+  );
+  const transitionCover = (
+    <Animated.View pointerEvents="none" style={cover}>
+      <Animated.View
+        renderToHardwareTextureAndroid
+        style={[StyleSheet.absoluteFill, photo]}
+      >
+        <Photo uri={post.cover.url} />
+      </Animated.View>
+    </Animated.View>
+  );
+  if (isVideo) {
+    const clip = p?.media.find((m) => m.kind === "video");
+    return (
+      <View className="flex-1">
+        <Animated.View style={[{ flex: 1, backgroundColor: "black" }, sheet]}>
+          {p && clip ? (
+            <VideoArticle
+              post={p}
+              clip={clip}
+              focused={focused}
+              uid={uid}
+              back={back}
+              share={share}
+              follow={async () => {
+                if (!follow.isPending && (await guard())) follow.mutate();
+              }}
+              like={async () => {
+                if (!like.isPending && (await guard()))
+                  like.mutate(!p.viewer.liked);
+              }}
+              save={async () => {
+                if (!save.isPending && (await guard()))
+                  save.mutate(!p.viewer.saved);
+              }}
+              sort={comments.sort}
+              changeSort={comments.changeSort}
+              compose={() => compose()}
+            >
+              {commentList}
+            </VideoArticle>
+          ) : (
+            <View className="flex-1 items-center justify-center">
+              <View
+                style={{
+                  width,
+                  height: width,
+                  position: "absolute",
+                  opacity: 0.65,
+                }}
+              >
+                <Photo uri={post.cover.url} />
+              </View>
+              <Tap
+                className="absolute left-3 top-3 p-2"
+                accessibilityLabel="返回"
+                onPress={back}
+              >
+                <Icon name="back" color="white" />
+              </Tap>
+              {detail.isError || p ? (
+                <Button label="重新加载视频" onPress={() => detail.refetch()} />
+              ) : (
+                <Label color="#FFFFFFAA">视频加载中…</Label>
+              )}
+            </View>
+          )}
+        </Animated.View>
+        {transitionCover}
+      </View>
+    );
+  }
   const compact = width < 360 || fontScale > 1.25;
   return (
     <GestureDetector gesture={swipe}>
@@ -188,111 +369,7 @@ export default function PostDetail(
                 disabled={!p}
               />
             </View>
-            <LegendList
-              style={{ flex: 1 }}
-              ref={list}
-              testID="comments"
-              onScroll={videos.onScroll}
-              scrollEventThrottle={16}
-              onLayout={videos.onLayout}
-              data={p ? comments.rows : []}
-              estimatedItemSize={116}
-              keyExtractor={(x) => x.id}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              ListHeaderComponent={
-                <>
-                  <Review
-                    videos={videos}
-                    openRelated={(item) =>
-                      props.navigation.push("PostDetail", {
-                        post: item,
-                        origin: { width: 0, height: 0, x: 0, y: 0 },
-                        sourceKey: "related:" + item.id,
-                      })
-                    }
-                    post={post}
-                    failed={detail.isError}
-                    p={p}
-                    mediaStyle={mediaStyle}
-                    sort={comments.sort}
-                    changeSort={comments.changeSort}
-                  />
-                  {detail.isError && (
-                    <Button
-                      label="重新加载文章"
-                      onPress={() => detail.refetch()}
-                    />
-                  )}
-                </>
-              }
-              renderItem={({ item }) => {
-                if ("kind" in item)
-                  return (
-                    <View
-                      style={{
-                        paddingLeft: 56,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      {item.loading ? (
-                        <CommentSkeleton reply />
-                      ) : item.error || item.more ? (
-                        <Button
-                          variant="text"
-                          size="sm"
-                          label={item.error ? "重新加载回复" : "展开更多回复"}
-                          onPress={item.load}
-                        />
-                      ) : null}
-                      {item.collapse && (
-                        <Button
-                          variant="text"
-                          size="sm"
-                          label={"收起回复"}
-                          onPress={item.collapse}
-                        />
-                      )}
-                    </View>
-                  );
-                return (
-                  <CommentRow
-                    item={item}
-                    authorId={author.id}
-                    compose={() => compose(item)}
-                  />
-                );
-              }}
-              onEndReached={() => {
-                if (
-                  p &&
-                  query.hasNextPage &&
-                  !query.isFetching &&
-                  !query.isError
-                )
-                  void query.fetchNextPage();
-              }}
-              ListFooterComponent={
-                !p ? null : query.isError ? (
-                  <Button
-                    label="重新加载评论"
-                    onPress={() =>
-                      query.isFetchNextPageError
-                        ? query.fetchNextPage()
-                        : query.refetch()
-                    }
-                  />
-                ) : query.isFetching ? (
-                  <CommentSkeleton />
-                ) : !comments.rows.length ? (
-                  <ListEnd label="还没有评论，来聊聊你的体验吧" />
-                ) : !query.hasNextPage ? (
-                  <ListEnd label="暂无更多评论" />
-                ) : null
-              }
-            />
+            {commentList}
             <View
               className="flex-row items-center gap-2 px-3 pt-1"
               style={{
@@ -352,14 +429,7 @@ export default function PostDetail(
             </View>
           </Animated.View>
         </Animated.View>
-        <Animated.View pointerEvents="none" style={cover}>
-          <Animated.View
-            renderToHardwareTextureAndroid
-            style={[StyleSheet.absoluteFill, photo]}
-          >
-            <Photo uri={post.cover.url} />
-          </Animated.View>
-        </Animated.View>
+        {transitionCover}
       </View>
     </GestureDetector>
   );

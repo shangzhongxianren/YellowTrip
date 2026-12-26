@@ -1,6 +1,7 @@
 import { useTripNav } from "../../../navigation";
 import { guard } from "../../../auth/store";
 import React from "react";
+import { Play } from "lucide-react-native";
 import { api } from "../../../api/client";
 import { useIsFocused } from "@react-navigation/native";
 import { View, Dimensions, AppState } from "react-native";
@@ -121,6 +122,15 @@ export default function PostCard({
           <View className="absolute inset-0">
             <Photo uri={p.cover.url} ratio={fill ? renderedRatio : ratio} />
           </View>
+          {p.video && (
+            <View
+              pointerEvents="none"
+              className="absolute top-2 right-2 rounded-full p-1.5"
+              style={{ backgroundColor: "#0008" }}
+            >
+              <Play size={13} fill="white" color="white" />
+            </View>
+          )}
           {p.placeName && (
             <View
               className="absolute bottom-2 left-2 flex-row items-center rounded-full px-2 py-1 gap-1"

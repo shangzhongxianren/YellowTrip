@@ -226,7 +226,11 @@ export function ReviewRow({ item }: { item: S.Activity }) {
         <View className="flex-1 gap-2">
           <Label size={15}>
             {m.replyTo ? "回复 " + m.replyTo.nickname + " · " : ""}
+            {m.mentions?.map((p) => "@" + p.nickname + " ")}
             {m.content}
+            {m.images?.length && m.content !== "[图片]"
+              ? " · " + m.images.length + " 张图片"
+              : ""}
           </Label>
           <Label muted lines={1} size={12}>
             来自《{post.title}》

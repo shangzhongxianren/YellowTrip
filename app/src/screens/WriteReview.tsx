@@ -1,14 +1,7 @@
 import React, { useState } from "react";
-import {
-  View,
-  TextInput,
-  Platform,
-  Alert,
-  Switch,
-  Keyboard,
-} from "react-native";
-import * as Picker from "expo-image-picker";
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import { View, TextInput, Alert, Switch, Keyboard } from "react-native";
+import { useCommentImages } from "../hooks/useCommentImages";
+import { MentionPicker, type Mention } from "../components/MentionPicker";
 import { Image } from "expo-image";
 import { Camera, Star, X } from "lucide-react-native";
 import { ScrollView } from "react-native";
@@ -25,31 +18,6 @@ import { guard, useAuthStore } from "../auth/store";
 import { Tap, Label, yellow } from "../components";
 const moods = ["😡 很糟糕", "😞 较差", "😐 一般", "🙂 还可以", "😍 很棒"];
 const accent = yellow;
-async function upload(asset: Picker.ImagePickerAsset) {
-  const ctx = ImageManipulator.manipulate(asset.uri);
-  if (Math.max(asset.width, asset.height) > 1600)
-    ctx.resize(asset.width > asset.height ? { width: 1600 } : { height: 1600 });
-  const picture = await ctx.renderAsync();
-  try {
-    const result = await picture.saveAsync({
-      compress: 0.82,
-      format: SaveFormat.JPEG,
-    });
-    const form = new FormData();
-    if (Platform.OS === "web")
-      form.append("file", await (await fetch(result.uri)).blob(), "review.jpg");
-    else
-      form.append("file", {
-        uri: result.uri,
-        name: "review.jpg",
-        type: "image/jpeg",
-      } as unknown as Blob);
-    return (await api.uploadReview(form)).url;
-  } finally {
-    picture.release();
-    ctx.release();
-  }
-}
 export function WriteReview({
   route,
   navigation,
@@ -64,24 +32,18 @@ export function WriteReview({
   const [score, rate] = useState(0),
     [content, write] = useState(""),
     [anonymous, hide] = useState(false),
-    [photos, select] = useState<Picker.ImagePickerAsset[]>([]),
-    [progress, setProgress] = useState(0);
+    [mentions, setMentions] = useState<Mention[]>([]);
+  const { photos, select, progress, pick, uploadAll } = useCommentImages();
   const cache = useQueryClient();
-  const sent = React.useRef(new Map<string, string>());
+
   const send = useMutation({
     mutationFn: async () => {
-      const images: string[] = [];
-      for (const asset of photos) {
-        setProgress(images.length + 1);
-        const url = sent.current.get(asset.uri) ?? (await upload(asset));
-        sent.current.set(asset.uri, url);
-        images.push(url);
-      }
-      setProgress(0);
+      const images = await uploadAll();
       await api.review(target, {
         content: content.trim(),
         score,
         images,
+        mentionIds: mentions.map((m) => m.id),
         anonymous,
       });
     },
@@ -93,31 +55,9 @@ export function WriteReview({
       if (navigation.isFocused()) navigation.goBack();
     },
     onError: () => {
-      setProgress(0);
       Alert.alert("评价未发布", "请检查网络或照片后重试，已保留填写内容。");
     },
   });
-  async function pick() {
-    try {
-      const result = await Picker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsMultipleSelection: true,
-        selectionLimit: MAX_REVIEW_IMAGES - photos.length,
-        quality: 1,
-      });
-      if (result.canceled) return;
-      if (result.assets.length + photos.length > MAX_REVIEW_IMAGES)
-        Alert.alert("最多可添加六张图片");
-      select((current) =>
-        [
-          ...current,
-          ...result.assets.filter((a) => !current.some((p) => p.uri === a.uri)),
-        ].slice(0, MAX_REVIEW_IMAGES),
-      );
-    } catch {
-      Alert.alert("暂时无法读取相册");
-    }
-  }
   const user = useAuthStore((s) => s.session?.userId);
   React.useEffect(() => {
     if (!user && navigation.isFocused()) navigation.goBack();
@@ -225,6 +165,7 @@ export function WriteReview({
               onChangeText={write}
               maxLength={1000}
             />
+            <MentionPicker value={mentions} change={setMentions} />
             <Label muted size={11} style={{ textAlign: "right" }}>
               {content.length} / 1000
             </Label>
