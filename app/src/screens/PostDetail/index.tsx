@@ -30,6 +30,7 @@ import {
 } from "../../components";
 import { useCoverTransition } from "./hooks/useCoverTransition";
 import { useComments } from "./hooks/useComments";
+import { useVideoViewport } from "./hooks/useVideoViewport";
 import { Review } from "./components/Review";
 import { CommentRow } from "./components/CommentRow";
 
@@ -49,6 +50,7 @@ export default function PostDetail(
   const point = usePosition((s) => s.point),
     uid = useAuthStore((s) => s.session?.userId),
     focused = useIsFocused();
+  const videos = useVideoViewport(focused);
   const detail = useQuery({
     queryKey: [...postKey(id), point, uid, post.channelId],
     queryFn: () => api.detail(id, point, post.channelId),
@@ -192,6 +194,9 @@ export default function PostDetail(
               style={{ flex: 1 }}
               ref={list}
               testID="comments"
+              onScroll={videos.onScroll}
+              scrollEventThrottle={16}
+              onLayout={videos.onLayout}
               data={p ? comments.rows : []}
               estimatedItemSize={116}
               keyExtractor={(x) => x.id}
@@ -200,6 +205,7 @@ export default function PostDetail(
               ListHeaderComponent={
                 <>
                   <Review
+                    videos={videos}
                     openRelated={(item) =>
                       props.navigation.push("PostDetail", {
                         post: item,

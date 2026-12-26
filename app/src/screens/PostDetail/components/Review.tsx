@@ -1,3 +1,5 @@
+import { InlineVideo } from "./InlineVideo";
+import type { VideoViewport } from "../hooks/useVideoViewport";
 import { useTripNav } from "../../../navigation";
 import { Skeleton } from "../../../components/Skeleton";
 import Animated from "react-native-reanimated";
@@ -71,6 +73,7 @@ function Video({ url, active }: { url: string; active: boolean }) {
   );
 }
 export function Review({
+  videos,
   p,
   post,
   failed,
@@ -79,6 +82,7 @@ export function Review({
   changeSort,
   mediaStyle,
 }: {
+  videos: VideoViewport;
   p?: Detail;
   post: Card;
   failed: boolean;
@@ -171,7 +175,7 @@ export function Review({
           }}
         />
       </View>
-      <View className="px-4 pt-1 pb-4 gap-3">
+      <View onLayout={videos.onBody} className="px-4 pt-1 pb-4 gap-3">
         {!!topics.length && (
           <View className="flex-row flex-wrap gap-2">
             {topics.map((t) => (
@@ -223,6 +227,18 @@ export function Review({
                   <Label key={i} variant="body">
                     {block.value}
                   </Label>
+                ) : block.type === "video" ? (
+                  <InlineVideo
+                    key={i + block.value}
+                    id={String(i)}
+                    url={block.value}
+                    videos={videos}
+                    ratio={
+                      block.width && block.height
+                        ? block.width / block.height
+                        : 16 / 9
+                    }
+                  />
                 ) : (
                   <View
                     key={i}
@@ -231,11 +247,7 @@ export function Review({
                       aspectRatio: (block.width ?? 800) / (block.height ?? 800),
                     }}
                   >
-                    {block.type === "image" ? (
-                      <Photo uri={block.value} />
-                    ) : (
-                      <Video active url={block.value} />
-                    )}
+                    <Photo uri={block.value} />
                   </View>
                 ),
               )

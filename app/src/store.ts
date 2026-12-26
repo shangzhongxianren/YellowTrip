@@ -5,6 +5,8 @@ export type Theme = "system" | "light" | "dark";
 const mode = preferences.getString("theme");
 const city = preferences.getString("regionId") ?? "sz";
 export const useTrip = create<{
+  videoMuted: boolean;
+  setVideoMuted: (muted: boolean) => void;
   theme: Theme;
   city: string;
   recent: string[];
@@ -13,6 +15,11 @@ export const useTrip = create<{
   setTheme: (theme: Theme) => void;
   setCity: (city: string) => void;
 }>((set, get) => ({
+  videoMuted: preferences.getBoolean("videoMuted") ?? true,
+  setVideoMuted: (videoMuted) => {
+    preferences.set("videoMuted", videoMuted);
+    set({ videoMuted });
+  },
   theme: mode === "light" || mode === "dark" ? mode : "system",
   city: String(city),
   recent:
