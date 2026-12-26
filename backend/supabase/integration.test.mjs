@@ -144,7 +144,25 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const readAdmin = async () =>
     S.AdminData.parse(await call("admin/data", undefined, owner.token));
   const preview = S.PostDetail.parse(await call("posts/r2-preview"));
-  assert.equal(preview.media[1].durationMs, 24000);
+  assert.equal(preview.preview.mediaCount, 6);
+  assert.equal(preview.media.at(-1).durationMs, 24000);
+  assert.deepEqual(
+    preview.blocks.slice(6).map((block) => block.type),
+    ["text", "video"],
+  );
+  for (const id of ["coffee", "bbq", "sea", "art", "hill", "r2-preview"]) {
+    const post =
+      id === "r2-preview"
+        ? preview
+        : S.PostDetail.parse(await call("posts/" + id));
+    const images = post.media.filter((item) => item.kind === "image");
+    assert.equal(post.preview.mediaCount, id === "r2-preview" ? 6 : 3);
+    assert.equal(
+      new Set(images.map((item) => item.url)).size,
+      post.preview.mediaCount,
+    );
+    assert.equal(post.cover.url, images[0].url);
+  }
   assert.equal(preview.cover.url, "https://media-dev.mewpupu.com/travel.png");
   const boot = await readAdmin();
   assert.equal(boot.identity.userId, owner.userId);
