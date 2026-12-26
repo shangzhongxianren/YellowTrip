@@ -74,7 +74,7 @@ export function useCoverTransition(
       if (exiting.current) return;
       progress.value = withTiming(
         1,
-        { duration: 320, easing: Easing.inOut(Easing.cubic) },
+        { duration: 260, easing: Easing.inOut(Easing.cubic) },
         (done) => {
           if (done) moving.value = false;
         },

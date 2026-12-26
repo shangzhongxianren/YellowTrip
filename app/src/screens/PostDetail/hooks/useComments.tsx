@@ -10,14 +10,13 @@ import { api } from "../../../api/client";
 import { Composer } from "../components/Composer";
 import { postKey } from "../../../queries/useReaction";
 
-export function useComments(id: string, enabled: boolean) {
+export function useComments(id: string, uid?: string) {
   const cache = useQueryClient(),
     portal = usePortal();
   const [cursors, setCursors] = useState<Record<string, string[]>>({});
   const [sort, setSort] = useState<"hot" | "latest">("hot");
   const roots = useInfiniteQuery({
-    enabled,
-    queryKey: ["comments", id, sort],
+    queryKey: ["comments", id, sort, uid],
     queryFn: ({ pageParam }) => api.comments(id, sort, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (p) => p.nextCursor ?? undefined,
@@ -33,7 +32,7 @@ export function useComments(id: string, enabled: boolean) {
     );
   const pages = useQueries({
     queries: requests.map(({ rootId, cursor }) => ({
-      queryKey: ["replies", id, rootId, cursor],
+      queryKey: ["replies", id, rootId, cursor, uid],
       queryFn: () => api.replies(rootId, cursor),
     })),
   });

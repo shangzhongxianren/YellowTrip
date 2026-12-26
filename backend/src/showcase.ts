@@ -66,8 +66,7 @@ async function reviews(
     limit,
   );
 }
-async function translations(sql: postgres.Sql, locale?: string) {
-  const enabled = new Set((await languages(sql)).map((l) => l.code));
+function translations(enabled: Set<string>, locale?: string) {
   const codes = locale ? variants(locale).filter((l) => enabled.has(l)) : [];
   return (p: S.Product) => {
     const copy =
@@ -89,14 +88,25 @@ showcase.get(
     const { q } = read(c, S.SavedQuery);
     return c.json(
       await withDatabase(dbUrl(c), async (sql) => {
-        const d = await readStore(sql, shopId, true);
-        const product = d.products.find((p) => p.id === productId && p.active);
-        if (!product) throw missing();
-        const localize = await translations(sql, q.locale);
+        // Fetch just the published product and language settings in one round trip.
+        const [row] = await sql<
+          { name: string; product: unknown; codes: string[] }[]
+        >`
+          select s.name, entry.product,
+                 (select coalesce(jsonb_agg(code),'[]'::jsonb) from trip.languages where enabled) as codes
+          from trip.shops s join trip.storefronts d on d.shop_id=s.id
+          cross join lateral jsonb_array_elements(d.design->'products') as entry(product)
+          where s.id=${shopId} and s.active
+            and entry.product->>'id'=${productId}
+            and entry.product->'active'='true'::jsonb
+          limit 1`;
+        if (!row) throw missing();
+        const product = S.ProductInput.parse(row.product);
+        const localize = translations(new Set(row.codes), q.locale);
         return S.ProductDetail.parse({
           ...localize(product),
           shopId,
-          shopName: d.name,
+          shopName: row.name,
         });
       }),
     );
@@ -111,7 +121,10 @@ showcase.get(route("/api/v1/shops/{shopId}"), async (c) => {
       const d = await readStore(sql, shopId, true);
       const rows = await catalog(sql, { shop: shopId, locale: q.locale, user });
       const summary = await stats(sql, shopId);
-      const localize = await translations(sql, q.locale);
+      const localize = translations(
+        new Set((await languages(sql)).map((l) => l.code)),
+        q.locale,
+      );
       const recent = rows.at(-1);
       const maps =
         rows.find((a) => a.maps)?.maps ||

@@ -28,18 +28,14 @@ import type * as S from "@yellow-trip/contract/schemas";
 import { useUI } from "../hooks/useUI";
 import { useTripNav } from "../navigation";
 import { guard, useAuthStore } from "../auth/store";
+import { reviewOptions, useOpenProduct } from "../queries/store";
 import { api } from "../api/client";
 import { Tap, Label, Avatar, Photo, yellow } from "../components";
 import { Skeleton } from "../components/Skeleton";
 const accent = "#F0B500";
 export function useReviews(target: S.ReviewTarget) {
   const uid = useAuthStore((s) => s.session?.userId);
-  return useInfiniteQuery({
-    queryKey: ["reviews", target.shopId, target.sectionId, target.itemId, uid],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => api.reviews(target, pageParam),
-    getNextPageParam: (p) => p.nextCursor,
-  });
+  return useInfiniteQuery(reviewOptions(target, uid));
 }
 type ReviewQuery = ReturnType<typeof useReviews>;
 export function Favorite({
@@ -404,6 +400,7 @@ export function ReviewCard({ item }: { item: S.Review }) {
   );
 }
 export function StoreFavorites() {
+  const openProduct = useOpenProduct();
   const nav = useTripNav(),
     { c } = useUI(),
     uid = useAuthStore((s) => s.session?.userId);
@@ -440,10 +437,7 @@ export function StoreFavorites() {
           <Tap
             onPress={() =>
               i.productId
-                ? nav.push("Product", {
-                    shopId: i.shopId,
-                    productId: i.productId,
-                  })
+                ? openProduct(i.shopId, i.productId)
                 : nav.push("Shop", { shopId: i.shopId })
             }
             className="flex-row gap-3 items-center p-4"

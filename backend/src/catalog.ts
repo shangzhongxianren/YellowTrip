@@ -49,10 +49,9 @@ type Options = {
   categoryId?: string;
   channelId?: string;
   q?: string;
-  id?: string;
+  detailId?: string;
   admin?: boolean;
   saved?: boolean;
-  relatedTo?: string;
   shop?: string;
   person?: string;
   activity?: "likes" | "posts" | "comments";
@@ -63,7 +62,22 @@ export async function catalog(sql: postgres.Sql, q: Options) {
     q.lat && q.lng
       ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
       : sql`null::gis.geography`;
-  const channel = q.mode === "channel" || q.id ? q.channelId : undefined;
+  const channel = q.mode === "channel" || q.detailId ? q.channelId : undefined;
+  const placement = channel
+    ? sql`pl.channel_id=${channel}`
+    : sql`coalesce(pl.recommended,true)`;
+  // Rank the requested article first. Its channel restriction must never
+  // fall through to the same-city recommendations.
+  const visibility = q.detailId
+    ? sql`and (
+    (a.id=${q.detailId} and ${placement}) or
+    (a.id<>${q.detailId} and coalesce(pl.recommended,true) and a.region_id in (
+      select r.id from trip.regions r join trip.regions origin on origin.city_id=r.city_id
+      join trip.articles requested on requested.region_id=origin.id
+      where requested.id=${q.detailId} and requested.published_at<=now()
+    ))
+  )`
+    : sql`and ${placement}`;
   const topic = q.q
     ?.match(/^[#＃](.*)$/u)?.[1]
     .trim()
@@ -78,7 +92,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  from trip.interactions i join trip.articles p on p.id=i.post_id left join trip.shops s on s.id=p.shop_id
  where i.user_id=${user} group by 1)
  select a.*,array_to_json(coalesce(pl.topics,'{}'::text[])) topics,ap.avatar_url,coalesce(pl.official,false) official,pl.channel_id "channelId",pl.category_id "categoryId",coalesce(pl.recommended,true) recommended,pl.author_rating::float8 "authorRating",
- ${q.id ? sql`(select round(avg(m.score),1)::float8 from trip.item_comments m join trip.profiles u on u.id=m.user_id and u.enabled where m.shop_id=a.shop_id and m.section_id='')` : sql`null`} rating,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
+ ${q.detailId ? sql`case when a.id=${q.detailId} then (select round(avg(m.score),1)::float8 from trip.item_comments m join trip.profiles u on u.id=m.user_id and u.enabled where m.shop_id=a.shop_id and m.section_id='') end` : sql`null`} rating,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
  to_char(a.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') "publishedAt",
  round(gis.st_distance(a.point,${point}))::int "distanceM",
  (coalesce(h.points,0)+5)::float8/(coalesce((select sum(points) from history),0)+10)::float8 interest,
@@ -98,22 +112,21 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  left join history h on h.category=coalesce(a.category,'其他')
  where true
  ${q.admin ? sql`` : sql`and a.published_at<=now()`}
- ${q.id ? sql`and a.id=${q.id}` : sql``}
  ${q.regionId && q.mode !== "nearby" && q.mode !== "following" ? sql`and a.region_id in (select id from trip.regions where city_id=(select city_id from trip.regions where id=${q.regionId}))` : sql``}
  ${q.mode === "nearby" ? sql`and gis.st_dwithin(a.point,${point},20000)` : sql``}
  ${q.mode === "following" ? sql`and (f.user_id is not null or ef.user_id is not null)` : sql``}
  ${q.shop ? sql`and a.shop_id=${q.shop}` : sql``}
  ${q.person ? (q.activity === "likes" ? sql`and exists(select 1 from trip.interactions l where l.user_id::text=${q.person} and l.post_id=a.id and l.liked)` : q.activity === "comments" ? sql`and exists(select 1 from trip.comments cm where cm.user_id::text=${q.person} and cm.post_id=a.id)` : sql`and coalesce(a.author_id::text,'editorial')=${q.person}`) : sql``}
  ${q.saved ? sql`and i.saved` : sql``}
- ${q.admin ? sql`` : channel ? sql`and pl.channel_id=${channel}` : sql`and coalesce(pl.recommended,true)`}
+ ${q.admin ? sql`` : visibility}
  ${q.categoryId ? sql`and exists(select 1 from trip.shortcuts sc where sc.id=${q.categoryId} and sc.channel_id is null and (pl.category_id=sc.id or (pl.category_id is null and sc.category=a.category)))` : sql``}
  ${topic !== undefined ? sql`and pl.topics @> array[${topic}]::text[]` : q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,array_to_string(pl.topics,' '),a.blocks::text${q.locale ? sql`,tr.content::text` : sql``})),lower(${q.q}))>0` : sql``}
- ${q.activity === "likes" ? sql`order by (select liked_at from trip.interactions l where l.post_id=a.id and l.user_id::text=${q.person!}) desc,a.id` : q.person ? sql`order by a.published_at desc,a.id` : q.relatedTo ? sql`and a.id<>${q.relatedTo} order by a.valid_likes desc,a.created_at desc,a.id limit 24` : sql`order by a.created_at,a.id`}`;
+ ${q.activity === "likes" ? sql`order by (select liked_at from trip.interactions l where l.post_id=a.id and l.user_id::text=${q.person!}) desc,a.id` : q.person ? sql`order by a.published_at desc,a.id` : q.detailId ? sql`order by (a.id=${q.detailId}) desc,a.valid_likes desc,a.created_at desc,a.id limit 25` : sql`order by a.created_at,a.id`}`;
   if (!q.locale || !rows.length) return rows;
   const regions = await regionList(
     sql,
     { locale: q.locale },
-    q.id ? rows[0].region_id : undefined,
+    q.detailId ? [...new Set(rows.map((row) => row.region_id))] : undefined,
   );
   const visible = new Map(regions.items.map((area) => [area.id, area]));
   return rows.filter((row) => {

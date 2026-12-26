@@ -1,3 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { usePosition } from "./location";
+import { useAuthStore } from "./auth/store";
+import { postOptions } from "./queries/post";
 import { createRef } from "react";
 import { View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -35,15 +39,26 @@ export function measureCard(
 export const sourceViews = new Map<string, View>();
 export const coverKey = (p: Card) => p.id + ":" + p.cover.id;
 export function useOpenPost() {
+  const cache = useQueryClient();
   const nav = useNavigation<StackNavigationProp<Routes, "Home">>();
 
   return (post: Card, sourceKey: string) => {
     const node = sourceViews.get(sourceKey);
-    if (!node) return;
+    if (!nav.isFocused()) return;
+    // Detail requests issue a view proof, so start only on a confirmed tap.
+    void cache.prefetchQuery(
+      postOptions(
+        post,
+        usePosition.getState().point,
+        useAuthStore.getState().session?.userId,
+      ),
+    );
     const show = (origin: Frame) => {
       if (nav.isFocused())
         nav.navigate("PostDetail", { post, sourceKey, origin });
     };
-    measureCard(node, show, () => show({ x: 0, y: 0, width: 0, height: 0 }));
+    const fallback = () => show({ x: 0, y: 0, width: 0, height: 0 });
+    if (node) measureCard(node, show, fallback);
+    else fallback();
   };
 }

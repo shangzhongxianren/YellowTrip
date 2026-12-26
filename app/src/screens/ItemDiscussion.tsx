@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
 import type * as S from "@yellow-trip/contract/schemas";
 import { useUI } from "../hooks/useUI";
+import { Skeleton } from "../components/Skeleton";
 import { Photo, Label, yellow } from "../components";
 import {
   Favorite,
@@ -96,9 +97,11 @@ export function ItemDiscussion({
   name,
   header,
   blocks = [],
+  loadingBody = false,
 }: S.ReviewTarget & {
   name: string;
   header: React.ReactElement;
+  loadingBody?: boolean;
   blocks?: S.Copy["blocks"];
 }) {
   const target = { shopId, itemId, sectionId },
@@ -125,7 +128,7 @@ export function ItemDiscussion({
       <LegendList
         style={{ flex: 1 }}
         extraData={q.data}
-        data={rows}
+        data={loadingBody ? [] : rows}
         keyExtractor={(row) => row.id}
         estimatedItemSize={105}
         ListHeaderComponent={header}
@@ -142,7 +145,17 @@ export function ItemDiscussion({
             <ReviewCard item={item.comment} />
           )
         }
-        ListFooterComponent={<ReviewFooter q={q} />}
+        ListFooterComponent={
+          loadingBody ? (
+            <View className="gap-3 p-4">
+              <Skeleton immediate style={{ height: 16, width: "95%" }} />
+              <Skeleton immediate style={{ height: 16, width: "68%" }} />
+              <Skeleton immediate style={{ height: 160, borderRadius: 12 }} />
+            </View>
+          ) : (
+            <ReviewFooter q={q} />
+          )
+        }
       />
       <ReviewBar target={target} name={name} />
     </View>

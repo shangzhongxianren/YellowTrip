@@ -21,7 +21,12 @@ import { ItemDiscussion } from "./ItemDiscussion";
 import React, { useState } from "react";
 import { View, Linking, Alert } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { productOptions, shopOptions, useOpenProduct } from "../queries/store";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StackScreenProps } from "@react-navigation/stack";
 import type * as S from "@yellow-trip/contract/schemas";
@@ -313,7 +318,7 @@ function ProductLine({
   first,
 }: { single: boolean; shop: S.Store } & ProductRow) {
   const { c } = useUI(),
-    nav = useTripNav();
+    openProduct = useOpenProduct();
   return (
     <View style={{ marginLeft: single ? 0 : "23%" }}>
       {!single && first && (
@@ -345,9 +350,7 @@ function ProductLine({
                   }
                 : undefined
             }
-            onPress={() =>
-              nav.push("Product", { shopId: shop.shopId, productId: p.id })
-            }
+            onPress={() => openProduct(shop.shopId, p.id)}
           >
             <View
               className="overflow-hidden rounded-xl items-center justify-center"
@@ -902,12 +905,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
     { c } = useUI(),
     uid = useAuthStore((s) => s.session?.userId);
   const comments = useReviews({ shopId });
-  const q = useInfiniteQuery({
-    queryKey: ["shop", shopId, regionLocale, uid],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => api.shop(shopId, pageParam),
-    getNextPageParam: (p) => p.nextCursor,
-  });
+  const q = useInfiniteQuery(shopOptions(shopId, uid));
   const count = new Set(q.data?.pages[0].products.map((p) => p.category)).size;
   const railH = Math.min(count * 46, Math.max(92, height * 0.56));
   const end =
@@ -1010,9 +1008,19 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
 export function Product({ route }: StackScreenProps<Routes, "Product">) {
   const { shopId, productId } = route.params,
     { c } = useUI();
+  const cache = useQueryClient();
+  const uid = useAuthStore((s) => s.session?.userId);
   const q = useQuery({
-    queryKey: ["product", shopId, productId, regionLocale],
-    queryFn: () => api.product(shopId, productId),
+    ...productOptions(shopId, productId),
+    // Placeholder data is observer-only: the summary cannot mark a detail fresh.
+    placeholderData: () => {
+      const shop = cache.getQueryData(shopOptions(shopId, uid).queryKey)
+        ?.pages[0];
+      const item = shop?.products.find((p) => p.id === productId);
+      return shop && item
+        ? { ...item, shopId, shopName: shop.name, blocks: [] }
+        : undefined;
+    },
   });
   const p = q.data;
   if (!p) return <Wait error={q.error} retry={q.refetch} />;
@@ -1022,6 +1030,7 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
       <ItemDiscussion
         shopId={shopId}
         itemId={productId}
+        loadingBody={q.isPlaceholderData}
         name={p.name}
         blocks={p.blocks}
         header={
@@ -1063,12 +1072,7 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
   const { shopId, itemId, sectionId } = route.params;
   const uid = useAuthStore((s) => s.session?.userId),
     { c } = useUI();
-  const q = useInfiniteQuery({
-    queryKey: ["shop", shopId, regionLocale, uid],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => api.shop(shopId, pageParam),
-    getNextPageParam: (p) => p.nextCursor,
-  });
+  const q = useInfiniteQuery(shopOptions(shopId, uid));
   const shop = q.data?.pages[0],
     section = shop?.sections.find((s) => s.id === sectionId),
     i = section?.items.find((entry) => entry.id === itemId);

@@ -205,27 +205,14 @@ export function Review({
           </View>
         )}
         <Label variant="headline">{p?.title ?? post.title}</Label>
-        {!p && !failed && intro !== "" && (
-          <View
-            testID="review-intro"
-            style={{ overflow: "hidden" }}
-            aria-hidden
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Label lines={4} variant="body" style={{ opacity: 0 }}>
-              {intro ?? "　"}
-            </Label>
-            <View className="absolute inset-0">
-              {([100, 93, 98, 66] as const).map((w, i) => (
-                <View
-                  key={i}
-                  style={{ height: line, justifyContent: "center" }}
-                >
-                  <Skeleton style={{ height: size(15), width: `${w}%` }} />
-                </View>
-              ))}
-            </View>
+        {!p && !failed && intro && <Label variant="body">{intro}</Label>}
+        {!p && !failed && intro == null && (
+          <View testID="review-intro" aria-hidden>
+            {([100, 93, 98, 66] as const).map((w, i) => (
+              <View key={i} style={{ height: line, justifyContent: "center" }}>
+                <Skeleton style={{ height: size(15), width: `${w}%` }} />
+              </View>
+            ))}
           </View>
         )}
         {p && (

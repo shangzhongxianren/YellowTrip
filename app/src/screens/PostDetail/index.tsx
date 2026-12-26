@@ -16,7 +16,8 @@ import type { Reply } from "@yellow-trip/contract/schemas";
 import type { Routes } from "../../navigation";
 import { useUI } from "../../hooks/useUI";
 import { api } from "../../api/client";
-import { postKey, useReaction } from "../../queries/useReaction";
+import { postOptions } from "../../queries/post";
+import { useReaction } from "../../queries/useReaction";
 import {
   OfficialBadge,
   Portrait,
@@ -51,10 +52,7 @@ export default function PostDetail(
     uid = useAuthStore((s) => s.session?.userId),
     focused = useIsFocused();
   const videos = useVideoViewport(focused);
-  const detail = useQuery({
-    queryKey: [...postKey(id), point, uid, post.channelId],
-    queryFn: () => api.detail(id, point, post.channelId),
-  });
+  const detail = useQuery(postOptions(post, point, uid));
   const p = detail.data,
     author = p?.author ?? post.author;
   React.useEffect(() => {
@@ -76,7 +74,7 @@ export default function PostDetail(
       clearTimeout(timer);
     };
   }, [id, focused, p?.viewId]);
-  const comments = useComments(id, !!p),
+  const comments = useComments(id, uid),
     list = useRef<LegendListRef>(null);
   const like = useReaction(id, "like"),
     save = useReaction(id, "save");

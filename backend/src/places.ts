@@ -149,7 +149,7 @@ function localize(place: Names, keys: string[], enabled: Set<string>) {
 export async function regionList(
   sql: postgres.Sql,
   q: ReturnType<typeof S.Coordinates.parse>,
-  id?: string,
+  id?: string | string[],
   includePopular = false,
 ) {
   const point =
@@ -167,7 +167,7 @@ export async function regionList(
  jsonb_build_object('name',c.name,'translations',c.translations,'languages',c.languages) city,
  to_jsonb(n) country,case when gis.st_dwithin(c.center,${point},c.radius_km*1000) then gis.st_distance(c.center,${point}) end distance
  from trip.regions r join trip.cities c on c.id=r.city_id join trip.countries n on n.id=c.country_id
- ${id ? sql`where r.id=${id}` : sql``} order by (r.id='sz') desc,n.name,c.name,(r.id=c.id) desc,r.name,r.id`;
+ ${Array.isArray(id) ? sql`where r.id in ${sql(id)}` : id ? sql`where r.id=${id}` : sql``} order by (r.id='sz') desc,n.name,c.name,(r.id=c.id) desc,r.name,r.id`;
   let locatedId: string | null = null,
     nearest = Infinity;
   const keys = q.locale ? variants(q.locale) : [];

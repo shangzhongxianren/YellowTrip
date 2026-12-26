@@ -199,18 +199,10 @@ feed.get(route("/api/v1/posts/{postId}"), async (c) => {
     user = await userId(c),
     id = c.req.param("postId")!;
   const result = await withDatabase(dbUrl(c), async (sql) => {
-    const [row] = await catalog(sql, { ...q, user, id });
-    if (!row) throw new ApiFailure(404, "NOT_FOUND");
+    const [row, ...related] = await catalog(sql, { ...q, user, detailId: id });
+    if (row?.id !== id) throw new ApiFailure(404, "NOT_FOUND");
     const [view] =
       await sql`insert into trip.views(post_id,user_id) values(${id},${user ?? null}) returning id`;
-    const related = await catalog(sql, {
-      locale: q.locale,
-      lat: q.lat,
-      lng: q.lng,
-      user,
-      regionId: row.region_id,
-      relatedTo: id,
-    });
     return detail(
       row,
       view.id,
