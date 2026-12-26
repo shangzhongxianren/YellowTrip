@@ -23,7 +23,7 @@ import { guard, useAuthStore } from "../auth/store";
 import { api } from "../api/client";
 import { Tap, Label, Avatar, Photo, yellow } from "../components";
 import { Skeleton } from "../components/Skeleton";
-const accent = "#F46732";
+const accent = "#F0B500";
 export function useReviews(target: S.ReviewTarget) {
   const uid = useAuthStore((s) => s.session?.userId);
   return useInfiniteQuery({
@@ -100,11 +100,29 @@ export function Stars({ value }: { value: number }) {
     </View>
   );
 }
-export function ReviewTitle({ q }: { q: ReviewQuery }) {
+function useWriteReview(target: S.ReviewTarget, name: string) {
+  const nav = useTripNav();
+  return async () => {
+    if ((await guard()) && nav.isFocused())
+      nav.push("WriteReview", { target, name });
+  };
+}
+export function ReviewTitle({
+  q,
+  target,
+  name,
+}: {
+  q: ReviewQuery;
+  target: S.ReviewTarget;
+  name: string;
+}) {
+  const write = useWriteReview(target, name);
   const p = q.data?.pages[0],
     { c } = useUI();
   return (
-    <View
+    <Tap
+      onPress={write}
+      accessibilityLabel="撰写评价"
       className="flex-row items-center gap-2 px-4 py-5"
       style={{ borderTopWidth: 8, borderColor: c.soft, marginTop: 16 }}
     >
@@ -115,12 +133,13 @@ export function ReviewTitle({ q }: { q: ReviewQuery }) {
       {!!p?.rating && (
         <>
           <Stars value={p.rating} />
-          <Label bold size={18} color={accent}>
+          <Label bold size={18} color={c.gold}>
             {p.rating.toFixed(1)}
           </Label>
         </>
       )}
-    </View>
+      <PenLine size={16} color={c.gold} />
+    </Tap>
   );
 }
 export function ReviewFooter({ q }: { q: ReviewQuery }) {
@@ -152,7 +171,7 @@ export function ReviewBar({
 }) {
   const { c } = useUI(),
     { bottom } = useSafeAreaInsets(),
-    nav = useTripNav();
+    write = useWriteReview(target, name);
   return (
     <View
       style={{
@@ -165,9 +184,7 @@ export function ReviewBar({
       }}
     >
       <Tap
-        onPress={async () => {
-          if (await guard()) nav.push("WriteReview", { target, name });
-        }}
+        onPress={write}
         className="flex-row gap-2 items-center justify-center"
         style={{ height: 44, borderRadius: 24, backgroundColor: yellow }}
       >

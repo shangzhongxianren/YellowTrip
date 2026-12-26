@@ -11,9 +11,13 @@ import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import type { LegendListRef } from "@legendapp/list/react-native";
 import Animated, {
   useSharedValue,
+  useAnimatedReaction,
+  useDerivedValue,
+  type SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
-import { ItemDiscussion } from "./ItemDiscussion";
+import { scheduleOnRN } from "react-native-worklets";
+import { ItemDiscussion, RichBody } from "./ItemDiscussion";
 import React, { useState } from "react";
 import { View, Linking, Alert } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
@@ -406,6 +410,7 @@ function SectionTile({
     portrait = s.kind === "team",
     gallery = s.kind === "gallery",
     solo = !hero && s.items.length === 1;
+  const rich = hero && i.blocks?.length ? i.blocks.slice(0, 5) : null;
   return (
     <Tap
       onPress={() =>
@@ -467,13 +472,38 @@ function SectionTile({
         className="p-3 gap-1"
         style={solo ? { flex: 1, justifyContent: "center" } : undefined}
       >
-        <Label bold size={15}>
+        <Label bold size={rich ? 18 : 15}>
           {i.name}
         </Label>
         {!!i.description && (
-          <Label muted size={12}>
+          <Label
+            muted
+            size={rich ? 14 : 12}
+            style={rich ? { lineHeight: 22 } : undefined}
+          >
             {i.description}
           </Label>
+        )}
+        {rich && (
+          <>
+            {rich.map((b, index) => (
+              <RichBody key={index} b={b} i={index} compact />
+            ))}
+            <View
+              style={{
+                borderTopWidth: 1,
+                borderColor: c.line,
+                marginTop: 8,
+                paddingTop: 12,
+              }}
+              className="flex-row justify-between items-center"
+            >
+              <Label size={13} bold color={c.gold}>
+                查看全文与评价
+              </Label>
+              <Icon name="next" size={14} color={c.gold} />
+            </View>
+          </>
         )}
       </View>
     </Tap>
@@ -751,12 +781,153 @@ function Related({ d }: { d: S.Store }) {
     </View>
   );
 }
-export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
-  const [selected, pick] = useState(0),
-    [start, setStart] = useState(0);
-  const list = React.useRef<LegendListRef>(null),
+const pin = 54;
+type RailProps = {
+  list: React.RefObject<LegendListRef | null>;
+  scroll: SharedValue<number>;
+  atEnd: SharedValue<boolean>;
+  groups: string[];
+  offsets: number[];
+  railH: number;
+  end: number;
+};
+const RailContext = React.createContext<RailProps | null>(null);
+// The moving rail travels with the actual scroll content. While pinned, the
+// viewport copy stays at a constant position. Neither chases JS scroll events.
+function CatalogScroll({
+  children,
+  ...props
+}: React.ComponentPropsWithRef<typeof Animated.ScrollView> & {
+  children?: React.ReactNode;
+}) {
+  const rail = React.useContext(RailContext);
+  return (
+    <Animated.ScrollView {...props}>
+      {children}
+      {rail && <CategoryRail {...rail} />}
+    </Animated.ScrollView>
+  );
+}
+function CategoryRail({
+  pinned = false,
+  scroll,
+  atEnd,
+  groups,
+  offsets,
+  railH,
+  end,
+  list,
+}: RailProps & { pinned?: boolean }) {
+  const { c } = useUI(),
+    count = groups.length,
+    start = offsets[0],
     rail = React.useRef<LegendListRef>(null);
-  const scroll = useSharedValue(0);
+  const [selected, pick] = useState(0);
+  const update = React.useCallback(
+    (current: number) => {
+      pick(current);
+      if (count * 46 > railH)
+        void rail.current?.scrollToIndex({
+          index: current,
+          viewPosition: 0.5,
+          animated: false,
+        });
+    },
+    [count, railH],
+  );
+  const phase = useDerivedValue(() =>
+    scroll.value + pin < start ? 0 : scroll.value + pin > end - railH ? 2 : 1,
+  );
+  const railStyle = useAnimatedStyle(() => {
+    const visible = (phase.value === 1) === pinned;
+    return {
+      opacity: visible ? 1 : 0,
+      pointerEvents: visible ? ("auto" as const) : ("none" as const),
+      transform: [
+        { translateY: !pinned && phase.value === 2 ? end - railH - start : 0 },
+      ],
+    };
+  });
+  useAnimatedReaction(
+    () => {
+      let current = count - 1;
+      if (!atEnd.value)
+        while (current > 0 && offsets[current] > scroll.value + pin + 12)
+          current--;
+      return current;
+    },
+    (next, prev) => {
+      if (next !== prev) scheduleOnRN(update, next);
+    },
+  );
+  return (
+    <Animated.View
+      testID={pinned ? "rail-pinned" : "rail-inline"}
+      style={[
+        {
+          position: "absolute",
+          top: pinned ? pin : start,
+          left: 0,
+          width: "23%",
+          height: railH,
+          backgroundColor: c.soft,
+          borderTopRightRadius: 12,
+          borderBottomRightRadius: 12,
+          overflow: "hidden",
+        },
+        railStyle,
+      ]}
+    >
+      <LegendList
+        ref={rail}
+        nestedScrollEnabled
+        data={groups}
+        extraData={selected}
+        keyExtractor={(i) => i}
+        estimatedItemSize={46}
+        scrollEnabled={count * 46 > railH}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item, index }) => (
+          <Tap
+            accessibilityState={{ selected: index === selected }}
+            style={{
+              height: 46,
+              paddingHorizontal: 7,
+              justifyContent: "center",
+              borderLeftWidth: 3,
+              borderColor: index === selected ? yellow : "transparent",
+              backgroundColor: index === selected ? c.card : c.soft,
+            }}
+            onPress={() => {
+              void list.current?.scrollToOffset({
+                offset: Math.max(0, offsets[index] - pin),
+                animated: true,
+              });
+            }}
+          >
+            <Label
+              size={13}
+              bold={index === selected}
+              muted={index !== selected}
+              lines={2}
+            >
+              {item}
+            </Label>
+          </Tap>
+        )}
+      />
+    </Animated.View>
+  );
+}
+export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
+  const [start, setStart] = useState(0);
+  const list = React.useRef<LegendListRef>(null),
+    scroll = useSharedValue(0),
+    atEnd = useSharedValue(false);
+  const sharedValues = React.useMemo(
+    () => ({ scrollOffset: scroll, isAtEnd: atEnd }),
+    [scroll, atEnd],
+  );
   const { height, size, fontScale } = useUI();
   const rowH = Math.max(112, size(118) * Math.max(1, fontScale));
   const { shopId } = route.params,
@@ -773,16 +944,6 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
   const railH = Math.min(count * 46, Math.max(92, height * 0.56));
   const end =
     start + rowH * (q.data?.pages[0].products.length ?? 0) + 35 * count;
-  const railStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY: Math.min(
-          start - scroll.value + Math.max(0, end - start - railH),
-          Math.max(54, start - scroll.value),
-        ),
-      },
-    ],
-  }));
   if (!q.data)
     return q.error ? (
       <Wait error={q.error} retry={q.refetch} />
@@ -815,6 +976,10 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
         rows.push({ kind: "product", p, first: i === 0, id: "p:" + p.id }),
       );
   }
+  const railProps =
+    count > 1 && start > 0
+      ? { list, groups, offsets, scroll, atEnd, railH, end }
+      : null;
   for (const s of d.sections)
     rows.push({ kind: "section", s, id: "s:" + s.id });
   rows.push({ kind: "related", id: "related" });
@@ -825,118 +990,51 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
     <View style={{ flex: 1, backgroundColor: c.card }}>
       <Back />
       <Favorite target={{ shopId }} saved={comments.data?.pages[0].saved} />
-      <AnimatedLegendList
-        ref={list}
-        sharedValues={{ scrollOffset: scroll }}
-        onScroll={(event) => {
-          if (count < 2) return;
-          const { contentOffset, layoutMeasurement, contentSize } =
-            event.nativeEvent;
-          const y = contentOffset.y;
-          let current = count - 1;
-          if (y + layoutMeasurement.height < contentSize.height - 2) {
-            while (current > 0 && offsets[current] > y + 66) current--;
+      <RailContext.Provider value={railProps}>
+        <AnimatedLegendList
+          ref={list}
+          sharedValues={sharedValues}
+          renderScrollComponent={(props) => <CatalogScroll {...props} />}
+          getFixedItemSize={(r) =>
+            r.kind === "product" && count > 1
+              ? rowH + (r.first ? 35 : 0)
+              : undefined
           }
-          if (current !== selected) {
-            pick(current);
-            if (count * 46 > railH)
-              void rail.current?.scrollToIndex({
-                index: current,
-                viewPosition: 0.5,
-                animated: true,
-              });
+          extraData={comments.data}
+          data={rows}
+          keyExtractor={(i) => i.id}
+          estimatedItemSize={144}
+          onEndReached={() => {
+            if (
+              comments.hasNextPage &&
+              !comments.isFetching &&
+              !comments.isError
+            )
+              void comments.fetchNextPage();
+          }}
+          ListHeaderComponent={
+            <View onLayout={(e) => setStart(e.nativeEvent.layout.height)}>
+              <StoreHeader d={d} />
+            </View>
           }
-        }}
-        getFixedItemSize={(r) =>
-          r.kind === "product" && count > 1
-            ? rowH + (r.first ? 35 : 0)
-            : undefined
-        }
-        extraData={comments.data}
-        data={rows}
-        keyExtractor={(i) => i.id}
-        estimatedItemSize={144}
-        onEndReached={() => {
-          if (comments.hasNextPage && !comments.isFetching && !comments.isError)
-            void comments.fetchNextPage();
-        }}
-        ListHeaderComponent={
-          <View onLayout={(e) => setStart(e.nativeEvent.layout.height)}>
-            <StoreHeader d={d} />
-          </View>
-        }
-        renderItem={({ item }) =>
-          item.kind === "product" ? (
-            <ProductLine single={groups.length === 1} {...item} shop={d} />
-          ) : item.kind === "section" ? (
-            <Section s={item.s} shopId={shopId} />
-          ) : item.kind === "related" ? (
-            <>
-              <Related d={d} />
-              <ReviewTitle q={comments} />
-            </>
-          ) : (
-            <ReviewCard item={item.review} />
-          )
-        }
-        ListFooterComponent={<ReviewFooter q={comments} />}
-      />
-      {count > 1 && start > 0 && (
-        <Animated.View
-          style={[
-            {
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "23%",
-              height: railH,
-              backgroundColor: c.soft,
-              borderTopRightRadius: 12,
-              borderBottomRightRadius: 12,
-              overflow: "hidden",
-            },
-            railStyle,
-          ]}
-        >
-          <LegendList
-            ref={rail}
-            data={groups}
-            extraData={selected}
-            keyExtractor={(i) => i}
-            estimatedItemSize={46}
-            scrollEnabled={count * 46 > railH}
-            showsVerticalScrollIndicator={false}
-            renderItem={({ item, index }) => (
-              <Tap
-                accessibilityState={{ selected: index === selected }}
-                style={{
-                  height: 46,
-                  paddingHorizontal: 7,
-                  justifyContent: "center",
-                  borderLeftWidth: 3,
-                  borderColor: index === selected ? yellow : "transparent",
-                  backgroundColor: index === selected ? c.card : c.soft,
-                }}
-                onPress={() => {
-                  void list.current?.scrollToOffset({
-                    offset: Math.max(0, offsets[index] - 54),
-                    animated: true,
-                  });
-                }}
-              >
-                <Label
-                  size={13}
-                  bold={index === selected}
-                  muted={index !== selected}
-                  lines={2}
-                >
-                  {item}
-                </Label>
-              </Tap>
-            )}
-          />
-        </Animated.View>
-      )}
+          renderItem={({ item }) =>
+            item.kind === "product" ? (
+              <ProductLine single={groups.length === 1} {...item} shop={d} />
+            ) : item.kind === "section" ? (
+              <Section s={item.s} shopId={shopId} />
+            ) : item.kind === "related" ? (
+              <>
+                <Related d={d} />
+                <ReviewTitle q={comments} target={{ shopId }} name={d.name} />
+              </>
+            ) : (
+              <ReviewCard item={item.review} />
+            )
+          }
+          ListFooterComponent={<ReviewFooter q={comments} />}
+        />
+      </RailContext.Provider>
+      {railProps && <CategoryRail {...railProps} pinned />}
       <ReviewBar name={d.name} target={{ shopId }} />
     </View>
   );

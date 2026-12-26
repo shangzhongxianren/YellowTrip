@@ -21,9 +21,10 @@ import type { Routes } from "../navigation";
 import { MAX_REVIEW_IMAGES } from "@yellow-trip/contract/schemas";
 import { api } from "../api/client";
 import { useUI } from "../hooks/useUI";
-import { Tap, Label } from "../components";
+import { guard, useAuthStore } from "../auth/store";
+import { Tap, Label, yellow } from "../components";
 const moods = ["😡 很糟糕", "😞 较差", "😐 一般", "🙂 还可以", "😍 很棒"];
-const accent = "#FD6733";
+const accent = yellow;
 async function upload(asset: Picker.ImagePickerAsset) {
   const ctx = ImageManipulator.manipulate(asset.uri);
   if (Math.max(asset.width, asset.height) > 1600)
@@ -117,11 +118,16 @@ export function WriteReview({
       Alert.alert("暂时无法读取相册");
     }
   }
+  const user = useAuthStore((s) => s.session?.userId);
+  React.useEffect(() => {
+    if (!user && navigation.isFocused()) navigation.goBack();
+  }, [user, navigation]);
+  if (!user) return null;
   const side = Math.floor((width - 76) / 3);
   return (
     <Animated.View
       style={[
-        { flex: 1, backgroundColor: dark ? c.page : "#FFF0E9" },
+        { flex: 1, backgroundColor: dark ? c.page : "#FFF6CD" },
         keyboard,
       ]}
     >
@@ -149,7 +155,7 @@ export function WriteReview({
           <View
             className="flex-row justify-between items-center"
             style={{
-              backgroundColor: dark ? c.page : "#FFF0E9",
+              backgroundColor: dark ? c.page : "#FFF6CD",
               paddingHorizontal: 12,
               paddingTop: 16,
               paddingBottom: 44,
@@ -165,7 +171,7 @@ export function WriteReview({
               >
                 <Label
                   size={12}
-                  color={score === i + 1 ? accent : c.sub}
+                  color={score === i + 1 ? c.gold : c.sub}
                   bold={score === i + 1}
                 >
                   {m}
@@ -178,7 +184,11 @@ export function WriteReview({
                     borderRadius: 7,
                   }}
                 >
-                  <Star fill="white" color="white" size={23} />
+                  <Star
+                    fill={i < score ? "#442D00" : "white"}
+                    color="transparent"
+                    size={23}
+                  />
                 </View>
               </Tap>
             ))}
@@ -283,6 +293,7 @@ export function WriteReview({
               accessibilityLabel="匿名评价"
               value={anonymous}
               onValueChange={hide}
+              thumbColor={anonymous ? "#674900" : "#FAFAFA"}
               trackColor={{ true: accent }}
             />
           </View>
@@ -291,9 +302,9 @@ export function WriteReview({
       <View style={{ padding: 12, backgroundColor: c.card }}>
         <Tap
           disabled={!score || !content.trim() || send.isPending}
-          onPress={() => {
+          onPress={async () => {
             Keyboard.dismiss();
-            send.mutate();
+            if ((await guard()) && navigation.isFocused()) send.mutate();
           }}
           style={{
             height: 48,
@@ -303,7 +314,7 @@ export function WriteReview({
             borderRadius: 26,
           }}
         >
-          <Label bold size={16} color="white">
+          <Label bold size={16} color="#231B00">
             {send.isPending
               ? progress
                 ? "上传照片 " + progress + "/" + photos.length

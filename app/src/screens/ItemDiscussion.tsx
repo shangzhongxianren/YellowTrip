@@ -24,14 +24,22 @@ function RichPhoto({ uri }: { uri: string }) {
   );
 }
 
-export function RichBody({ b, i }: { b: S.Copy["blocks"][number]; i: number }) {
+export function RichBody({
+  b,
+  i,
+  compact = false,
+}: {
+  b: S.Copy["blocks"][number];
+  i: number;
+  compact?: boolean;
+}) {
   const { c } = useUI();
   return (
     <View
       style={{
-        backgroundColor: c.card,
-        marginHorizontal: 12,
-        paddingHorizontal: 16,
+        backgroundColor: compact ? "transparent" : c.card,
+        marginHorizontal: compact ? 0 : 12,
+        paddingHorizontal: compact ? 0 : 16,
         paddingVertical: 9,
       }}
     >
@@ -46,7 +54,7 @@ export function RichBody({ b, i }: { b: S.Copy["blocks"][number]; i: number }) {
             { fontStyle: b.italic ? "italic" : "normal" },
             b.kind === "quote" && {
               padding: 12,
-              backgroundColor: c.soft,
+              backgroundColor: compact ? c.card : c.soft,
               borderLeftWidth: 4,
               borderColor: yellow,
             },
@@ -108,7 +116,7 @@ export function ItemDiscussion({
           item.kind === "block" ? (
             <RichBody b={item.block} i={index} />
           ) : item.kind === "title" ? (
-            <ReviewTitle q={q} />
+            <ReviewTitle q={q} target={target} name={name} />
           ) : (
             <ReviewCard item={item.comment} />
           )
