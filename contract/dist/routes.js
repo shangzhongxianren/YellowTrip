@@ -49,6 +49,41 @@ const toggle = { ...json(s.Toggle), required: true };
 exports.routes = [
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/admin/regions",
+        responses: ok(s.Places),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/admin/regions",
+        request: { body: { ...json(s.Place), required: true } },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "delete",
+        path: "/api/v1/admin/regions",
+        request: { query: s.PlaceKey },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/admin/users",
+        request: { query: s.UserSearch },
+        responses: ok(s.UserPage),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/admin/activity",
+        request: { query: s.ActivityQuery },
+        responses: ok(s.ActivityPage),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/admin/moderation",
+        request: { body: { ...json(s.Moderation), required: true } },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/admin/staff",
         responses: ok(s.StaffList),
     }),
@@ -72,7 +107,7 @@ exports.routes = [
     (0, zod_openapi_1.createRoute)({
         method: "put",
         path: "/api/v1/admin/regions",
-        request: { body: { ...json(s.Area), required: true } },
+        request: { body: { ...json(s.Place), required: true } },
         responses: ok(s.Success),
     }),
     (0, zod_openapi_1.createRoute)({
@@ -171,6 +206,7 @@ exports.routes = [
     (0, zod_openapi_1.createRoute)({
         method: "get",
         path: "/api/v1/regions",
+        request: { query: s.Coordinates },
         responses: ok(s.Regions),
     }),
     (0, zod_openapi_1.createRoute)({

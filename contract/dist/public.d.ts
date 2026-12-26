@@ -4,6 +4,70 @@
  */
 
 export interface paths {
+    "/api/v1/admin/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_admin_regions"];
+        put: operations["put_admin_regions"];
+        post: operations["post_admin_regions"];
+        delete: operations["delete_admin_regions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_admin_users"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_admin_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_admin_moderation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/staff": {
         parameters: {
             query?: never;
@@ -29,22 +93,6 @@ export interface paths {
         };
         get: operations["get_admin_data"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/admin/regions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["put_admin_regions"];
         post?: never;
         delete?: never;
         options?: never;
@@ -529,6 +577,395 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_admin_regions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": ({
+                        id: string;
+                        name: string;
+                        translations: {
+                            [key: string]: string;
+                        };
+                        languages: string[];
+                        /** @enum {string} */
+                        kind: "country";
+                    } | {
+                        id: string;
+                        name: string;
+                        translations: {
+                            [key: string]: string;
+                        };
+                        languages: string[];
+                        /** @enum {string} */
+                        kind: "city";
+                        countryId: string;
+                        lat: number | null;
+                        lng: number | null;
+                        radiusKm: number;
+                    } | {
+                        id: string;
+                        name: string;
+                        translations: {
+                            [key: string]: string;
+                        };
+                        languages: string[];
+                        /** @enum {string} */
+                        kind: "area";
+                        cityId: string;
+                    })[];
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    put_admin_regions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description JSON */
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    name: string;
+                    translations: {
+                        [key: string]: string;
+                    };
+                    languages: string[];
+                    /** @enum {string} */
+                    kind: "country";
+                } | {
+                    id: string;
+                    name: string;
+                    translations: {
+                        [key: string]: string;
+                    };
+                    languages: string[];
+                    /** @enum {string} */
+                    kind: "city";
+                    countryId: string;
+                    lat: number;
+                    lng: number;
+                    radiusKm: number;
+                } | {
+                    id: string;
+                    name: string;
+                    translations: {
+                        [key: string]: string;
+                    };
+                    languages: string[];
+                    /** @enum {string} */
+                    kind: "area";
+                    cityId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    post_admin_regions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description JSON */
+        requestBody: {
+            content: {
+                "application/json": {
+                    id: string;
+                    name: string;
+                    translations: {
+                        [key: string]: string;
+                    };
+                    languages: string[];
+                    /** @enum {string} */
+                    kind: "country";
+                } | {
+                    id: string;
+                    name: string;
+                    translations: {
+                        [key: string]: string;
+                    };
+                    languages: string[];
+                    /** @enum {string} */
+                    kind: "city";
+                    countryId: string;
+                    lat: number;
+                    lng: number;
+                    radiusKm: number;
+                } | {
+                    id: string;
+                    name: string;
+                    translations: {
+                        [key: string]: string;
+                    };
+                    languages: string[];
+                    /** @enum {string} */
+                    kind: "area";
+                    cityId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    delete_admin_regions: {
+        parameters: {
+            query: {
+                kind: "country" | "city" | "area";
+                id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    get_admin_users: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            userId: string;
+                            nickname: string;
+                            email: string;
+                            createdAt: string;
+                            muted: boolean;
+                            enabled: boolean;
+                        }[];
+                        total: number;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    get_admin_activity: {
+        parameters: {
+            query: {
+                userId: string;
+                kind: "likes" | "saves" | "articles" | "comments";
+                page?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            postId: string;
+                            title: string;
+                            content: string;
+                            at: string | null;
+                        }[];
+                        total: number;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    put_admin_moderation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description JSON */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    userId: string;
+                    /** @enum {string} */
+                    action: "mute" | "unmute" | "ban" | "unban";
+                };
+            };
+        };
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
     get_admin_staff: {
         parameters: {
             query?: never;
@@ -761,52 +1198,6 @@ export interface operations {
                             posts: number;
                             comments: number;
                         }[];
-                    };
-                };
-            };
-            /** @description JSON */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        code: string;
-                        message: string;
-                        requestId: string;
-                    };
-                };
-            };
-        };
-    };
-    put_admin_regions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description JSON */
-        requestBody: {
-            content: {
-                "application/json": {
-                    id: string;
-                    name: string;
-                    country: string;
-                    city: string;
-                };
-            };
-        };
-        responses: {
-            /** @description JSON */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @enum {boolean} */
-                        ok: true;
                     };
                 };
             };
@@ -1489,7 +1880,11 @@ export interface operations {
     };
     get_regions: {
         parameters: {
-            query?: never;
+            query?: {
+                lat?: string;
+                lng?: string;
+                locale?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1508,7 +1903,10 @@ export interface operations {
                             name: string;
                             country?: string;
                             city?: string;
+                            cityId?: string;
+                            countryId?: string;
                         }[];
+                        locatedId?: string | null;
                     };
                 };
             };
@@ -1585,6 +1983,7 @@ export interface operations {
             query: {
                 cursor?: string;
                 limit?: string;
+                locale?: string;
                 regionId: string;
                 mode: "following" | "city" | "nearby" | "channel";
                 categoryId?: string;
@@ -1658,6 +2057,7 @@ export interface operations {
             query: {
                 cursor?: string;
                 limit?: string;
+                locale?: string;
                 lat?: string;
                 lng?: string;
                 regionId: string;
@@ -1766,6 +2166,7 @@ export interface operations {
             query?: {
                 lat?: string;
                 lng?: string;
+                locale?: string;
             };
             header?: never;
             path: {

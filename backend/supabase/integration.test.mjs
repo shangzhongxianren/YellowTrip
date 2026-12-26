@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as S from "@yellow-trip/contract/schemas";
+import postgres from "postgres";
 import { createApp } from "../src/app.ts";
 
 test("email registration, Google sign-in, admin isolation and publishing", async (t) => {
@@ -252,6 +253,162 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.equal(merchant.lockedMinor, 2000);
   assert.equal((await readAdmin()).operator.role, "super_admin");
   const staff = "admin/staff";
+  const uid = session.userId;
+  const usersPath = "admin/users";
+  const adminRead = (path) => call(path, undefined, owner.token);
+  const change = (action, expected = 200, userId = uid) =>
+    call("admin/moderation", { userId, action }, owner.token, expected, "PUT");
+  const directory = await adminRead(usersPath);
+  assert.deepEqual(
+    directory.items.map((x) => x.userId),
+    [uid],
+  );
+  for (const term of ["READ", "reader@example.org", uid])
+    assert.equal(
+      (await adminRead(usersPath + "?q=" + encodeURIComponent(term))).total,
+      1,
+    );
+  assert.equal((await adminRead(usersPath + "?q=admin")).total, 0);
+  assert.equal((await adminRead(usersPath + "?page=2")).items.length, 0);
+  await call(usersPath, undefined, session.token, 403);
+  await change("ban", 404, owner.userId);
+  await call(
+    "admin/activity?kind=likes&userId=" + owner.userId,
+    undefined,
+    owner.token,
+    404,
+  );
+  // Only the disposable test DB gets a user-authored article. Public posting stays disabled.
+  const db = postgres(env.HYPERDRIVE.connectionString, { max: 1 });
+  try {
+    await db`insert into trip.articles(id,region_id,author_id,title,place,blocks,published_at) values('reader-post','sz',${uid},'Reader post','','[]',now())`;
+  } finally {
+    await db.end();
+  }
+  for (const kind of ["likes", "saves", "articles", "comments"]) {
+    const page = await adminRead(
+      "admin/activity?kind=" + kind + "&userId=" + uid,
+    );
+    assert.equal(page.total, 1);
+    assert.equal(
+      page.items[0].postId,
+      kind === "articles" ? "reader-post" : "integration",
+    );
+    if (kind === "comments") assert.equal(page.items[0].content, "hello");
+  }
+  await change("mute");
+  assert.equal((await adminRead(usersPath)).items[0].muted, true);
+  assert.equal(
+    (
+      await call(
+        "posts/integration/comments",
+        { content: "blocked" },
+        session.token,
+        403,
+      )
+    ).code,
+    "MUTED",
+  );
+  await call(
+    "posts/integration/comments",
+    { content: "blocked", replyToId: posted.comment.id },
+    session.token,
+    403,
+  );
+  await change("unmute");
+  await send();
+  await change("ban");
+  assert.equal(
+    (await call("auth/me", undefined, session.token, 401)).code,
+    "BANNED",
+  );
+  await call(
+    "posts/integration/like",
+    { active: false },
+    session.token,
+    401,
+    "PUT",
+  );
+  await change("unban");
+  assert.equal((await call("auth/me", undefined, session.token)).userId, uid);
+  const places = "admin/regions";
+  const country = {
+    kind: "country",
+    id: "test-country",
+    name: "测试国",
+    translations: { en: "Country" },
+    languages: ["en", "zh"],
+  };
+  const city = {
+    kind: "city",
+    countryId: country.id,
+    id: "test-city",
+    name: "测试城",
+    translations: { en: "City" },
+    languages: [],
+    lat: 1,
+    lng: 2,
+    radiusKm: 10,
+  };
+  const area = {
+    kind: "area",
+    cityId: city.id,
+    id: "test-area",
+    name: "测试区",
+    translations: { en: "District" },
+    languages: [],
+  };
+  const drop = (item, status = 200) =>
+    call(
+      places + "?kind=" + item.kind + "&id=" + item.id,
+      undefined,
+      owner.token,
+      status,
+      "DELETE",
+    );
+  await call(places, country, owner.token);
+  await call(places, country, owner.token, 409);
+  await call(places, { ...city, lat: 95 }, owner.token, 400);
+  await call(places, city, owner.token);
+  await call(places, area, owner.token);
+  for (const item of [country, city, area])
+    await call(
+      places,
+      { ...item, name: item.name + "改" },
+      owner.token,
+      200,
+      "PUT",
+    );
+  const all = await adminRead(places);
+  for (const item of [country, city, area])
+    assert.equal(
+      all.find((x) => x.kind === item.kind && x.id === item.id).name,
+      item.name + "改",
+    );
+  const nearby = await call("regions?locale=en-US&lat=1&lng=2");
+  assert.equal(nearby.locatedId, city.id);
+  const translated = nearby.items.find((x) => x.id === area.id);
+  assert.deepEqual(
+    [translated.country, translated.city, translated.name],
+    ["Country", "City", "District"],
+  );
+  const fallback = (await call("regions?locale=zh")).items.find(
+    (x) => x.id === area.id,
+  );
+  assert.deepEqual(
+    [fallback.country, fallback.city, fallback.name],
+    ["测试国改", "测试城改", "测试区改"],
+  );
+  assert.equal((await call("regions?locale=ja&lat=1&lng=2")).locatedId, null);
+  assert.equal((await call("regions?locale=en&lat=1&lng=3")).locatedId, null);
+  await drop({ kind: "area", id: "sz" }, 409);
+  await drop(country, 409);
+  await drop(city, 409);
+  await drop(area);
+  await drop(city);
+  await drop(country);
+  assert.ok(!(await adminRead(places)).some((x) => x.id.startsWith("test-")));
+
   const entry = {
     name: "审阅",
     email: reader.user.email.toUpperCase(),
@@ -269,6 +426,8 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   await call(staff, entry, owner.token);
   await call(staff, entry, owner.token, 409);
+  assert.equal((await adminRead(usersPath)).total, 0);
+  await change("ban", 404);
   await call("admin/data", undefined, session.token, 403);
   const challenge2 = await call("auth/code", {
     channel: "email",
@@ -288,6 +447,15 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     assert.deepEqual(limited[key], []);
   assert.ok(limited.shops.every((x) => !x.balanceMinor && !x.lockedMinor));
   await call(staff, undefined, reviewer.token, 403);
+  await call(usersPath, undefined, reviewer.token, 403);
+  await call(places, undefined, reviewer.token, 403);
+  await call(
+    "admin/moderation",
+    { userId: uid, action: "mute" },
+    reviewer.token,
+    403,
+    "PUT",
+  );
   await call("admin/articles", draft, reviewer.token, 403, "PUT");
   await call("admin/credits", credit, reviewer.token, 403);
   await call("admin/media", {}, reviewer.token, 403);
@@ -303,6 +471,13 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.ok(operations.receipts.length);
   await call(staff, undefined, reviewer.token, 403);
   await call(staff, entry, reviewer.token, 403, "PUT");
+  await call(
+    staff,
+    { ...entry, email: "other@example.org", role: "admin" },
+    reviewer.token,
+    403,
+  );
+  assert.equal((await adminRead(usersPath)).total, 0);
   await call(staff, { ...entry, enabled: false }, owner.token, 200, "PUT");
   await call("admin/data", undefined, reviewer.token, 403);
   assert.equal((await call("auth/me", undefined, reviewer.token)).admin, false);

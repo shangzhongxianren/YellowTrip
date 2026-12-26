@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import * as S from "@yellow-trip/contract/schemas";
 import { score, type Feature } from "./rank.ts";
+import { regionList } from "./places.ts";
 import { ApiFailure } from "./http.ts";
 export type Row = Feature & {
   country: string;
@@ -30,6 +31,7 @@ export type Row = Feature & {
   campaign_mode: string | null;
 };
 type Options = {
+  locale?: string;
   user?: string;
   lat?: string;
   lng?: string;
@@ -49,7 +51,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
       ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
       : sql`null::gis.geography`;
   const category = q.categoryId ?? q.channelId;
-  return sql<Row[]>`
+  const rows = await sql<Row[]>`
  with history as (
  select coalesce(s.category,'其他') category,
  sum(coalesce((i.viewed_at>now()-interval '30 days')::int,0)+
@@ -68,13 +70,28 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  where true
  ${q.admin ? sql`` : sql`and a.published_at<=now()`}
  ${q.id ? sql`and a.id=${q.id}` : sql``}
- ${q.regionId && q.mode !== "nearby" && q.mode !== "following" ? sql`and (a.country,a.city)=(select country,city from trip.regions where id=${q.regionId})` : sql``}
+ ${q.regionId && q.mode !== "nearby" && q.mode !== "following" ? sql`and a.region_id in (select id from trip.regions where city_id=(select city_id from trip.regions where id=${q.regionId}))` : sql``}
  ${q.mode === "nearby" ? sql`and gis.st_dwithin(a.point,${point},20000)` : sql``}
  ${q.mode === "following" ? sql`and f.user_id is not null` : sql``}
  ${q.saved ? sql`and i.saved` : sql``}
  ${category ? sql`and a.category=(select category from trip.shops where id=${category})` : sql``}
  ${q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,a.blocks::text)),lower(${q.q}))>0` : sql``}
  order by a.created_at,a.id`;
+  if (!q.locale || !rows.length) return rows;
+  const regions = await regionList(
+    sql,
+    { locale: q.locale },
+    q.id ? rows[0].region_id : undefined,
+  );
+  const visible = new Map(regions.items.map((area) => [area.id, area]));
+  return rows.filter((row) => {
+    const area = visible.get(row.region_id);
+    if (!area) return false;
+    row.region = area.name;
+    row.city = area.city ?? row.city;
+    row.country = area.country ?? row.country;
+    return true;
+  });
 }
 export function adminRow(a: Row) {
   return S.ArticleRow.parse({

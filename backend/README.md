@@ -155,3 +155,8 @@ App 和 Admin 通过 Hono 使用[公共认证路由](../contract/src/routes.ts)�
 管理员通过 `POST /api/v1/admin/media` 上传 JPG、PNG、WebP 或 MP4。单个文件最大 50 MiB，视频不超过 15 分钟。Worker 通过 MEDIA 绑定写入 yellow-trip-media-dev，返回以 https://media-dev.mewpupu.com/trip-media/ 开头的唯一 URL。媒体按公开内容处理，草稿上传后也可通过该链接读取。禁止上传隐私材料。发布时复核数据库记录及视频时长。历史 Supabase 链接保留读取能力，已关闭原上传策略。
 
 测试环境由 R2 自定义域提供 CDN 访问，新文件使用不可变缓存，替换时生成新 URL。App 使用 expo-image 和 expo-video 读取 HTTPS 地址。生产部署需独立配置存储绑定与 MEDIA_CDN。
+
+### 用户治理与地区
+
+- GET /api/v1/admin/users 只读取 trip.app_users，排除已绑定和待授权的后台人员。按昵称、邮箱或 ID 搜索，每页 20 条。GET /api/v1/admin/activity 读取当前点赞、收藏、已发布文章及评论。PUT /api/v1/admin/moderation 通过数据库函数校验权限和目标，写入操作日志。禁言拦截评论与回复。封号后每次验证账号均会拒绝。
+- /api/v1/admin/regions 使用 GET、POST、PUT、DELETE 管理国家、城市、区县。地名变更与关联更新使用同一事务。已引用记录由外键保护。GET /api/v1/regions 支持 locale 和配对的 lat、lng，按国家、城市和区县的可见语言取交集，优先完整语言代码，然后回退基础语言和默认名称。PostGIS 按城市半径和距离匹配，未命中时 locatedId 为空。

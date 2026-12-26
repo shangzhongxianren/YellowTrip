@@ -4,6 +4,9 @@ import * as S from "@yellow-trip/contract/schemas";
 import { mockRequest } from "./mock";
 
 declare const process: { env: Record<string, string | undefined> };
+export const regionLocale =
+  S.Language.safeParse(Intl.DateTimeFormat().resolvedOptions().locale).data ??
+  "zh";
 const client = createClient<paths>({
   baseUrl:
     process.env.EXPO_PUBLIC_API_ORIGIN ||
@@ -97,7 +100,13 @@ export const api = {
       }),
       S.Session,
     ),
-  regions: () => parse(client.GET("/api/v1/regions"), S.Regions),
+  regions: (point?: { lat: string; lng: string }) =>
+    parse(
+      client.GET("/api/v1/regions", {
+        params: { query: { locale: regionLocale, ...point } },
+      }),
+      S.Regions,
+    ),
   config: (regionId: string) =>
     parse(
       client.GET("/api/v1/home/config", { params: { query: { regionId } } }),
@@ -106,7 +115,9 @@ export const api = {
   feed: (query: S.Query) =>
     parse(
       client.GET("/api/v1/feed", {
-        params: { query: S.FeedQuery.parse(query) },
+        params: {
+          query: S.FeedQuery.parse({ ...query, locale: regionLocale }),
+        },
       }),
       S.Feed,
     ),
@@ -119,7 +130,15 @@ export const api = {
     const r = await parse(
       client.GET("/api/v1/search", {
         params: {
-          query: { regionId, q, cursor, ...point, kind: "post", limit: "4" },
+          query: {
+            regionId,
+            q,
+            cursor,
+            locale: regionLocale,
+            ...point,
+            kind: "post",
+            limit: "4",
+          },
         },
       }),
       S.Search,
@@ -150,7 +169,7 @@ export const api = {
   detail: (postId: string, point?: { lat: string; lng: string }) =>
     parse(
       client.GET("/api/v1/posts/{postId}", {
-        params: { path: { postId }, query: point ?? {} },
+        params: { path: { postId }, query: { locale: regionLocale, ...point } },
       }),
       S.PostDetail,
     ),

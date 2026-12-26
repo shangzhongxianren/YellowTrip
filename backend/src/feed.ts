@@ -8,6 +8,7 @@ import {
   type Bindings,
   type Ctx,
 } from "./http.ts";
+import { regionList } from "./places.ts";
 import { actor } from "./auth.ts";
 import { withDatabase } from "./database.ts";
 import { catalog, card, detail } from "./catalog.ts";
@@ -23,17 +24,10 @@ function query<T>(c: Ctx, schema: { parse: (x: unknown) => T }) {
     throw invalid();
   }
 }
-feed.get(route("/api/v1/regions"), async (c) =>
-  c.json(
-    S.Regions.parse({
-      items: await withDatabase(
-        dbUrl(c),
-        async (sql) =>
-          sql`select * from trip.regions order by (id='sz') desc,country,city,name`,
-      ),
-    }),
-  ),
-);
+feed.get(route("/api/v1/regions"), async (c) => {
+  const q = query(c, S.Coordinates);
+  return c.json(await withDatabase(dbUrl(c), (sql) => regionList(sql, q)));
+});
 feed.get(route("/api/v1/home/config"), async (c) => {
   const regionId = c.req.query("regionId");
   if (!regionId) throw invalid();
@@ -42,7 +36,7 @@ feed.get(route("/api/v1/home/config"), async (c) => {
     async (
       sql,
     ) => sql`select min(s.id) id,s.category title from trip.shops s join trip.regions r on s.region=r.id
- where s.active and (r.country,r.city)=(select country,city from trip.regions where id=${regionId}) group by s.category order by 2`,
+ where s.active and r.city_id=(select city_id from trip.regions where id=${regionId}) group by s.category order by 2`,
   );
   return c.json(
     S.HomeConfig.parse({
@@ -70,6 +64,7 @@ feed.get(route("/api/v1/feed"), async (c) => {
   const audience = JSON.stringify([
     user ?? "guest",
     q.regionId,
+    q.locale,
     q.mode,
     q.categoryId,
     q.channelId,

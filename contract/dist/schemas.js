@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.Area = exports.Coordinates = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
-exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = void 0;
+exports.UserPage = exports.AppUser = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
+exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -13,8 +13,13 @@ exports.Region = zod_1.z.object({
     name: Name,
     country: Name.optional(),
     city: Name.optional(),
+    cityId: exports.Id.optional(),
+    countryId: exports.Id.optional(),
 });
-exports.Regions = zod_1.z.object({ items: zod_1.z.array(exports.Region) });
+exports.Regions = zod_1.z.object({
+    items: zod_1.z.array(exports.Region),
+    locatedId: exports.Id.nullable().optional(),
+});
 exports.HomeConfig = zod_1.z.object({
     regionId: exports.Id,
     searchHint: zod_1.z.string(),
@@ -129,7 +134,11 @@ const coord = (max) => zod_1.z
     .regex(/^-?\d+(\.\d+)?$/)
     .refine((s) => Math.abs(Number(s)) <= max)
     .optional();
+exports.Language = zod_1.z
+    .string()
+    .regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8}){0,3}$/);
 exports.FeedQuery = exports.Paging.extend({
+    locale: exports.Language.optional(),
     regionId: exports.Id,
     mode: zod_1.z.enum(["following", "city", "nearby", "channel"]),
     categoryId: exports.Id.optional(),
@@ -140,6 +149,7 @@ exports.FeedQuery = exports.Paging.extend({
     !!q.lat === !!q.lng &&
     (q.mode !== "nearby" || !!q.lat));
 exports.SearchQuery = exports.Paging.extend({
+    locale: exports.Language.optional(),
     lat: coord(90),
     lng: coord(180),
     regionId: exports.Id,
@@ -220,13 +230,72 @@ exports.GoogleExchange = zod_1.z.object({
 });
 exports.Success = zod_1.z.object({ ok: zod_1.z.literal(true) });
 exports.Coordinates = zod_1.z
-    .object({ lat: coord(90), lng: coord(180) })
+    .object({ lat: coord(90), lng: coord(180), locale: exports.Language.optional() })
     .refine((q) => !!q.lat === !!q.lng);
 const ShortName = zod_1.z.string().trim().min(1).max(80);
-exports.Area = exports.Region.extend({
+const NamedPlace = zod_1.z.object({
+    id: exports.Id,
     name: ShortName,
-    country: ShortName,
-    city: ShortName,
+    translations: zod_1.z.record(exports.Language, ShortName),
+    languages: zod_1.z.array(exports.Language).max(32),
+});
+exports.Country = NamedPlace.extend({ kind: zod_1.z.literal("country") });
+exports.City = NamedPlace.extend({
+    kind: zod_1.z.literal("city"),
+    countryId: exports.Id,
+    lat: zod_1.z.number().min(-90).max(90),
+    lng: zod_1.z.number().min(-180).max(180),
+    radiusKm: zod_1.z.number().min(1).max(500),
+});
+exports.Area = NamedPlace.extend({ kind: zod_1.z.literal("area"), cityId: exports.Id });
+exports.Place = zod_1.z.discriminatedUnion("kind", [exports.Country, exports.City, exports.Area]);
+exports.Places = zod_1.z.array(zod_1.z.discriminatedUnion("kind", [
+    exports.Country,
+    exports.City.extend({
+        lat: exports.City.shape.lat.nullable(),
+        lng: exports.City.shape.lng.nullable(),
+    }),
+    exports.Area,
+]));
+exports.PlaceKey = zod_1.z.object({
+    kind: zod_1.z.enum(["country", "city", "area"]),
+    id: exports.Id,
+});
+const PageNumber = zod_1.z
+    .string()
+    .regex(/^[1-9][0-9]{0,5}$/)
+    .optional();
+exports.UserSearch = zod_1.z.object({
+    q: zod_1.z.string().trim().max(254).optional(),
+    page: PageNumber,
+});
+exports.AppUser = zod_1.z.object({
+    userId: zod_1.z.uuid(),
+    nickname: Name,
+    email: zod_1.z.string(),
+    createdAt: Name,
+    muted: zod_1.z.boolean(),
+    enabled: zod_1.z.boolean(),
+});
+exports.UserPage = zod_1.z.object({ items: zod_1.z.array(exports.AppUser), total: Count });
+exports.Moderation = zod_1.z.strictObject({
+    userId: zod_1.z.uuid(),
+    action: zod_1.z.enum(["mute", "unmute", "ban", "unban"]),
+});
+exports.ActivityQuery = zod_1.z.object({
+    userId: zod_1.z.uuid(),
+    kind: zod_1.z.enum(["likes", "saves", "articles", "comments"]),
+    page: PageNumber,
+});
+exports.ActivityPage = zod_1.z.object({
+    items: zod_1.z.array(zod_1.z.object({
+        id: exports.Id,
+        postId: exports.Id,
+        title: Name,
+        content: zod_1.z.string(),
+        at: Name.nullable(),
+    })),
+    total: Count,
 });
 exports.ShopInput = zod_1.z.object({
     id: exports.Id,
@@ -323,6 +392,13 @@ exports.AdminData = zod_1.z.object({
 exports.EventProof = zod_1.z.object({ proof: exports.Id });
 // Error codes are shared; only the first (English) string travels over HTTP.
 exports.errors = {
+    MUTED: ["This account is muted.", "账号已禁言，暂时无法评论或回复"],
+    BANNED: ["This account has been suspended.", "账号已被封禁"],
+    PLACE_EXISTS: ["Place already exists.", "同一层级下已有同名地区，请检查名称"],
+    PLACE_LINKED: [
+        "Place has dependencies.",
+        "请先移除关联的下级地区、商户或文章，再删除该地区",
+    ],
     STAFF_CONFLICT: [
         "Staff email is already registered or protected.",
         "该邮箱已存在或受保护，请检查人员列表",

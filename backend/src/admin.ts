@@ -9,9 +9,11 @@ import {
   route,
   type Bindings,
 } from "./http.ts";
+import { userManagement } from "./users.ts";
+import { placeManagement } from "./places.ts";
 import { operator } from "./auth.ts";
 import { withDatabase } from "./database.ts";
-import { regions, shops } from "./models.ts";
+import { shops } from "./models.ts";
 import { catalog, adminRow } from "./catalog.ts";
 import { upload } from "./media.ts";
 import { quote } from "./rank.ts";
@@ -32,6 +34,8 @@ admin.use("/api/v1/admin/*", async (c, next) => {
   c.set("operator", staff);
   await next();
 });
+admin.route("/", userManagement);
+admin.route("/", placeManagement);
 const staffPath = route("/api/v1/admin/staff");
 admin.use(staffPath, async (c, next) => {
   if (c.get("operator").role !== "super_admin") throw forbidden();
@@ -85,8 +89,6 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
         metrics: [],
       });
     }
-    const users =
-      await sql`select p.id "userId",p.nickname,p.avatar,coalesce(a.enabled,false) admin from trip.profiles p left join trip.staff_access a on a.user_id=p.id order by p.created_at desc`;
     const receipts =
       await sql`select id,shop_id "shopId",amount_minor "amountMinor",after_minor "afterMinor",ref,memo,created_at::text "createdAt" from trip.credits order by created_at desc`;
     const campaigns =
@@ -102,23 +104,13 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
       articles,
       operator,
       shops: merchants,
-      users,
+      users: [],
       receipts,
       campaigns,
       metrics,
     });
   });
   return c.json(result);
-});
-admin.put(route("/api/v1/admin/regions"), async (c) => {
-  const data = await body(c, S.Area);
-  await withDatabase(dbUrl(c), async (sql) => {
-    await drizzle(sql)
-      .insert(regions)
-      .values(data)
-      .onConflictDoUpdate({ target: regions.id, set: data });
-  });
-  return c.json({ ok: true });
 });
 admin.put(route("/api/v1/admin/shops"), async (c) => {
   const data = await body(c, S.ShopInput);

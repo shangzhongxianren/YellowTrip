@@ -16,13 +16,24 @@ async function check(path, schema, status = 200) {
   console.log(label, status);
   return result.data;
 }
-for (const path of ["auth/me", "admin/data"]) {
+for (const path of [
+  "auth/me",
+  "admin/data",
+  "admin/users",
+  "admin/staff",
+  "admin/regions",
+  "admin/activity",
+]) {
   const error = await check(path, S.ApiError, 401);
   assert.equal(error.code, "UNAUTHORIZED");
   assert.equal(error.message, S.errors.UNAUTHORIZED[0]);
 }
 const regions = await check("regions", S.Regions);
 assert.ok(regions.items.some((r) => r.id === "sz"));
+const geo = await check("regions?locale=en&lat=22.543&lng=114.058", S.Regions);
+assert.ok(
+  geo.items.some((r) => r.id === geo.locatedId && r.cityId === "shenzhen"),
+);
 await check("home/config?regionId=sz", S.HomeConfig);
 const city = "feed?mode=city&regionId=sz&limit=2";
 const page = await check(city, S.Feed);

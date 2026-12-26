@@ -5,6 +5,8 @@ export declare const Region: z.ZodObject<{
     name: z.ZodString;
     country: z.ZodOptional<z.ZodString>;
     city: z.ZodOptional<z.ZodString>;
+    cityId: z.ZodOptional<z.ZodString>;
+    countryId: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 export declare const Regions: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
@@ -12,7 +14,10 @@ export declare const Regions: z.ZodObject<{
         name: z.ZodString;
         country: z.ZodOptional<z.ZodString>;
         city: z.ZodOptional<z.ZodString>;
+        cityId: z.ZodOptional<z.ZodString>;
+        countryId: z.ZodOptional<z.ZodString>;
     }, z.core.$strip>>;
+    locatedId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, z.core.$strip>;
 export declare const HomeConfig: z.ZodObject<{
     regionId: z.ZodString;
@@ -300,9 +305,11 @@ export declare const Paging: z.ZodObject<{
     cursor: z.ZodOptional<z.ZodString>;
     limit: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
+export declare const Language: z.ZodString;
 export declare const FeedQuery: z.ZodObject<{
     cursor: z.ZodOptional<z.ZodString>;
     limit: z.ZodOptional<z.ZodString>;
+    locale: z.ZodOptional<z.ZodString>;
     regionId: z.ZodString;
     mode: z.ZodEnum<{
         city: "city";
@@ -318,6 +325,7 @@ export declare const FeedQuery: z.ZodObject<{
 export declare const SearchQuery: z.ZodObject<{
     cursor: z.ZodOptional<z.ZodString>;
     limit: z.ZodOptional<z.ZodString>;
+    locale: z.ZodOptional<z.ZodString>;
     lat: z.ZodOptional<z.ZodString>;
     lng: z.ZodOptional<z.ZodString>;
     regionId: z.ZodString;
@@ -530,13 +538,145 @@ export type Query = z.infer<typeof FeedQuery>;
 export declare const Coordinates: z.ZodObject<{
     lat: z.ZodOptional<z.ZodString>;
     lng: z.ZodOptional<z.ZodString>;
+    locale: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export declare const Country: z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    translations: z.ZodRecord<z.ZodString, z.ZodString>;
+    languages: z.ZodArray<z.ZodString>;
+    kind: z.ZodLiteral<"country">;
+}, z.core.$strip>;
+export declare const City: z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    translations: z.ZodRecord<z.ZodString, z.ZodString>;
+    languages: z.ZodArray<z.ZodString>;
+    kind: z.ZodLiteral<"city">;
+    countryId: z.ZodString;
+    lat: z.ZodNumber;
+    lng: z.ZodNumber;
+    radiusKm: z.ZodNumber;
 }, z.core.$strip>;
 export declare const Area: z.ZodObject<{
     id: z.ZodString;
     name: z.ZodString;
-    country: z.ZodString;
-    city: z.ZodString;
+    translations: z.ZodRecord<z.ZodString, z.ZodString>;
+    languages: z.ZodArray<z.ZodString>;
+    kind: z.ZodLiteral<"area">;
+    cityId: z.ZodString;
 }, z.core.$strip>;
+export declare const Place: z.ZodDiscriminatedUnion<[z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    translations: z.ZodRecord<z.ZodString, z.ZodString>;
+    languages: z.ZodArray<z.ZodString>;
+    kind: z.ZodLiteral<"country">;
+}, z.core.$strip>, z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    translations: z.ZodRecord<z.ZodString, z.ZodString>;
+    languages: z.ZodArray<z.ZodString>;
+    kind: z.ZodLiteral<"city">;
+    countryId: z.ZodString;
+    lat: z.ZodNumber;
+    lng: z.ZodNumber;
+    radiusKm: z.ZodNumber;
+}, z.core.$strip>, z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    translations: z.ZodRecord<z.ZodString, z.ZodString>;
+    languages: z.ZodArray<z.ZodString>;
+    kind: z.ZodLiteral<"area">;
+    cityId: z.ZodString;
+}, z.core.$strip>], "kind">;
+export declare const Places: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    translations: z.ZodRecord<z.ZodString, z.ZodString>;
+    languages: z.ZodArray<z.ZodString>;
+    kind: z.ZodLiteral<"country">;
+}, z.core.$strip>, z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    translations: z.ZodRecord<z.ZodString, z.ZodString>;
+    languages: z.ZodArray<z.ZodString>;
+    kind: z.ZodLiteral<"city">;
+    countryId: z.ZodString;
+    radiusKm: z.ZodNumber;
+    lat: z.ZodNullable<z.ZodNumber>;
+    lng: z.ZodNullable<z.ZodNumber>;
+}, z.core.$strip>, z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    translations: z.ZodRecord<z.ZodString, z.ZodString>;
+    languages: z.ZodArray<z.ZodString>;
+    kind: z.ZodLiteral<"area">;
+    cityId: z.ZodString;
+}, z.core.$strip>], "kind">>;
+export type PlaceEntry = z.infer<typeof Place>;
+export declare const PlaceKey: z.ZodObject<{
+    kind: z.ZodEnum<{
+        country: "country";
+        city: "city";
+        area: "area";
+    }>;
+    id: z.ZodString;
+}, z.core.$strip>;
+export declare const UserSearch: z.ZodObject<{
+    q: z.ZodOptional<z.ZodString>;
+    page: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export declare const AppUser: z.ZodObject<{
+    userId: z.ZodUUID;
+    nickname: z.ZodString;
+    email: z.ZodString;
+    createdAt: z.ZodString;
+    muted: z.ZodBoolean;
+    enabled: z.ZodBoolean;
+}, z.core.$strip>;
+export declare const UserPage: z.ZodObject<{
+    items: z.ZodArray<z.ZodObject<{
+        userId: z.ZodUUID;
+        nickname: z.ZodString;
+        email: z.ZodString;
+        createdAt: z.ZodString;
+        muted: z.ZodBoolean;
+        enabled: z.ZodBoolean;
+    }, z.core.$strip>>;
+    total: z.ZodNumber;
+}, z.core.$strip>;
+export declare const Moderation: z.ZodObject<{
+    userId: z.ZodUUID;
+    action: z.ZodEnum<{
+        mute: "mute";
+        unmute: "unmute";
+        ban: "ban";
+        unban: "unban";
+    }>;
+}, z.core.$strict>;
+export declare const ActivityQuery: z.ZodObject<{
+    userId: z.ZodUUID;
+    kind: z.ZodEnum<{
+        likes: "likes";
+        saves: "saves";
+        articles: "articles";
+        comments: "comments";
+    }>;
+    page: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export declare const ActivityPage: z.ZodObject<{
+    items: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        postId: z.ZodString;
+        title: z.ZodString;
+        content: z.ZodString;
+        at: z.ZodNullable<z.ZodString>;
+    }, z.core.$strip>>;
+    total: z.ZodNumber;
+}, z.core.$strip>;
+export type UserRecord = z.infer<typeof AppUser>;
+export type Activities = z.infer<typeof ActivityQuery>;
 export declare const ShopInput: z.ZodObject<{
     id: z.ZodString;
     name: z.ZodString;
@@ -806,6 +946,10 @@ export declare const EventProof: z.ZodObject<{
     proof: z.ZodString;
 }, z.core.$strip>;
 export declare const errors: {
+    readonly MUTED: readonly ["This account is muted.", "账号已禁言，暂时无法评论或回复"];
+    readonly BANNED: readonly ["This account has been suspended.", "账号已被封禁"];
+    readonly PLACE_EXISTS: readonly ["Place already exists.", "同一层级下已有同名地区，请检查名称"];
+    readonly PLACE_LINKED: readonly ["Place has dependencies.", "请先移除关联的下级地区、商户或文章，再删除该地区"];
     readonly STAFF_CONFLICT: readonly ["Staff email is already registered or protected.", "该邮箱已存在或受保护，请检查人员列表"];
     readonly EMAIL: readonly ["Enter a valid email address.", "请输入有效邮箱"];
     readonly CODE_REQUIRED: readonly ["Enter the six-digit code.", "请输入六位验证码"];
@@ -868,4 +1012,4 @@ export declare const errors: {
     readonly ADMIN_ONLY: readonly ["This account does not have admin access.", "当前账号未获管理权限，请联系管理员"];
 };
 export type ErrorCode = keyof typeof errors;
-export declare function businessError(code: string, locale?: string): "Staff email is already registered or protected." | "该邮箱已存在或受保护，请检查人员列表" | "Enter a valid email address." | "请输入有效邮箱" | "Enter the six-digit code." | "请输入六位验证码" | "Enter a valid phone number." | "请输入正确的手机号" | "Restart the app to securely save your session." | "无法安全保存登录状态，请重启后再试" | "Turn on location services." | "请先开启系统定位服务" | "Location unavailable. Try again later." | "暂时无法定位，请稍后重试" | "Allow location access to see posts within 20 km." | "授权定位后可查看 20 公里内的内容" | "Sharing failed. Try again later." | "分享失败，请稍后重试" | "Enter a whole amount between CNY 100 and 10,000." | "请输入 100 至 10,000 元的整数金额" | "Enter a receipt number." | "请填写收款凭证号" | "Enter an article title." | "请填写文章标题" | "Add a video." | "请添加视频" | "Add an image." | "请添加图片" | "Cannot read this file. Choose another." | "无法读取媒体，请更换文件" | "Cannot determine video length." | "无法读取视频时长" | "Trim the video to 15 minutes or less." | "单段视频最长 15 分钟，请裁剪或更换" | "Choose a file or remove the empty media block." | "请先选择文件或移除空的图片、视频区域" | "Choose one file at a time." | "请一次选择一个文件" | "Drop images here. Insert videos in the article body." | "请拖入图片文件，视频可在正文中插入" | "Choose a video file." | "请选择视频文件" | "Files must be 50 MB or smaller." | "单个文件不能超过 50 MB" | "Remove the video from the article body first." | "请先移除正文中的视频" | "Remove images before switching to video." | "请先移除图片，再切换为视频文章" | "Keep only one main video." | "请仅保留一段主视频" | "Service temporarily unavailable. Please try again." | "服务暂不可用，请稍后再试" | "Database unavailable. Try again later." | "数据库暂不可用" | "Check the submitted fields." | "请检查输入内容" | "Content not found." | "内容不存在" | "Please sign in again." | "请重新登录" | "You do not have permission to access this resource." | "没有访问权限" | "Invalid filter or expired cursor. Refresh and try again." | "筛选条件无效或分页已过期，请刷新" | "Use JPG, PNG, WebP or MP4 up to 15 minutes. Maximum file size is 50 MB." | "请使用 JPG、PNG、WebP 或不超过 15 分钟的 MP4，单文件上限 50 MB" | "Media upload failed. Please retry." | "媒体上传失败，请重试" | "Too many requests. Try again later." | "请求过于频繁，请稍后再试" | "The verification code is incorrect or expired." | "验证码无效或已过期" | "Registration expired. Verify your email again." | "注册凭证无效，请重新验证邮箱" | "Authentication is temporarily unavailable." | "认证服务暂不可用" | "Google sign-in failed. Try again." | "Google 登录失败，请重试" | "Only email verification is supported." | "目前仅支持邮箱验证码" | "Enter a nickname." | "请输入昵称" | "Provide both latitude and longitude." | "请同时填写经纬度" | "Invalid Google Maps URL." | "Google 地图链接无效" | "Add media of the selected type." | "请添加对应类型的媒体" | "Invalid media URL." | "媒体地址无效" | "Invalid video." | "无效的视频" | "Upload your media first." | "媒体尚未上传" | "Merchant is inactive or outside this region." | "商户与地区不匹配或已停用" | "Cannot change merchants during a campaign." | "投放期间不能更换商户" | "Merchant not found or disabled." | "商户不存在或已停用" | "This receipt has already been used." | "收款凭证号已使用" | "Daily credit limit exceeded." | "超过当日充值限额" | "Invalid campaign quantity." | "投放数量不在可选范围内" | "Select a published article for this merchant." | "请选择该商户的已发布文章" | "Campaign ID already used." | "投放编号已使用" | "This article already has an active campaign." | "该文章已有有效投放" | "Merchant disabled or insufficient balance." | "商户停用或可用余额不足" | "A record with these details already exists." | "相同记录已存在" | "Check your connection and try again." | "请检查网络后重试" | "This account does not have admin access." | "当前账号未获管理权限，请联系管理员";
+export declare function businessError(code: string, locale?: string): "This account is muted." | "账号已禁言，暂时无法评论或回复" | "This account has been suspended." | "账号已被封禁" | "Place already exists." | "同一层级下已有同名地区，请检查名称" | "Place has dependencies." | "请先移除关联的下级地区、商户或文章，再删除该地区" | "Staff email is already registered or protected." | "该邮箱已存在或受保护，请检查人员列表" | "Enter a valid email address." | "请输入有效邮箱" | "Enter the six-digit code." | "请输入六位验证码" | "Enter a valid phone number." | "请输入正确的手机号" | "Restart the app to securely save your session." | "无法安全保存登录状态，请重启后再试" | "Turn on location services." | "请先开启系统定位服务" | "Location unavailable. Try again later." | "暂时无法定位，请稍后重试" | "Allow location access to see posts within 20 km." | "授权定位后可查看 20 公里内的内容" | "Sharing failed. Try again later." | "分享失败，请稍后重试" | "Enter a whole amount between CNY 100 and 10,000." | "请输入 100 至 10,000 元的整数金额" | "Enter a receipt number." | "请填写收款凭证号" | "Enter an article title." | "请填写文章标题" | "Add a video." | "请添加视频" | "Add an image." | "请添加图片" | "Cannot read this file. Choose another." | "无法读取媒体，请更换文件" | "Cannot determine video length." | "无法读取视频时长" | "Trim the video to 15 minutes or less." | "单段视频最长 15 分钟，请裁剪或更换" | "Choose a file or remove the empty media block." | "请先选择文件或移除空的图片、视频区域" | "Choose one file at a time." | "请一次选择一个文件" | "Drop images here. Insert videos in the article body." | "请拖入图片文件，视频可在正文中插入" | "Choose a video file." | "请选择视频文件" | "Files must be 50 MB or smaller." | "单个文件不能超过 50 MB" | "Remove the video from the article body first." | "请先移除正文中的视频" | "Remove images before switching to video." | "请先移除图片，再切换为视频文章" | "Keep only one main video." | "请仅保留一段主视频" | "Service temporarily unavailable. Please try again." | "服务暂不可用，请稍后再试" | "Database unavailable. Try again later." | "数据库暂不可用" | "Check the submitted fields." | "请检查输入内容" | "Content not found." | "内容不存在" | "Please sign in again." | "请重新登录" | "You do not have permission to access this resource." | "没有访问权限" | "Invalid filter or expired cursor. Refresh and try again." | "筛选条件无效或分页已过期，请刷新" | "Use JPG, PNG, WebP or MP4 up to 15 minutes. Maximum file size is 50 MB." | "请使用 JPG、PNG、WebP 或不超过 15 分钟的 MP4，单文件上限 50 MB" | "Media upload failed. Please retry." | "媒体上传失败，请重试" | "Too many requests. Try again later." | "请求过于频繁，请稍后再试" | "The verification code is incorrect or expired." | "验证码无效或已过期" | "Registration expired. Verify your email again." | "注册凭证无效，请重新验证邮箱" | "Authentication is temporarily unavailable." | "认证服务暂不可用" | "Google sign-in failed. Try again." | "Google 登录失败，请重试" | "Only email verification is supported." | "目前仅支持邮箱验证码" | "Enter a nickname." | "请输入昵称" | "Provide both latitude and longitude." | "请同时填写经纬度" | "Invalid Google Maps URL." | "Google 地图链接无效" | "Add media of the selected type." | "请添加对应类型的媒体" | "Invalid media URL." | "媒体地址无效" | "Invalid video." | "无效的视频" | "Upload your media first." | "媒体尚未上传" | "Merchant is inactive or outside this region." | "商户与地区不匹配或已停用" | "Cannot change merchants during a campaign." | "投放期间不能更换商户" | "Merchant not found or disabled." | "商户不存在或已停用" | "This receipt has already been used." | "收款凭证号已使用" | "Daily credit limit exceeded." | "超过当日充值限额" | "Invalid campaign quantity." | "投放数量不在可选范围内" | "Select a published article for this merchant." | "请选择该商户的已发布文章" | "Campaign ID already used." | "投放编号已使用" | "This article already has an active campaign." | "该文章已有有效投放" | "Merchant disabled or insufficient balance." | "商户停用或可用余额不足" | "A record with these details already exists." | "相同记录已存在" | "Check your connection and try again." | "请检查网络后重试" | "This account does not have admin access." | "当前账号未获管理权限，请联系管理员";

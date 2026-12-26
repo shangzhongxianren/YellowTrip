@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { useQuery } from "@tanstack/react-query";
-import { regions, saveRegion, saveMerchant } from "./api";
+import { regions, saveMerchant } from "./api";
 
 export type Area = { id: string; country: string; city: string; name: string };
 export type Shop = {
@@ -15,13 +15,11 @@ export type Shop = {
 };
 export const useDirectory = create<{
   shops: Shop[];
-  saveArea: (a: Area) => Promise<void>;
+
   saveShop: (s: Shop, i: number) => Promise<void>;
 }>(() => ({
   shops: [],
-  saveArea: async (a) => {
-    await saveRegion(a);
-  },
+
   saveShop: async (shop) => {
     await saveMerchant({ ...shop, id: shop.id || crypto.randomUUID() });
   },

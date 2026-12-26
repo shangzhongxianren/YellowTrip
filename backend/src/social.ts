@@ -146,6 +146,10 @@ social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
   if (!key.success) throw invalid();
   const result = await withDatabase(dbUrl(c), async (sql) => {
     const row = await sql.begin(async (tx) => {
+      const [profile] =
+        await tx`select muted,enabled from trip.profiles where id=${uid} for share`;
+      if (!profile?.enabled) throw new ApiFailure(401, "BANNED");
+      if (profile.muted) throw new ApiFailure(403, "MUTED");
       const [post] =
         await tx`select author_id from trip.articles where id=${id} and published_at<=now() for share`;
       if (!post) throw missing();

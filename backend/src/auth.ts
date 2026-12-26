@@ -95,7 +95,7 @@ async function profile(c: Ctx, id: string) {
       .leftJoin(staffAccess, eq(profiles.id, staffAccess.userId))
       .where(eq(profiles.id, id));
     if (!p) return null;
-    if (!p.enabled) throw forbidden();
+    if (!p.enabled) throw new ApiFailure(401, "BANNED");
     return {
       identity: S.Identity.parse({ ...p, admin: p.admin === true }),
       operator: p.admin

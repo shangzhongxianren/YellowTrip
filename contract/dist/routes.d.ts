@@ -1,6 +1,297 @@
 import { z } from "@hono/zod-openapi";
 export declare const routes: (({
     method: "get";
+    path: "/api/v1/admin/regions";
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
+                        id: z.ZodString;
+                        name: z.ZodString;
+                        translations: z.ZodRecord<z.ZodString, z.ZodString>;
+                        languages: z.ZodArray<z.ZodString>;
+                        kind: z.ZodLiteral<"country">;
+                    }, z.core.$strip>, z.ZodObject<{
+                        id: z.ZodString;
+                        name: z.ZodString;
+                        translations: z.ZodRecord<z.ZodString, z.ZodString>;
+                        languages: z.ZodArray<z.ZodString>;
+                        kind: z.ZodLiteral<"city">;
+                        countryId: z.ZodString;
+                        radiusKm: z.ZodNumber;
+                        lat: z.ZodNullable<z.ZodNumber>;
+                        lng: z.ZodNullable<z.ZodNumber>;
+                    }, z.core.$strip>, z.ZodObject<{
+                        id: z.ZodString;
+                        name: z.ZodString;
+                        translations: z.ZodRecord<z.ZodString, z.ZodString>;
+                        languages: z.ZodArray<z.ZodString>;
+                        kind: z.ZodLiteral<"area">;
+                        cityId: z.ZodString;
+                    }, z.core.$strip>], "kind">>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/regions";
+}) | ({
+    method: "post";
+    path: "/api/v1/admin/regions";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodDiscriminatedUnion<[z.ZodObject<{
+                        id: z.ZodString;
+                        name: z.ZodString;
+                        translations: z.ZodRecord<z.ZodString, z.ZodString>;
+                        languages: z.ZodArray<z.ZodString>;
+                        kind: z.ZodLiteral<"country">;
+                    }, z.core.$strip>, z.ZodObject<{
+                        id: z.ZodString;
+                        name: z.ZodString;
+                        translations: z.ZodRecord<z.ZodString, z.ZodString>;
+                        languages: z.ZodArray<z.ZodString>;
+                        kind: z.ZodLiteral<"city">;
+                        countryId: z.ZodString;
+                        lat: z.ZodNumber;
+                        lng: z.ZodNumber;
+                        radiusKm: z.ZodNumber;
+                    }, z.core.$strip>, z.ZodObject<{
+                        id: z.ZodString;
+                        name: z.ZodString;
+                        translations: z.ZodRecord<z.ZodString, z.ZodString>;
+                        languages: z.ZodArray<z.ZodString>;
+                        kind: z.ZodLiteral<"area">;
+                        cityId: z.ZodString;
+                    }, z.core.$strip>], "kind">;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/regions";
+}) | ({
+    method: "delete";
+    path: "/api/v1/admin/regions";
+    request: {
+        query: z.ZodObject<{
+            kind: z.ZodEnum<{
+                country: "country";
+                city: "city";
+                area: "area";
+            }>;
+            id: z.ZodString;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/regions";
+}) | ({
+    method: "get";
+    path: "/api/v1/admin/users";
+    request: {
+        query: z.ZodObject<{
+            q: z.ZodOptional<z.ZodString>;
+            page: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        items: z.ZodArray<z.ZodObject<{
+                            userId: z.ZodUUID;
+                            nickname: z.ZodString;
+                            email: z.ZodString;
+                            createdAt: z.ZodString;
+                            muted: z.ZodBoolean;
+                            enabled: z.ZodBoolean;
+                        }, z.core.$strip>>;
+                        total: z.ZodNumber;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/users";
+}) | ({
+    method: "get";
+    path: "/api/v1/admin/activity";
+    request: {
+        query: z.ZodObject<{
+            userId: z.ZodUUID;
+            kind: z.ZodEnum<{
+                likes: "likes";
+                saves: "saves";
+                articles: "articles";
+                comments: "comments";
+            }>;
+            page: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        items: z.ZodArray<z.ZodObject<{
+                            id: z.ZodString;
+                            postId: z.ZodString;
+                            title: z.ZodString;
+                            content: z.ZodString;
+                            at: z.ZodNullable<z.ZodString>;
+                        }, z.core.$strip>>;
+                        total: z.ZodNumber;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/activity";
+}) | ({
+    method: "put";
+    path: "/api/v1/admin/moderation";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        userId: z.ZodUUID;
+                        action: z.ZodEnum<{
+                            mute: "mute";
+                            unmute: "unmute";
+                            ban: "ban";
+                            unban: "unban";
+                        }>;
+                    }, z.core.$strict>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/moderation";
+}) | ({
+    method: "get";
     path: "/api/v1/admin/staff";
     responses: {
         200: {
@@ -258,12 +549,30 @@ export declare const routes: (({
             required: true;
             content: {
                 "application/json": {
-                    schema: z.ZodObject<{
+                    schema: z.ZodDiscriminatedUnion<[z.ZodObject<{
                         id: z.ZodString;
                         name: z.ZodString;
-                        country: z.ZodString;
-                        city: z.ZodString;
-                    }, z.core.$strip>;
+                        translations: z.ZodRecord<z.ZodString, z.ZodString>;
+                        languages: z.ZodArray<z.ZodString>;
+                        kind: z.ZodLiteral<"country">;
+                    }, z.core.$strip>, z.ZodObject<{
+                        id: z.ZodString;
+                        name: z.ZodString;
+                        translations: z.ZodRecord<z.ZodString, z.ZodString>;
+                        languages: z.ZodArray<z.ZodString>;
+                        kind: z.ZodLiteral<"city">;
+                        countryId: z.ZodString;
+                        lat: z.ZodNumber;
+                        lng: z.ZodNumber;
+                        radiusKm: z.ZodNumber;
+                    }, z.core.$strip>, z.ZodObject<{
+                        id: z.ZodString;
+                        name: z.ZodString;
+                        translations: z.ZodRecord<z.ZodString, z.ZodString>;
+                        languages: z.ZodArray<z.ZodString>;
+                        kind: z.ZodLiteral<"area">;
+                        cityId: z.ZodString;
+                    }, z.core.$strip>], "kind">;
                 };
             };
             description: string;
@@ -948,6 +1257,13 @@ export declare const routes: (({
 }) | ({
     method: "get";
     path: "/api/v1/regions";
+    request: {
+        query: z.ZodObject<{
+            lat: z.ZodOptional<z.ZodString>;
+            lng: z.ZodOptional<z.ZodString>;
+            locale: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>;
+    };
     responses: {
         200: {
             content: {
@@ -958,7 +1274,10 @@ export declare const routes: (({
                             name: z.ZodString;
                             country: z.ZodOptional<z.ZodString>;
                             city: z.ZodOptional<z.ZodString>;
+                            cityId: z.ZodOptional<z.ZodString>;
+                            countryId: z.ZodOptional<z.ZodString>;
                         }, z.core.$strip>>;
+                        locatedId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                     }, z.core.$strip>;
                 };
             };
@@ -1038,6 +1357,7 @@ export declare const routes: (({
         query: z.ZodObject<{
             cursor: z.ZodOptional<z.ZodString>;
             limit: z.ZodOptional<z.ZodString>;
+            locale: z.ZodOptional<z.ZodString>;
             regionId: z.ZodString;
             mode: z.ZodEnum<{
                 city: "city";
@@ -1110,6 +1430,7 @@ export declare const routes: (({
         query: z.ZodObject<{
             cursor: z.ZodOptional<z.ZodString>;
             limit: z.ZodOptional<z.ZodString>;
+            locale: z.ZodOptional<z.ZodString>;
             lat: z.ZodOptional<z.ZodString>;
             lng: z.ZodOptional<z.ZodString>;
             regionId: z.ZodString;
@@ -1214,6 +1535,7 @@ export declare const routes: (({
         query: z.ZodObject<{
             lat: z.ZodOptional<z.ZodString>;
             lng: z.ZodOptional<z.ZodString>;
+            locale: z.ZodOptional<z.ZodString>;
         }, z.core.$strip>;
     };
     responses: {

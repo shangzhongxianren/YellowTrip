@@ -8,8 +8,13 @@ export const Region = z.object({
   name: Name,
   country: Name.optional(),
   city: Name.optional(),
+  cityId: Id.optional(),
+  countryId: Id.optional(),
 });
-export const Regions = z.object({ items: z.array(Region) });
+export const Regions = z.object({
+  items: z.array(Region),
+  locatedId: Id.nullable().optional(),
+});
 export const HomeConfig = z.object({
   regionId: Id,
   searchHint: z.string(),
@@ -128,7 +133,11 @@ const coord = (max: number) =>
     .regex(/^-?\d+(\.\d+)?$/)
     .refine((s) => Math.abs(Number(s)) <= max)
     .optional();
+export const Language = z
+  .string()
+  .regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8}){0,3}$/);
 export const FeedQuery = Paging.extend({
+  locale: Language.optional(),
   regionId: Id,
   mode: z.enum(["following", "city", "nearby", "channel"]),
   categoryId: Id.optional(),
@@ -142,6 +151,7 @@ export const FeedQuery = Paging.extend({
     (q.mode !== "nearby" || !!q.lat),
 );
 export const SearchQuery = Paging.extend({
+  locale: Language.optional(),
   lat: coord(90),
   lng: coord(180),
   regionId: Id,
@@ -234,14 +244,80 @@ export type ImageData = z.infer<typeof Picture>;
 export type Query = z.infer<typeof FeedQuery>;
 
 export const Coordinates = z
-  .object({ lat: coord(90), lng: coord(180) })
+  .object({ lat: coord(90), lng: coord(180), locale: Language.optional() })
   .refine((q) => !!q.lat === !!q.lng);
 const ShortName = z.string().trim().min(1).max(80);
-export const Area = Region.extend({
+const NamedPlace = z.object({
+  id: Id,
   name: ShortName,
-  country: ShortName,
-  city: ShortName,
+  translations: z.record(Language, ShortName),
+  languages: z.array(Language).max(32),
 });
+export const Country = NamedPlace.extend({ kind: z.literal("country") });
+export const City = NamedPlace.extend({
+  kind: z.literal("city"),
+  countryId: Id,
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  radiusKm: z.number().min(1).max(500),
+});
+export const Area = NamedPlace.extend({ kind: z.literal("area"), cityId: Id });
+export const Place = z.discriminatedUnion("kind", [Country, City, Area]);
+export const Places = z.array(
+  z.discriminatedUnion("kind", [
+    Country,
+    City.extend({
+      lat: City.shape.lat.nullable(),
+      lng: City.shape.lng.nullable(),
+    }),
+    Area,
+  ]),
+);
+export type PlaceEntry = z.infer<typeof Place>;
+export const PlaceKey = z.object({
+  kind: z.enum(["country", "city", "area"]),
+  id: Id,
+});
+const PageNumber = z
+  .string()
+  .regex(/^[1-9][0-9]{0,5}$/)
+  .optional();
+export const UserSearch = z.object({
+  q: z.string().trim().max(254).optional(),
+  page: PageNumber,
+});
+export const AppUser = z.object({
+  userId: z.uuid(),
+  nickname: Name,
+  email: z.string(),
+  createdAt: Name,
+  muted: z.boolean(),
+  enabled: z.boolean(),
+});
+export const UserPage = z.object({ items: z.array(AppUser), total: Count });
+export const Moderation = z.strictObject({
+  userId: z.uuid(),
+  action: z.enum(["mute", "unmute", "ban", "unban"]),
+});
+export const ActivityQuery = z.object({
+  userId: z.uuid(),
+  kind: z.enum(["likes", "saves", "articles", "comments"]),
+  page: PageNumber,
+});
+export const ActivityPage = z.object({
+  items: z.array(
+    z.object({
+      id: Id,
+      postId: Id,
+      title: Name,
+      content: z.string(),
+      at: Name.nullable(),
+    }),
+  ),
+  total: Count,
+});
+export type UserRecord = z.infer<typeof AppUser>;
+export type Activities = z.infer<typeof ActivityQuery>;
 export const ShopInput = z.object({
   id: Id,
   name: ShortName,
@@ -342,6 +418,13 @@ export const EventProof = z.object({ proof: Id });
 
 // Error codes are shared; only the first (English) string travels over HTTP.
 export const errors = {
+  MUTED: ["This account is muted.", "账号已禁言，暂时无法评论或回复"],
+  BANNED: ["This account has been suspended.", "账号已被封禁"],
+  PLACE_EXISTS: ["Place already exists.", "同一层级下已有同名地区，请检查名称"],
+  PLACE_LINKED: [
+    "Place has dependencies.",
+    "请先移除关联的下级地区、商户或文章，再删除该地区",
+  ],
   STAFF_CONFLICT: [
     "Staff email is already registered or protected.",
     "该邮箱已存在或受保护，请检查人员列表",

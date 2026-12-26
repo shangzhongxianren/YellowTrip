@@ -7,17 +7,26 @@ const city = preferences.getString("regionId") ?? "sz";
 export const useTrip = create<{
   theme: Theme;
   city: string;
+  autoCity: boolean;
+  useLocation: () => void;
   setTheme: (theme: Theme) => void;
   setCity: (city: string) => void;
 }>((set) => ({
   theme: mode === "light" || mode === "dark" ? mode : "system",
   city: String(city),
+  autoCity:
+    preferences.getBoolean("autoCity") ?? !preferences.contains("regionId"),
+  useLocation: () => {
+    preferences.set("autoCity", true);
+    set({ autoCity: true });
+  },
   setTheme: (theme) => {
     preferences.set("theme", theme);
     set({ theme });
   },
   setCity: (city) => {
     preferences.set("regionId", city);
-    set({ city });
+    preferences.set("autoCity", false);
+    set({ city, autoCity: false });
   },
 }));

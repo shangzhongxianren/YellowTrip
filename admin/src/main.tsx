@@ -1,3 +1,11 @@
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Navigate,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { businessError } from "@yellow-trip/contract/schemas";
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -28,6 +36,8 @@ import { Article, cover, kind, type Post } from "./Article";
 import { Editor } from "./Editor";
 import { Recharge, useLedger } from "./Recharge";
 import { Wallet } from "lucide-react";
+import { UsersPage } from "./Users";
+import { PlacesPage } from "./Places";
 import { Management } from "./Management";
 import { useDirectory } from "./directory";
 import { Store } from "lucide-react";
@@ -57,35 +67,95 @@ const icons = [
   Store,
   ShieldCheck,
 ];
-const routes = [
-  "overview",
-  "articles",
-  "new",
-  "users",
-  "regions",
-  "recharge",
-  "merchants",
-  "staff",
-];
-function readRoute() {
-  const [route, id, origin] = location.hash.slice(1).split("/");
-  const i = Number(id) - 1;
-  const index = Number.isInteger(i) && i >= 0 ? i : 0;
-  return {
-    login: route === "login",
-    page:
-      route === "edit"
-        ? 1
-        : route === "article"
-          ? Math.max(0, routes.indexOf(origin || "articles"))
-          : Math.max(0, routes.indexOf(route)),
-    detail: route === "article" || route === "edit" ? index : null,
-    editing: route === "edit",
-    shop:
-      route === "recharge" && index < useDirectory.getState().shops.length
-        ? index
-        : 0,
-  };
+const paths = [
+  "/overview",
+  "/articles",
+  "/new",
+  "/users",
+  "/regions",
+  "/recharge",
+  "/merchants",
+  "/staff",
+] as const;
+const root = createRootRoute({
+  component: App,
+  notFoundComponent: () => <Navigate to="/overview" replace />,
+});
+const listRoutes = paths.map((path, i) =>
+  createRoute({
+    getParentRoute: () => root,
+    path,
+    component: () => <Console requested={i} />,
+  }),
+);
+const article = createRoute({
+  getParentRoute: () => root,
+  path: "/articles/$postId",
+  component: () => (
+    <Console requested={1} postId={article.useParams().postId} />
+  ),
+});
+const editArticle = createRoute({
+  getParentRoute: () => root,
+  path: "/articles/$postId/edit",
+  component: () => (
+    <Console
+      requested={1}
+      postId={editArticle.useParams().postId}
+      editRequested
+    />
+  ),
+});
+const wallet = createRoute({
+  getParentRoute: () => root,
+  path: "/recharge/$shopId",
+  component: () => <Console requested={5} shopId={wallet.useParams().shopId} />,
+});
+const index = createRoute({
+  getParentRoute: () => root,
+  path: "/",
+  component: () => <Navigate to="/overview" replace />,
+});
+const loginRoute = createRoute({
+  getParentRoute: () => root,
+  path: "/login",
+  component: () => <Navigate to="/overview" replace />,
+});
+const legacy = createRoute({
+  getParentRoute: () => root,
+  path: "/legacy/$kind/$number",
+  component: () => {
+    const { kind, number } = legacy.useParams();
+    return (
+      <Console
+        requested={kind === "recharge" ? 5 : 1}
+        legacyIndex={Number(number) - 1}
+        editRequested={kind === "edit"}
+      />
+    );
+  },
+});
+const hash = location.hash.slice(1);
+if (paths.some((p) => p === "/" + hash) || hash === "login")
+  history.replaceState(null, "", "/" + hash);
+const old = /^(article|edit|recharge)\/(\d+)/.exec(hash);
+if (old) history.replaceState(null, "", "/legacy/" + old[1] + "/" + old[2]);
+const router = createRouter({
+  routeTree: root.addChildren([
+    index,
+    loginRoute,
+    ...listRoutes,
+    article,
+    editArticle,
+    wallet,
+    legacy,
+  ]),
+  scrollRestoration: true,
+});
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
 }
 const useUI = create<{
   collapsed: boolean;
@@ -110,18 +180,27 @@ function App() {
     return (
       <Login
         enter={() => {
-          location.hash = "overview";
+          if (location.pathname === "/login")
+            void router.navigate({ to: "/overview", replace: true });
         }}
       />
     );
-  return <Console key={session.userId} />;
+  return <Outlet key={session.userId} />;
 }
-function Console() {
+function Console({
+  requested,
+  postId,
+  shopId,
+  legacyIndex,
+  editRequested = false,
+}: {
+  requested: number;
+  postId?: string;
+  shopId?: string;
+  legacyIndex?: number;
+  editRequested?: boolean;
+}) {
   const { collapsed, toggle } = useUI();
-  const [
-    { page: requested, detail, shop, login, editing: editRequested },
-    setRoute,
-  ] = useState(readRoute);
   const snapshot = useQuery({
     queryKey: ["admin", useSession.getState().session?.userId],
     queryFn: loadAdmin,
@@ -158,16 +237,32 @@ function Console() {
   }));
   const [tab, setTab] = useState("全部");
   const [filter, setFilter] = useState("");
-  useEffect(() => {
-    const sync = () => {
-      setRoute(readRoute());
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, []);
+  const detail = postId
+    ? posts.findIndex((p) => p.id === postId)
+    : requested === 1
+      ? (legacyIndex ?? null)
+      : null;
+  const shop = shopId
+    ? (data?.shops.findIndex((s) => s.id === shopId) ?? -1)
+    : requested === 5
+      ? (legacyIndex ?? 0)
+      : 0;
   function setDetail(i: number) {
-    location.hash = "article/" + (i + 1) + "/" + routes[page];
+    void router.navigate({
+      to: "/articles/$postId",
+      params: { postId: posts[i].id! },
+    });
+  }
+  function edit(i: number) {
+    void router.navigate({
+      to: "/articles/$postId/edit",
+      params: { postId: posts[i].id! },
+    });
+  }
+  function recharge(i: number) {
+    const shopId = data?.shops[i]?.id;
+    if (shopId)
+      void router.navigate({ to: "/recharge/$shopId", params: { shopId } });
   }
   async function save(post: Post, live: boolean) {
     const id = post.id ?? crypto.randomUUID();
@@ -181,11 +276,8 @@ function Console() {
         lng: post.lng ?? null,
         weight: post.weight ?? 0,
       });
-      const next = await snapshot.refetch({ throwOnError: true });
-      setTab("全部");
-      setFilter("");
-      location.hash =
-        "article/" + (next.data!.articles.findIndex((a) => a.id === id) + 1);
+      await snapshot.refetch({ throwOnError: true });
+      void router.navigate({ to: "/articles/$postId", params: { postId: id } });
     } catch (e) {
       window.alert(
         e instanceof Error ? e.message : businessError("UNAVAILABLE"),
@@ -195,17 +287,12 @@ function Console() {
   const { shops } = useDirectory();
   function navigate(n: number) {
     setFilter("");
-    location.hash = routes[n];
+    void router.navigate({ to: paths[n] });
   }
-  function session(show: boolean) {
-    setFilter("");
-    if (show) logout();
-    location.hash = show ? "login" : "overview";
+  function signOut() {
+    logout();
+    void router.navigate({ to: "/login", replace: true });
   }
-  useEffect(() => {
-    if (login) logout();
-  }, [login]);
-  if (login) return null;
   if (snapshot.isError)
     return (
       <main role="alert" className="grid gap-4 place-content-center h-screen">
@@ -231,7 +318,7 @@ function Console() {
             filter.trim(),
           ),
     );
-  const users = data.users.filter((a) => a.nickname.includes(filter.trim()));
+
   return (
     <div className="flex min-h-screen">
       <aside className={collapsed ? "compact" : ""}>
@@ -240,7 +327,7 @@ function Console() {
           <b>Yellow Trip</b>
         </div>
         <nav>
-          {(reviewer ? [1] : [0, 1, 2, 6, 5, 3, 4, ...(owner ? [7] : [])]).map(
+          {(reviewer ? [1] : [0, 1, 2, 6, 5, 3, ...(owner ? [7] : []), 4]).map(
             (i) => {
               const p = pages[i];
               const Icon = icons[i];
@@ -270,11 +357,7 @@ function Console() {
             },
           )}
         </nav>
-        <button
-          className="mt-auto"
-          onClick={() => session(true)}
-          title="退出登录"
-        >
+        <button className="mt-auto" onClick={signOut} title="退出登录">
           <LogOut size={18} />
           <span>退出登录</span>
         </button>
@@ -302,7 +385,7 @@ function Console() {
 
             <button
               className="flex items-center gap-2 border-l pl-4"
-              onClick={() => session(true)}
+              onClick={signOut}
               title="退出登录"
             >
               <b className="grid size-8 place-items-center rounded-full bg-yellow-200">
@@ -328,22 +411,26 @@ function Console() {
           ) : current && detail !== null ? (
             <Article
               key={detail}
-              index={detail}
+              edit={() => edit(detail)}
+              recharge={recharge}
               post={current}
-              back={() => (location.hash = routes[page])}
+              back={() => navigate(1)}
               publish={reviewer ? undefined : () => save(current, true)}
             />
           ) : page === 7 && owner ? (
             <StaffPage />
-          ) : page === 6 || page === 4 ? (
-            <Management key={page} merchant={page === 6} />
+          ) : page === 3 ? (
+            <UsersPage />
+          ) : page === 4 ? (
+            <PlacesPage />
+          ) : page === 6 ? (
+            <Management onRecharge={recharge} />
+          ) : page === 5 && !shops[shop] ? (
+            <Card>
+              暂无对应商户<Button onClick={() => navigate(6)}>管理商户</Button>
+            </Card>
           ) : page === 5 ? (
-            <Recharge
-              data={data}
-              key={shop}
-              shop={shop}
-              choose={(i) => (location.hash = "recharge/" + (i + 1))}
-            />
+            <Recharge data={data} key={shop} shop={shop} choose={recharge} />
           ) : (
             <>
               {page === 0 ? (
@@ -380,7 +467,7 @@ function Console() {
                   ) : (
                     <Input
                       className="max-w-60"
-                      placeholder={page === 3 ? "搜索昵称" : "搜索文章或商户"}
+                      placeholder="搜索文章或商户"
                       value={filter}
                       onChange={(e) => setFilter(e.target.value)}
                     />
@@ -408,118 +495,95 @@ function Console() {
                   </div>
                 )}
                 <div className="overflow-x-auto">
-                  {page === 3 ? (
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>昵称</th>
-                          <th>用户编号</th>
-                          <th>账号类型</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {users.map((u) => (
-                          <tr key={u.userId}>
-                            <td>{u.nickname}</td>
-                            <td>{u.userId}</td>
-                            <td>{u.admin ? "管理员" : "普通用户"}</td>
-                          </tr>
+                  <table>
+                    <thead>
+                      <tr>
+                        {[
+                          "文章标题",
+                          "城市参考分",
+                          "发布人",
+                          "更新时间",
+                          "状态",
+                          "操作",
+                        ].map((h) => (
+                          <th key={h}>{h}</th>
                         ))}
-                      </tbody>
-                    </table>
-                  ) : (
-                    <table>
-                      <thead>
-                        <tr>
-                          {[
-                            "文章标题",
-                            "城市参考分",
-                            "发布人",
-                            "更新时间",
-                            "状态",
-                            "操作",
-                          ].map((h) => (
-                            <th key={h}>{h}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows
-                          .sort(
-                            (a, b) =>
-                              (posts[b].modifiedAt ?? 0) -
-                              (posts[a].modifiedAt ?? 0),
-                          )
-                          .map((i) => {
-                            const p = posts[i],
-                              media = p.blocks.find((b) => b.type !== "text");
-                            return (
-                              <tr key={i}>
-                                <td>
-                                  <button
-                                    className="flex items-center gap-3 font-medium"
-                                    onClick={() => setDetail(i)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows
+                        .sort(
+                          (a, b) =>
+                            (posts[b].modifiedAt ?? 0) -
+                            (posts[a].modifiedAt ?? 0),
+                        )
+                        .map((i) => {
+                          const p = posts[i],
+                            media = p.blocks.find((b) => b.type !== "text");
+                          return (
+                            <tr key={i}>
+                              <td>
+                                <button
+                                  className="flex items-center gap-3 font-medium"
+                                  onClick={() => setDetail(i)}
+                                >
+                                  <div
+                                    className="grid size-10 place-items-center rounded-md"
+                                    style={cover(media)}
                                   >
-                                    <div
-                                      className="grid size-10 place-items-center rounded-md"
-                                      style={cover(media)}
-                                    >
-                                      {media?.type === "video" && (
-                                        <Film size={16} />
-                                      )}
-                                    </div>
-                                    <span className="max-w-72 truncate text-left">
-                                      {p.title}
-                                      <small className="block mt-0.5">
-                                        {kind(p)}
-                                      </small>
-                                    </span>
-                                  </button>
-                                </td>
-                                <td title="无定位、无偏好的城市分">
-                                  {p.published ? p.score?.toFixed(2) : "—"}
-                                </td>
-                                <td>{p.author}</td>
-                                <td>{p.updated}</td>
-                                <td>
-                                  <span
-                                    className={
-                                      "badge " +
-                                      (p.published
-                                        ? "bg-emerald-50 text-emerald-700"
-                                        : "bg-amber-50 text-amber-700")
-                                    }
-                                  >
-                                    {p.published ? "已发布" : "草稿"}
+                                    {media?.type === "video" && (
+                                      <Film size={16} />
+                                    )}
+                                  </div>
+                                  <span className="max-w-72 truncate text-left">
+                                    {p.title}
+                                    <small className="block mt-0.5">
+                                      {kind(p)}
+                                    </small>
                                   </span>
-                                </td>
-                                <td>
+                                </button>
+                              </td>
+                              <td title="无定位、无偏好的城市分">
+                                {p.published ? p.score?.toFixed(2) : "—"}
+                              </td>
+                              <td>{p.author}</td>
+                              <td>{p.updated}</td>
+                              <td>
+                                <span
+                                  className={
+                                    "badge " +
+                                    (p.published
+                                      ? "bg-emerald-50 text-emerald-700"
+                                      : "bg-amber-50 text-amber-700")
+                                  }
+                                >
+                                  {p.published ? "已发布" : "草稿"}
+                                </span>
+                              </td>
+                              <td>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setDetail(i)}
+                                >
+                                  查看
+                                </Button>
+                                {!reviewer && (
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => setDetail(i)}
+                                    onClick={() => edit(i)}
                                   >
-                                    查看
+                                    编辑
                                   </Button>
-                                  {!reviewer && (
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() =>
-                                        (location.hash = "edit/" + (i + 1))
-                                      }
-                                    >
-                                      编辑
-                                    </Button>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                      </tbody>
-                    </table>
-                  )}
-                  {!(page === 3 ? users : rows).length && (
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                    </tbody>
+                  </table>
+                  {!rows.length && (
                     <p className="p-10 text-center text-gray-500">
                       {filter ? "没有匹配的结果" : "暂无文章"}
                     </p>
@@ -535,6 +599,6 @@ function Console() {
 }
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
-    <App />
+    <RouterProvider router={router} />
   </QueryClientProvider>,
 );

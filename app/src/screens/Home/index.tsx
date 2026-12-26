@@ -16,7 +16,7 @@ import Animated, {
 import { useQuery } from "@tanstack/react-query";
 import { useUI } from "../../hooks/useUI";
 import { useTrip } from "../../store";
-import { api } from "../../api/client";
+import { api, regionLocale } from "../../api/client";
 import { useConfig } from "../../../config";
 import { guard, useAuthStore } from "../../auth/store";
 import {
@@ -36,10 +36,18 @@ import { useSearchBar } from "./hooks/useSearchBar";
 import { useChannelMotion, ChannelTitle } from "./components/ChannelTitle";
 import { blocks } from "./helpers/layout";
 
+function useRegions() {
+  const point = usePosition((s) => s.point);
+  return useQuery({
+    queryKey: ["regions", regionLocale, point],
+    queryFn: () => api.regions(point),
+    staleTime: 60000,
+  });
+}
 export default function Home() {
   useForegroundLocation();
   const { c, width, size, fontScale } = useUI(),
-    { city, setCity } = useTrip(),
+    { city, setCity, autoCity, useLocation: enableLocation } = useTrip(),
     config = useConfig((s) => s.config);
   const [tab, setTab] = useState("city"),
     [bottom, setBottom] = useState(0),
@@ -47,7 +55,21 @@ export default function Home() {
   const [input, setInput] = useState(""),
     [query, setQuery] = useState(""),
     [category, setCategory] = useState<string>();
-  const regions = useQuery({ queryKey: ["regions"], queryFn: api.regions });
+  const regions = useRegions();
+  const status = usePosition((s) => s.status);
+  React.useEffect(() => {
+    const list = regions.data;
+    if (!list) return;
+    const current = list.items.find((x) => x.id === city);
+    const next =
+      (autoCity ? list.locatedId : null) ?? current?.id ?? list.items[0]?.id;
+    if (next && next !== city) {
+      useTrip.setState({ city: next });
+      setCategory(undefined);
+      setTab("city");
+    }
+  }, [regions.data, city, autoCity]);
+  const selected = regions.data?.items.find((x) => x.id === city);
   const home = useQuery({
     queryKey: ["home", city, config],
     queryFn: () => api.config(city),
@@ -64,7 +86,7 @@ export default function Home() {
     { id: "following", title: "关注" },
     {
       id: "city",
-      title: regions.data?.items.find((r) => r.id === city)?.name ?? "定位",
+      title: selected?.city ?? selected?.name ?? "定位",
     },
     { id: "nearby", title: "附近" },
     ...(home.data?.channels ?? []),
@@ -221,7 +243,26 @@ export default function Home() {
               />
             </View>
             {choose && (
-              <View style={{ height: 46 }}>
+              <View style={{ height: 46, flexDirection: "row" }}>
+                <Button
+                  variant={autoCity ? "primary" : "text"}
+                  label={
+                    status === "loading"
+                      ? "定位中"
+                      : autoCity &&
+                          status === "ready" &&
+                          regions.data &&
+                          !regions.data.locatedId
+                        ? "附近未开放"
+                        : autoCity && status === "denied"
+                          ? "定位未授权"
+                          : "自动定位"
+                  }
+                  onPress={() => {
+                    enableLocation();
+                    void locate(true);
+                  }}
+                />
                 <LegendList
                   horizontal
                   data={regions.data?.items ?? []}
@@ -229,10 +270,17 @@ export default function Home() {
                   keyExtractor={(x) => x.id}
                   renderItem={({ item }) => (
                     <Button
-                      label={item.name}
+                      label={
+                        item.city
+                          ? [item.country, item.city, item.name]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : item.name
+                      }
                       variant={item.id === city ? "primary" : "text"}
                       onPress={() => {
                         setCity(item.id);
+                        setCategory(undefined);
                         setChoose(false);
                       }}
                     />
@@ -383,7 +431,7 @@ function Feed({
   const { width, fontScale } = useUI(),
     city = useTrip((s) => s.city),
     config = useConfig((s) => s.config);
-  const regions = useQuery({ queryKey: ["regions"], queryFn: api.regions });
+  const regions = useRegions();
   const home = useQuery({
     queryKey: ["home", city, config],
     queryFn: () => api.config(city),
@@ -395,6 +443,12 @@ function Feed({
 
   const { point, status, canAsk } = usePosition();
   const failure = feed.isError || home.isError || regions.isError;
+  if (regions.data && !regions.data.items.length)
+    return (
+      <View className="p-8">
+        <Label>当前语言暂无开放地区</Label>
+      </View>
+    );
   if (tab === "nearby" && !point)
     return (
       <View className="items-center justify-center gap-4 p-8">

@@ -13,6 +13,41 @@ const toggle = { ...json(s.Toggle), required: true };
 export const routes = [
   createRoute({
     method: "get",
+    path: "/api/v1/admin/regions",
+    responses: ok(s.Places),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/admin/regions",
+    request: { body: { ...json(s.Place), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "delete",
+    path: "/api/v1/admin/regions",
+    request: { query: s.PlaceKey },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/admin/users",
+    request: { query: s.UserSearch },
+    responses: ok(s.UserPage),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/admin/activity",
+    request: { query: s.ActivityQuery },
+    responses: ok(s.ActivityPage),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/moderation",
+    request: { body: { ...json(s.Moderation), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/admin/staff",
     responses: ok(s.StaffList),
   }),
@@ -36,7 +71,7 @@ export const routes = [
   createRoute({
     method: "put",
     path: "/api/v1/admin/regions",
-    request: { body: { ...json(s.Area), required: true } },
+    request: { body: { ...json(s.Place), required: true } },
     responses: ok(s.Success),
   }),
   createRoute({
@@ -135,6 +170,7 @@ export const routes = [
   createRoute({
     method: "get",
     path: "/api/v1/regions",
+    request: { query: s.Coordinates },
     responses: ok(s.Regions),
   }),
   createRoute({

@@ -1,0 +1,157 @@
+import { Hono } from "hono";
+import type postgres from "postgres";
+import * as S from "@yellow-trip/contract/schemas";
+import { ApiFailure, body, dbUrl, route, type Bindings } from "./http.ts";
+import { withDatabase } from "./database.ts";
+
+export const placeManagement = new Hono<{ Bindings: Bindings }>();
+const path = route("/api/v1/admin/regions");
+const missing = () => new ApiFailure(404, "NOT_FOUND");
+placeManagement.get(path, async (c) =>
+  c.json(
+    await withDatabase(dbUrl(c), async (sql) => {
+      const countries =
+        await sql`select 'country' kind,id,name,translations,languages from trip.countries order by name`;
+      const cities =
+        await sql`select 'city' kind,id,name,translations,languages,country_id "countryId",lat,lng,radius_km "radiusKm" from trip.cities order by name`;
+      const areas =
+        await sql`select 'area' kind,id,name,translations,languages,city_id "cityId" from trip.regions order by name`;
+      return S.Places.parse([...countries, ...cities, ...areas]);
+    }),
+  ),
+);
+
+function handlePlaceError(e: unknown): never {
+  if (e && typeof e === "object" && "code" in e) {
+    if (e.code === "23505") throw new ApiFailure(409, "PLACE_EXISTS");
+    if (e.code === "23503") throw new ApiFailure(409, "PLACE_LINKED");
+  }
+  throw e;
+}
+const tables = { country: "countries", city: "cities", area: "regions" };
+placeManagement.delete(path, async (c) => {
+  const key = S.PlaceKey.safeParse(c.req.query());
+  if (!key.success) throw new ApiFailure(400, "INVALID_INPUT");
+  const { kind, id } = key.data;
+  await withDatabase(dbUrl(c), (sql) =>
+    sql.begin(async (tx) => {
+      if (kind === "city")
+        await tx`delete from trip.regions where city_id=${id} and id=${id}`;
+      const rows =
+        await tx`delete from trip.${tx(tables[kind])} where id=${id} returning id`;
+      if (!rows.length) throw missing();
+    }),
+  ).catch(handlePlaceError);
+  return c.json({ ok: true });
+});
+placeManagement.on(["POST", "PUT"], path, async (c) => {
+  const p = await body(c, S.Place);
+  const create = c.req.method === "POST";
+  await withDatabase(dbUrl(c), (sql) =>
+    sql.begin(async (tx) => {
+      const values = {
+        name: p.name,
+        translations: tx.json(p.translations),
+        languages: tx.json(p.languages),
+      };
+      const table = tx(tables[p.kind]);
+      const parent =
+        p.kind === "area"
+          ? (
+              await tx`select n.name country,c.name city from trip.cities c join trip.countries n on c.country_id=n.id where c.id=${p.cityId} for share`
+            )[0]
+          : null;
+      if (p.kind === "area" && !parent) throw missing();
+      const fields =
+        p.kind === "country"
+          ? values
+          : p.kind === "city"
+            ? {
+                ...values,
+                country_id: p.countryId,
+                lat: p.lat,
+                lng: p.lng,
+                radius_km: p.radiusKm,
+              }
+            : {
+                ...values,
+                city_id: p.cityId,
+                country: parent?.country,
+                city: parent?.city,
+              };
+      if (create)
+        await tx`insert into trip.${table} ${tx({ id: p.id, ...fields })}`;
+      else if (
+        !(
+          await tx`update trip.${table} set ${tx(fields)} where id=${p.id} returning id`
+        ).length
+      )
+        throw missing();
+      if (p.kind === "city" && create) {
+        await tx`insert into trip.regions(id,city_id,country,city,name,translations) select ${p.id},${p.id},name,${p.name},'全市','{"en":"Citywide","ja":"市内全域"}' from trip.countries where id=${p.countryId}`;
+      }
+      if (p.kind !== "area" && !create) {
+        await tx`update trip.regions r set city=c.name,country=n.name from trip.cities c join trip.countries n on n.id=c.country_id
+ where r.city_id=c.id and ${p.kind === "country" ? tx`n.id=${p.id}` : tx`c.id=${p.id}`}`;
+      }
+    }),
+  ).catch(handlePlaceError);
+  return c.json({ ok: true });
+});
+
+type Names = {
+  name: string;
+  translations: Record<string, string>;
+  languages: string[];
+};
+function localize(place: Names, locale?: string) {
+  if (!locale) return place.name;
+  const variants = locale.toLowerCase().split("-");
+  const entries = Object.entries(place.translations);
+  let visible = place.languages.length === 0;
+  let label: string | undefined;
+  while (variants.length) {
+    const key = variants.join("-");
+    if (place.languages.some((s) => s.toLowerCase() === key)) visible = true;
+    label ??= entries.find(([k]) => k.toLowerCase() === key)?.[1];
+    variants.pop();
+  }
+  return visible ? (label ?? place.name) : null;
+}
+export async function regionList(
+  sql: postgres.Sql,
+  q: ReturnType<typeof S.Coordinates.parse>,
+  id?: string,
+) {
+  const point =
+    q.lng && q.lat
+      ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
+      : sql`null::gis.geography`;
+  const rows = await sql`select r.id,r.city_id,n.id country_id,to_jsonb(r) area,
+ jsonb_build_object('name',c.name,'translations',c.translations,'languages',c.languages) city,
+ to_jsonb(n) country,case when gis.st_dwithin(c.center,${point},c.radius_km*1000) then gis.st_distance(c.center,${point}) end distance
+ from trip.regions r join trip.cities c on c.id=r.city_id join trip.countries n on n.id=c.country_id
+ ${id ? sql`where r.id=${id}` : sql``} order by (r.id='sz') desc,n.name,c.name,(r.id=c.id) desc,r.name,r.id`;
+  let locatedId: string | null = null,
+    nearest = Infinity;
+  const items = [];
+  for (const row of rows) {
+    const country = localize(row.country, q.locale),
+      city = localize(row.city, q.locale),
+      name = localize(row.area, q.locale);
+    if (!country || !city || !name) continue;
+    if (row.distance != null && row.distance < nearest) {
+      nearest = row.distance;
+      locatedId = row.id;
+    }
+    items.push({
+      id: row.id,
+      cityId: row.city_id,
+      countryId: row.country_id,
+      name,
+      city,
+      country,
+    });
+  }
+  return S.Regions.parse({ items, locatedId });
+}

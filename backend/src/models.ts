@@ -27,6 +27,7 @@ export const staffAccess = trip
 
 export const regions = trip.table("regions", {
   id: text().primaryKey(),
+  cityId: text("city_id").notNull(),
   country: text().notNull(),
   city: text().notNull(),
   name: text().notNull(),

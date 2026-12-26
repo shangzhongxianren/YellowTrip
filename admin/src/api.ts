@@ -109,6 +109,7 @@ export async function google() {
     }),
     S.GoogleUrl,
   );
+  sessionStorage.setItem("trip.return", location.pathname);
   sessionStorage.setItem("trip.google", verifier);
   location.assign(url);
 }
@@ -116,8 +117,14 @@ export async function restore() {
   const params = new URLSearchParams(location.search);
   const code = params.get("code"),
     verifier = sessionStorage.getItem("trip.google");
+  const target = sessionStorage.getItem("trip.return");
+  sessionStorage.removeItem("trip.return");
   if (code || params.has("error"))
-    history.replaceState(null, "", location.pathname);
+    history.replaceState(
+      null,
+      "",
+      target && /^\/[a-zA-Z0-9/_-]+$/.test(target) ? target : location.pathname,
+    );
   sessionStorage.removeItem("trip.google");
   try {
     if (params.has("error")) throw Error(S.businessError("GOOGLE"));
@@ -155,8 +162,34 @@ export function saveStaff(
 }
 export const saveArticle = (body: S.ArticleDraft) =>
   parse(client.PUT("/api/v1/admin/articles", { body }), S.Success);
-export const saveRegion = (body: ReturnType<typeof S.Area.parse>) =>
-  parse(client.PUT("/api/v1/admin/regions", { body }), S.Success);
+export const loadPlaces = () =>
+  parse(client.GET("/api/v1/admin/regions"), S.Places);
+export const savePlace = (body: S.PlaceEntry, editing: boolean) =>
+  parse(
+    editing
+      ? client.PUT("/api/v1/admin/regions", { body })
+      : client.POST("/api/v1/admin/regions", { body }),
+    S.Success,
+  );
+export const removePlace = (query: ReturnType<typeof S.PlaceKey.parse>) =>
+  parse(
+    client.DELETE("/api/v1/admin/regions", { params: { query } }),
+    S.Success,
+  );
+export const loadUsers = (q: string, page: number) =>
+  parse(
+    client.GET("/api/v1/admin/users", {
+      params: { query: { q, page: String(page) } },
+    }),
+    S.UserPage,
+  );
+export const loadActivity = (query: S.Activities) =>
+  parse(
+    client.GET("/api/v1/admin/activity", { params: { query } }),
+    S.ActivityPage,
+  );
+export const moderate = (body: ReturnType<typeof S.Moderation.parse>) =>
+  parse(client.PUT("/api/v1/admin/moderation", { body }), S.Success);
 export const saveMerchant = (body: ReturnType<typeof S.ShopInput.parse>) =>
   parse(client.PUT("/api/v1/admin/shops", { body }), S.Success);
 export const creditMerchant = (body: ReturnType<typeof S.Credit.parse>) =>

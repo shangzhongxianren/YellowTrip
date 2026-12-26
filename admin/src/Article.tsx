@@ -130,19 +130,21 @@ export const issue = (p: Post) =>
         : "";
 export function Article({
   post: p,
-  index,
+  edit,
+  recharge,
   back,
   publish,
 }: {
   post: Post;
-  index: number;
+  edit: () => void;
+  recharge: (i: number) => void;
   back: () => void;
   publish?: () => void;
 }) {
   const { shops } = useDirectory();
   const { label } = useAreas();
   const live = !!p.published;
-  const edit = () => (location.hash = "edit/" + (index + 1));
+
   const lead = p.blocks[0]?.type !== "text";
   return (
     <>
@@ -265,10 +267,7 @@ export function Article({
                 </div>
               </div>
               {publish && (
-                <Button
-                  variant="outline"
-                  onClick={() => (location.hash = "recharge/" + (p.shop + 1))}
-                >
+                <Button variant="outline" onClick={() => recharge(p.shop)}>
                   商户充值
                   <ChevronRight />
                 </Button>
