@@ -74,7 +74,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
    select t.content from trip.article_translations t join trip.languages l on l.code=t.code and l.enabled
    join trip.articles original on original.id=t.post_id and original.text_version=t.version
    where t.post_id=a.id and t.content is not null and t.code in ${sql(locales)}
-   order by array_position(${locales}::text[],t.code) limit 1
+   order by array_position(string_to_array(${locales.join(",")},','),t.code) limit 1
  ) tr on true`
      : sql``
  }

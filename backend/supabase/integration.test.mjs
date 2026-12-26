@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import * as S from "@yellow-trip/contract/schemas";
 import postgres from "postgres";
 import { processTranslations } from "../src/translations.ts";
-import { withDatabase } from "../src/database.ts";
+
 import { createApp } from "../src/app.ts";
 
 test("email registration, Google sign-in, admin isolation and publishing", async (t) => {
@@ -544,10 +544,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   await call(path, key, reviewer.token);
   await call(path, key, reviewer.token, 409);
   assert.equal(french(await get()).status, "queued");
-  const work = (ai) =>
-    withDatabase(env.HYPERDRIVE.connectionString, (sql) =>
-      processTranslations(sql, ai),
-    );
+  const work = (ai) => processTranslations(env.HYPERDRIVE.connectionString, ai);
   await work(env.AI);
   const result = french(await get());
   assert.equal(result.status, "translated");

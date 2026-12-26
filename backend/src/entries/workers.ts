@@ -8,7 +8,7 @@ export default Object.assign(createApp(), {
     if (!env.HYPERDRIVE) throw Error("Missing database binding");
     await withDatabase(env.HYPERDRIVE.connectionString, async (sql) => {
       await sql`select trip.settle()`;
-      await processTranslations(sql, env.AI);
     });
+    await processTranslations(env.HYPERDRIVE.connectionString, env.AI);
   },
 });

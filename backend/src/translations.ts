@@ -145,19 +145,19 @@ type Job = Source & {
   progress: string[];
   attempts: number;
 };
-export async function processTranslations(
-  sql: postgres.Sql,
-  ai: Bindings["AI"],
-) {
+export async function processTranslations(url: string, ai: Bindings["AI"]) {
   if (!ai) return;
-  const jobs = await sql<Job[]>`with pending as (
+  const jobs = await withDatabase(
+    url,
+    (sql) => sql<Job[]>`with pending as (
  select t.post_id,t.code from trip.article_translations t
  join trip.articles a on a.id=t.post_id and a.text_version=t.version
  join trip.languages l on l.code=t.code and l.enabled
  where t.status='queued' and t.due<=now() order by t.due limit 3 for update of t skip locked)
  update trip.article_translations t set due=now()+interval '3 minutes',lease=gen_random_uuid()
  from pending p,trip.articles a where t.post_id=p.post_id and t.code=p.code and a.id=p.post_id
- returning t.*,a.title,a.place,a.blocks`;
+ returning t.*,a.title,a.place,a.blocks`,
+  );
   await Promise.all(
     jobs.map(async (job) => {
       const fields = [job.title, job.place, ...source(job).texts].map(
@@ -165,12 +165,17 @@ export async function processTranslations(
       );
       const parts = fields.flat();
       const done = job.progress;
-      const where = sql`post_id=${job.post_id} and code=${job.code} and lease=${job.lease} and status='queued'`;
+      const where = (sql: postgres.Sql) =>
+        sql`post_id=${job.post_id} and code=${job.code} and lease=${job.lease} and status='queued'`;
       try {
         for (const part of parts.slice(done.length, done.length + 5))
           done.push(await translate(ai, job.code, part));
         if (done.length < parts.length) {
-          await sql`update trip.article_translations set progress=${sql.json(done)},due=now(),attempts=0 where ${where}`;
+          await withDatabase(
+            url,
+            (sql) =>
+              sql`update trip.article_translations set progress=${sql.json(done)},due=now(),attempts=0 where ${where(sql)}`,
+          );
           return;
         }
         let index = 0;
@@ -178,9 +183,17 @@ export async function processTranslations(
           chunks.map(() => done[index++]).join(""),
         );
         const content = S.ArticleText.parse({ title, place, texts });
-        await sql`update trip.article_translations set content=${sql.json(content)},status='translated',progress='[]',revision=gen_random_uuid() where ${where}`;
+        await withDatabase(
+          url,
+          (sql) =>
+            sql`update trip.article_translations set content=${sql.json(content)},status='translated',progress='[]',revision=gen_random_uuid() where ${where(sql)}`,
+        );
       } catch {
-        await sql`update trip.article_translations set attempts=attempts+1,status=case when attempts>=2 then 'failed' else 'queued' end,due=now()+interval '30 seconds' where ${where}`;
+        await withDatabase(
+          url,
+          (sql) =>
+            sql`update trip.article_translations set attempts=attempts+1,status=case when attempts>=2 then 'failed' else 'queued' end,due=now()+interval '30 seconds' where ${where(sql)}`,
+        );
       }
     }),
   );
