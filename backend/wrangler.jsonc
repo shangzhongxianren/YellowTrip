@@ -6,6 +6,7 @@
     "dev": {
       "name": "yellow-trip-api-dev",
       "workers_dev": true,
+      "ai": { "binding": "AI" },
       "triggers": { "crons": ["* * * * *"] },
       "vars": { "MEDIA_CDN": "https://media-dev.mewpupu.com" },
       "r2_buckets": [

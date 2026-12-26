@@ -1,6 +1,305 @@
 import { z } from "@hono/zod-openapi";
 export declare const routes: (({
     method: "get";
+    path: "/api/v1/admin/languages";
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodArray<z.ZodObject<{
+                        code: z.ZodString;
+                    }, z.core.$strip>>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/languages";
+}) | ({
+    method: "post";
+    path: "/api/v1/admin/languages";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/languages";
+}) | ({
+    method: "delete";
+    path: "/api/v1/admin/languages";
+    request: {
+        query: z.ZodObject<{
+            code: z.ZodString;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/languages";
+}) | ({
+    method: "post";
+    path: "/api/v1/admin/translate-place";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        name: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        name: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/translate-place";
+}) | ({
+    method: "get";
+    path: "/api/v1/admin/translations";
+    request: {
+        query: z.ZodObject<{
+            postId: z.ZodString;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        version: z.ZodUUID;
+                        source: z.ZodObject<{
+                            title: z.ZodString;
+                            place: z.ZodString;
+                            texts: z.ZodArray<z.ZodString>;
+                        }, z.core.$strip>;
+                        items: z.ZodArray<z.ZodObject<{
+                            code: z.ZodString;
+                            revision: z.ZodNullable<z.ZodUUID>;
+                            status: z.ZodEnum<{
+                                empty: "empty";
+                                queued: "queued";
+                                failed: "failed";
+                                manual: "manual";
+                                translated: "translated";
+                                stale: "stale";
+                            }>;
+                            content: z.ZodNullable<z.ZodObject<{
+                                title: z.ZodString;
+                                place: z.ZodString;
+                                texts: z.ZodArray<z.ZodString>;
+                            }, z.core.$strip>>;
+                        }, z.core.$strip>>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/translations";
+}) | ({
+    method: "post";
+    path: "/api/v1/admin/translations";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        postId: z.ZodString;
+                        code: z.ZodString;
+                        version: z.ZodUUID;
+                        revision: z.ZodNullable<z.ZodUUID>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/translations";
+}) | ({
+    method: "put";
+    path: "/api/v1/admin/translations";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        postId: z.ZodString;
+                        code: z.ZodString;
+                        version: z.ZodUUID;
+                        revision: z.ZodNullable<z.ZodUUID>;
+                        content: z.ZodObject<{
+                            title: z.ZodString;
+                            place: z.ZodString;
+                            texts: z.ZodArray<z.ZodString>;
+                        }, z.core.$strip>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/translations";
+}) | ({
+    method: "get";
     path: "/api/v1/admin/regions";
     responses: {
         200: {
@@ -1438,8 +1737,8 @@ export declare const routes: (({
             q: z.ZodString;
             kind: z.ZodOptional<z.ZodEnum<{
                 merchant: "merchant";
-                post: "post";
                 place: "place";
+                post: "post";
             }>>;
         }, z.core.$strip>;
     };
@@ -2033,6 +2332,7 @@ export declare const routes: (({
         query: z.ZodObject<{
             cursor: z.ZodOptional<z.ZodString>;
             limit: z.ZodOptional<z.ZodString>;
+            locale: z.ZodOptional<z.ZodString>;
         }, z.core.$strip>;
     };
     responses: {

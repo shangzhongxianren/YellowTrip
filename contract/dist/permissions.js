@@ -12,9 +12,12 @@ function adminAbility(role) {
         "Billing",
     ];
     if (role === "super_admin")
-        operations.push("Staff");
+        operations.push("Staff", "Language");
     return new ability_1.Ability(role === "super_admin" || role === "admin"
-        ? [{ action: ["read", "write"], subject: operations }]
+        ? [
+            { action: ["read", "write"], subject: operations },
+            { action: "read", subject: "Language" },
+        ]
         : role === "reviewer"
             ? [{ action: "read", subject: "Article" }]
             : []);

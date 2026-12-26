@@ -2,6 +2,15 @@ import { errors, type ErrorCode } from "@yellow-trip/contract/schemas";
 import type { Context } from "hono";
 import { routes } from "@yellow-trip/contract/routes";
 export type Bindings = {
+  AI?: {
+    run(
+      model: string,
+      input: Record<string, unknown>,
+    ): Promise<{
+      response?: string;
+      choices?: { message: { content: string } }[];
+    }>;
+  };
   MEDIA_CDN?: string;
   MEDIA?: {
     put(

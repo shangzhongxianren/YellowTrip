@@ -1,3 +1,4 @@
+import { processTranslations } from "../translations.ts";
 import { createApp } from "../app.ts";
 import { withDatabase } from "../database.ts";
 import type { Bindings } from "../http.ts";
@@ -7,6 +8,7 @@ export default Object.assign(createApp(), {
     if (!env.HYPERDRIVE) throw Error("Missing database binding");
     await withDatabase(env.HYPERDRIVE.connectionString, async (sql) => {
       await sql`select trip.settle()`;
+      await processTranslations(sql, env.AI);
     });
   },
 });

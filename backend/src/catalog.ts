@@ -1,3 +1,4 @@
+import { variants } from "./languages.ts";
 import type postgres from "postgres";
 import * as S from "@yellow-trip/contract/schemas";
 import { score, type Feature } from "./rank.ts";
@@ -51,7 +52,8 @@ export async function catalog(sql: postgres.Sql, q: Options) {
       ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
       : sql`null::gis.geography`;
   const category = q.categoryId ?? q.channelId;
-  const rows = await sql<Row[]>`
+  const locales = q.locale ? variants(q.locale) : [];
+  const rows = await sql<(Row & { localized?: S.LocalizedText })[]>`
  with history as (
  select coalesce(s.category,'其他') category,
  sum(coalesce((i.viewed_at>now()-interval '30 days')::int,0)+
@@ -59,13 +61,23 @@ export async function catalog(sql: postgres.Sql, q: Options) {
   case when i.saved and i.saved_at>now()-interval '30 days' then 5 else 0 end) points
  from trip.interactions i join trip.articles p on p.id=i.post_id left join trip.shops s on s.id=p.shop_id
  where i.user_id=${user} group by 1)
- select a.*,a.shop_id "shopId",a.valid_likes "validLikes",
+ select a.*,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
  to_char(a.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') "publishedAt",
  round(gis.st_distance(a.point,${point}))::int "distanceM",
  (coalesce(h.points,0)+5)::float8/(coalesce((select sum(points) from history),0)+10)::float8 interest,
  coalesce(i.liked,false) liked,coalesce(i.saved,false) saved, f.user_id is not null following
  from trip.catalog a left join trip.interactions i on i.post_id=a.id and i.user_id=${user}
  left join trip.follows f on f.author_id=a.author_id and f.user_id=${user}
+ ${
+   q.locale
+     ? sql`left join lateral (
+   select t.content from trip.article_translations t join trip.languages l on l.code=t.code and l.enabled
+   join trip.articles original on original.id=t.post_id and original.text_version=t.version
+   where t.post_id=a.id and t.content is not null and t.code in ${sql(locales)}
+   order by array_position(${locales}::text[],t.code) limit 1
+ ) tr on true`
+     : sql``
+ }
  left join history h on h.category=coalesce(a.category,'其他')
  where true
  ${q.admin ? sql`` : sql`and a.published_at<=now()`}
@@ -75,7 +87,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  ${q.mode === "following" ? sql`and f.user_id is not null` : sql``}
  ${q.saved ? sql`and i.saved` : sql``}
  ${category ? sql`and a.category=(select category from trip.shops where id=${category})` : sql``}
- ${q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,a.blocks::text)),lower(${q.q}))>0` : sql``}
+ ${q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,a.blocks::text${q.locale ? sql`,tr.content::text` : sql``})),lower(${q.q}))>0` : sql``}
  order by a.created_at,a.id`;
   if (!q.locale || !rows.length) return rows;
   const regions = await regionList(
@@ -87,6 +99,17 @@ export async function catalog(sql: postgres.Sql, q: Options) {
   return rows.filter((row) => {
     const area = visible.get(row.region_id);
     if (!area) return false;
+    const content = row.localized;
+    if (content) {
+      row.title = content.title;
+      row.place = content.place || row.place;
+      let index = 0;
+      row.blocks = row.blocks.map((b) =>
+        b.type === "text"
+          ? { ...b, value: content.texts[index++] ?? b.value }
+          : b,
+      );
+    }
     row.region = area.name;
     row.city = area.city ?? row.city;
     row.country = area.country ?? row.country;

@@ -1,3 +1,4 @@
+import { languages, variants } from "./languages.ts";
 import { Hono } from "hono";
 import type postgres from "postgres";
 import * as S from "@yellow-trip/contract/schemas";
@@ -49,9 +50,34 @@ placeManagement.on(["POST", "PUT"], path, async (c) => {
   const create = c.req.method === "POST";
   await withDatabase(dbUrl(c), (sql) =>
     sql.begin(async (tx) => {
+      const enabled =
+        await tx`select code from trip.languages where enabled for share`;
+      const codes = new Set(enabled.map((row) => row.code));
+      const translations = Object.fromEntries(
+        Object.entries(p.translations).map(([code, name]) => [
+          code.toLowerCase(),
+          name,
+        ]),
+      );
+      if (
+        !translations.en ||
+        [...Object.keys(translations), ...p.languages].some(
+          (code) => !codes.has(code.toLowerCase()),
+        )
+      )
+        throw new ApiFailure(400, "INVALID_INPUT");
+      if (!create) {
+        const [previous] =
+          await tx`select translations from trip.${tx(tables[p.kind])} where id=${p.id} for update`;
+        for (const [code, value] of Object.entries(
+          previous?.translations ?? {},
+        ))
+          if (!codes.has(code.toLowerCase()))
+            translations[code] = String(value);
+      }
       const values = {
         name: p.name,
-        translations: tx.json(p.translations),
+        translations: tx.json(translations),
         languages: tx.json(p.languages),
       };
       const table = tx(tables[p.kind]);
@@ -104,19 +130,21 @@ type Names = {
   translations: Record<string, string>;
   languages: string[];
 };
-function localize(place: Names, locale?: string) {
-  if (!locale) return place.name;
-  const variants = locale.toLowerCase().split("-");
-  const entries = Object.entries(place.translations);
-  let visible = place.languages.length === 0;
-  let label: string | undefined;
-  while (variants.length) {
-    const key = variants.join("-");
-    if (place.languages.some((s) => s.toLowerCase() === key)) visible = true;
-    label ??= entries.find(([k]) => k.toLowerCase() === key)?.[1];
-    variants.pop();
+function localize(place: Names, keys: string[], enabled: Set<string>) {
+  if (!keys.length) return place.name;
+  if (
+    place.languages.length &&
+    !place.languages.some((tag) => keys.includes(tag.toLowerCase()))
+  )
+    return null;
+  for (const key of keys) {
+    if (!enabled.has(key)) continue;
+    const label = Object.entries(place.translations).find(
+      ([code]) => code.toLowerCase() === key,
+    )?.[1];
+    if (label) return label;
   }
-  return visible ? (label ?? place.name) : null;
+  return place.name;
 }
 export async function regionList(
   sql: postgres.Sql,
@@ -134,11 +162,15 @@ export async function regionList(
  ${id ? sql`where r.id=${id}` : sql``} order by (r.id='sz') desc,n.name,c.name,(r.id=c.id) desc,r.name,r.id`;
   let locatedId: string | null = null,
     nearest = Infinity;
+  const keys = q.locale ? variants(q.locale) : [];
+  const enabled = new Set(
+    q.locale ? (await languages(sql)).map((x) => x.code) : [],
+  );
   const items = [];
   for (const row of rows) {
-    const country = localize(row.country, q.locale),
-      city = localize(row.city, q.locale),
-      name = localize(row.area, q.locale);
+    const country = localize(row.country, keys, enabled),
+      city = localize(row.city, keys, enabled),
+      name = localize(row.area, keys, enabled);
     if (!country || !city || !name) continue;
     if (row.distance != null && row.distance < nearest) {
       nearest = row.distance;

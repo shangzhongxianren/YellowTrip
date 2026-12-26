@@ -12,6 +12,7 @@ import {
   type Bindings,
 } from "./http.ts";
 import { userManagement } from "./users.ts";
+import { translations } from "./translations.ts";
 import { placeManagement } from "./places.ts";
 import { operator } from "./auth.ts";
 import { withDatabase } from "./database.ts";
@@ -40,6 +41,7 @@ admin.use("/api/v1/admin/*", async (c, next) => {
 });
 admin.route("/", userManagement);
 admin.route("/", placeManagement);
+admin.route("/", translations);
 const staffPath = route("/api/v1/admin/staff");
 admin.get(staffPath, async (c) =>
   c.json(

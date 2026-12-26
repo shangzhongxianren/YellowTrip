@@ -224,7 +224,9 @@ export const api = {
   unread: () => parse(client.GET("/api/v1/me/messages/unread-count"), S.Unread),
   saved: () =>
     parse(
-      client.GET("/api/v1/me/saved", { params: { query: { limit: "50" } } }),
+      client.GET("/api/v1/me/saved", {
+        params: { query: { limit: "50", locale: regionLocale } },
+      }),
       S.Feed,
     ),
   messages: () =>

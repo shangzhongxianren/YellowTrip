@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.AppUser = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.HomeQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
-exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = void 0;
+exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.HomeQuery = exports.Translations = exports.TranslationEdit = exports.ArticleText = exports.TranslationKey = exports.TranslatedName = exports.PlaceTranslation = exports.ArticleKey = exports.Languages = exports.LanguageKey = exports.SavedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
+exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.Success = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -137,6 +137,43 @@ const coord = (max) => zod_1.z
 exports.Language = zod_1.z
     .string()
     .regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8}){0,3}$/);
+exports.SavedQuery = exports.Paging.extend({ locale: exports.Language.optional() });
+exports.LanguageKey = zod_1.z.object({ code: exports.Language });
+exports.Languages = zod_1.z.array(exports.LanguageKey);
+exports.ArticleKey = zod_1.z.object({ postId: exports.Id });
+exports.PlaceTranslation = exports.LanguageKey.extend({
+    name: zod_1.z.string().trim().min(1).max(80),
+});
+exports.TranslatedName = zod_1.z.object({
+    name: zod_1.z.string().trim().min(1).max(80),
+});
+exports.TranslationKey = exports.ArticleKey.extend({
+    code: exports.Language,
+    version: zod_1.z.uuid(),
+    revision: zod_1.z.uuid().nullable(),
+});
+exports.ArticleText = zod_1.z.object({
+    title: zod_1.z.string().trim().min(1).max(160),
+    place: zod_1.z.string().max(180),
+    texts: zod_1.z.array(zod_1.z.string().max(12000)).max(60),
+});
+exports.TranslationEdit = exports.TranslationKey.extend({ content: exports.ArticleText });
+exports.Translations = zod_1.z.object({
+    version: zod_1.z.uuid(),
+    source: exports.ArticleText,
+    items: zod_1.z.array(exports.LanguageKey.extend({
+        revision: zod_1.z.uuid().nullable(),
+        status: zod_1.z.enum([
+            "empty",
+            "queued",
+            "failed",
+            "manual",
+            "translated",
+            "stale",
+        ]),
+        content: exports.ArticleText.nullable(),
+    })),
+});
 exports.HomeQuery = zod_1.z.object({
     regionId: exports.Id,
     locale: exports.Language.optional(),
@@ -466,6 +503,18 @@ exports.errors = {
         "服务暂不可用，请稍后再试",
     ],
     DATABASE: ["Database unavailable. Try again later.", "数据库暂不可用"],
+    LANGUAGE_CONFLICT: [
+        "Language already enabled, required, or in use.",
+        "语言已启用、为必需语言或仍用于地区可见范围",
+    ],
+    TRANSLATION_CONFLICT: [
+        "Content changed. Reload before editing.",
+        "原文、译文或语言配置已变更，请刷新后重新操作",
+    ],
+    TRANSLATION_FAILED: [
+        "Translation unavailable. Retry later.",
+        "AI 翻译暂时不可用，请稍后重试或手动填写",
+    ],
     INVALID_INPUT: ["Check the submitted fields.", "请检查输入内容"],
     NOT_FOUND: ["Content not found.", "内容不存在"],
     UNAUTHORIZED: ["Please sign in again.", "请重新登录"],

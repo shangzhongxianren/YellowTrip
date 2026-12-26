@@ -1,13 +1,8 @@
 import { SkeletonRows } from "./ListSkeleton";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Languages, Plus, LocateFixed, MapPin, Trash2 } from "lucide-react";
-import {
-  Place,
-  Places,
-  Language,
-  type PlaceEntry,
-} from "@yellow-trip/contract/schemas";
+import { Languages, Plus, LocateFixed, MapPin } from "lucide-react";
+import { Place, Places, type PlaceEntry } from "@yellow-trip/contract/schemas";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +12,9 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { loadPlaces, savePlace, removePlace } from "./api";
+import { languageLabel, useLanguages } from "./Languages";
+import { Skeleton } from "@/components/ui/skeleton";
+import { translatePlace, loadPlaces, savePlace, removePlace } from "./api";
 import { mapSearch } from "./directory";
 
 type Item = ReturnType<typeof Places.parse>[number];
@@ -56,10 +53,39 @@ function Editor({
         ? initial.cityId
         : "",
   );
-  const [names, setNames] = useState(
-    Object.entries(initial?.translations ?? {}),
+  const supported = useLanguages();
+  const [names, setNames] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      Object.entries(initial?.translations ?? {}).map(([k, v]) => [
+        k.toLowerCase(),
+        v,
+      ]),
+    ),
   );
-  const [visible, setVisible] = useState(initial?.languages.join(", ") ?? "");
+  const [languages, setVisible] = useState(
+    initial?.languages.map((x) => x.toLowerCase()) ?? [],
+  );
+  const missing =
+    supported.data?.filter(({ code }) => !names[code]?.trim()) ?? [];
+  const ai = useMutation({
+    mutationFn: async () => {
+      const failed: string[] = [];
+      for (const { code } of missing) {
+        try {
+          const result = await translatePlace(name.trim(), code);
+          setNames((previous) =>
+            previous[code]?.trim()
+              ? previous
+              : { ...previous, [code]: result.name },
+          );
+        } catch {
+          failed.push(languageLabel(code));
+        }
+      }
+      if (failed.length)
+        throw Error(failed.join("、") + " 翻译失败，可重试或手动填写");
+    },
+  });
   const city = initial?.kind === "city" ? initial : null;
   const [lat, setLat] = useState(String(city?.lat ?? "")),
     [lng, setLng] = useState(String(city?.lng ?? "")),
@@ -83,26 +109,12 @@ function Editor({
   }
   const save = useMutation({
     mutationFn: async () => {
-      const translations: Record<string, string> = {};
-      for (const [tag, value] of names) {
-        const key = tag.trim().toLowerCase();
-        if (
-          !Language.safeParse(key).success ||
-          !value.trim() ||
-          translations[key]
-        )
-          throw Error("请检查语言代码、译名是否为空或重复");
-        translations[key] = value.trim();
-      }
-      const languages = [
-        ...new Set(
-          visible
-            .trim()
-            .toLowerCase()
-            .split(/[,，\s]+/)
-            .filter(Boolean),
-        ),
-      ];
+      const translations = Object.fromEntries(
+        (supported.data ?? [])
+          .map(({ code }) => [code, names[code]?.trim() ?? ""])
+          .filter(([, value]) => value),
+      );
+      if (!translations.en) throw Error("请填写英文名称");
       const result = Place.safeParse({
         kind,
         name,
@@ -163,6 +175,7 @@ function Editor({
         <label className="grid gap-1">
           {labels[kind]}名称
           <Input
+            disabled={ai.isPending}
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
@@ -240,77 +253,64 @@ function Editor({
             <b>多语言名称</b>
             <Button
               type="button"
-              variant="outline"
               size="sm"
-              onClick={() => setNames([...names, ["", ""]])}
+              variant="outline"
+              disabled={!missing.length || !name.trim() || ai.isPending}
+              onClick={() => ai.mutate()}
             >
               <Languages />
-              添加译名
+              {ai.isPending ? "翻译中…" : "AI 一键翻译空缺"}
             </Button>
           </div>
-          {names.map(([code, value], i) => (
-            <div className="flex gap-2" key={i}>
-              <Input
-                className="w-28"
-                list="languages"
-                placeholder="en"
-                required
-                aria-label={"语言代码" + (i + 1)}
-                value={code}
-                onChange={(e) =>
-                  setNames(
-                    names.map((x, j) =>
-                      j === i ? [e.target.value, value] : x,
-                    ),
-                  )
-                }
-              />
-              <Input
-                placeholder="译名"
-                required
-                maxLength={80}
-                aria-label={"译名" + (i + 1)}
-                value={value}
-                onChange={(e) =>
-                  setNames(
-                    names.map((x, j) => (j === i ? [code, e.target.value] : x)),
-                  )
-                }
-              />
-              <Button
-                variant="ghost"
-                type="button"
-                size="icon"
-                aria-label="移除译名"
-                onClick={() => setNames(names.filter((_, j) => i !== j))}
-              >
-                <Trash2 />
-              </Button>
-            </div>
-          ))}
-          <datalist id="languages">
-            {[
-              "zh",
-              "zh-Hans",
-              "zh-Hant",
-              "en",
-              "ja",
-              "ko",
-              "th",
-              "fr",
-              "es",
-            ].map((x) => (
-              <option key={x}>{x}</option>
+          {supported.isPending && <Skeleton className="h-24" />}
+          {supported.isError && (
+            <Button type="button" onClick={() => void supported.refetch()}>
+              重新加载语言
+            </Button>
+          )}
+          {ai.error && (
+            <p role="alert" className="text-red-600">
+              {ai.error.message}
+            </p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {supported.data?.map(({ code }) => (
+              <label key={code} className="grid gap-1">
+                <span>
+                  {languageLabel(code)} · {code}{" "}
+                  {code === "en" && <span className="text-red-600">必填</span>}
+                </span>
+                <Input
+                  required={code === "en"}
+                  maxLength={80}
+                  value={names[code] ?? ""}
+                  placeholder={code === "en" ? "请输入英文名称" : "选填"}
+                  onChange={(e) =>
+                    setNames({ ...names, [code]: e.target.value })
+                  }
+                />
+              </label>
             ))}
-          </datalist>
-          <label className="grid gap-1">
-            可见语言
-            <Input
-              value={visible}
-              onChange={(e) => setVisible(e.target.value)}
-              placeholder="全部语言，或填写 en, zh, ja"
-            />
-          </label>
+          </div>
+          <b className="mt-2">可见语言</b>
+          <div className="flex flex-wrap gap-3">
+            {supported.data?.map(({ code }) => (
+              <label key={code} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={languages.includes(code)}
+                  onChange={(e) =>
+                    setVisible(
+                      e.target.checked
+                        ? [...languages, code]
+                        : languages.filter((l) => l !== code),
+                    )
+                  }
+                />
+                {languageLabel(code)}
+              </label>
+            ))}
+          </div>
           <small>留空表示不限语言。下级地区同时遵循上级限制。</small>
         </div>
         {save.isError && (
@@ -322,7 +322,9 @@ function Editor({
           <Button type="button" variant="outline" onClick={close}>
             取消
           </Button>
-          <Button disabled={save.isPending}>保存{labels[kind]}</Button>
+          <Button disabled={save.isPending || ai.isPending || !supported.data}>
+            保存{labels[kind]}
+          </Button>
         </div>
       </form>
     </DialogContent>

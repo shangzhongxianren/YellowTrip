@@ -226,6 +226,43 @@ void restore();
 
 export const loadAdmin = () =>
   parse(client.GET("/api/v1/admin/data"), S.AdminData);
+export const loadLanguages = () =>
+  parse(client.GET("/api/v1/admin/languages"), S.Languages);
+export const changeLanguage = ({
+  code,
+  remove,
+}: {
+  code: string;
+  remove: boolean;
+}) =>
+  parse(
+    remove
+      ? client.DELETE("/api/v1/admin/languages", {
+          params: { query: { code } },
+        })
+      : client.POST("/api/v1/admin/languages", { body: { code } }),
+    S.Success,
+  );
+export const translatePlace = (name: string, code: string) =>
+  parse(
+    client.POST("/api/v1/admin/translate-place", { body: { name, code } }),
+    S.TranslatedName,
+  );
+export const loadTranslations = (postId: string) =>
+  parse(
+    client.GET("/api/v1/admin/translations", { params: { query: { postId } } }),
+    S.Translations,
+  );
+export const submitTranslation = (
+  key: S.TranslationRequest,
+  content?: S.LocalizedText,
+) =>
+  parse(
+    content
+      ? client.PUT("/api/v1/admin/translations", { body: { ...key, content } })
+      : client.POST("/api/v1/admin/translations", { body: key }),
+    S.Success,
+  );
 export const loadStaff = () =>
   parse(client.GET("/api/v1/admin/staff"), S.StaffList);
 export function saveStaff(

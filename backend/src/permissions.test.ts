@@ -13,10 +13,14 @@ test("every admin endpoint requires an explicit grant", () => {
       const method = route.method.toUpperCase();
       const allowed =
         role === "super_admin" ||
-        (role === "admin" && route.path !== "/api/v1/admin/staff") ||
+        (role === "admin" &&
+          route.path !== "/api/v1/admin/staff" &&
+          (method === "GET" || route.path !== "/api/v1/admin/languages")) ||
         (role === "reviewer" &&
           method === "GET" &&
-          route.path === "/api/v1/admin/data");
+          ["/api/v1/admin/data", "/api/v1/admin/translations"].includes(
+            route.path,
+          ));
       assert.equal(
         allowsRequest(ability, method, route.path),
         allowed,

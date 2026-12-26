@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as S from "@yellow-trip/contract/schemas";
 import postgres from "postgres";
+import { processTranslations } from "../src/translations.ts";
+import { withDatabase } from "../src/database.ts";
 import { createApp } from "../src/app.ts";
 
 test("email registration, Google sign-in, admin isolation and publishing", async (t) => {
@@ -10,6 +12,14 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.match(port, /^\d+$/);
   const objects = new Map();
   const env = {
+    AI: {
+      async run(model, { messages }) {
+        assert.ok(model.startsWith("@cf/"));
+        return {
+          choices: [{ message: { content: "FR " + messages[1].content } }],
+        };
+      },
+    },
     MEDIA_CDN: "https://media.example.org",
     MEDIA: {
       async put(key, body, options) {
@@ -366,7 +376,9 @@ test("email registration, Google sign-in, admin isolation and publishing", async
       status,
       "DELETE",
     );
+  await call(places, { ...country, translations: {} }, owner.token, 400);
   await call(places, country, owner.token);
+  await call("admin/languages?code=zh", undefined, owner.token, 409, "DELETE");
   await call(places, country, owner.token, 409);
   await call(places, { ...city, lat: 95 }, owner.token, 400);
   await call(places, city, owner.token);
@@ -465,6 +477,13 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   for (const key of ["users", "receipts", "campaigns", "metrics"])
     assert.deepEqual(limited[key], []);
   assert.ok(limited.shops.every((x) => !x.balanceMinor && !x.lockedMinor));
+  await call("admin/languages", { code: "fr" }, reviewer.token, 403);
+  await call("admin/translations", {}, reviewer.token, 403);
+  await call(
+    "admin/translations?postId=integration",
+    undefined,
+    reviewer.token,
+  );
   await call(staff, undefined, reviewer.token, 403);
   await call(usersPath, undefined, reviewer.token, 403);
   await call(places, undefined, reviewer.token, 403);
@@ -488,6 +507,88 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const operations = await call("admin/data", undefined, reviewer.token);
   assert.deepEqual(operations.operator, { name: "运营", role: "admin" });
   assert.ok(operations.receipts.length);
+  const registry = "admin/languages";
+  await call(registry, { code: "fr" }, reviewer.token, 403);
+  await call(registry + "?code=ja", undefined, reviewer.token, 403, "DELETE");
+  await call(registry + "?code=en", undefined, owner.token, 409, "DELETE");
+  await call(registry, { code: "FR" }, owner.token);
+  await call(registry, { code: "fr" }, owner.token, 409);
+  assert.ok(
+    (await call(registry, undefined, reviewer.token)).some(
+      (x) => x.code === "fr",
+    ),
+  );
+  assert.equal(
+    (
+      await call(
+        "admin/translate-place",
+        { name: "深圳", code: "fr" },
+        reviewer.token,
+      )
+    ).name,
+    "FR 深圳",
+  );
+  const path = "admin/translations";
+  const get = async () =>
+    S.Translations.parse(
+      await call(path + "?postId=integration", undefined, owner.token),
+    );
+  const french = (data) => data.items.find((item) => item.code === "fr");
+  const data = await get();
+  const key = {
+    postId: "integration",
+    code: "fr",
+    version: data.version,
+    revision: null,
+  };
+  await call(path, key, reviewer.token);
+  await call(path, key, reviewer.token, 409);
+  assert.equal(french(await get()).status, "queued");
+  const work = (ai) =>
+    withDatabase(env.HYPERDRIVE.connectionString, (sql) =>
+      processTranslations(sql, ai),
+    );
+  await work(env.AI);
+  const result = french(await get());
+  assert.equal(result.status, "translated");
+  const localized = await call("posts/integration?locale=fr-CA");
+  assert.equal(localized.title, "FR Integration");
+  assert.equal(localized.blocks[1].value, "FR Mixed media");
+  assert.deepEqual(localized.media, detail.media);
+  await call(path, { ...key, revision: result.revision }, owner.token);
+  const before = french(await get());
+  const edit = {
+    ...key,
+    revision: before.revision,
+    content: { ...result.content, title: "Voyage", texts: ["Bonjour"] },
+  };
+  let updated = false;
+  await work({
+    async run(...args) {
+      if (!updated) {
+        updated = true;
+        await call(path, edit, reviewer.token, 200, "PUT");
+      }
+      return env.AI.run(...args);
+    },
+  });
+  assert.equal(updated, true);
+  await call(path, edit, reviewer.token, 409, "PUT");
+  assert.equal(french(await get()).status, "manual");
+  assert.equal((await call("posts/integration?locale=fr")).body, "Bonjour");
+  await call(registry + "?code=fr", undefined, owner.token, 200, "DELETE");
+  assert.equal((await call("posts/integration?locale=fr")).title, draft.title);
+  await call(registry, { code: "fr" }, owner.token);
+  assert.equal((await call("posts/integration?locale=fr")).title, "Voyage");
+  await call(
+    "admin/articles",
+    { ...draft, title: "New title", publish: true },
+    owner.token,
+    200,
+    "PUT",
+  );
+  assert.equal(french(await get()).status, "stale");
+  assert.equal((await call("posts/integration?locale=fr")).title, "New title");
   await call(staff, undefined, reviewer.token, 403);
   await call(staff, entry, reviewer.token, 403, "PUT");
   await call(

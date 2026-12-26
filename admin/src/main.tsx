@@ -19,6 +19,7 @@ import {
 } from "@tanstack/react-query";
 import { create } from "zustand";
 import {
+  Languages,
   ShieldCheck,
   LayoutDashboard,
   FileText,
@@ -47,6 +48,7 @@ import { Store } from "lucide-react";
 import { Dashboard } from "./Dashboard";
 import { restore, logout, useSession, saveArticle, loadAdmin } from "./api";
 import { Login } from "./Login";
+import { LanguagesPage } from "./Languages";
 import { StaffPage, roles } from "./Staff";
 import "./style.css";
 
@@ -59,6 +61,7 @@ const pages = [
   "商户充值",
   "商户管理",
   "管理员管理",
+  "语言管理",
 ];
 const icons = [
   LayoutDashboard,
@@ -69,6 +72,7 @@ const icons = [
   Wallet,
   Store,
   ShieldCheck,
+  Languages,
 ];
 const paths = [
   "/overview",
@@ -79,6 +83,7 @@ const paths = [
   "/recharge",
   "/merchants",
   "/staff",
+  "/languages",
 ] as const;
 const pageResources: Record<(typeof paths)[number], Resource> = {
   "/overview": "Dashboard",
@@ -89,6 +94,7 @@ const pageResources: Record<(typeof paths)[number], Resource> = {
   "/recharge": "Billing",
   "/merchants": "Merchant",
   "/staff": "Staff",
+  "/languages": "Language",
 };
 const root = createRootRoute({
   component: App,
@@ -240,7 +246,7 @@ function Console({
   const page = requested;
   const canWrite = ability.can("write", "Article");
   const editing = editRequested && canWrite;
-  const visible = [0, 1, 2, 6, 5, 3, 7, 4].filter((i) =>
+  const visible = [0, 1, 2, 6, 5, 3, 7, 4, 8].filter((i) =>
     ability.can(i === 2 ? "write" : "read", pageResources[paths[i]]),
   );
   useLayoutEffect(() => {
@@ -459,6 +465,8 @@ function Console({
               back={() => navigate(1)}
               publish={canWrite ? () => save(current, true) : undefined}
             />
+          ) : page === 8 ? (
+            <LanguagesPage writable={ability.can("write", "Language")} />
           ) : page === 7 ? (
             <StaffPage />
           ) : page === 3 ? (

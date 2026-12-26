@@ -210,7 +210,11 @@ social.get(route("/api/v1/me/saved"), async (c) => {
   const user = (await actor(c)).userId,
     { limit, offset } = paging(c);
   const rows = await withDatabase(dbUrl(c), (sql) =>
-    catalog(sql, { user, saved: true }),
+    catalog(sql, {
+      user,
+      saved: true,
+      locale: S.Language.safeParse(c.req.query("locale")).data,
+    }),
   );
   return c.json(page(rows.slice(offset).map(card), offset, limit));
 });

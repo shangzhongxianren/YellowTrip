@@ -13,6 +13,47 @@ const toggle = { ...json(s.Toggle), required: true };
 export const routes = [
   createRoute({
     method: "get",
+    path: "/api/v1/admin/languages",
+    responses: ok(s.Languages),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/admin/languages",
+    request: { body: { ...json(s.LanguageKey), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "delete",
+    path: "/api/v1/admin/languages",
+    request: { query: s.LanguageKey },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/admin/translate-place",
+    request: { body: { ...json(s.PlaceTranslation), required: true } },
+    responses: ok(s.TranslatedName),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/admin/translations",
+    request: { query: s.ArticleKey },
+    responses: ok(s.Translations),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/admin/translations",
+    request: { body: { ...json(s.TranslationKey), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/translations",
+    request: { body: { ...json(s.TranslationEdit), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/admin/regions",
     responses: ok(s.Places),
   }),
@@ -252,7 +293,7 @@ export const routes = [
   createRoute({
     method: "get",
     path: "/api/v1/me/saved",
-    request: { query: s.Paging },
+    request: { query: s.SavedQuery },
     responses: ok(s.Feed),
   }),
   createRoute({

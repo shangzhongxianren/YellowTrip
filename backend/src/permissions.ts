@@ -1,6 +1,13 @@
 import type { adminAbility, Resource } from "@yellow-trip/contract/permissions";
 
 const endpoints = new Map<string, Resource>([
+  ["GET /api/v1/admin/languages", "Language"],
+  ["POST /api/v1/admin/languages", "Language"],
+  ["DELETE /api/v1/admin/languages", "Language"],
+  ["POST /api/v1/admin/translate-place", "Region"],
+  ["GET /api/v1/admin/translations", "Article"],
+  ["POST /api/v1/admin/translations", "Article"],
+  ["PUT /api/v1/admin/translations", "Article"],
   ["GET /api/v1/admin/data", "Article"],
   ["PUT /api/v1/admin/articles", "Article"],
   ["POST /api/v1/admin/media", "Article"],

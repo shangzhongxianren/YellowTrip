@@ -136,6 +136,47 @@ const coord = (max: number) =>
 export const Language = z
   .string()
   .regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8}){0,3}$/);
+export const SavedQuery = Paging.extend({ locale: Language.optional() });
+export const LanguageKey = z.object({ code: Language });
+export const Languages = z.array(LanguageKey);
+export const ArticleKey = z.object({ postId: Id });
+export const PlaceTranslation = LanguageKey.extend({
+  name: z.string().trim().min(1).max(80),
+});
+export const TranslatedName = z.object({
+  name: z.string().trim().min(1).max(80),
+});
+export const TranslationKey = ArticleKey.extend({
+  code: Language,
+  version: z.uuid(),
+  revision: z.uuid().nullable(),
+});
+export const ArticleText = z.object({
+  title: z.string().trim().min(1).max(160),
+  place: z.string().max(180),
+  texts: z.array(z.string().max(12000)).max(60),
+});
+export const TranslationEdit = TranslationKey.extend({ content: ArticleText });
+export const Translations = z.object({
+  version: z.uuid(),
+  source: ArticleText,
+  items: z.array(
+    LanguageKey.extend({
+      revision: z.uuid().nullable(),
+      status: z.enum([
+        "empty",
+        "queued",
+        "failed",
+        "manual",
+        "translated",
+        "stale",
+      ]),
+      content: ArticleText.nullable(),
+    }),
+  ),
+});
+export type LocalizedText = z.infer<typeof ArticleText>;
+export type TranslationRequest = z.infer<typeof TranslationKey>;
 export const HomeQuery = z.object({
   regionId: Id,
   locale: Language.optional(),
@@ -493,6 +534,18 @@ export const errors = {
     "服务暂不可用，请稍后再试",
   ],
   DATABASE: ["Database unavailable. Try again later.", "数据库暂不可用"],
+  LANGUAGE_CONFLICT: [
+    "Language already enabled, required, or in use.",
+    "语言已启用、为必需语言或仍用于地区可见范围",
+  ],
+  TRANSLATION_CONFLICT: [
+    "Content changed. Reload before editing.",
+    "原文、译文或语言配置已变更，请刷新后重新操作",
+  ],
+  TRANSLATION_FAILED: [
+    "Translation unavailable. Retry later.",
+    "AI 翻译暂时不可用，请稍后重试或手动填写",
+  ],
   INVALID_INPUT: ["Check the submitted fields.", "请检查输入内容"],
   NOT_FOUND: ["Content not found.", "内容不存在"],
   UNAUTHORIZED: ["Please sign in again.", "请重新登录"],

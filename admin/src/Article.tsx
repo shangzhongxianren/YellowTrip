@@ -1,3 +1,4 @@
+import { ArticleTranslations } from "./ArticleTranslations";
 import { businessError } from "@yellow-trip/contract/schemas";
 import { useState } from "react";
 import {
@@ -169,6 +170,7 @@ export function Article({
           {live ? "已发布" : "草稿"}
         </span>
         <small className="ml-auto">文章编号　{p.id}</small>
+        {p.id && <ArticleTranslations postId={p.id} writable={!!publish} />}
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="!gap-5 lg:!p-7">

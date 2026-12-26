@@ -9,6 +9,7 @@ export type Resource =
   | "Region"
   | "Merchant"
   | "Billing"
+  | "Language"
   | "Staff";
 type Action = "read" | "write";
 export function adminAbility(role?: Role) {
@@ -20,10 +21,13 @@ export function adminAbility(role?: Role) {
     "Merchant",
     "Billing",
   ];
-  if (role === "super_admin") operations.push("Staff");
+  if (role === "super_admin") operations.push("Staff", "Language");
   return new Ability<[Action, Resource]>(
     role === "super_admin" || role === "admin"
-      ? [{ action: ["read", "write"], subject: operations }]
+      ? [
+          { action: ["read", "write"], subject: operations },
+          { action: "read", subject: "Language" },
+        ]
       : role === "reviewer"
         ? [{ action: "read", subject: "Article" }]
         : [],
