@@ -19,7 +19,7 @@ export function startLaunchUpdate(
   sync: (
     report: Report,
   ) =>
-    | Promise<void | "applied" | ((stillLaunching: () => boolean) => void)>
+    | Promise<void | "ready" | ((stillLaunching: () => boolean) => void)>
     | undefined,
   render: Report,
   finish: () => void,
@@ -53,7 +53,7 @@ export function startLaunchUpdate(
     void task
       .then((reload) => {
         if (closed) return;
-        if (reload === "applied") return done();
+        if (reload === "ready") return done();
         if (!reload) {
           wait(650);
           return;

@@ -27,7 +27,7 @@ async function synchronize(report: Report) {
   // protection, but should not start another network check during the handoff.
   if ((await CodePush.getUpdateMetadata().catch(() => null))?.isFirstRun) {
     await CodePush.notifyAppReady();
-    return "applied" as const;
+    return "ready" as const;
   }
   const status = CodePush.SyncStatus;
   report({ message: "正在检查更新" });
@@ -59,7 +59,7 @@ async function synchronize(report: Report) {
       else releaseLaunchOverlay();
     };
   } else if (result === status.UP_TO_DATE) {
-    report({ message: "已是最新版本" });
+    return "ready" as const;
   } else {
     report({ message: "继续使用当前版本" });
   }

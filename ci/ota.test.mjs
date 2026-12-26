@@ -54,10 +54,10 @@ test("disabled OTA skips the wait and offline errors allow startup", async (t) =
   assert.deepEqual(events, ["home", "更新暂不可用，继续使用当前版本", "home"]);
 });
 
-test("new runtime goes directly to the mounted home without replaying launch status", async () => {
+test("ready runtime shows the mounted home without a second status delay", async () => {
   const events = [];
   startLaunchUpdate(
-    async () => "applied",
+    async () => "ready",
     assert.fail,
     () => events.push("home"),
   );

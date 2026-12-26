@@ -1,4 +1,5 @@
 import React from "react";
+import Animated, { FadeOut } from "react-native-reanimated";
 import { View, StyleSheet, Text, ActivityIndicator } from "react-native";
 import type { UpdateStatus } from "../../ota";
 import { SvgXml } from "react-native-svg";
@@ -17,7 +18,8 @@ export default function Launch({
   const scale = Math.min(width / 390, height / 844);
   const coast = Math.min(width, height * 0.57);
   return (
-    <View
+    <Animated.View
+      exiting={status ? FadeOut.duration(180) : undefined}
       testID="launch"
       collapsable={false}
       onLayout={onLayout}
@@ -115,6 +117,6 @@ export default function Launch({
           )}
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 }
