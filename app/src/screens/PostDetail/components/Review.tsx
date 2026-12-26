@@ -101,7 +101,8 @@ export function Review({
   const inline = firstText > 0 ? blocks?.slice(firstText) : undefined;
   const media = p ? (inline ? p.media.slice(0, firstText) : p.media) : [];
   const m = p?.merchant;
-  const count = media.length || post.preview?.mediaCount || 1;
+  const count = p ? media.length : (post.preview?.mediaCount ?? 1);
+  const single = media[0];
   const intro = post.preview?.intro;
   const line = size(26);
   function openMap() {
@@ -123,15 +124,17 @@ export function Review({
         testID="review-cover"
         style={[{ width, height: width, overflow: "hidden" }, mediaStyle]}
       >
-        {index === 0 && (
-          <View pointerEvents="none" className="absolute inset-0">
-            <Photo uri={post.cover.url} />
-          </View>
-        )}
-        {media.length > 0 && (
+        {media.length <= 1 ? (
+          single?.kind === "video" ? (
+            <Video url={single.url} active />
+          ) : (
+            <Photo uri={single?.url ?? post.cover.url} />
+          )
+        ) : (
           <Carousel
             data={media}
             loop={false}
+            overscrollEnabled={false}
             itemSize={width}
             style={{ width, height: width }}
             onSnapToItem={setIndex}
@@ -147,34 +150,40 @@ export function Review({
             )}
           />
         )}
-        <View
-          className="absolute top-3 right-3 rounded-full px-3 py-1"
-          style={{ backgroundColor: "#0008" }}
-        >
-          <Label color="white" size={12}>
-            {Math.min(index + 1, count)}/{count}
-          </Label>
-        </View>
+        {count > 1 && (
+          <View
+            className="absolute top-3 right-3 rounded-full px-3 py-1"
+            style={{ backgroundColor: "#0008" }}
+          >
+            <Label color="white" size={12}>
+              {Math.min(index + 1, count)}/{count}
+            </Label>
+          </View>
+        )}
       </Animated.View>
-      <View
-        className="self-center my-2 rounded-full"
-        style={{
-          height: 5,
-          width: Math.min(width - 32, count * 12),
-          overflow: "hidden",
-          backgroundColor: c.line,
-        }}
-      >
+      {count > 1 ? (
         <View
-          className="bg-brand rounded-full"
+          className="self-center my-2 rounded-full"
           style={{
             height: 5,
-            width: Math.min(12, (width - 32) / count),
-            left:
-              Math.min(index, count - 1) * Math.min(12, (width - 32) / count),
+            width: Math.min(width - 32, count * 12),
+            overflow: "hidden",
+            backgroundColor: c.line,
           }}
-        />
-      </View>
+        >
+          <View
+            className="bg-brand rounded-full"
+            style={{
+              height: 5,
+              width: Math.min(12, (width - 32) / count),
+              left:
+                Math.min(index, count - 1) * Math.min(12, (width - 32) / count),
+            }}
+          />
+        </View>
+      ) : (
+        <View style={{ height: 12 }} />
+      )}
       <View onLayout={videos.onBody} className="px-4 pt-1 pb-4 gap-3">
         {!!topics.length && (
           <View className="flex-row flex-wrap gap-2">
