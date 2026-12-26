@@ -306,6 +306,10 @@ export declare const Paging: z.ZodObject<{
     limit: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 export declare const Language: z.ZodString;
+export declare const HomeQuery: z.ZodObject<{
+    regionId: z.ZodString;
+    locale: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
 export declare const FeedQuery: z.ZodObject<{
     cursor: z.ZodOptional<z.ZodString>;
     limit: z.ZodOptional<z.ZodString>;

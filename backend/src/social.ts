@@ -147,7 +147,7 @@ social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
   const result = await withDatabase(dbUrl(c), async (sql) => {
     const row = await sql.begin(async (tx) => {
       const [profile] =
-        await tx`select muted,enabled from trip.profiles where id=${uid} for share`;
+        await tx`select muted,enabled from trip.profiles where id=${uid}`;
       if (!profile?.enabled) throw new ApiFailure(401, "BANNED");
       if (profile.muted) throw new ApiFailure(403, "MUTED");
       const [post] =

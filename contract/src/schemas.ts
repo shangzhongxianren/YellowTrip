@@ -136,6 +136,10 @@ const coord = (max: number) =>
 export const Language = z
   .string()
   .regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8}){0,3}$/);
+export const HomeQuery = z.object({
+  regionId: Id,
+  locale: Language.optional(),
+});
 export const FeedQuery = Paging.extend({
   locale: Language.optional(),
   regionId: Id,

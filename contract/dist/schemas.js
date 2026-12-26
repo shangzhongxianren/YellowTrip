@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.UserPage = exports.AppUser = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
-exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = void 0;
+exports.AppUser = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.HomeQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
+exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -137,6 +137,10 @@ const coord = (max) => zod_1.z
 exports.Language = zod_1.z
     .string()
     .regex(/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8}){0,3}$/);
+exports.HomeQuery = zod_1.z.object({
+    regionId: exports.Id,
+    locale: exports.Language.optional(),
+});
 exports.FeedQuery = exports.Paging.extend({
     locale: exports.Language.optional(),
     regionId: exports.Id,

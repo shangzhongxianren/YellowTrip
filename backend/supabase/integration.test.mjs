@@ -401,6 +401,25 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   assert.equal((await call("regions?locale=ja&lat=1&lng=2")).locatedId, null);
   assert.equal((await call("regions?locale=en&lat=1&lng=3")).locatedId, null);
+  const cn = all.find((x) => x.kind === "country" && x.id === "cn");
+  await call(places, { ...cn, languages: ["zh"] }, owner.token, 200, "PUT");
+  assert.equal(
+    (await call("home/config?regionId=sz&locale=en")).channels.length,
+    0,
+  );
+  assert.ok(
+    (await call("home/config?regionId=sz&locale=zh-CN")).channels.length > 0,
+  );
+  assert.equal(
+    (await call("feed?regionId=sz&mode=city&locale=en")).items.length,
+    0,
+  );
+  await call("posts/integration?locale=en", undefined, null, 404);
+  await call(places, cn, owner.token, 200, "PUT");
+  assert.equal(
+    (await call("posts/integration?locale=en")).author.cityName,
+    "Shenzhen",
+  );
   await drop({ kind: "area", id: "sz" }, 409);
   await drop(country, 409);
   await drop(city, 409);

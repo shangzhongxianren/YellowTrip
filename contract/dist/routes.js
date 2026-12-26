@@ -212,7 +212,7 @@ exports.routes = [
     (0, zod_openapi_1.createRoute)({
         method: "get",
         path: "/api/v1/home/config",
-        request: { query: zod_openapi_1.z.object({ regionId: s.Id }) },
+        request: { query: s.HomeQuery },
         responses: ok(s.HomeConfig),
     }),
     (0, zod_openapi_1.createRoute)({

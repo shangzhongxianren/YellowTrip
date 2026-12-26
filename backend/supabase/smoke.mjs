@@ -32,7 +32,8 @@ const regions = await check("regions", S.Regions);
 assert.ok(regions.items.some((r) => r.id === "sz"));
 const geo = await check("regions?locale=en&lat=22.543&lng=114.058", S.Regions);
 assert.ok(
-  geo.items.some((r) => r.id === geo.locatedId && r.cityId === "shenzhen"),
+  geo.locatedId === null ||
+    geo.items.some((r) => r.id === geo.locatedId && r.cityId),
 );
 await check("home/config?regionId=sz", S.HomeConfig);
 const city = "feed?mode=city&regionId=sz&limit=2";

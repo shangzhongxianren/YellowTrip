@@ -3424,6 +3424,15 @@
             "required": true,
             "name": "regionId",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8}){0,3}$"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
           }
         ],
         "responses": {

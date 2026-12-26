@@ -29,15 +29,16 @@ feed.get(route("/api/v1/regions"), async (c) => {
   return c.json(await withDatabase(dbUrl(c), (sql) => regionList(sql, q)));
 });
 feed.get(route("/api/v1/home/config"), async (c) => {
-  const regionId = c.req.query("regionId");
-  if (!regionId) throw invalid();
-  const channels = await withDatabase(
-    dbUrl(c),
-    async (
-      sql,
-    ) => sql`select min(s.id) id,s.category title from trip.shops s join trip.regions r on s.region=r.id
- where s.active and r.city_id=(select city_id from trip.regions where id=${regionId}) group by s.category order by 2`,
-  );
+  const { regionId, locale } = query(c, S.HomeQuery);
+  const channels = await withDatabase(dbUrl(c), async (sql) => {
+    const visible = locale
+      ? (await regionList(sql, { locale })).items.map((x) => x.id)
+      : null;
+    if (visible && !visible.includes(regionId)) return [];
+    return sql`select min(s.id) id,s.category title from trip.shops s join trip.regions r on s.region=r.id
+ where s.active and r.city_id=(select city_id from trip.regions where id=${regionId})
+ ${visible ? sql`and r.id in ${sql(visible)}` : sql``} group by s.category order by 2`;
+  });
   return c.json(
     S.HomeConfig.parse({
       regionId,

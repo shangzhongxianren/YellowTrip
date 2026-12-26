@@ -109,7 +109,9 @@ export const api = {
     ),
   config: (regionId: string) =>
     parse(
-      client.GET("/api/v1/home/config", { params: { query: { regionId } } }),
+      client.GET("/api/v1/home/config", {
+        params: { query: { regionId, locale: regionLocale } },
+      }),
       S.HomeConfig,
     ),
   feed: (query: S.Query) =>

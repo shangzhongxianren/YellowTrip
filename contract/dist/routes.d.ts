@@ -1304,6 +1304,7 @@ export declare const routes: (({
     request: {
         query: z.ZodObject<{
             regionId: z.ZodString;
+            locale: z.ZodOptional<z.ZodString>;
         }, z.core.$strip>;
     };
     responses: {

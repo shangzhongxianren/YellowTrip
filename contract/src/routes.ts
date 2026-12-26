@@ -176,7 +176,7 @@ export const routes = [
   createRoute({
     method: "get",
     path: "/api/v1/home/config",
-    request: { query: z.object({ regionId: s.Id }) },
+    request: { query: s.HomeQuery },
     responses: ok(s.HomeConfig),
   }),
   createRoute({

@@ -1929,6 +1929,7 @@ export interface operations {
         parameters: {
             query: {
                 regionId: string;
+                locale?: string;
             };
             header?: never;
             path?: never;
