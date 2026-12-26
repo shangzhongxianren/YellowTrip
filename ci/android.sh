@@ -22,10 +22,21 @@ store="$RUNNER_TEMP/upload.jks"
 trap 'rm -f "$store"' EXIT
 printf %s "${ANDROID_KEYSTORE_BASE64:?}" | base64 --decode > "$store"
 chmod +x gradlew
-./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+architectures=arm64-v8a,armeabi-v7a,x86_64
+./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures="$architectures"
 apk=app/build/outputs/apk/release/app-release.apk
 echo "Signing release APK using $tools"
 "$tools/apksigner" sign --ks "$store" --ks-key-alias "${ANDROID_KEY_ALIAS:?}" \
   --ks-pass env:ANDROID_STORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
   --out "$final" "$apk"
 "$tools/apksigner" verify --verbose "$final"
+entries=$(jar tf "$final" | tr -d '\r')
+IFS=, read -ra abis <<< "$architectures"
+for abi in "${abis[@]}"; do
+  for lib in libappmodules.so libreactnative.so; do
+    if ! grep -Fxq "lib/$abi/$lib" <<< "$entries"; then
+      echo "::error::APK missing lib/$abi/$lib"
+      exit 1
+    fi
+  done
+done

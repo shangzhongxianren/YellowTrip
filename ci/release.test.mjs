@@ -22,6 +22,10 @@ test("only dev push deploys and matrix branches match scanner", () => {
 
 const targets = ["admin", "backend", "android", "ios"];
 const affected = (...paths) => targets.filter((t) => classify(t, paths).deploy);
+test("Android packaging changes rebuild the APK even without app changes", () => {
+  assert.deepEqual(affected("ci/android.sh"), ["android"]);
+  assert.equal(classify("android", ["ci/android.sh"]).native, true);
+});
 test("simulator fallback is isolated to unsigned iOS native builds", () => {
   assert.deepEqual(affected("ci/ios-simulator.sh"), ["ios"]);
   assert.equal(classify("ios", ["ci/ios-simulator.sh"]).native, true);

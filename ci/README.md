@@ -8,7 +8,7 @@
 
 iOS 需要原生构建但缺少签名配置时，CI 生成与 macOS runner 同架构的模拟器 Release 包，保留 30 天，禁用 OTA，不注册真机基线。从 Artifacts 下载 yellow-trip-ios-simulator 开头的压缩包，解压外层后在 Mac 执行 `ditto -x -k YellowTrip.app.zip .`，启动模拟器并执行 `xcrun simctl install booted YellowTrip.app`。真机 IPA 需要下表的三项签名凭据。配齐后可通过 `[deploy all]` 触发重建。
 
-测试 APK 支持 ARM64 和 ARMv7 手机。打开 GitHub Actions → Deploy dev → 对应运行的 Summary → Artifacts，下载 yellow-trip-android 开头的压缩包并解压安装。保留 30 天，下载需要仓库读取权限。仅 OTA 的更新不重新生成 APK。测试签名仅用于开发环境，勿用于商店发布。
+同一个测试 APK 支持 ARM64、ARMv7 手机和 Windows 上使用 x86_64 系统镜像的 Android 模拟器。打开 GitHub Actions → Deploy dev → 对应运行的 Summary → Artifacts，下载 yellow-trip-android 开头的压缩包并解压安装。保留 30 天，下载需要仓库读取权限。仅 OTA 的更新不重新生成 APK。测试签名仅用于开发环境，勿用于商店发布。
 
 每次推送 dev 都会扫描。首次接入时每个没有成功记录的目标全量构建一次。之后按目标比较上次发布的 SHA 和当前 HEAD，包含新增、删除和重命名。规则见 [changes.mjs](./changes.mjs)。
 
