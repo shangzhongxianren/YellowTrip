@@ -11,12 +11,10 @@ const missing = () => new ApiFailure(404, "NOT_FOUND");
 placeManagement.get(path, async (c) =>
   c.json(
     await withDatabase(dbUrl(c), async (sql) => {
-      const countries =
-        await sql`select 'country' kind,id,name,translations,languages from trip.countries order by name`;
-      const cities =
-        await sql`select 'city' kind,id,name,translations,languages,country_id "countryId",lat,lng,radius_km "radiusKm" from trip.cities order by name`;
-      const areas =
-        await sql`select 'area' kind,id,name,translations,languages,city_id "cityId" from trip.regions order by name`;
+      const [{ countries, cities, areas }] = await sql`select
+      coalesce((select jsonb_agg(x order by name) from (select 'country' kind,id,name,translations,languages from trip.countries)x),'[]') countries,
+      coalesce((select jsonb_agg(x order by name) from (select 'city' kind,id,name,translations,languages,country_id "countryId",lat,lng,radius_km "radiusKm" from trip.cities)x),'[]') cities,
+      coalesce((select jsonb_agg(x order by name) from (select 'area' kind,id,name,translations,languages,city_id "cityId" from trip.regions)x),'[]') areas`;
       return S.Places.parse([...countries, ...cities, ...areas]);
     }),
   ),
@@ -156,7 +154,8 @@ export async function regionList(
     q.lng && q.lat
       ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
       : sql`null::gis.geography`;
-  const rows = await sql`select r.id,r.city_id,n.id country_id,to_jsonb(r) area,
+  const rows =
+    await sql`select r.id,r.city_id,n.id country_id,jsonb_build_object('name',r.name,'translations',r.translations,'languages',r.languages) area,
  ${q.locale ? sql`(select jsonb_agg(code) from trip.languages where enabled)` : sql`null`} enabled_codes,
  ${
    includePopular
@@ -165,7 +164,7 @@ export async function regionList(
      : sql`false`
  } popular,
  jsonb_build_object('name',c.name,'translations',c.translations,'languages',c.languages) city,
- to_jsonb(n) country,case when gis.st_dwithin(c.center,${point},c.radius_km*1000) then gis.st_distance(c.center,${point}) end distance
+ jsonb_build_object('name',n.name,'translations',n.translations,'languages',n.languages) country,${q.lng && q.lat ? sql`case when gis.st_dwithin(c.center,${point},c.radius_km*1000) then gis.st_distance(c.center,${point}) end` : sql`null`} distance
  from trip.regions r join trip.cities c on c.id=r.city_id join trip.countries n on n.id=c.country_id
  ${Array.isArray(id) ? sql`where r.id in ${sql(id)}` : id ? sql`where r.id=${id}` : sql``} order by (r.id='sz') desc,n.name,c.name,(r.id=c.id) desc,r.name,r.id`;
   let locatedId: string | null = null,

@@ -11,7 +11,7 @@ import {
   type Bindings,
   type Ctx,
 } from "./http.ts";
-import { withDatabase } from "./database.ts";
+import { withDatabase, uuidParam } from "./database.ts";
 import { catalog, card, type Row } from "./catalog.ts";
 import { userId } from "./feed.ts";
 import { comments, commentMedia, notifyMentions } from "./social.ts";
@@ -118,11 +118,14 @@ showcase.get(route("/api/v1/shops/{shopId}"), async (c) => {
   const { q } = read(c, S.SavedQuery);
   return c.json(
     await withDatabase(dbUrl(c), async (sql) => {
-      const d = await readStore(sql, shopId, true);
-      const rows = await catalog(sql, { shop: shopId, locale: q.locale, user });
-      const summary = await stats(sql, shopId);
+      const [d, rows, summary, codes] = await Promise.all([
+        readStore(sql, shopId, true),
+        catalog(sql, { shop: shopId, locale: q.locale, user }),
+        stats(sql, shopId),
+        q.locale ? languages(sql) : [],
+      ]);
       const localize = translations(
-        new Set((await languages(sql)).map((l) => l.code)),
+        new Set(codes.map((l) => l.code)),
         q.locale,
       );
       const recent = rows.at(-1);
@@ -329,7 +332,7 @@ async function person(sql: postgres.Sql, id: string) {
       avatarUrl: null,
     };
   const [p] =
-    await sql`select id,nickname,avatar_url "avatarUrl",exists(select 1 from trip.staff_access s where s.user_id=p.id and s.enabled and s.role in ('super_admin','admin')) official from trip.profiles p where p.id::text=${id} and p.enabled`;
+    await sql`select id,nickname,avatar_url "avatarUrl",exists(select 1 from trip.staff_access s where s.user_id=p.id and s.enabled and s.role in ('super_admin','admin')) official from trip.profiles p where p.id=${uuidParam(id)} and p.enabled`;
   if (!p) throw missing();
   return S.Author.parse({
     ...p,
@@ -337,10 +340,13 @@ async function person(sql: postgres.Sql, id: string) {
     badge: p.official ? "官方" : null,
   });
 }
+// NULL represents the legacy editorial author. Keep indexed UUIDs uncast.
 const links = (
   sql: postgres.Sql,
-) => sql`select f.user_id::text member,f.author_id::text author from trip.follows f join trip.profiles u on u.id=f.user_id and u.enabled join trip.profiles a on a.id=f.author_id and a.enabled
- union all select f.user_id::text,'editorial' from trip.editorial_followers f join trip.profiles u on u.id=f.user_id and u.enabled`;
+) => sql`select f.user_id member,f.author_id author from trip.follows f join trip.profiles u on u.id=f.user_id and u.enabled join trip.profiles a on a.id=f.author_id and a.enabled
+ union all select f.user_id,null::uuid from trip.editorial_followers f join trip.profiles u on u.id=f.user_id and u.enabled`;
+const authorMatch = (sql: postgres.Sql, id: string) =>
+  id === "editorial" ? sql`author is null` : sql`author=${uuidParam(id)}`;
 showcase.get(route("/api/v1/people/{userId}/connections"), async (c) => {
   const id = c.req.param("userId")!;
   const { q, offset, limit } = read(c, S.ConnectionQuery);
@@ -348,10 +354,10 @@ showcase.get(route("/api/v1/people/{userId}/connections"), async (c) => {
     await withDatabase(dbUrl(c), async (sql) => {
       await person(sql, id);
       const rows =
-        await sql`with links as (${links(sql)}),picked as (select ${q.tab === "fans" ? sql`member as id from links where author` : sql`author as id from links where member`}=${id} order by id limit ${limit + 1} offset ${offset})
- select picked.id,coalesce(p.nickname,'Yellow Trip') nickname,p.avatar_url "avatarUrl",null "cityName",
- case when picked.id='editorial' or (a.enabled and a.role in ('super_admin','admin')) then '官方' end badge
- from picked left join trip.profiles p on p.id::text=picked.id left join trip.staff_access a on a.user_id=p.id order by picked.id`;
+        await sql`with links as (${links(sql)}),picked as (select ${q.tab === "fans" ? sql`member as id from links where ${authorMatch(sql, id)}` : sql`author as id from links where member=${uuidParam(id)}`} order by coalesce(${q.tab === "fans" ? sql`member` : sql`author`}::text,'editorial') limit ${limit + 1} offset ${offset})
+ select coalesce(picked.id::text,'editorial') id,coalesce(p.nickname,'Yellow Trip') nickname,p.avatar_url "avatarUrl",null "cityName",
+ case when picked.id is null or (a.enabled and a.role in ('super_admin','admin')) then '官方' end badge
+ from picked left join trip.profiles p on p.id=picked.id left join trip.staff_access a on a.user_id=p.id order by coalesce(picked.id::text,'editorial')`;
       return S.Connections.parse(page(rows, offset, limit));
     }),
   );
@@ -363,13 +369,14 @@ showcase.get(route("/api/v1/people/{userId}"), async (c) => {
   return c.json(
     await withDatabase(dbUrl(c), async (sql) => {
       const author = await person(sql, id);
-      const [stats] = await sql`with links as (${links(sql)}), visible as (
+      const [stats] =
+        await sql`with links as not materialized (${links(sql)}), visible as not materialized (
  select a.id,a.author_id from trip.articles a left join trip.placements pl on pl.post_id=a.id where a.published_at<=now() and coalesce(pl.recommended,true))
- select (select count(*)::int from links where author=${id}) fans,
- (select count(*)::int from links where member=${id}) following,
- exists(select 1 from links where member=${user ?? null} and author=${id}) "isFollowing",
- (select count(*)::int from trip.interactions i join visible v on v.id=i.post_id where i.liked and coalesce(v.author_id::text,'editorial')=${id}) likes,
- (select count(*)::int from trip.comments m join visible v on v.id=m.post_id where m.user_id::text=${id}) comments`;
+ select (select count(*)::int from links where ${authorMatch(sql, id)}) fans,
+ (select count(*)::int from links where member=${uuidParam(id)}) following,
+ exists(select 1 from links where member=${user ?? null} and ${authorMatch(sql, id)}) "isFollowing",
+ (select count(*)::int from trip.interactions i join visible v on v.id=i.post_id where i.liked and ${id === "editorial" ? sql`v.author_id is null` : sql`v.author_id=${uuidParam(id)}`}) likes,
+ (select count(*)::int from trip.comments m join visible v on v.id=m.post_id where m.user_id=${uuidParam(id)}) comments`;
       const rows = await catalog(sql, {
         person: id,
         activity: q.tab,

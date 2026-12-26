@@ -18,10 +18,9 @@ function handle(error: unknown): never {
   throw error;
 }
 export async function readNavigation(sql: postgres.Sql) {
-  const channels =
-    await sql`select id,title,position from trip.channels order by position,title,id`;
-  const shortcuts =
-    await sql`select id,title,page,position,icon_key "iconKey",icon_url "iconUrl",category,channel_id "channelId" from trip.shortcuts order by page,position`;
+  const [{ channels, shortcuts }] = await sql`select
+ coalesce((select jsonb_agg(c order by position,title,id) from (select id,title,position from trip.channels) c),'[]') channels,
+ coalesce((select jsonb_agg(s order by page,position) from (select id,title,page,position,icon_key "iconKey",icon_url "iconUrl",category,channel_id "channelId" from trip.shortcuts) s),'[]') shortcuts`;
   return S.Navigation.parse({ channels, shortcuts });
 }
 navigation.get(path, async (c) =>

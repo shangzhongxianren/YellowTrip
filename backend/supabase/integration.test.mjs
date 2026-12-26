@@ -44,6 +44,58 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     },
   };
   const app = createApp();
+  const durations = new Map();
+  const paths = JSON.parse(
+    readFileSync(
+      new URL("../../contract/generated/openapi.json", import.meta.url),
+      "utf8",
+    ),
+  ).paths;
+  const benchmarks = Object.entries(paths).flatMap(([path, verbs]) =>
+    Object.keys(verbs).map((v) => ({
+      key: v.toUpperCase() + " " + path,
+      pattern: new RegExp("^" + path.replace(/\{[^}]+\}/g, "[^/]+") + "$"),
+      verb: v.toUpperCase(),
+    })),
+  );
+  const request = app.request.bind(app);
+  app.request = async (path, init, ...args) => {
+    const response = await request(path, init, ...args);
+    if (response.ok) {
+      const op = benchmarks.find(
+        (o) => o.verb === init.method && o.pattern.test(path.split("?")[0]),
+      );
+      assert.ok(op, path);
+      const ms = Number(
+        response.headers.get("Server-Timing")?.match(/worker;dur=(\d+)/)?.[1],
+      );
+      assert.ok(Number.isFinite(ms));
+      const times = durations.get(op.key) ?? [];
+      times.push(ms);
+      durations.set(op.key, times);
+    }
+    return response;
+  };
+  t.after(() => {
+    const rows = benchmarks.map(({ key }) => {
+      const times = durations.get(key) ?? [];
+      return {
+        key,
+        n: times.length,
+        max: times.length ? Math.max(...times) : null,
+        over: times.filter((x) => x >= 250).length,
+      };
+    });
+    console.log(
+      "Isolated worker timings in ms, stubbed Auth, AI and object storage",
+      JSON.stringify(rows),
+    );
+    if (process.env.TRIP_ASSERT_TIMINGS === "1")
+      assert.deepEqual(
+        rows.filter((row) => !row.n || row.over),
+        [],
+      );
+  });
   const exp = Math.floor(Date.now() / 1000) + 3600;
   function account(name, n) {
     const id = "10000000-0000-4000-8000-00000000000" + n;
@@ -82,6 +134,8 @@ test("email registration, Google sign-in, admin isolation and publishing", async
       data.code_verifier === "a".repeat(64)
     )
       return Response.json(admin);
+    if (path === "/auth/v1/logout?scope=local")
+      return new Response(null, { status: 204 });
     if (path === "/auth/v1/user") {
       const session = users.find(
         (x) => "Bearer " + x.access_token === init.headers.Authorization,
@@ -121,6 +175,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     );
     return data;
   }
+  await call("auth/google", { client: "app", challenge: "a".repeat(43) });
   const challenge = await call("auth/code", {
     channel: "email",
     address: reader.user.email,
@@ -739,11 +794,32 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   // Only the disposable test DB gets a user-authored article. Public posting stays disabled.
   const db = postgres(env.HYPERDRIVE.connectionString, { max: 1 });
+  let viewProof, eventProof;
   try {
+    [{ id: viewProof }] =
+      await db`insert into trip.views(post_id,user_id,created_at) values('integration',${uid},now()-interval '4 seconds') returning id`;
+    [{ id: eventProof }] =
+      await db`insert into trip.impressions(campaign_id,post_id,user_id,local_day,created_at) values('paid','integration',${uid},current_date,now()-interval '3 seconds') returning id`;
     await db`insert into trip.articles(id,region_id,author_id,title,place,blocks,published_at) values('reader-post','sz',${uid},'Reader post','','[]',now())`;
   } finally {
     await db.end();
   }
+  for (let pass = 0; pass < 2; pass++) {
+    await call("posts/integration/view", { proof: viewProof }, session.token);
+    await call(
+      "posts/integration/impression",
+      { proof: eventProof },
+      session.token,
+    );
+  }
+  const settled = await readAdmin();
+  assert.equal(settled.shops.find((s) => s.id === "coffee").lockedMinor, 1998);
+  await adminRead("admin/navigation");
+  await call("posts/integration/comments?sort=hot");
+  await call("me/saved", undefined, session.token);
+  await call("me/messages", undefined, session.token);
+  await call("me/messages/unread-count", undefined, session.token);
+  await call("me/messages/read-all", {}, session.token, 200, "PUT");
   for (const kind of ["likes", "saves", "articles", "comments"]) {
     const page = await adminRead(
       "admin/activity?kind=" + kind + "&userId=" + uid,
@@ -1086,4 +1162,5 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   await call(staff, { ...entry, enabled: false }, owner.token, 200, "PUT");
   await call("admin/data", undefined, reviewer.token, 403);
   assert.equal((await call("auth/me", undefined, reviewer.token)).admin, false);
+  await call("auth/logout", {}, session.token);
 });

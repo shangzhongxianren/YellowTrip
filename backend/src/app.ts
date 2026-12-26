@@ -6,7 +6,7 @@ import { cors } from "hono/cors";
 import { showcase } from "./showcase.ts";
 import { social } from "./social.ts";
 import { admin } from "./admin.ts";
-import { feed } from "./feed.ts";
+import { feed, clearRegions } from "./feed.ts";
 import { auth } from "./auth.ts";
 import { ApiFailure, type Bindings } from "./http.ts";
 
@@ -26,6 +26,12 @@ export function createApp(probe = checkPool) {
   app.use("/api/*", async (c, next) => {
     c.header("Cache-Control", "private, no-store");
     await next();
+    if (
+      c.req.method !== "GET" &&
+      c.res.ok &&
+      /^\/api\/v1\/admin\/(regions|languages|articles)(?:\/|$)/.test(c.req.path)
+    )
+      clearRegions(c.env);
   });
   app.onError((error, c) => {
     const requestId = crypto.randomUUID();

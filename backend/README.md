@@ -185,3 +185,11 @@ PUT /api/v1/admin/store-binding 由管理员和超级管理员绑定已注册 Ap
 GET 和 PUT /api/v1/admin/store 通过 revision 检查并发写入，冲突返回 409。每店最多 100 件商品、20 个板块，每个板块最多 24 个项目。金额使用整数分。POST /api/v1/admin/translate-product 仅翻译文字，保留正文结构和图片。未保存译文不会发布。
 
 公开接口 GET /api/v1/people/{userId} 和 /connections 提供个人动态及关系列表。GET /api/v1/shops/{shopId} 和 /products/{productId} 只返回启用店铺、上架商品及匹配语言的内容。店铺底部通过 GET /api/v1/shops/{shopId}/reviews 分页读取店铺直评及商品评价，商品与自定义条目通过带 itemId 的评论接口读取独立评分。文章评论不进入店铺。评价支持 1 至 5 星、匿名和最多六张本人上传的照片。历史无星评论不参与均分。禁言账号不可发布评价或上传评价照片。PUT /api/v1/shops/{shopId}/favorite 按用户、店铺和可选商品 ID 幂等收藏或取消，GET /api/v1/me/store-favorites 返回可见收藏。公开主页沿用文章分发规则，排除草稿和仅专栏可见的文章。
+
+## 接口性能验收
+
+以响应头 `Server-Timing` 中的 `worker` 为服务端处理时间，目标每次小于 250 ms。单独记录包含网络的往返、数据库和认证时间。不要把含外部服务的耗时从总数里扣掉。运行 `node backend/supabase/benchmark.mjs 10` 串行抽样公开接口，可通过 `BENCH_ORIGIN` 选择测试站点，详情会生成正常浏览凭证。失败、超时及超标都会返回非零退出码。
+
+运行 `TRIP_ASSERT_TIMINGS=1 bash backend/supabase/integration.sh` 在一次性数据库里按 OpenAPI 操作统计成功请求，缺失或超标会失败。该环境模拟了 Supabase Auth、AI 和对象存储，不能替代真实登录、上传和翻译测速。CI 默认输出耗时。
+
+无坐标公开地区字典按实例和语言缓存最多 30 秒，当前实例管理端写入地区、语言、文章后清空，其他实例最多滞后 30 秒。定位、权限、关注、曝光与浏览凭证不共享缓存。每分钟运行结算任务，其他 Serverless 部署也需配置同频调度。

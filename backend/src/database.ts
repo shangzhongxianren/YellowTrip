@@ -1,6 +1,13 @@
 import { timed } from "./timing.ts";
 import postgres from "postgres";
 
+// Compare UUID columns natively. Public route IDs may also contain slugs.
+export function uuidParam(value: string) {
+  return /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value)
+    ? value
+    : null;
+}
+
 // Keep socket ownership within one request. The upstream pool reuses physical
 // PostgreSQL connections across isolates and requests.
 export async function withDatabase<T>(

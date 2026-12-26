@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type postgres from "postgres";
 import * as S from "@yellow-trip/contract/schemas";
-import { withDatabase } from "./database.ts";
+import { withDatabase, uuidParam } from "./database.ts";
 import {
   ApiFailure,
   body,
@@ -59,7 +59,7 @@ social.put(route("/api/v1/users/{userId}/follow"), async (c) => {
         return;
       }
       const [profile] =
-        await tx`select id from trip.profiles where id::text=${id} and enabled`;
+        await tx`select id from trip.profiles where id=${uuidParam(id)} and enabled`;
       if (!profile) throw missing();
       if (active) {
         const rows =
@@ -145,15 +145,15 @@ export async function comments(
   },
 ) {
   const rows = await sql`
- select m.*,to_json(m.images) photos,u.avatar_url,u.nickname,r.user_id target,t.nickname target_name,
+ select m.id,m.post_id,m.content,m.user_id,m.created_at,m.root_id,m.reply_to,m.mentions,to_json(m.images) photos,u.avatar_url,u.nickname,r.user_id target,t.nickname target_name,
  (select count(*)::int from trip.comments a where a.root_id=m.id) replies,
  (select count(*)::int from trip.comment_likes l where l.comment_id=m.id) likes,
  exists(select 1 from trip.comment_likes l where l.comment_id=m.id and l.user_id=${user ?? null}) liked
  from trip.comments m join trip.profiles u on u.id=m.user_id join trip.articles p on p.id=m.post_id
  left join trip.comments r on r.id=m.reply_to left join trip.profiles t on t.id=r.user_id
  where p.published_at<=now() and u.enabled
- ${filter.person ? sql`and m.user_id::text=${filter.person}` : sql``}
- ${filter.posts ? sql`and m.post_id in ${sql(filter.posts)}` : filter.id ? sql`and m.id::text=${filter.id}` : filter.root ? sql`and m.root_id::text=${filter.root}` : sql`and m.post_id=${filter.post!} and m.root_id is null`}
+ ${filter.person ? sql`and m.user_id=${uuidParam(filter.person)}` : sql``}
+ ${filter.posts ? sql`and m.post_id in ${sql(filter.posts)}` : filter.id ? sql`and m.id=${uuidParam(filter.id)}` : filter.root ? sql`and m.root_id=${uuidParam(filter.root)}` : sql`and m.post_id=${filter.post!} and m.root_id is null`}
  order by ${filter.hot ? sql`likes desc,` : sql``}m.created_at desc,m.id limit ${filter.limit + 1} offset ${filter.offset}`;
   return rows.map((r) =>
     S.Comment.parse({
@@ -209,7 +209,7 @@ social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
         await tx`select author_id from trip.articles where id=${id} and published_at<=now() for share`;
       if (!post) throw missing();
       const [parent] = data.replyToId
-        ? await tx`select * from trip.comments where id::text=${data.replyToId} and post_id=${id}`
+        ? await tx`select * from trip.comments where id=${uuidParam(data.replyToId)} and post_id=${id}`
         : [];
       if (data.replyToId && !parent) throw missing();
       const { images = [], mentionIds = [] } = data;
@@ -252,7 +252,7 @@ social.put(route("/api/v1/comments/{commentId}/like"), async (c) => {
   const count = await withDatabase(dbUrl(c), (sql) =>
     sql.begin(async (tx) => {
       const [target] =
-        await tx`select m.id from trip.comments m join trip.articles a on a.id=m.post_id join trip.profiles p on p.id=m.user_id where m.id::text=${id} and a.published_at<=now() and p.enabled`;
+        await tx`select m.id from trip.comments m join trip.articles a on a.id=m.post_id join trip.profiles p on p.id=m.user_id where m.id=${uuidParam(id)} and a.published_at<=now() and p.enabled`;
       if (!target) throw missing();
       if (active)
         await tx`insert into trip.comment_likes values(${id},${user}) on conflict do nothing`;
