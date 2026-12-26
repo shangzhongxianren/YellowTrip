@@ -106,6 +106,8 @@ export function useComments(id: string, enabled: boolean) {
       cache.invalidateQueries({ queryKey: ["comments", id] }),
       cache.invalidateQueries({ queryKey: ["replies", id] }),
       cache.invalidateQueries({ queryKey: postKey(id) }),
+      cache.invalidateQueries({ queryKey: ["person"] }),
+      cache.invalidateQueries({ queryKey: ["shop"] }),
     ]);
     return result.comment;
   }

@@ -36,7 +36,7 @@ export async function duration(file: Blob) {
   if (!scale || units === 0n || units > 900n * BigInt(scale)) throw invalid();
   return Math.ceil((Number(units) * 1000) / scale);
 }
-export async function upload(c: Ctx, adminId: string) {
+export async function upload(c: Ctx, adminId: string, shopId?: string) {
   if (Number(c.req.header("content-length") ?? 0) > 52430848) throw invalid();
   const file = (
     await c.req.formData().catch(() => {
@@ -61,7 +61,8 @@ export async function upload(c: Ctx, adminId: string) {
           : type(view, 4) === "ftyp"
             ? "mp4"
             : "";
-  if (!ext) throw invalid();
+  if (!ext || (shopId && (ext === "mp4" || file.size > 5242880)))
+    throw invalid();
   const ms = ext === "mp4" ? await duration(file) : undefined;
   const bucket = c.env.MEDIA,
     origin = c.env.MEDIA_CDN;
@@ -83,7 +84,7 @@ export async function upload(c: Ctx, adminId: string) {
   }
   try {
     await withDatabase(dbUrl(c), async (sql) => {
-      await sql`insert into trip.media(url,duration_ms,operator) values(${url},${ms ?? null},${adminId})`;
+      await sql`insert into trip.media(url,duration_ms,operator,shop_id) values(${url},${ms ?? null},${adminId},${shopId ?? null})`;
     });
   } catch (error) {
     await bucket.delete(key).catch(() => {});

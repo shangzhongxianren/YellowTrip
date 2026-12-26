@@ -1,3 +1,4 @@
+import { useTripNav } from "../../../navigation";
 import { guard } from "../../../auth/store";
 import React from "react";
 import { api } from "../../../api/client";
@@ -26,6 +27,7 @@ export default function PostCard({
   single?: boolean;
   fill?: boolean;
 }) {
+  const nav = useTripNav();
   const { c } = useUI(),
     open = useOpenPost(),
     like = useReaction(p.id, "like");
@@ -143,10 +145,15 @@ export default function PostCard({
         </Label>
       </Tap>
       <View className="flex-row gap-1 items-center px-2">
-        <Avatar size={20} uri={p.author.avatarUrl} />
-        <Label size={12} muted lines={1} style={{ flex: 1 }}>
-          {p.author.nickname}
-        </Label>
+        <Tap
+          className="flex-row gap-1 items-center flex-1"
+          onPress={() => nav.push("Person", { userId: p.author.id })}
+        >
+          <Avatar size={20} uri={p.author.avatarUrl} />
+          <Label size={12} muted lines={1} style={{ flex: 1 }}>
+            {p.author.nickname}
+          </Label>
+        </Tap>
         <IconButton
           icon="heart"
           size="sm"

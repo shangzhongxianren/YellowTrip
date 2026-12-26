@@ -1,3 +1,4 @@
+import { useTripNav } from "../../../navigation";
 import { guard, useAuthStore, logout } from "../../../auth/store";
 import React from "react";
 import { View } from "react-native";
@@ -92,6 +93,7 @@ export function BottomTabs({
   );
 }
 export function Secondary({ tab }: { tab: number }) {
+  const nav = useTripNav();
   const { theme, setTheme } = useTrip(),
     cache = useQueryClient();
   const session = useAuthStore((s) => s.session);
@@ -177,7 +179,14 @@ export function Secondary({ tab }: { tab: number }) {
           </Label>
           {session ? (
             <View className="flex-row items-center justify-between">
-              <Label>{session.nickname}</Label>
+              <Tap
+                onPress={() => nav.push("Person", { userId: session.userId })}
+              >
+                <Label bold>{session.nickname} ›</Label>
+                <Label muted size={12}>
+                  查看个人主页
+                </Label>
+              </Tap>
               <Button
                 label="退出登录"
                 variant="secondary"

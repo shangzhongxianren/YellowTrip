@@ -55,6 +55,7 @@ import { NavigationPage } from "./NavigationPage";
 import { PanelsTopLeft, LayoutGrid } from "lucide-react";
 import { LanguagesPage } from "./Languages";
 import { StaffPage, roles } from "./Staff";
+import { Account, StorePage } from "./StorePage";
 import "./style.css";
 
 const pages = [
@@ -69,6 +70,7 @@ const pages = [
   "语言管理",
   "专栏管理",
   "金刚区",
+  "店铺装修",
 ];
 const icons = [
   LayoutDashboard,
@@ -82,6 +84,7 @@ const icons = [
   Languages,
   PanelsTopLeft,
   LayoutGrid,
+  Store,
 ];
 const paths = [
   "/overview",
@@ -95,6 +98,7 @@ const paths = [
   "/languages",
   "/channels",
   "/shortcuts",
+  "/stores",
 ] as const;
 const pageResources: Record<(typeof paths)[number], Resource> = {
   "/overview": "Dashboard",
@@ -108,6 +112,7 @@ const pageResources: Record<(typeof paths)[number], Resource> = {
   "/languages": "Language",
   "/channels": "Navigation",
   "/shortcuts": "Navigation",
+  "/stores": "Store",
 };
 const root = createRootRoute({
   component: App,
@@ -136,6 +141,13 @@ const editArticle = createRoute({
       postId={editArticle.useParams().postId}
       editRequested
     />
+  ),
+});
+const configure = createRoute({
+  getParentRoute: () => root,
+  path: "/stores/$shopId",
+  component: () => (
+    <Console requested={11} shopId={configure.useParams().shopId} />
   ),
 });
 const wallet = createRoute({
@@ -180,6 +192,7 @@ const router = createRouter({
     article,
     editArticle,
     wallet,
+    configure,
     legacy,
   ]),
   scrollRestoration: true,
@@ -253,7 +266,7 @@ function Console({
   const page = requested;
   const canWrite = ability.can("write", "Article");
   const editing = editRequested && canWrite;
-  const visible = [0, 1, 2, 9, 10, 6, 5, 3, 7, 4, 8].filter((i) =>
+  const visible = [0, 1, 2, 9, 10, 6, 11, 5, 3, 7, 4, 8].filter((i) =>
     ability.can(i === 2 ? "write" : "read", pageResources[paths[i]]),
   );
   useLayoutEffect(() => {
@@ -451,16 +464,7 @@ function Console({
                 {roles[data.operator.role]}
               </small>
 
-              <button
-                className="flex items-center gap-2 border-l pl-4"
-                onClick={signOut}
-                title="退出登录"
-              >
-                <b className="grid size-8 place-items-center rounded-full bg-yellow-200">
-                  {data.operator.name.slice(0, 1)}
-                </b>
-                <span className="hidden sm:inline">{data.operator.name}</span>
-              </button>
+              <Account data={data} editable={ability.can("write", "Self")} />
             </div>
           )}
         </header>
@@ -499,6 +503,17 @@ function Console({
               back={() => navigate(1)}
               publish={canWrite ? () => save(current, true) : undefined}
             />
+          ) : page === 11 ? (
+            <StorePage
+              id={shopId ?? shops[0]?.id}
+              merchant={data.operator.role === "merchant"}
+              choose={(id) =>
+                void router.navigate({
+                  to: "/stores/$shopId",
+                  params: { shopId: id },
+                })
+              }
+            />
           ) : page === 9 || page === 10 ? (
             <NavigationPage
               key={page}
@@ -515,7 +530,15 @@ function Console({
           ) : page === 4 ? (
             <PlacesPage />
           ) : page === 6 ? (
-            <Management onRecharge={recharge} />
+            <Management
+              configure={(id) =>
+                void router.navigate({
+                  to: "/stores/$shopId",
+                  params: { shopId: id },
+                })
+              }
+              onRecharge={recharge}
+            />
           ) : page === 5 && !shops[shop] ? (
             <Card>
               暂无对应商户<Button onClick={() => navigate(6)}>管理商户</Button>

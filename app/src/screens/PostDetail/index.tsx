@@ -36,8 +36,7 @@ export default function PostDetail(
   props: StackScreenProps<Routes, "PostDetail">,
 ) {
   const { post } = props.route.params,
-    id = post.id,
-    author = post.author;
+    id = post.id;
   const { c, width, fontScale } = useUI(),
     header = Math.max(56, Math.ceil(42 * fontScale + 10)),
     insets = useSafeAreaInsets();
@@ -53,7 +52,8 @@ export default function PostDetail(
     queryKey: [...postKey(id), point, uid, post.channelId],
     queryFn: () => api.detail(id, point, post.channelId),
   });
-  const p = detail.data;
+  const p = detail.data,
+    author = p?.author ?? post.author;
   React.useEffect(() => {
     const proof = p?.viewId;
     if (!proof || !focused) return;
@@ -81,7 +81,9 @@ export default function PostDetail(
     mutationFn: () => api.follow(author.id, !p?.viewer.isFollowing),
     onSuccess: () =>
       Promise.all([
-        cache.invalidateQueries({ queryKey: postKey(id) }),
+        cache.invalidateQueries({ queryKey: ["post"] }),
+        cache.invalidateQueries({ queryKey: ["person"] }),
+        cache.invalidateQueries({ queryKey: ["connections"] }),
         cache.invalidateQueries({ queryKey: ["feed"] }),
       ]),
   });
@@ -138,16 +140,41 @@ export default function PostDetail(
                 accessibilityLabel="返回"
                 onPress={back}
               />
-              <Avatar uri={author.avatarUrl} size={34} />
-              <View className="flex-1 pl-1">
-                <Label bold lines={1}>
-                  {author.nickname}
-                </Label>
-                <Label lines={1} muted size={11}>
-                  {[author.cityName, author.badge].filter(Boolean).join(" · ")}
-                </Label>
-              </View>
-              {author.id !== "editorial" && author.id !== uid && (
+              <Tap
+                className="flex-1 flex-row items-center gap-1"
+                onPress={() =>
+                  props.navigation.push("Person", { userId: author.id })
+                }
+              >
+                <Avatar uri={author.avatarUrl} size={34} />
+                <View className="flex-1 pl-1">
+                  <Label bold lines={1}>
+                    {author.nickname}
+                  </Label>
+                  {author.badge === "官方" ? (
+                    <Label
+                      bold
+                      size={10}
+                      color="#874607"
+                      style={{
+                        alignSelf: "flex-start",
+                        paddingHorizontal: 6,
+                        borderRadius: 5,
+                        backgroundColor: "#FFE8A0",
+                      }}
+                    >
+                      ✓ 官方
+                    </Label>
+                  ) : (
+                    <Label lines={1} muted size={11}>
+                      {[author.cityName, author.badge]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Label>
+                  )}
+                </View>
+              </Tap>
+              {author.id !== uid && (
                 <Button
                   size="sm"
                   variant={p?.viewer.isFollowing ? "secondary" : "primary"}

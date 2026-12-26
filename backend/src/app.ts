@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { ApiError } from "@yellow-trip/contract/schemas";
 import { checkPool } from "./database.ts";
 import { cors } from "hono/cors";
+import { showcase } from "./showcase.ts";
 import { social } from "./social.ts";
 import { admin } from "./admin.ts";
 import { feed } from "./feed.ts";
@@ -50,6 +51,7 @@ export function createApp(probe = checkPool) {
   app.route("/", admin);
   app.route("/", feed);
   app.route("/", social);
+  app.route("/", showcase);
   app.get("/health", (c) => c.json({ ok: true }));
   app.get("/ready", async (c) => {
     const connection = c.env?.HYPERDRIVE?.connectionString;

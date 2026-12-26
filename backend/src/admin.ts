@@ -1,6 +1,7 @@
 import { adminAbility } from "@yellow-trip/contract/permissions";
 import { allowsRequest } from "./permissions.ts";
 import { Hono } from "hono";
+import { sql as query } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import * as S from "@yellow-trip/contract/schemas";
 import {
@@ -12,6 +13,7 @@ import {
   type Bindings,
 } from "./http.ts";
 import { userManagement } from "./users.ts";
+import { storeManagement } from "./storefront.ts";
 import { navigation } from "./navigation.ts";
 import { translations } from "./translations.ts";
 import { placeManagement } from "./places.ts";
@@ -42,6 +44,7 @@ admin.use("/api/v1/admin/*", async (c, next) => {
   c.set("operator", staff);
   await next();
 });
+admin.route("/", storeManagement);
 admin.route("/", userManagement);
 admin.route("/", placeManagement);
 admin.route("/", translations);
@@ -69,12 +72,27 @@ admin.on(["POST", "PUT"], staffPath, async (c) => {
   return c.json({ ok: true });
 });
 admin.post(route("/api/v1/admin/media"), async (c) =>
-  upload(c, c.get("adminId")),
+  upload(c, c.get("adminId"), c.get("operator").shopId),
 );
 admin.get(route("/api/v1/admin/data"), async (c) => {
   const result = await withDatabase(dbUrl(c), async (sql) => {
     const operator = c.get("operator");
     const identity = c.get("identity");
+    if (operator.role === "merchant") {
+      const shops =
+        await sql`select s.id,s.region,s.name,s.category,s.address,s.active,0 "balanceMinor",0 "lockedMinor" from trip.shops s join trip.merchant_access m on m.shop_id=s.id where m.user_id=${identity.userId} and s.id=${operator.shopId!}`;
+      if (!shops.length) throw forbidden();
+      return S.AdminData.parse({
+        operator,
+        identity,
+        shops,
+        articles: [],
+        users: [],
+        receipts: [],
+        campaigns: [],
+        metrics: [],
+      });
+    }
     const ability = c.get("ability");
     const review =
       ability.cannot("read", "Dashboard") ||
@@ -133,12 +151,18 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
 });
 admin.put(route("/api/v1/admin/shops"), async (c) => {
   const data = await body(c, S.ShopInput);
-  await withDatabase(dbUrl(c), async (sql) => {
-    await drizzle(sql)
-      .insert(shops)
-      .values(data)
-      .onConflictDoUpdate({ target: shops.id, set: data });
-  });
+  await withDatabase(dbUrl(c), (sql) =>
+    drizzle(sql).transaction(async (tx) => {
+      await tx
+        .insert(shops)
+        .values(data)
+        .onConflictDoUpdate({ target: shops.id, set: data });
+      // Storefront edits also include the name, address and business category.
+      await tx.execute(
+        query`insert into trip.storefronts(shop_id,revision,design) values(${data.id},1,'{}'::jsonb) on conflict(shop_id) do update set revision=trip.storefronts.revision+1,updated_at=now()`,
+      );
+    }),
+  );
   return c.json({ ok: true });
 });
 // Existing project-owned preview files are not user uploads.
@@ -239,8 +263,8 @@ admin.put(route("/api/v1/admin/articles"), async (c) => {
  on conflict(id) do update set title=excluded.title,shop_id=excluded.shop_id,region_id=excluded.region_id,place=excluded.place,
  lat=excluded.lat,lng=excluded.lng,maps=excluded.maps,video=excluded.video,blocks=excluded.blocks,weight=excluded.weight,
  updated_at=now(),published_at=coalesce(trip.articles.published_at,excluded.published_at)`;
-      await tx`insert into trip.placements(post_id,channel_id,category_id,recommended,author_rating)
- values(${p.id},${p.channelId ?? null},${p.categoryId ?? null},${p.recommended ?? true},${p.authorRating ?? null})
+      await tx`insert into trip.placements(official,post_id,channel_id,category_id,recommended,author_rating)
+ values(true,${p.id},${p.channelId ?? null},${p.categoryId ?? null},${p.recommended ?? true},${p.authorRating ?? null})
  on conflict(post_id) do update set channel_id=${p.channelId === undefined ? tx`trip.placements.channel_id` : tx`excluded.channel_id`},
  category_id=${p.categoryId === undefined ? tx`trip.placements.category_id` : tx`excluded.category_id`},
  recommended=${p.recommended === undefined ? tx`trip.placements.recommended` : tx`excluded.recommended`},

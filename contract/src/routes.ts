@@ -12,6 +12,64 @@ const post = z.object({ postId: s.Id });
 const toggle = { ...json(s.Toggle), required: true };
 export const routes = [
   createRoute({
+    method: "put",
+    path: "/api/v1/admin/store-binding",
+    request: { body: { ...json(s.StoreBinding), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/profile",
+    request: { body: { ...json(s.EditProfile), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/admin/store",
+    request: { query: s.StoreKey },
+    responses: ok(s.StoreDesign),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/store",
+    request: { body: { ...json(s.StoreDesign), required: true } },
+    responses: ok(s.StoreDesign),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/admin/translate-product",
+    request: { body: { ...json(s.TranslateProduct), required: true } },
+    responses: ok(s.ProductCopy),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/people/{userId}",
+    request: { params: z.object({ userId: s.Id }), query: s.PeopleQuery },
+    responses: ok(s.PersonPage),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/people/{userId}/connections",
+    request: { params: z.object({ userId: s.Id }), query: s.ConnectionQuery },
+    responses: ok(s.Connections),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/shops/{shopId}",
+    request: { params: s.StoreKey, query: s.SavedQuery },
+    responses: ok(s.StorePage),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/shops/{shopId}/products/{productId}",
+    request: {
+      params: s.StoreKey.extend({ productId: s.Id }),
+      query: z.object({ locale: s.Language.optional() }),
+    },
+    responses: ok(s.ProductDetail),
+  }),
+
+  createRoute({
     method: "get",
     path: "/api/v1/admin/navigation",
     responses: ok(s.Navigation),

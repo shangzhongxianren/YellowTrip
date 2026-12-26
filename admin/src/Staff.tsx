@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { loadStaff, saveStaff } from "./api";
 
 export const roles = {
+  merchant: "商家",
   super_admin: "超级管理员",
   admin: "管理员",
   reviewer: "审核人员",

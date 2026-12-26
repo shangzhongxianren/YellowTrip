@@ -85,8 +85,10 @@ export function RegionPicker({
 }
 
 export function Management({
+  configure,
   onRecharge,
 }: {
+  configure: (id: string) => void;
   onRecharge: (index: number) => void;
 }) {
   const { areas, label, query } = useAreas();
@@ -263,6 +265,9 @@ export function Management({
                       </span>
                     </td>
                     <td>
+                      <Button variant="ghost" onClick={() => configure(s.id!)}>
+                        店铺详情
+                      </Button>
                       <Button variant="ghost" onClick={() => open(s.i)}>
                         编辑
                       </Button>

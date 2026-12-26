@@ -11,11 +11,18 @@ export const profiles = trip.table("profiles", {
   id: uuid().primaryKey(),
   nickname: text().notNull(),
   avatar: integer(),
+  avatarUrl: text("avatar_url"),
   enabled: boolean().notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true })
     .defaultNow()
     .notNull(),
 });
+export const merchantAccess = trip
+  .view("merchant_access", {
+    userId: uuid("user_id").notNull(),
+    shopId: text("shop_id").notNull(),
+  })
+  .existing();
 export const staffAccess = trip
   .view("staff_access", {
     name: text().notNull(),

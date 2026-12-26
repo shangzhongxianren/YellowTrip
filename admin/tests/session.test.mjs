@@ -23,6 +23,7 @@ test("reload, temporary auth failure, permission change and revocation", async (
   };
   const session = { ...identity, token: "test", expiresAt: Date.now() + 60000 };
   let status = 200;
+  let merchant = false;
   t.mock.method(globalThis, "fetch", async (req) => {
     const path = new URL(req.url).pathname;
     if (path.endsWith("/verify")) return Response.json(session);
@@ -31,7 +32,9 @@ test("reload, temporary auth failure, permission change and revocation", async (
     if (status === 200 && path.endsWith("/data"))
       return Response.json({
         identity,
-        operator: { role: "admin", name: "Owner" },
+        operator: merchant
+          ? { role: "merchant", name: "Owner", shopId: "coffee" }
+          : { role: "admin", name: "Owner" },
         shops: [],
         articles: [],
         users: [],
@@ -76,6 +79,14 @@ test("reload, temporary auth failure, permission change and revocation", async (
   assert.equal(api.queryClient.getQueryData(["admin", "owner"]), undefined);
   status = 200;
   await api.verify("challenge", "123456");
+  identity.admin = false;
+  merchant = true;
+  await reload(200);
+  assert.equal(state().session.userId, "owner");
+  assert.equal(
+    api.queryClient.getQueryData(["admin", "owner"]).operator.shopId,
+    "coffee",
+  );
   await reload(401);
   assert.equal(state().session, undefined);
   assert.equal(state().retryRestore, false);

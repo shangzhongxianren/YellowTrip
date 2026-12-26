@@ -51,6 +51,44 @@ client.use({
   },
 });
 export const api = {
+  person: (
+    userId: string,
+    tab: "posts" | "likes" | "comments",
+    cursor?: string,
+  ) =>
+    parse(
+      client.GET("/api/v1/people/{userId}", {
+        params: {
+          path: { userId },
+          query: { tab, cursor, locale: regionLocale },
+        },
+      }),
+      S.PersonPage,
+    ),
+  connections: (userId: string, tab: "fans" | "following", cursor?: string) =>
+    parse(
+      client.GET("/api/v1/people/{userId}/connections", {
+        params: { path: { userId }, query: { tab, cursor } },
+      }),
+      S.Connections,
+    ),
+  shop: (shopId: string, cursor?: string) =>
+    parse(
+      client.GET("/api/v1/shops/{shopId}", {
+        params: { path: { shopId }, query: { cursor, locale: regionLocale } },
+      }),
+      S.StorePage,
+    ),
+  product: (shopId: string, productId: string) =>
+    parse(
+      client.GET("/api/v1/shops/{shopId}/products/{productId}", {
+        params: {
+          path: { shopId, productId },
+          query: { locale: regionLocale },
+        },
+      }),
+      S.ProductDetail,
+    ),
   me: () => parse(client.GET("/api/v1/auth/me"), S.Identity),
   logout: (access: string) =>
     parse(

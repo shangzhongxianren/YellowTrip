@@ -7,12 +7,31 @@ import { allowsRequest } from "./permissions.ts";
 test("every admin endpoint requires an explicit grant", () => {
   const endpoints = routes.filter((r) => r.path.startsWith("/api/v1/admin/"));
   assert.ok(endpoints.length);
-  for (const role of [undefined, "reviewer", "admin", "super_admin"] as const) {
+  for (const role of [
+    undefined,
+    "merchant",
+    "reviewer",
+    "admin",
+    "super_admin",
+  ] as const) {
     const ability = adminAbility(role);
+    if (role === "merchant") {
+      assert.equal(ability.can("read", "Language"), false);
+      assert.equal(ability.can("read", "LanguageOptions"), true);
+    }
     for (const route of endpoints) {
       const method = route.method.toUpperCase();
       const allowed =
         role === "super_admin" ||
+        (role === "merchant" &&
+          [
+            "GET /api/v1/admin/data",
+            "GET /api/v1/admin/store",
+            "PUT /api/v1/admin/store",
+            "POST /api/v1/admin/translate-product",
+            "GET /api/v1/admin/languages",
+            "POST /api/v1/admin/media",
+          ].includes(method + " " + route.path)) ||
         (role === "admin" &&
           route.path !== "/api/v1/admin/staff" &&
           (method === "GET" || route.path !== "/api/v1/admin/languages")) ||

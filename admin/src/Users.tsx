@@ -1,3 +1,4 @@
+import { BindStore } from "./StorePage";
 import { SkeletonRows, ActivitySkeleton } from "./ListSkeleton";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -228,6 +229,7 @@ export function UsersPage() {
                     )}
                   </td>
                   <td>
+                    <BindStore key={user.shopId} user={user} />
                     <Button
                       variant="outline"
                       size="sm"

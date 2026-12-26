@@ -58,6 +58,8 @@ export function useReaction(id: string, type: "like" | "save") {
     onSettled: () =>
       Promise.all([
         cache.invalidateQueries({ queryKey: postKey(id) }),
+        cache.invalidateQueries({ queryKey: ["person"] }),
+        cache.invalidateQueries({ queryKey: ["shop"] }),
         cache.invalidateQueries({ queryKey: ["feed"] }),
         cache.invalidateQueries({ queryKey: ["saved"] }),
       ]),

@@ -1,3 +1,4 @@
+import { useTripNav } from "../../../navigation";
 import { Skeleton } from "../../../components/Skeleton";
 import Animated from "react-native-reanimated";
 import { Linking, Alert } from "react-native";
@@ -85,6 +86,7 @@ export function Review({
   changeSort: () => void;
   mediaStyle: { opacity: number };
 }) {
+  const nav = useTripNav();
   const { width, c, size } = useUI(),
     [index, setIndex] = useState(0);
   const blocks = p?.blocks;
@@ -256,13 +258,15 @@ export function Review({
               </View>
             )}
             {m && (
-              <Tap
-                accessibilityLabel={"在 Google 地图中打开 " + m.name}
-                onPress={openMap}
+              <View
                 className="rounded-xl gap-3 p-3"
                 style={{ backgroundColor: c.soft }}
               >
-                <View className="flex-row items-center gap-3">
+                <Tap
+                  accessibilityLabel={"进入店铺 " + m.name}
+                  onPress={() => nav.push("Shop", { shopId: m.id })}
+                  className="flex-row items-center gap-3"
+                >
                   <View
                     className="rounded-lg overflow-hidden"
                     style={{ width: size(62), height: size(62) }}
@@ -307,8 +311,10 @@ export function Review({
                     </View>
                   </View>
                   <Icon name="next" size={16} color={c.sub} />
-                </View>
-                <View
+                </Tap>
+                <Tap
+                  onPress={openMap}
+                  accessibilityLabel={"在 Google 地图中打开 " + m.name}
                   className="flex-row items-center gap-1"
                   style={{
                     borderTopWidth: 1,
@@ -323,8 +329,8 @@ export function Review({
                   <Label color={c.gold} size={12} bold>
                     Google 地图 ↗
                   </Label>
-                </View>
-              </Tap>
+                </Tap>
+              </View>
             )}
             <Label muted size={12}>
               {p.publishedAt.slice(0, 10)} · 发布于{p.publishRegion}

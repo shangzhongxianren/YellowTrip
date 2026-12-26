@@ -61,6 +61,16 @@ async function test() {
   assert.equal(S.NewComment.safeParse({ content: "   " }).success, false);
   const post = await api.detail("0");
   assert.equal(post.commentCount, 11);
+  const person = await api.person(post.author.id, "posts");
+  assert.ok(person.items.some((i) => i.post.id === post.id));
+  assert.ok((await api.person(post.author.id, "comments")).items.length);
+  assert.ok((await api.connections(post.author.id, "fans")).items.length);
+  const shop = await api.shop(post.merchant.id);
+  assert.equal(shop.items.length, 11);
+  assert.ok(shop.sections.length);
+  const product = await api.product(shop.shopId, shop.products[0].id);
+  assert.equal(product.priceMinor, 4200);
+  assert.equal(product.blocks[2].kind, "image");
   assert.equal(post.merchant.distanceM, 800);
   const root = (await api.comments(post.id, "hot")).items[0];
   const replies = await api.replies(root.id);

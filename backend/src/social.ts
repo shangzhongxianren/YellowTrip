@@ -45,6 +45,13 @@ social.put(route("/api/v1/users/{userId}/follow"), async (c) => {
   if (uid === id) throw invalid();
   await withDatabase(dbUrl(c), (sql) =>
     sql.begin(async (tx) => {
+      if (id === "editorial") {
+        if (active)
+          await tx`insert into trip.editorial_followers(user_id) values(${uid}) on conflict do nothing`;
+        else
+          await tx`delete from trip.editorial_followers where user_id=${uid}`;
+        return;
+      }
       const [profile] =
         await tx`select id from trip.profiles where id::text=${id} and enabled`;
       if (!profile) throw missing();
@@ -80,11 +87,13 @@ const author = (id: string, nickname: string) => ({
   cityName: null,
   badge: null,
 });
-async function comments(
+export async function comments(
   sql: postgres.Sql,
   user: string | undefined,
   filter: {
     post?: string;
+    posts?: string[];
+    person?: string;
     root?: string;
     id?: string;
     hot?: boolean;
@@ -93,21 +102,22 @@ async function comments(
   },
 ) {
   const rows = await sql`
- select m.*,u.nickname,r.user_id target,t.nickname target_name,
+ select m.*,u.avatar_url,u.nickname,r.user_id target,t.nickname target_name,
  (select count(*)::int from trip.comments a where a.root_id=m.id) replies,
  (select count(*)::int from trip.comment_likes l where l.comment_id=m.id) likes,
  exists(select 1 from trip.comment_likes l where l.comment_id=m.id and l.user_id=${user ?? null}) liked
  from trip.comments m join trip.profiles u on u.id=m.user_id join trip.articles p on p.id=m.post_id
  left join trip.comments r on r.id=m.reply_to left join trip.profiles t on t.id=r.user_id
  where p.published_at<=now() and u.enabled
- ${filter.id ? sql`and m.id::text=${filter.id}` : filter.root ? sql`and m.root_id::text=${filter.root}` : sql`and m.post_id=${filter.post!} and m.root_id is null`}
+ ${filter.person ? sql`and m.user_id::text=${filter.person}` : sql``}
+ ${filter.posts ? sql`and m.post_id in ${sql(filter.posts)}` : filter.id ? sql`and m.id::text=${filter.id}` : filter.root ? sql`and m.root_id::text=${filter.root}` : sql`and m.post_id=${filter.post!} and m.root_id is null`}
  order by ${filter.hot ? sql`likes desc,` : sql``}m.created_at desc,m.id limit ${filter.limit + 1} offset ${filter.offset}`;
   return rows.map((r) =>
     S.Comment.parse({
       id: r.id,
       postId: r.post_id,
       content: r.content,
-      author: author(r.user_id, r.nickname),
+      author: { ...author(r.user_id, r.nickname), avatarUrl: r.avatar_url },
       createdAt: r.created_at.toISOString(),
       rootId: r.root_id,
       replyTo: r.reply_to

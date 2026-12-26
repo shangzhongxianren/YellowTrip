@@ -6,9 +6,14 @@ import type { Card } from "@yellow-trip/contract/schemas";
 export type Frame = { x: number; y: number; width: number; height: number };
 export type Routes = {
   Home: undefined;
+  Person: { userId: string };
+  Connections: { userId: string; tab: "fans" | "following" };
+  Shop: { shopId: string };
+  Product: { shopId: string; productId: string };
   PostDetail: { post: Card; origin: Frame; sourceKey: string };
 };
 // The home and detail screens share the same safe-area origin.
+export const useTripNav = () => useNavigation<StackNavigationProp<Routes>>();
 export const homeRoot = createRef<View>();
 export function measureCard(
   node: View,

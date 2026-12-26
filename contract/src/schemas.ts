@@ -316,7 +316,133 @@ export const Verification = z.union([
   Session,
   z.object({ ticket: Id, registrationToken: Name }),
 ]);
-export const Identity = Profile.extend({ userId: Id, admin: z.boolean() });
+export const Identity = Profile.extend({
+  userId: Id,
+  admin: z.boolean(),
+  avatarUrl: url.nullable().optional(),
+});
+export const EditProfile = z.strictObject({
+  nickname: Profile.shape.nickname,
+  avatarUrl: url.nullable(),
+});
+const titleText = z.string().trim().min(1).max(100);
+export const ProductCopy = z.object({
+  name: titleText,
+  category: z.string().trim().min(1).max(40),
+  summary: z.string().trim().max(240),
+  blocks: z
+    .array(
+      z.discriminatedUnion("kind", [
+        z.object({ kind: z.literal("image"), url }),
+        z.object({
+          kind: z.enum(["heading", "paragraph", "quote", "bullet"]),
+          text: z.string().trim().min(1).max(2000),
+          bold: z.boolean(),
+          italic: z.boolean(),
+        }),
+      ]),
+    )
+    .max(40),
+});
+export const TranslateProduct = z.object({
+  code: Language,
+  source: ProductCopy,
+});
+export const ProductSummary = z.object({
+  id: Id,
+  cover: url.nullable(),
+  priceMinor: Count.max(999999999),
+  currency: z.enum(["CNY", "USD", "THB", "HKD", "EUR", "SGD", "MYR"]),
+  ...ProductCopy.omit({ blocks: true }).shape,
+});
+export const ProductDetail = ProductSummary.extend({
+  blocks: ProductCopy.shape.blocks,
+  shopId: Id,
+  shopName: Name,
+});
+export const ProductInput = ProductSummary.pick({
+  id: true,
+  cover: true,
+  priceMinor: true,
+  currency: true,
+}).extend({
+  active: z.boolean(),
+  source: ProductCopy,
+  translations: z.record(Language, ProductCopy),
+});
+export const ShopSection = z.object({
+  id: Id,
+  kind: z.enum(["team", "food", "gallery", "feature"]),
+  title: titleText,
+  items: z
+    .array(
+      z.object({
+        id: Id,
+        name: titleText,
+        description: z.string().trim().max(300),
+        image: url.nullable(),
+        tag: z.string().trim().max(24),
+      }),
+    )
+    .min(1)
+    .max(24),
+});
+export const StoreKey = z.object({ shopId: Id });
+export const StoreDesign = StoreKey.extend({
+  name: z.string().trim().min(1).max(80),
+  address: z.string().trim().max(250),
+  category: z.string().trim().min(1).max(80),
+  revision: Count,
+  cover: url.nullable(),
+  intro: z.string().trim().max(300),
+  hours: z.string().trim().max(80),
+  products: z.array(ProductInput).max(100),
+  sections: z.array(ShopSection).max(20),
+});
+export const ActivityEntry = z.object({
+  post: PostCard,
+  comment: Comment.optional(),
+});
+export const PeopleQuery = SavedQuery.extend({
+  tab: z.enum(["posts", "likes", "comments"]),
+});
+export const PersonPage = Page(ActivityEntry).extend({
+  author: Author,
+  cover: url.nullable(),
+  fans: Count,
+  following: Count,
+  likes: Count,
+  comments: Count,
+  isFollowing: z.boolean(),
+});
+export const ConnectionQuery = Paging.extend({
+  tab: z.enum(["fans", "following"]),
+});
+export const Connections = Page(Author);
+export const StorePage = Page(ActivityEntry).extend({
+  shopId: Id,
+  name: Name,
+  address: z.string(),
+  category: Name,
+  maps: url,
+  cover: url.nullable(),
+  intro: z.string(),
+  hours: z.string(),
+  rating: z.number().nullable(),
+  comments: Count,
+  posts: z.array(PostCard),
+  products: z.array(ProductSummary),
+  sections: StoreDesign.shape.sections,
+});
+export type Design = z.infer<typeof StoreDesign>;
+export type Product = z.infer<typeof ProductInput>;
+export type Copy = z.infer<typeof ProductCopy>;
+export type SectionBlock = z.infer<typeof ShopSection>;
+export type Person = z.infer<typeof PersonPage>;
+export type Store = z.infer<typeof StorePage>;
+export type Activity = z.infer<typeof ActivityEntry>;
+export type Goods = z.infer<typeof ProductDetail>;
+
 export const GoogleStart = z.object({
   client: z.enum(["admin", "app"]),
   challenge: z.string().regex(/^[a-zA-Z0-9_-]{43}$/),
@@ -386,7 +512,12 @@ export const UserSearch = z.object({
   q: z.string().trim().max(254).optional(),
   page: PageNumber,
 });
+export const StoreBinding = z.strictObject({
+  userId: z.uuid(),
+  shopId: Id.nullable(),
+});
 export const AppUser = z.object({
+  shopId: Id.nullable().optional(),
   userId: z.uuid(),
   nickname: Name,
   email: z.string(),
@@ -508,7 +639,11 @@ export const StaffList = z.array(StaffMember);
 export type Staff = z.infer<typeof StaffMember>;
 export const AdminData = z.object({
   identity: Identity.optional(),
-  operator: z.object({ name: Name, role: StaffRole }),
+  operator: z.object({
+    name: Name,
+    role: z.union([StaffRole, z.literal("merchant")]),
+    shopId: Id.optional(),
+  }),
   shops: z.array(ShopRow),
   articles: z.array(ArticleRow),
   users: z.array(Identity),
@@ -529,6 +664,10 @@ export const errors = {
   PLACE_LINKED: [
     "Place has dependencies.",
     "请先移除关联的下级地区、商户或文章，再删除该地区",
+  ],
+  STORE_CONFLICT: [
+    "Store changed. Reload before saving.",
+    "店铺信息已更新或名称重复，请刷新后重试。",
   ],
   STAFF_CONFLICT: [
     "Staff email is already registered or protected.",

@@ -5,6 +5,10 @@ const ability_1 = require("@casl/ability");
 function adminAbility(role) {
     const operations = [
         "Article",
+        "Store",
+        "Session",
+        "Media",
+        "Self",
         "Navigation",
         "Dashboard",
         "User",
@@ -17,9 +21,17 @@ function adminAbility(role) {
     return new ability_1.Ability(role === "super_admin" || role === "admin"
         ? [
             { action: ["read", "write"], subject: operations },
-            { action: "read", subject: "Language" },
+            { action: "read", subject: ["Language", "LanguageOptions"] },
         ]
-        : role === "reviewer"
-            ? [{ action: "read", subject: "Article" }]
-            : []);
+        : role === "merchant"
+            ? [
+                {
+                    action: "read",
+                    subject: ["Session", "Store", "LanguageOptions"],
+                },
+                { action: "write", subject: ["Store", "Media"] },
+            ]
+            : role === "reviewer"
+                ? [{ action: "read", subject: ["Article", "Session"] }]
+                : []);
 }

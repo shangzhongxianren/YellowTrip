@@ -202,7 +202,13 @@ export function IconButton({
     </Tap>
   );
 }
-function RemotePhoto({ uri }: { uri: string }) {
+function RemotePhoto({
+  uri,
+  onRatio,
+}: {
+  uri: string;
+  onRatio?: (ratio: number) => void;
+}) {
   const [state, set] = React.useState<"pending" | "ready" | "failed">(
     "pending",
   );
@@ -231,6 +237,10 @@ function RemotePhoto({ uri }: { uri: string }) {
           cachePolicy="memory-disk"
           style={{ width: "100%", height: "100%" }}
           contentFit="cover"
+          onLoad={({ source }) => {
+            if (source.width && source.height)
+              onRatio?.(source.height / source.width);
+          }}
           onDisplay={() => set("ready")}
           onError={() => set("failed")}
         />
@@ -239,11 +249,19 @@ function RemotePhoto({ uri }: { uri: string }) {
   );
 }
 // A single cached local atlas supplies the nine design fixtures.
-export function Photo({ uri, ratio = 1 }: { uri: string; ratio?: number }) {
+export function Photo({
+  uri,
+  ratio = 1,
+  onRatio,
+}: {
+  uri: string;
+  ratio?: number;
+  onRatio?: (ratio: number) => void;
+}) {
   const tile = /^https:\/\/mock\.yellowtrip\.example\/photos\/([0-8])$/.exec(
     uri,
   );
-  if (!tile) return <RemotePhoto key={uri} uri={uri} />;
+  if (!tile) return <RemotePhoto key={uri} uri={uri} onRatio={onRatio} />;
   const id = Number(tile[1]);
   const scale = Math.max(1, ratio) * 1.018;
   return (

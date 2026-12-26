@@ -352,6 +352,195 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     ).count,
     1,
   );
+  const editProfile = { nickname: "阿旅", avatarUrl: photo.url };
+  await call(
+    "admin/profile",
+    { ...editProfile, userId: session.userId },
+    owner.token,
+    400,
+    "PUT",
+  );
+  await call("admin/profile", editProfile, owner.token, 200, "PUT");
+  const identityPost = await call("posts/integration");
+  assert.equal(identityPost.author.badge, "官方");
+  assert.equal(identityPost.author.nickname, editProfile.nickname);
+  assert.equal(identityPost.author.avatarUrl, photo.url);
+  assert.equal(identityPost.author.cityName, null);
+  const people = "people/" + owner.userId;
+  const followPath = "users/" + owner.userId + "/follow";
+  await call(followPath, { active: true }, session.token, 200, "PUT");
+  const profile = await call(people + "?tab=posts", undefined, session.token);
+  assert.ok(profile.isFollowing && profile.fans === 1 && profile.likes === 1);
+  assert.equal(
+    (await call(people + "/connections?tab=fans")).items[0].id,
+    session.userId,
+  );
+  assert.equal(
+    (await call("people/" + session.userId + "/connections?tab=following"))
+      .items[0].id,
+    owner.userId,
+  );
+  assert.equal(
+    (await call("people/" + session.userId + "?tab=comments")).items[0].comment
+      .content,
+    "hello",
+  );
+  assert.equal(
+    (await call("people/" + session.userId + "?tab=likes")).items[0].post.id,
+    "integration",
+  );
+  await call(followPath, { active: false }, session.token, 200, "PUT");
+  await call(
+    "users/editorial/follow",
+    { active: true },
+    session.token,
+    200,
+    "PUT",
+  );
+  assert.ok(
+    (await call("posts/coffee", undefined, session.token)).viewer.isFollowing,
+  );
+  await call(
+    "users/editorial/follow",
+    { active: false },
+    session.token,
+    200,
+    "PUT",
+  );
+  const assign = (shopId, token = owner.token, status = 200) =>
+    call(
+      "admin/store-binding",
+      { userId: session.userId, shopId },
+      token,
+      status,
+      "PUT",
+    );
+  const otherShop = boot.shops.find((s) => s.id !== "coffee");
+  const storePath = "admin/store?shopId=coffee";
+  await assign("coffee");
+  const restricted = await call("admin/data", undefined, session.token);
+  assert.equal(restricted.operator.role, "merchant");
+  assert.deepEqual(
+    restricted.shops.map((s) => s.id),
+    ["coffee"],
+  );
+  assert.equal(
+    restricted.articles.length +
+      restricted.metrics.length +
+      restricted.users.length +
+      restricted.receipts.length +
+      restricted.campaigns.length,
+    0,
+  );
+  await call("admin/navigation", undefined, session.token, 403);
+  await call("admin/users", undefined, session.token, 403);
+  await call("admin/shops", otherShop, session.token, 403, "PUT");
+  await assign(otherShop.id, session.token, 403);
+  const otherDesign = await call(
+    "admin/store?shopId=" + otherShop.id,
+    undefined,
+    owner.token,
+  );
+  await call(
+    "admin/store?shopId=" + otherShop.id,
+    undefined,
+    session.token,
+    403,
+  );
+  await call("admin/store", otherDesign, session.token, 403, "PUT");
+  const base = await call(storePath, undefined, session.token);
+  const storePhoto = await upload("travel.png", session.token);
+  const source = {
+    name: "手冲",
+    category: "咖啡",
+    summary: "每日精选",
+    blocks: [
+      { kind: "heading", text: "豆子", bold: true, italic: false },
+      { kind: "image", url: storePhoto.url },
+    ],
+  };
+  const copy = await call(
+    "admin/translate-product",
+    { code: "en", source },
+    session.token,
+  );
+  assert.equal(copy.blocks[1].url, storePhoto.url);
+  assert.notEqual(copy.blocks[0].text, source.blocks[0].text);
+  const item = {
+    id: "brew",
+    cover: storePhoto.url,
+    priceMinor: 2900,
+    currency: "CNY",
+    active: true,
+    source,
+    translations: { en: copy },
+  };
+  const design = {
+    ...base,
+    cover: storePhoto.url,
+    products: [item, { ...item, id: "secret", active: false }],
+    sections: [
+      {
+        id: "food",
+        kind: "food",
+        title: "甜点",
+        items: [
+          {
+            id: "pie",
+            name: "派",
+            image: storePhoto.url,
+            description: "每日现烤",
+            tag: "人气",
+          },
+        ],
+      },
+    ],
+  };
+  await call(
+    "admin/store",
+    { ...design, cover: photo.url },
+    session.token,
+    400,
+    "PUT",
+  );
+  const savedDesign = await call(
+    "admin/store",
+    design,
+    session.token,
+    200,
+    "PUT",
+  );
+  await call("admin/store", design, owner.token, 409, "PUT");
+  const openStore = await call("shops/coffee?locale=en-US");
+  assert.equal(openStore.items[0].comment.content, "hello");
+  assert.equal(openStore.products.length, 1);
+  assert.equal(openStore.products[0].name, copy.name);
+  assert.equal(openStore.sections[0].items[0].name, "派");
+  const product = await call("shops/coffee/products/brew?locale=en");
+  assert.equal(product.priceMinor, 2900);
+  assert.deepEqual(product.blocks, copy.blocks);
+  await call("shops/coffee/products/secret", undefined, null, 404);
+  await call(
+    "admin/store",
+    { ...savedDesign, hours: "09:00–17:00" },
+    owner.token,
+    200,
+    "PUT",
+  );
+  assert.equal(
+    (await call("shops/coffee/products/brew?locale=ja")).name,
+    source.name,
+  );
+  const stale = await call(storePath, undefined, owner.token);
+  const coffee = boot.shops.find((s) => s.id === "coffee");
+  await call("admin/shops", coffee, owner.token, 200, "PUT");
+  await call("admin/store", stale, session.token, 409, "PUT");
+  await assign(otherShop.id);
+  await call(storePath, undefined, session.token, 403);
+  await call("admin/store?shopId=" + otherShop.id, undefined, session.token);
+  await assign(null);
+  await call(storePath, undefined, session.token, 403);
+  await call("admin/data", undefined, session.token, 403);
   const credit = {
     shopId: "coffee",
     ref: "INTEGRATION",
@@ -549,9 +738,9 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   await call("posts/integration?locale=en", undefined, null, 404);
   await call(places, cn, owner.token, 200, "PUT");
-  assert.equal(
-    (await call("posts/integration?locale=en")).author.cityName,
-    "Shenzhen",
+  assert.match(
+    (await call("posts/integration?locale=en")).publishRegion,
+    /Shenzhen/,
   );
   await drop({ kind: "area", id: "sz" }, 409);
   await drop(country, 409);
@@ -629,6 +818,8 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const operations = await call("admin/data", undefined, reviewer.token);
   assert.deepEqual(operations.operator, { name: "运营", role: "admin" });
   assert.ok(operations.receipts.length);
+  await call(storePath, undefined, reviewer.token);
+  await call("admin/store?shopId=" + otherShop.id, undefined, reviewer.token);
   const registry = "admin/languages";
   await call(registry, { code: "fr" }, reviewer.token, 403);
   await call(registry + "?code=ja", undefined, reviewer.token, 403, "DELETE");

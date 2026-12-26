@@ -141,7 +141,7 @@ async function authorize(
       S.Identity,
     ));
   if (
-    !me.admin ||
+    (!me.admin && snapshot.operator.role !== "merchant") ||
     me.userId !== result.userId ||
     result.expiresAt <= Date.now()
   ) {

@@ -3,7 +3,8 @@ import React from "react";
 import { View } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
-import { Avatar, Label, IconButton, Button } from "../../../components";
+import { useTripNav } from "../../../navigation";
+import { Tap, Avatar, Label, IconButton, Button } from "../../../components";
 import { useUI } from "../../../hooks/useUI";
 import type { Reply } from "@yellow-trip/contract/schemas";
 export function CommentRow({
@@ -15,6 +16,7 @@ export function CommentRow({
   authorId: string;
   compose: () => void;
 }) {
+  const nav = useTripNav();
   const cache = useQueryClient(),
     { c } = useUI();
   const like = useMutation({
@@ -33,9 +35,12 @@ export function CommentRow({
         borderColor: c.line,
       }}
     >
-      <View className="pt-2">
+      <Tap
+        onPress={() => nav.push("Person", { userId: item.author.id })}
+        className="pt-2"
+      >
         <Avatar uri={item.author.avatarUrl} size={item.rootId ? 25 : 34} />
-      </View>
+      </Tap>
       <View className="flex-1">
         <View className="flex-row items-center gap-2">
           <Label bold muted lines={1} style={{ flexShrink: 1 }}>

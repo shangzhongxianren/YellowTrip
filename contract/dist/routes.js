@@ -48,6 +48,63 @@ const post = zod_openapi_1.z.object({ postId: s.Id });
 const toggle = { ...json(s.Toggle), required: true };
 exports.routes = [
     (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/admin/store-binding",
+        request: { body: { ...json(s.StoreBinding), required: true } },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/admin/profile",
+        request: { body: { ...json(s.EditProfile), required: true } },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/admin/store",
+        request: { query: s.StoreKey },
+        responses: ok(s.StoreDesign),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/admin/store",
+        request: { body: { ...json(s.StoreDesign), required: true } },
+        responses: ok(s.StoreDesign),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/admin/translate-product",
+        request: { body: { ...json(s.TranslateProduct), required: true } },
+        responses: ok(s.ProductCopy),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/people/{userId}",
+        request: { params: zod_openapi_1.z.object({ userId: s.Id }), query: s.PeopleQuery },
+        responses: ok(s.PersonPage),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/people/{userId}/connections",
+        request: { params: zod_openapi_1.z.object({ userId: s.Id }), query: s.ConnectionQuery },
+        responses: ok(s.Connections),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/shops/{shopId}",
+        request: { params: s.StoreKey, query: s.SavedQuery },
+        responses: ok(s.StorePage),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/shops/{shopId}/products/{productId}",
+        request: {
+            params: s.StoreKey.extend({ productId: s.Id }),
+            query: zod_openapi_1.z.object({ locale: s.Language.optional() }),
+        },
+        responses: ok(s.ProductDetail),
+    }),
+    (0, zod_openapi_1.createRoute)({
         method: "get",
         path: "/api/v1/admin/navigation",
         responses: ok(s.Navigation),

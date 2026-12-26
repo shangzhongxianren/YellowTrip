@@ -1,7 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.HomeQuery = exports.Translations = exports.TranslationEdit = exports.ArticleText = exports.TranslationKey = exports.TranslatedName = exports.PlaceTranslation = exports.ArticleKey = exports.Languages = exports.LanguageKey = exports.SavedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Navigation = exports.NavigationKey = exports.NavigationItem = exports.Shortcut = exports.Section = exports.Regions = exports.Region = exports.Id = void 0;
-exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = void 0;
+exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = exports.ConnectionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.EditProfile = exports.Identity = exports.Verification = void 0;
+exports.errors = exports.EventProof = exports.AdminData = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -305,7 +306,120 @@ exports.Verification = zod_1.z.union([
     exports.Session,
     zod_1.z.object({ ticket: exports.Id, registrationToken: Name }),
 ]);
-exports.Identity = exports.Profile.extend({ userId: exports.Id, admin: zod_1.z.boolean() });
+exports.Identity = exports.Profile.extend({
+    userId: exports.Id,
+    admin: zod_1.z.boolean(),
+    avatarUrl: url.nullable().optional(),
+});
+exports.EditProfile = zod_1.z.strictObject({
+    nickname: exports.Profile.shape.nickname,
+    avatarUrl: url.nullable(),
+});
+const titleText = zod_1.z.string().trim().min(1).max(100);
+exports.ProductCopy = zod_1.z.object({
+    name: titleText,
+    category: zod_1.z.string().trim().min(1).max(40),
+    summary: zod_1.z.string().trim().max(240),
+    blocks: zod_1.z
+        .array(zod_1.z.discriminatedUnion("kind", [
+        zod_1.z.object({ kind: zod_1.z.literal("image"), url }),
+        zod_1.z.object({
+            kind: zod_1.z.enum(["heading", "paragraph", "quote", "bullet"]),
+            text: zod_1.z.string().trim().min(1).max(2000),
+            bold: zod_1.z.boolean(),
+            italic: zod_1.z.boolean(),
+        }),
+    ]))
+        .max(40),
+});
+exports.TranslateProduct = zod_1.z.object({
+    code: exports.Language,
+    source: exports.ProductCopy,
+});
+exports.ProductSummary = zod_1.z.object({
+    id: exports.Id,
+    cover: url.nullable(),
+    priceMinor: Count.max(999999999),
+    currency: zod_1.z.enum(["CNY", "USD", "THB", "HKD", "EUR", "SGD", "MYR"]),
+    ...exports.ProductCopy.omit({ blocks: true }).shape,
+});
+exports.ProductDetail = exports.ProductSummary.extend({
+    blocks: exports.ProductCopy.shape.blocks,
+    shopId: exports.Id,
+    shopName: Name,
+});
+exports.ProductInput = exports.ProductSummary.pick({
+    id: true,
+    cover: true,
+    priceMinor: true,
+    currency: true,
+}).extend({
+    active: zod_1.z.boolean(),
+    source: exports.ProductCopy,
+    translations: zod_1.z.record(exports.Language, exports.ProductCopy),
+});
+exports.ShopSection = zod_1.z.object({
+    id: exports.Id,
+    kind: zod_1.z.enum(["team", "food", "gallery", "feature"]),
+    title: titleText,
+    items: zod_1.z
+        .array(zod_1.z.object({
+        id: exports.Id,
+        name: titleText,
+        description: zod_1.z.string().trim().max(300),
+        image: url.nullable(),
+        tag: zod_1.z.string().trim().max(24),
+    }))
+        .min(1)
+        .max(24),
+});
+exports.StoreKey = zod_1.z.object({ shopId: exports.Id });
+exports.StoreDesign = exports.StoreKey.extend({
+    name: zod_1.z.string().trim().min(1).max(80),
+    address: zod_1.z.string().trim().max(250),
+    category: zod_1.z.string().trim().min(1).max(80),
+    revision: Count,
+    cover: url.nullable(),
+    intro: zod_1.z.string().trim().max(300),
+    hours: zod_1.z.string().trim().max(80),
+    products: zod_1.z.array(exports.ProductInput).max(100),
+    sections: zod_1.z.array(exports.ShopSection).max(20),
+});
+exports.ActivityEntry = zod_1.z.object({
+    post: exports.PostCard,
+    comment: exports.Comment.optional(),
+});
+exports.PeopleQuery = exports.SavedQuery.extend({
+    tab: zod_1.z.enum(["posts", "likes", "comments"]),
+});
+exports.PersonPage = (0, exports.Page)(exports.ActivityEntry).extend({
+    author: exports.Author,
+    cover: url.nullable(),
+    fans: Count,
+    following: Count,
+    likes: Count,
+    comments: Count,
+    isFollowing: zod_1.z.boolean(),
+});
+exports.ConnectionQuery = exports.Paging.extend({
+    tab: zod_1.z.enum(["fans", "following"]),
+});
+exports.Connections = (0, exports.Page)(exports.Author);
+exports.StorePage = (0, exports.Page)(exports.ActivityEntry).extend({
+    shopId: exports.Id,
+    name: Name,
+    address: zod_1.z.string(),
+    category: Name,
+    maps: url,
+    cover: url.nullable(),
+    intro: zod_1.z.string(),
+    hours: zod_1.z.string(),
+    rating: zod_1.z.number().nullable(),
+    comments: Count,
+    posts: zod_1.z.array(exports.PostCard),
+    products: zod_1.z.array(exports.ProductSummary),
+    sections: exports.StoreDesign.shape.sections,
+});
 exports.GoogleStart = zod_1.z.object({
     client: zod_1.z.enum(["admin", "app"]),
     challenge: zod_1.z.string().regex(/^[a-zA-Z0-9_-]{43}$/),
@@ -364,7 +478,12 @@ exports.UserSearch = zod_1.z.object({
     q: zod_1.z.string().trim().max(254).optional(),
     page: PageNumber,
 });
+exports.StoreBinding = zod_1.z.strictObject({
+    userId: zod_1.z.uuid(),
+    shopId: exports.Id.nullable(),
+});
 exports.AppUser = zod_1.z.object({
+    shopId: exports.Id.nullable().optional(),
     userId: zod_1.z.uuid(),
     nickname: Name,
     email: zod_1.z.string(),
@@ -481,7 +600,11 @@ exports.StaffMember = exports.StaffInput.extend({
 exports.StaffList = zod_1.z.array(exports.StaffMember);
 exports.AdminData = zod_1.z.object({
     identity: exports.Identity.optional(),
-    operator: zod_1.z.object({ name: Name, role: exports.StaffRole }),
+    operator: zod_1.z.object({
+        name: Name,
+        role: zod_1.z.union([exports.StaffRole, zod_1.z.literal("merchant")]),
+        shopId: exports.Id.optional(),
+    }),
     shops: zod_1.z.array(exports.ShopRow),
     articles: zod_1.z.array(exports.ArticleRow),
     users: zod_1.z.array(exports.Identity),
@@ -498,6 +621,10 @@ exports.errors = {
     PLACE_LINKED: [
         "Place has dependencies.",
         "请先移除关联的下级地区、商户或文章，再删除该地区",
+    ],
+    STORE_CONFLICT: [
+        "Store changed. Reload before saving.",
+        "店铺信息已更新或名称重复，请刷新后重试。",
     ],
     STAFF_CONFLICT: [
         "Staff email is already registered or protected.",

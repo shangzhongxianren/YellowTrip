@@ -198,6 +198,100 @@ export async function mockRequest(request: Request): Promise<Response> {
   const post = posts.find((p) => String(p.id) === id);
   const method = request.method;
   if (method === "GET") {
+    if (resource === "people") {
+      const records = posts.map(card),
+        reviews = records.flatMap((post) =>
+          thread(post.id).map((comment) => ({ post, comment })),
+        );
+      const a = records.find((p) => p.author.id === id)?.author ??
+        reviews.find((r) => r.comment.author.id === id)?.comment.author ?? {
+          ...author("追风的旅人", 1),
+          id,
+        };
+      const mine = records.filter((p) => p.author.id === id),
+        messages = reviews.filter((r) => r.comment.author.id === id);
+      const fans = writers.map(author).filter((u) => u.id !== id),
+        friends = fans.filter((u) => following.has(u.nickname));
+      if (action === "connections")
+        return response(page(query.tab === "fans" ? fans : friends, query));
+      const items: S.Activity[] =
+        query.tab === "comments"
+          ? messages
+          : (query.tab === "likes"
+              ? records.filter((r) => r.viewer.liked)
+              : mine
+            ).map((post) => ({ post }));
+      return response({
+        ...page(items, query),
+        author: a,
+        cover: mine[0]?.cover.url ?? a.avatarUrl,
+        fans: fans.length,
+        following: friends.length,
+        likes: mine.reduce((n, r) => n + r.likeCount, 0),
+        comments: messages.length,
+        isFollowing: following.has(a.nickname),
+      });
+    }
+    if (resource === "shops") {
+      const p = posts.find((x) => "m" + x.id === id);
+      if (!p) return error(404, "NOT_FOUND");
+      const m = detail(p).merchant!;
+      const products = ["单人体验", "双人体验", "节日限定"].map((name, i) => ({
+        name,
+        id: String(i),
+        cover: url(p.gallery[i % p.gallery.length]),
+        summary: p.intro.slice(0, 100),
+        category: i === 2 ? "限时" : "精选",
+        currency: "CNY",
+        priceMinor: 4200 * (i + 1),
+      }));
+      if (action === "products") {
+        const product = products.find((x) => x.id === path.split("/")[3]);
+        if (!product) return error(404, "NOT_FOUND");
+        return response({
+          ...product,
+          shopId: id,
+          shopName: m.name,
+          blocks: [
+            { kind: "heading", text: "体验详情", bold: true, italic: false },
+            { kind: "paragraph", text: p.body, bold: false, italic: false },
+            { kind: "image", url: m.image.url },
+          ],
+        });
+      }
+      const reviews = thread(String(p.id)).map((comment) => ({
+        comment,
+        post: card(p),
+      }));
+      return response({
+        ...m,
+        shopId: id,
+        cover: m.image.url,
+        hours: "10:00 – 21:00",
+        maps:
+          "https://www.google.com/maps/search/?api=1&query=" +
+          encodeURIComponent(m.name),
+        comments: reviews.length,
+        posts: [card(p)],
+        intro: p.intro,
+        products,
+        sections: [
+          {
+            kind: "gallery",
+            id: "tour",
+            title: "店内环境",
+            items: p.gallery.map((n, i) => ({
+              id: String(i),
+              name: m.name,
+              description: "",
+              tag: "",
+              image: url(n),
+            })),
+          },
+        ],
+        ...page(reviews, query),
+      });
+    }
     if (path === "regions")
       return response({
         items: cities.map((name, i) => ({ id: String(i), name })),

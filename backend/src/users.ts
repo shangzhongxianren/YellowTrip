@@ -19,7 +19,7 @@ userManagement.get(route("/api/v1/admin/users"), async (c) => {
       const [count] =
         await sql`select count(*)::int total from trip.app_users ${filter}`;
       const items =
-        await sql`select id "userId",nickname,email,enabled,muted,created_at::text "createdAt" from trip.app_users ${filter} order by created_at desc,id limit 20 offset ${offset}`;
+        await sql`select (select shop_id from trip.shop_staff where manages and user_id=trip.app_users.id) "shopId",id "userId",nickname,email,enabled,muted,created_at::text "createdAt" from trip.app_users ${filter} order by created_at desc,id limit 20 offset ${offset}`;
       return S.UserPage.parse({ items, total: count.total });
     }),
   );

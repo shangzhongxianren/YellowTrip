@@ -13,7 +13,7 @@ import {
   type Bindings,
   type Ctx,
 } from "./http.ts";
-import { staffAccess, profiles } from "./models.ts";
+import { staffAccess, profiles, merchantAccess } from "./models.ts";
 import { withDatabase } from "./database.ts";
 
 const limited = () => new ApiFailure(429, "RATE_LIMIT");
@@ -89,12 +89,15 @@ async function profile(c: Ctx, id: string) {
         userId: profiles.id,
         nickname: profiles.nickname,
         avatar: profiles.avatar,
+        avatarUrl: profiles.avatarUrl,
+        shopId: merchantAccess.shopId,
         enabled: profiles.enabled,
         admin: staffAccess.enabled,
         staffName: staffAccess.name,
         role: staffAccess.role,
       })
       .from(profiles)
+      .leftJoin(merchantAccess, eq(profiles.id, merchantAccess.userId))
       .leftJoin(staffAccess, eq(profiles.id, staffAccess.userId))
       .where(eq(profiles.id, id));
     if (!p) return null;
@@ -103,7 +106,13 @@ async function profile(c: Ctx, id: string) {
       identity: S.Identity.parse({ ...p, admin: p.admin === true }),
       operator: p.admin
         ? S.AdminData.shape.operator.parse({ name: p.staffName, role: p.role })
-        : null,
+        : p.shopId
+          ? S.AdminData.shape.operator.parse({
+              name: p.nickname,
+              role: "merchant",
+              shopId: p.shopId,
+            })
+          : null,
     };
   });
 }
