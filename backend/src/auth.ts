@@ -12,7 +12,7 @@ import {
   type Bindings,
   type Ctx,
 } from "./http.ts";
-import { admins, profiles } from "./models.ts";
+import { staffAccess, profiles } from "./models.ts";
 import { withDatabase } from "./database.ts";
 
 const limited = () => new ApiFailure(429, "RATE_LIMIT");
@@ -87,20 +87,32 @@ async function profile(c: Ctx, id: string) {
         nickname: profiles.nickname,
         avatar: profiles.avatar,
         enabled: profiles.enabled,
-        admin: admins.enabled,
+        admin: staffAccess.enabled,
+        staffName: staffAccess.name,
+        role: staffAccess.role,
       })
       .from(profiles)
-      .leftJoin(admins, eq(profiles.id, admins.userId))
+      .leftJoin(staffAccess, eq(profiles.id, staffAccess.userId))
       .where(eq(profiles.id, id));
     if (!p) return null;
     if (!p.enabled) throw forbidden();
-    return S.Identity.parse({ ...p, admin: p.admin === true });
+    return {
+      identity: S.Identity.parse({ ...p, admin: p.admin === true }),
+      operator: p.admin
+        ? S.AdminData.shape.operator.parse({ name: p.staffName, role: p.role })
+        : null,
+    };
   });
+}
+export async function operator(c: Ctx) {
+  const p = await profile(c, await subject(c, bearer(c)));
+  if (!p?.operator) throw forbidden();
+  return { ...p.operator, userId: p.identity.userId };
 }
 export async function actor(c: Ctx, admin = false) {
   const p = await profile(c, await subject(c, bearer(c)));
-  if (!p || (admin && !p.admin)) throw forbidden();
-  return p;
+  if (!p || (admin && !p.identity.admin)) throw forbidden();
+  return p.identity;
 }
 export const auth = new Hono<{ Bindings: Bindings }>();
 auth.post(route("/api/v1/auth/code"), async (c) => {
@@ -205,7 +217,7 @@ async function finish(
   if (p)
     return c.json(
       S.Session.parse({
-        ...p,
+        ...p.identity,
         token,
         expiresAt: Number(response.expires_at) * 1000,
       }),

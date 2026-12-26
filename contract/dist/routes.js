@@ -49,6 +49,23 @@ const toggle = { ...json(s.Toggle), required: true };
 exports.routes = [
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/admin/staff",
+        responses: ok(s.StaffList),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/admin/staff",
+        request: { body: { ...json(s.StaffInput), required: true } },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/admin/staff",
+        request: { body: { ...json(s.StaffInput), required: true } },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/admin/data",
         responses: ok(s.AdminData),
     }),

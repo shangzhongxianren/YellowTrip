@@ -250,4 +250,60 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const merchant = (await readAdmin()).shops.find((x) => x.id === "coffee");
   assert.equal(merchant.balanceMinor, 8000);
   assert.equal(merchant.lockedMinor, 2000);
+  assert.equal((await readAdmin()).operator.role, "super_admin");
+  const staff = "admin/staff";
+  const entry = {
+    name: "审阅",
+    email: reader.user.email.toUpperCase(),
+    role: "reviewer",
+    enabled: true,
+  };
+  await call(staff, undefined, session.token, 403);
+  await call(staff, { ...entry, role: "super_admin" }, owner.token, 400);
+  await call(
+    staff,
+    { ...entry, email: admin.user.email },
+    owner.token,
+    409,
+    "PUT",
+  );
+  await call(staff, entry, owner.token);
+  await call(staff, entry, owner.token, 409);
+  await call("admin/data", undefined, session.token, 403);
+  const challenge2 = await call("auth/code", {
+    channel: "email",
+    address: reader.user.email,
+  });
+  const reviewer = await call("auth/verify", {
+    challengeId: challenge2.challengeId,
+    code: "123456",
+  });
+  assert.equal(reviewer.nickname, "Reader");
+  const roster = S.StaffList.parse(await call(staff, undefined, owner.token));
+  assert.ok(roster.some((x) => x.email === reader.user.email && x.claimed));
+  const limited = await call("admin/data", undefined, reviewer.token);
+  assert.equal(limited.operator.role, "reviewer");
+  assert.ok(limited.articles.length);
+  for (const key of ["users", "receipts", "campaigns", "metrics"])
+    assert.deepEqual(limited[key], []);
+  assert.ok(limited.shops.every((x) => !x.balanceMinor && !x.lockedMinor));
+  await call(staff, undefined, reviewer.token, 403);
+  await call("admin/articles", draft, reviewer.token, 403, "PUT");
+  await call("admin/credits", credit, reviewer.token, 403);
+  await call("admin/media", {}, reviewer.token, 403);
+  await call(
+    staff,
+    { ...entry, name: "运营", role: "admin" },
+    owner.token,
+    200,
+    "PUT",
+  );
+  const operations = await call("admin/data", undefined, reviewer.token);
+  assert.deepEqual(operations.operator, { name: "运营", role: "admin" });
+  assert.ok(operations.receipts.length);
+  await call(staff, undefined, reviewer.token, 403);
+  await call(staff, entry, reviewer.token, 403, "PUT");
+  await call(staff, { ...entry, enabled: false }, owner.token, 200, "PUT");
+  await call("admin/data", undefined, reviewer.token, 403);
+  assert.equal((await call("auth/me", undefined, reviewer.token)).admin, false);
 });

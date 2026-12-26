@@ -1,12 +1,153 @@
 import { z } from "@hono/zod-openapi";
 export declare const routes: (({
     method: "get";
+    path: "/api/v1/admin/staff";
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodArray<z.ZodObject<{
+                        email: z.ZodEmail;
+                        name: z.ZodString;
+                        enabled: z.ZodBoolean;
+                        role: z.ZodEnum<{
+                            admin: "admin";
+                            super_admin: "super_admin";
+                            reviewer: "reviewer";
+                        }>;
+                        claimed: z.ZodBoolean;
+                    }, z.core.$strict>>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/staff";
+}) | ({
+    method: "post";
+    path: "/api/v1/admin/staff";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        email: z.ZodEmail;
+                        name: z.ZodString;
+                        role: z.ZodEnum<{
+                            admin: "admin";
+                            reviewer: "reviewer";
+                        }>;
+                        enabled: z.ZodBoolean;
+                    }, z.core.$strict>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/staff";
+}) | ({
+    method: "put";
+    path: "/api/v1/admin/staff";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        email: z.ZodEmail;
+                        name: z.ZodString;
+                        role: z.ZodEnum<{
+                            admin: "admin";
+                            reviewer: "reviewer";
+                        }>;
+                        enabled: z.ZodBoolean;
+                    }, z.core.$strict>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/staff";
+}) | ({
+    method: "get";
     path: "/api/v1/admin/data";
     responses: {
         200: {
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        operator: z.ZodObject<{
+                            name: z.ZodString;
+                            role: z.ZodEnum<{
+                                admin: "admin";
+                                super_admin: "super_admin";
+                                reviewer: "reviewer";
+                            }>;
+                        }, z.core.$strip>;
                         shops: z.ZodArray<z.ZodObject<{
                             id: z.ZodString;
                             name: z.ZodString;

@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { create } from "zustand";
 import {
+  ShieldCheck,
   LayoutDashboard,
   FileText,
   Users,
@@ -33,6 +34,7 @@ import { Store } from "lucide-react";
 import { Dashboard } from "./Dashboard";
 import { logout, useSession, saveArticle, loadAdmin } from "./api";
 import { Login } from "./Login";
+import { StaffPage, roles } from "./Staff";
 import "./style.css";
 
 const pages = [
@@ -43,6 +45,7 @@ const pages = [
   "地区管理",
   "商户充值",
   "商户管理",
+  "管理员管理",
 ];
 const icons = [
   LayoutDashboard,
@@ -52,6 +55,7 @@ const icons = [
   MapPin,
   Wallet,
   Store,
+  ShieldCheck,
 ];
 const routes = [
   "overview",
@@ -61,6 +65,7 @@ const routes = [
   "regions",
   "recharge",
   "merchants",
+  "staff",
 ];
 function readRoute() {
   const [route, id, origin] = location.hash.slice(1).split("/");
@@ -113,15 +118,21 @@ function App() {
 }
 function Console() {
   const { collapsed, toggle } = useUI();
-  const [{ page, detail, shop, login, editing }, setRoute] =
-    useState(readRoute);
+  const [
+    { page: requested, detail, shop, login, editing: editRequested },
+    setRoute,
+  ] = useState(readRoute);
   const snapshot = useQuery({
-    queryKey: ["admin"],
+    queryKey: ["admin", useSession.getState().session?.userId],
     queryFn: loadAdmin,
     retry: 1,
     refetchOnWindowFocus: false,
   });
   const data = snapshot.data;
+  const reviewer = data?.operator.role === "reviewer";
+  const owner = data?.operator.role === "super_admin";
+  const page = reviewer ? 1 : requested === 7 && !owner ? 0 : requested;
+  const editing = editRequested && !reviewer;
   useEffect(() => {
     if (!data) return;
     useDirectory.setState({ shops: data.shops });
@@ -229,33 +240,35 @@ function Console() {
           <b>Yellow Trip</b>
         </div>
         <nav>
-          {[0, 1, 2, 6, 5, 3, 4].map((i) => {
-            const p = pages[i];
-            const Icon = icons[i];
-            return (
-              <div key={p}>
-                {[0, 1, 6, 3].includes(i) && (
-                  <small>
-                    {i === 0
-                      ? "工作台"
-                      : i === 1
-                        ? "内容运营"
-                        : i === 6
-                          ? "商户运营"
-                          : "平台管理"}
-                  </small>
-                )}
-                <button
-                  title={p}
-                  aria-current={page === i ? "page" : undefined}
-                  onClick={() => navigate(i)}
-                >
-                  <Icon size={18} />
-                  <span>{p}</span>
-                </button>
-              </div>
-            );
-          })}
+          {(reviewer ? [1] : [0, 1, 2, 6, 5, 3, 4, ...(owner ? [7] : [])]).map(
+            (i) => {
+              const p = pages[i];
+              const Icon = icons[i];
+              return (
+                <div key={p}>
+                  {[0, 1, 6, 3].includes(i) && (
+                    <small>
+                      {i === 0
+                        ? "工作台"
+                        : i === 1
+                          ? "内容运营"
+                          : i === 6
+                            ? "商户运营"
+                            : "平台管理"}
+                    </small>
+                  )}
+                  <button
+                    title={p}
+                    aria-current={page === i ? "page" : undefined}
+                    onClick={() => navigate(i)}
+                  >
+                    <Icon size={18} />
+                    <span>{p}</span>
+                  </button>
+                </div>
+              );
+            },
+          )}
         </nav>
         <button
           className="mt-auto"
@@ -283,17 +296,19 @@ function Console() {
           <ChevronRight size={14} className="hidden text-gray-400 md:block" />
           {editing ? "编辑文章" : detail !== null ? "文章详情" : pages[page]}
           <div className="ml-auto flex items-center gap-3">
-            <small className="rounded-md bg-gray-100 px-2 py-1">演示模式</small>
+            <small className="rounded-md bg-gray-100 px-2 py-1">
+              {roles[data.operator.role]}
+            </small>
 
             <button
               className="flex items-center gap-2 border-l pl-4"
               onClick={() => session(true)}
-              title="切换账号，预览登录页"
+              title="退出登录"
             >
               <b className="grid size-8 place-items-center rounded-full bg-yellow-200">
-                管
+                {data.operator.name.slice(0, 1)}
               </b>
-              <span className="hidden sm:inline">管理员</span>
+              <span className="hidden sm:inline">{data.operator.name}</span>
             </button>
           </div>
         </header>
@@ -316,8 +331,10 @@ function Console() {
               index={detail}
               post={current}
               back={() => (location.hash = routes[page])}
-              publish={() => save(current, true)}
+              publish={reviewer ? undefined : () => save(current, true)}
             />
+          ) : page === 7 && owner ? (
+            <StaffPage />
           ) : page === 6 || page === 4 ? (
             <Management key={page} merchant={page === 6} />
           ) : page === 5 ? (
@@ -334,7 +351,7 @@ function Console() {
               ) : (
                 <div className="flex items-center justify-between">
                   <h1>{pages[page]}</h1>
-                  {page === 1 && (
+                  {page === 1 && !reviewer && (
                     <Button onClick={() => navigate(2)}>
                       <Plus />
                       新建文章
@@ -484,15 +501,17 @@ function Console() {
                                   >
                                     查看
                                   </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() =>
-                                      (location.hash = "edit/" + (i + 1))
-                                    }
-                                  >
-                                    编辑
-                                  </Button>
+                                  {!reviewer && (
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() =>
+                                        (location.hash = "edit/" + (i + 1))
+                                      }
+                                    >
+                                      编辑
+                                    </Button>
+                                  )}
                                 </td>
                               </tr>
                             );

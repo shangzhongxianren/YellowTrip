@@ -16,10 +16,14 @@ export const profiles = trip.table("profiles", {
     .defaultNow()
     .notNull(),
 });
-export const admins = trip.table("admins", {
-  userId: uuid("user_id").primaryKey(),
-  enabled: boolean().notNull(),
-});
+export const staffAccess = trip
+  .view("staff_access", {
+    name: text().notNull(),
+    role: text().notNull(),
+    userId: uuid("user_id").notNull(),
+    enabled: boolean().notNull(),
+  })
+  .existing();
 
 export const regions = trip.table("regions", {
   id: text().primaryKey(),

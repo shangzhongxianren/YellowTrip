@@ -140,6 +140,19 @@ void restore();
 
 export const loadAdmin = () =>
   parse(client.GET("/api/v1/admin/data"), S.AdminData);
+export const loadStaff = () =>
+  parse(client.GET("/api/v1/admin/staff"), S.StaffList);
+export function saveStaff(
+  body: ReturnType<typeof S.StaffInput.parse>,
+  editing: boolean,
+) {
+  return parse(
+    editing
+      ? client.PUT("/api/v1/admin/staff", { body })
+      : client.POST("/api/v1/admin/staff", { body }),
+    S.Success,
+  );
+}
 export const saveArticle = (body: S.ArticleDraft) =>
   parse(client.PUT("/api/v1/admin/articles", { body }), S.Success);
 export const saveRegion = (body: ReturnType<typeof S.Area.parse>) =>

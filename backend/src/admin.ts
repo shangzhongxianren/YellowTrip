@@ -1,8 +1,15 @@
 import { Hono } from "hono";
 import { drizzle } from "drizzle-orm/postgres-js";
 import * as S from "@yellow-trip/contract/schemas";
-import { ApiFailure, body, dbUrl, route, type Bindings } from "./http.ts";
-import { actor } from "./auth.ts";
+import {
+  ApiFailure,
+  forbidden,
+  body,
+  dbUrl,
+  route,
+  type Bindings,
+} from "./http.ts";
+import { operator } from "./auth.ts";
 import { withDatabase } from "./database.ts";
 import { regions, shops } from "./models.ts";
 import { catalog, adminRow } from "./catalog.ts";
@@ -12,25 +19,74 @@ const invalid = (message: S.ErrorCode) => new ApiFailure(400, message);
 const conflict = (message: S.ErrorCode) => new ApiFailure(409, message);
 export const admin = new Hono<{
   Bindings: Bindings;
-  Variables: { adminId: string };
+  Variables: { adminId: string; operator: S.AdminSnapshot["operator"] };
 }>();
 admin.use("/api/v1/admin/*", async (c, next) => {
-  c.set("adminId", (await actor(c, true)).userId);
+  const { userId, ...staff } = await operator(c);
+  if (
+    staff.role === "reviewer" &&
+    !(c.req.method === "GET" && c.req.path === "/api/v1/admin/data")
+  )
+    throw forbidden();
+  c.set("adminId", userId);
+  c.set("operator", staff);
   await next();
+});
+const staffPath = route("/api/v1/admin/staff");
+admin.use(staffPath, async (c, next) => {
+  if (c.get("operator").role !== "super_admin") throw forbidden();
+  await next();
+});
+admin.get(staffPath, async (c) =>
+  c.json(
+    S.StaffList.parse(
+      await withDatabase(
+        dbUrl(c),
+        (sql) =>
+          sql`select email,name,role,enabled,subject is not null as claimed from trip.admin_invites order by role='super_admin' desc,enabled desc,email`,
+      ),
+    ),
+  ),
+);
+admin.on(["POST", "PUT"], staffPath, async (c) => {
+  const input = await body(c, S.StaffInput);
+  const [result] = await withDatabase(
+    dbUrl(c),
+    (sql) =>
+      sql`select trip.save_staff(${c.get("adminId")},${input.email},${input.name},${input.role},${input.enabled},${c.req.method === "PUT"}) as saved`,
+  );
+  if (!result.saved) throw conflict("STAFF_CONFLICT");
+  return c.json({ ok: true });
 });
 admin.post(route("/api/v1/admin/media"), async (c) =>
   upload(c, c.get("adminId")),
 );
 admin.get(route("/api/v1/admin/data"), async (c) => {
   const result = await withDatabase(dbUrl(c), async (sql) => {
-    await sql`select trip.settle()`;
+    const operator = c.get("operator");
+    const review = operator.role === "reviewer";
+    if (!review) await sql`select trip.settle()`;
     const articles = (await catalog(sql, { admin: true })).map(adminRow);
     const merchants = await drizzle(sql)
       .select()
       .from(shops)
       .orderBy(shops.createdAt, shops.id);
+    if (review) {
+      const linked = new Set(articles.map((a) => a.shopId));
+      return S.AdminData.parse({
+        operator,
+        articles,
+        shops: merchants
+          .filter((m) => linked.has(m.id))
+          .map((m) => ({ ...m, balanceMinor: 0, lockedMinor: 0, address: "" })),
+        users: [],
+        receipts: [],
+        campaigns: [],
+        metrics: [],
+      });
+    }
     const users =
-      await sql`select p.id "userId",p.nickname,p.avatar,coalesce(a.enabled,false) admin from trip.profiles p left join trip.admins a on a.user_id=p.id order by p.created_at desc`;
+      await sql`select p.id "userId",p.nickname,p.avatar,coalesce(a.enabled,false) admin from trip.profiles p left join trip.staff_access a on a.user_id=p.id order by p.created_at desc`;
     const receipts =
       await sql`select id,shop_id "shopId",amount_minor "amountMinor",after_minor "afterMinor",ref,memo,created_at::text "createdAt" from trip.credits order by created_at desc`;
     const campaigns =
@@ -44,6 +100,7 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
  (select count(*)::int from trip.comments where (created_at at time zone 'Asia/Shanghai')::date=metric_day) comments from days order by metric_day`;
     return S.AdminData.parse({
       articles,
+      operator,
       shops: merchants,
       users,
       receipts,

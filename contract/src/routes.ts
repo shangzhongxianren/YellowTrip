@@ -13,6 +13,23 @@ const toggle = { ...json(s.Toggle), required: true };
 export const routes = [
   createRoute({
     method: "get",
+    path: "/api/v1/admin/staff",
+    responses: ok(s.StaffList),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/admin/staff",
+    request: { body: { ...json(s.StaffInput), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/staff",
+    request: { body: { ...json(s.StaffInput), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/admin/data",
     responses: ok(s.AdminData),
   }),

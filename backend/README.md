@@ -84,7 +84,7 @@ backend/
 
 登录注册通过 Supabase Auth，通用资料读写使用 Drizzle，PostGIS 查询和投放结算使用参数化 SQL。三端共用 [contract](../contract/src/schemas.ts)。接口只返回英文错误信息、稳定业务码和请求 ID，前端通过 businessError 映射中英文，不透传数据库或认证供应商的错误文本。
 
-测试环境首次部署前在 GitHub dev Secrets 配置 BOOTSTRAP_ADMIN_EMAIL。迁移记录邀请，邮箱验证成功后才可授权。Google Web 客户端回调为 Supabase 项目地址加 `/auth/v1/callback`。Supabase 允许的回跳地址为 `https://yellow-trip-admin-dev.pages.dev/` 和 `yellowtrip://auth/callback`。验证码长度设为 6，注册确认和 Magic Link 邮件模板均需显示 `{{ .Token }}`，需先配置 SMTP 才能修改受限模板。
+测试环境首次部署前在 GitHub dev Secrets 配置 BOOTSTRAP_ADMIN_EMAIL。迁移将该邮箱设为唯一超级管理员，兼容已登录的账号。`trip.admin_invites` 保存后台姓名、授权邮箱、角色和启用状态。首次验证邮箱后绑定 Supabase UID。每次后台请求通过 `trip.staff_access` 核验 UID、已验证邮箱和启用状态，停用不影响普通 App 身份。仅超级管理员可通过 `/api/v1/admin/staff` 管理普通管理员和审核人员，数据库函数同时拒绝提权和修改超级管理员。审核人员仅可读取 `/api/v1/admin/data` 的文章及关联商户摘要。Google Web 客户端回调为 Supabase 项目地址加 `/auth/v1/callback`。Supabase 允许的回跳地址为 `https://yellow-trip-admin-dev.pages.dev/` 和 `yellowtrip://auth/callback`。验证码长度设为 6，注册确认和 Magic Link 邮件模板均需显示 `{{ .Token }}`，需先配置 SMTP 才能修改受限模板。
 
 - **常规读写**使用 Drizzle 的 PostgreSQL schema、类型推导和查询构造器，覆盖商户、文章、互动和充值订单等业务。查询放在数据访问层，显式选择字段、限定分页大小和访问范围。对外响应通过 [contract](../contract/src/schemas.ts) 校验，不直接返回数据库行。
 - **连接与事务**使用 `drizzle-orm/postgres-js`，在 [withDatabase](./src/database.ts) 回调内用传入的 sql 客户端创建 Drizzle 实例。禁止另建连接池或全局缓存客户端。事务内只使用当前 tx，禁止在事务中另取连接或调用外部支付接口。

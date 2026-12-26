@@ -24,7 +24,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
-import { useDirectory, useAreas, mapSearch, validMap } from "./directory";
+import { useDirectory, useAreas, validMap } from "./directory";
 function photo(t: number) {
   return {
     backgroundImage: "url(/travel.png)",
@@ -137,7 +137,7 @@ export function Article({
   post: Post;
   index: number;
   back: () => void;
-  publish: () => void;
+  publish?: () => void;
 }) {
   const { shops } = useDirectory();
   const { label } = useAreas();
@@ -227,17 +227,20 @@ export function Article({
           <Card className="!gap-4">
             <h2>发布信息</h2>
             <div className="flex justify-between">
-              发布人<b>管理员</b>
+              发布人<b>{p.author || "管理员"}</b>
             </div>
             <p className="flex items-center gap-2 text-gray-600">
               <Clock3 size={16} />
               {live ? "首次发布 " + p.published : "草稿仅在后台可见"}
             </p>
-            <Button variant={live ? "default" : "outline"} onClick={edit}>
-              <Pencil />
-              编辑文章
-            </Button>
-            {!live &&
+            {publish && (
+              <Button variant={live ? "default" : "outline"} onClick={edit}>
+                <Pencil />
+                编辑文章
+              </Button>
+            )}
+            {publish &&
+              !live &&
               (issue(p) ? (
                 <small>{issue(p)}后即可发布</small>
               ) : (
@@ -261,26 +264,30 @@ export function Article({
                   </p>
                 </div>
               </div>
-              <Button
-                variant="outline"
-                onClick={() => (location.hash = "recharge/" + (p.shop + 1))}
-              >
-                商户充值
-                <ChevronRight />
-              </Button>
+              {publish && (
+                <Button
+                  variant="outline"
+                  onClick={() => (location.hash = "recharge/" + (p.shop + 1))}
+                >
+                  商户充值
+                  <ChevronRight />
+                </Button>
+              )}
             </Card>
           )}
-          <Card className="!gap-3">
-            <h2>推荐状态</h2>
-            <div className="flex justify-between">
-              <span>城市推荐</span>
-              <b>{live ? "自然推荐" : "未参与"}</b>
-            </div>
-            <div className="flex justify-between">
-              商户推广<span>未投放</span>
-            </div>
-            <small>商户充值后需另行投放，余额不会直接提高文章评分。</small>
-          </Card>
+          {publish && (
+            <Card className="!gap-3">
+              <h2>推荐状态</h2>
+              <div className="flex justify-between">
+                <span>城市推荐</span>
+                <b>{live ? "自然推荐" : "未参与"}</b>
+              </div>
+              <div className="flex justify-between">
+                商户推广<span>未投放</span>
+              </div>
+              <small>商户充值后需另行投放，余额不会直接提高文章评分。</small>
+            </Card>
+          )}
         </div>
       </div>
     </>

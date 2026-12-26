@@ -1,7 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.Area = exports.Coordinates = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Regions = exports.Region = exports.Id = void 0;
-exports.errors = exports.EventProof = exports.AdminData = exports.Metric = void 0;
+exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -299,7 +299,20 @@ exports.Metric = zod_1.z.object({
     posts: Count,
     comments: Count,
 });
+exports.StaffRole = zod_1.z.enum(["super_admin", "admin", "reviewer"]);
+exports.StaffInput = zod_1.z.strictObject({
+    email: zod_1.z.email().max(254).toLowerCase(),
+    name: zod_1.z.string().trim().min(1).max(20),
+    role: exports.StaffRole.exclude(["super_admin"]),
+    enabled: zod_1.z.boolean(),
+});
+exports.StaffMember = exports.StaffInput.extend({
+    role: exports.StaffRole,
+    claimed: zod_1.z.boolean(),
+});
+exports.StaffList = zod_1.z.array(exports.StaffMember);
 exports.AdminData = zod_1.z.object({
+    operator: zod_1.z.object({ name: Name, role: exports.StaffRole }),
     shops: zod_1.z.array(exports.ShopRow),
     articles: zod_1.z.array(exports.ArticleRow),
     users: zod_1.z.array(exports.Identity),
@@ -310,6 +323,10 @@ exports.AdminData = zod_1.z.object({
 exports.EventProof = zod_1.z.object({ proof: exports.Id });
 // Error codes are shared; only the first (English) string travels over HTTP.
 exports.errors = {
+    STAFF_CONFLICT: [
+        "Staff email is already registered or protected.",
+        "该邮箱已存在或受保护，请检查人员列表",
+    ],
     EMAIL: ["Enter a valid email address.", "请输入有效邮箱"],
     CODE_REQUIRED: ["Enter the six-digit code.", "请输入六位验证码"],
     PHONE: ["Enter a valid phone number.", "请输入正确的手机号"],

@@ -40,7 +40,7 @@ pnpm run dev
 ## 通过 contract 与 backend 交互
 
 1. 在 [contract](../contract/README.md) 定义 Zod Schema 和 Hono 路由，声明参数、权限、成功及错误响应。构建生成 OpenAPI 和路径类型，禁止手改生成物。
-2. [backend](../backend/) 注册同一份路由，校验请求、管理员身份与区域权限。当前尚无可联调的管理服务。
+2. [backend](../backend/) 注册同一份路由，校验请求、管理员身份与区域权限。管理接口通过 Hono 连接 Supabase。
 3. Admin 通过 `workspace:*` 引入共享包。从 `@yellow-trip/contract/public` 导入 paths 类型，从 `@yellow-trip/contract/schemas` 引入校验器。管理专用的 `/admin` 类型入口尚待生成和导出。页面不重复定义 DTO，不引入服务端路由实现。
 4. 在 `admin/.env.local` 用 `VITE_API_ORIGIN` 指定 API 源站，不含 `/api/v1`。所有请求共用该地址。
 5. 读取使用 `useQuery` 并透传 signal。写入使用 `useMutation`，提交期间禁用按钮，成功后刷新相关列表、详情与计数。按契约解析错误，保留 requestId 便于排查。版本冲突时保留草稿并提示重新加载。
@@ -50,3 +50,11 @@ pnpm run dev
 - **邮箱验证码**复用公共契约 `POST /api/v1/auth/code`，传入 `{ channel: "email", address }`。根据 retryAfter 控制重发，再通过 `POST /api/v1/auth/verify` 提交 challengeId 和六位验证码。注册 ticket 不能作为管理会话。
 - **Google 快速登录**需先补充 Google 凭证交换契约和后端实现。由后端验证凭证、匹配获授权的管理账号并建立会话。客户端不保存 Google 客户端密钥。
 - 两种登录均须通过后端管理员权限检查。恢复会话期间暂缓加载受保护页面。401 时清理会话并返回登录页，403 时显示权限不足。退出或切换账号时取消旧请求并清空私有缓存。
+
+## 后台人员权限
+
+在「平台管理 → 管理员管理」中填写姓名、登录邮箱并选择角色。授权后由本人使用同邮箱验证码或 Google 首次登录，系统不会自动发信。后台姓名与已有 App 昵称分开保存。改邮箱时先停用原账号，再添加新邮箱。
+
+- 超级管理员由 BOOTSTRAP_ADMIN_EMAIL 指定，唯一且受保护。可新增人员、改名、调整角色和停用后台权限。
+- 管理员可管理文章、地区、商户、充值、投放和查看用户，无人员授权权限。
+- 审核人员只读查看文章和草稿。当前仍由管理员直接发布，无强制审批。

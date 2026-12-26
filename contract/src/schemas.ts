@@ -313,7 +313,21 @@ export const Metric = z.object({
   posts: Count,
   comments: Count,
 });
+export const StaffRole = z.enum(["super_admin", "admin", "reviewer"]);
+export const StaffInput = z.strictObject({
+  email: z.email().max(254).toLowerCase(),
+  name: z.string().trim().min(1).max(20),
+  role: StaffRole.exclude(["super_admin"]),
+  enabled: z.boolean(),
+});
+export const StaffMember = StaffInput.extend({
+  role: StaffRole,
+  claimed: z.boolean(),
+});
+export const StaffList = z.array(StaffMember);
+export type Staff = z.infer<typeof StaffMember>;
 export const AdminData = z.object({
+  operator: z.object({ name: Name, role: StaffRole }),
   shops: z.array(ShopRow),
   articles: z.array(ArticleRow),
   users: z.array(Identity),
@@ -328,6 +342,10 @@ export const EventProof = z.object({ proof: Id });
 
 // Error codes are shared; only the first (English) string travels over HTTP.
 export const errors = {
+  STAFF_CONFLICT: [
+    "Staff email is already registered or protected.",
+    "该邮箱已存在或受保护，请检查人员列表",
+  ],
   EMAIL: ["Enter a valid email address.", "请输入有效邮箱"],
   CODE_REQUIRED: ["Enter the six-digit code.", "请输入六位验证码"],
   PHONE: ["Enter a valid phone number.", "请输入正确的手机号"],
