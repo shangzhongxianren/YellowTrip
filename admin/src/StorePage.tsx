@@ -32,10 +32,12 @@ const refresh = (key: string) =>
 function Photo({
   url,
   label,
+  avatar = false,
   change,
 }: {
   url: string | null;
   label: string;
+  avatar?: boolean;
   change: (value: string | null) => void;
 }) {
   const upload = useMutation({
@@ -50,7 +52,14 @@ function Photo({
   });
   return (
     <div className="grid gap-1 content-start">
-      <label className="relative grid cursor-pointer rounded-xl bg-stone-100 overflow-hidden min-w-24 h-28 place-content-center text-center text-xs">
+      <label
+        className={
+          "relative grid cursor-pointer bg-stone-100 overflow-hidden place-content-center text-center text-xs focus-within:ring-2 focus-within:ring-yellow-400 focus-within:ring-offset-2 " +
+          (avatar
+            ? "size-28 rounded-full justify-self-center"
+            : "rounded-xl min-w-24 h-28")
+        }
+      >
         {url && (
           <img
             alt=""
@@ -60,12 +69,14 @@ function Photo({
         )}
         <span
           className={
-            "relative grid justify-items-center gap-1 rounded-lg p-2 " +
-            (url ? "bg-black/55 text-white" : "text-stone-600")
+            avatar && url
+              ? "absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 pt-1.5 pb-3 text-white"
+              : "relative grid justify-items-center gap-1 rounded-lg p-2 " +
+                (url ? "bg-black/55 text-white" : "text-stone-600")
           }
         >
-          <Camera size={18} />
-          {upload.isPending ? "上传中…" : label}
+          <Camera size={avatar && url ? 14 : 18} />
+          {upload.isPending ? "上传中…" : avatar && url ? "更换" : label}
         </span>
         <input
           type="file"
@@ -144,7 +155,7 @@ export function Account({
           <DialogDescription>
             昵称和头像会展示在你发布的文章和评论中。
           </DialogDescription>
-          <Photo url={avatarUrl} label="上传头像" change={pick} />
+          <Photo avatar url={avatarUrl} label="上传头像" change={pick} />
           <label>
             昵称
             <Input

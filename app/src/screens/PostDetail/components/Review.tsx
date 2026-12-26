@@ -103,7 +103,11 @@ export function Review({
   const m = p?.merchant;
   const count = p ? media.length : (post.preview?.mediaCount ?? 1);
   const single = media[0];
-  const intro = post.preview?.intro;
+  const intro = p
+    ? (inline?.[0]?.value ?? p.body)
+    : !failed
+      ? post.preview?.intro
+      : undefined;
   const line = size(26);
   function openMap() {
     if (!p) return;
@@ -124,7 +128,7 @@ export function Review({
         testID="review-cover"
         style={[{ width, height: width, overflow: "hidden" }, mediaStyle]}
       >
-        {media.length <= 1 ? (
+        {count <= 1 ? (
           single?.kind === "video" ? (
             <Video url={single.url} active />
           ) : (
@@ -132,13 +136,14 @@ export function Review({
           )
         ) : (
           <Carousel
-            data={media}
+            // Keep the decoded first slide mounted as the gallery fills in.
+            data={p ? media : [post.cover]}
             loop={false}
             overscrollEnabled={false}
             itemSize={width}
             style={{ width, height: width }}
             onSnapToItem={setIndex}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item, i) => (i === 0 ? "cover" : "media:" + item.id)}
             renderItem={({ item, index: i }) => (
               <View style={{ width, height: width }}>
                 {item.kind === "image" ? (
@@ -205,7 +210,7 @@ export function Review({
           </View>
         )}
         <Label variant="headline">{p?.title ?? post.title}</Label>
-        {!p && !failed && intro && <Label variant="body">{intro}</Label>}
+        {!!intro && <Label variant="body">{intro}</Label>}
         {!p && !failed && intro == null && (
           <View testID="review-intro" aria-hidden>
             {([100, 93, 98, 66] as const).map((w, i) => (
@@ -217,38 +222,34 @@ export function Review({
         )}
         {p && (
           <>
-            {inline ? (
-              inline.map((block, i) =>
-                block.type === "text" ? (
-                  <Label key={i} variant="body">
-                    {block.value}
-                  </Label>
-                ) : block.type === "video" ? (
-                  <InlineVideo
-                    key={i + block.value}
-                    id={String(i)}
-                    url={block.value}
-                    videos={videos}
-                    ratio={
-                      block.width && block.height
-                        ? block.width / block.height
-                        : 16 / 9
-                    }
-                  />
-                ) : (
-                  <View
-                    key={i}
-                    style={{
-                      width: "100%",
-                      aspectRatio: (block.width ?? 800) / (block.height ?? 800),
-                    }}
-                  >
-                    <Photo uri={block.value} />
-                  </View>
-                ),
-              )
-            ) : (
-              <Label variant="body">{p.body}</Label>
+            {inline?.slice(1).map((block, i) =>
+              block.type === "text" ? (
+                <Label key={i} variant="body">
+                  {block.value}
+                </Label>
+              ) : block.type === "video" ? (
+                <InlineVideo
+                  key={i + block.value}
+                  id={String(i)}
+                  url={block.value}
+                  videos={videos}
+                  ratio={
+                    block.width && block.height
+                      ? block.width / block.height
+                      : 16 / 9
+                  }
+                />
+              ) : (
+                <View
+                  key={i}
+                  style={{
+                    width: "100%",
+                    aspectRatio: (block.width ?? 800) / (block.height ?? 800),
+                  }}
+                >
+                  <Photo uri={block.value} />
+                </View>
+              ),
             )}
             {p.authorRating != null && (
               <View className="flex-row flex-wrap items-center gap-2">
