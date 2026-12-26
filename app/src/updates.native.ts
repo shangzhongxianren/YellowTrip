@@ -20,20 +20,21 @@ async function synchronize(report: Report) {
   report({ message: "正在检查更新" });
   const result = await CodePush.sync(
     {
+      // Stage both kinds first. The launch gate requests the reload only
+      // while still visible, even if sync finishes after a network timeout.
       installMode: CodePush.InstallMode.ON_NEXT_RESTART,
       mandatoryInstallMode: CodePush.InstallMode.ON_NEXT_RESTART,
     },
     (phase) => {
-      if (phase === status.DOWNLOADING_PACKAGE)
-        report({ message: "正在下载更新" });
+      if (phase === status.DOWNLOADING_PACKAGE) report(downloadStatus(0, 0));
       if (phase === status.INSTALLING_UPDATE)
-        report({ message: "正在安装更新" });
+        report({ message: "正在安装更新", phase: "install" });
     },
     ({ receivedBytes, totalBytes }) =>
       report(downloadStatus(receivedBytes, totalBytes)),
   );
   if (result === status.UPDATE_INSTALLED) {
-    report({ message: "更新已就绪，下次启动生效" });
+    return () => CodePush.restartApp(true);
   } else if (result === status.UP_TO_DATE) {
     report({ message: "已是最新版本" });
   } else {

@@ -33,7 +33,7 @@ test("slow OTA exits once and ignores later callbacks", (t) => {
     () => events.push("home"),
   );
   report({ message: "checking" });
-  t.mock.timers.tick(4000);
+  t.mock.timers.tick(8000);
   report({ message: "late" });
   assert.deepEqual(events, ["checking", "home"]);
 });
@@ -53,3 +53,64 @@ test("disabled OTA skips the wait and offline errors allow startup", async (t) =
   t.mock.timers.tick(650);
   assert.deepEqual(events, ["home", "更新暂不可用，继续使用当前版本", "home"]);
 });
+
+test("an active download can outlast the check and reloads before home", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const events = [];
+  const pending = Promise.withResolvers();
+  let progress;
+  startLaunchUpdate(
+    (report) => {
+      progress = report;
+      return pending.promise;
+    },
+    (s) => events.push(s.message),
+    () => events.push("home"),
+  );
+  t.mock.timers.tick(7000);
+  progress(downloadStatus(1, 2));
+  t.mock.timers.tick(12000);
+  progress({ message: "正在安装更新", phase: "install" });
+  pending.resolve(() => events.push("reload"));
+  await new Promise((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(650);
+  assert.deepEqual(events, [
+    "正在下载更新",
+    "正在安装更新",
+    "正在启用最新版本",
+    "reload",
+  ]);
+  t.mock.timers.tick(4350);
+  assert.equal(events.at(-1), "home");
+});
+
+for (const reason of ["timeout", "unmount", "stall", "limit"]) {
+  test("never reload after launch closes: " + reason, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const events = [];
+    const pending = Promise.withResolvers();
+    let progress;
+    const close = startLaunchUpdate(
+      (report) => {
+        progress = report;
+        return pending.promise;
+      },
+      () => {},
+      () => events.push("home"),
+    );
+    if (reason === "unmount") close();
+    else if (reason === "timeout") t.mock.timers.tick(8000);
+    else if (reason === "stall") {
+      progress(downloadStatus(1, 2));
+      t.mock.timers.tick(15000);
+    } else {
+      for (let i = 0; i < 6; i++) {
+        progress(downloadStatus(i, 10));
+        t.mock.timers.tick(10000);
+      }
+    }
+    pending.resolve(() => events.push("reload"));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(events, reason === "unmount" ? [] : ["home"]);
+  });
+}
