@@ -1,6 +1,16 @@
 import * as Sentry from "@sentry/react-native";
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 const test = process.env.EXPO_PUBLIC_APP_ENV === "test" || __DEV__;
+let videoTap: { id: string; start: number } | undefined;
+export function markVideoTap(id: string) {
+  videoTap = { id, start: Date.now() };
+}
+export function finishVideoTap(id: string) {
+  if (!videoTap || videoTap.id !== id) return;
+  const ms = Date.now() - videoTap.start;
+  videoTap = undefined;
+  if (ms < 60000) metric("Video", "tapToFirstFrame", { ms });
+}
 let current = "Launch";
 if (dsn)
   Sentry.init({

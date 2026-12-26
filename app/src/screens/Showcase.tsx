@@ -914,11 +914,45 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
   const comments = useReviews({ shopId });
   const q = useInfiniteQuery(shopOptions(shopId, uid));
   useBodyPaint("Shop", q.dataUpdatedAt);
-  const count = new Set(q.data?.pages[0].products.map((p) => p.category)).size;
+  const d = q.data?.pages[0];
+  const { rows, groups, positions } = React.useMemo(() => {
+    const grouped = new Map<string, ProductRow["p"][]>();
+    for (const p of d?.products ?? []) {
+      const g = grouped.get(p.category);
+      if (g) g.push(p);
+      else grouped.set(p.category, [p]);
+    }
+    const offsets: number[] = [];
+    const rows: (
+      | ProductRow
+      | { kind: "section"; s: S.SectionBlock; id: string }
+      | { kind: "related"; id: string }
+      | { kind: "comment"; review: S.Review; id: string }
+    )[] = [];
+    for (const items of grouped.values()) {
+      offsets.push(rows.length * rowH + offsets.length * 35);
+      items.forEach((p, i) =>
+        rows.push({ kind: "product", p, first: i === 0, id: "p:" + p.id }),
+      );
+    }
+    for (const s of d?.sections ?? [])
+      rows.push({ kind: "section", s, id: "s:" + s.id });
+    rows.push({ kind: "related", id: "related" });
+    for (const page of comments.data?.pages ?? [])
+      for (const review of page.items)
+        rows.push({ kind: "comment", review, id: "m:" + review.id });
+
+    return { rows, groups: [...grouped.keys()], positions: offsets };
+  }, [d, comments.data, rowH]);
+  const offsets = React.useMemo(
+    () => positions.map((y) => start + y),
+    [positions, start],
+  );
+  const count = groups.length;
   const railH = Math.min(count * 46, Math.max(92, height * 0.56));
   const end =
     start + rowH * (q.data?.pages[0].products.length ?? 0) + 35 * count;
-  if (!q.data)
+  if (!d)
     return q.error ? (
       <Wait error={q.error} retry={q.refetch} />
     ) : (
@@ -933,33 +967,10 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
         </View>
       </View>
     );
-  const d = q.data.pages[0];
-  const groups = [...new Set(d.products.map((p) => p.category))],
-    offsets: number[] = [];
-  const rows: (
-    | ProductRow
-    | { kind: "section"; s: S.SectionBlock; id: string }
-    | { kind: "related"; id: string }
-    | { kind: "comment"; review: S.Review; id: string }
-  )[] = [];
-  for (const group of groups) {
-    offsets.push(start + rows.length * rowH + offsets.length * 35);
-    d.products
-      .filter((p) => p.category === group)
-      .forEach((p, i) =>
-        rows.push({ kind: "product", p, first: i === 0, id: "p:" + p.id }),
-      );
-  }
   const railProps =
     count > 1 && start > 0
       ? { list, groups, offsets, scroll, atEnd, railH, end }
       : null;
-  for (const s of d.sections)
-    rows.push({ kind: "section", s, id: "s:" + s.id });
-  rows.push({ kind: "related", id: "related" });
-  for (const page of comments.data?.pages ?? [])
-    for (const review of page.items)
-      rows.push({ kind: "comment", review, id: "m:" + review.id });
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
       <Back />

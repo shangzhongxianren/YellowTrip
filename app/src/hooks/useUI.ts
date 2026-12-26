@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useColorScheme, useWindowDimensions } from "react-native";
 import { useTrip } from "../store";
 const light = {
@@ -25,7 +26,7 @@ export function useUI() {
   const dimensions = useWindowDimensions();
   const width = Math.min(dimensions.width, 480);
   const scale = Math.min(1.11, Math.max(0.92, width / 390));
-  const size = (n: number) => Math.round(n * scale);
+  const size = useCallback((n: number) => Math.round(n * scale), [scale]);
   return {
     c: dark ? night : light,
     dark,

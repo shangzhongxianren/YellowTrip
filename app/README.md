@@ -2,6 +2,14 @@
 
 移动端的产品定位、功能范围和交互规则以[根目录 README 的业务需求](../README.md#业务需求)为准。业务需求变更时，先更新根目录文档。本文件记录移动端的技术选型和各依赖的用途。
 
+## 页面性能与错误恢复
+
+前台焦点页按 3 秒窗口采集 JS 的 requestAnimationFrame 与 Reanimated UI 线程回调，目标 JS > 50 FPS、UI > 55 FPS。slowPercent 统计间隔超过 18.4 毫秒的比例，按 60 Hz 设备计算。worstMs 记录最长间隔。UI 回调不代表 GPU 实际呈现的每一帧，Android 还需用 gfxinfo framestats 复核。复测需要包含页面切换、快速滚动和返回，分开记录首次和稳定窗口。
+
+initial 从挂载到双帧回调估算首次绘制。responseBody 从 React Query 写入数据到主体提交后的双帧回调计时，命中旧数据记作 cachedBody。图片下载另计，视频记录 videoFirstFrame 和从点按开始的 tapToFirstFrame。
+
+页面渲染失败后点击重试，刷新对应查询并重新挂载，不重放写操作。原生崩溃只能采集，无法通过 React 边界恢复。GitHub dev 环境设置 SENTRY_DSN 后由 CI 注入 EXPO_PUBLIC_SENTRY_DSN，未配置时不向外发送。测试包可用 adb logcat -s ReactNativeJS 查看 TripPerf。发布前需核对原生错误和 JS 堆栈，按 APK 与 OTA 版本留存匹配的符号及源码映射。模拟器操作后在仓库根运行 `node app/scripts/frames.cjs Home Video Shop Product`，按当前进程汇总每个窗口，指定页面缺样或任一窗口未达标都以非零状态退出。视频处理见[转码方案](../backend/VIDEO.md)。
+
 ## 移动端 UI 开发规范
 
 以下路径均相对 `app/`。启动屏、首页、详情页已按此规范迁入 src。开发前先查阅[组件索引](./src/components/README.md)和[设计参数](../design/tokens.json)。

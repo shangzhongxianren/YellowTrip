@@ -1,5 +1,11 @@
 # Yellow Trip 后端开发与部署约束
 
+## 接口性能验证
+
+目标为每个接口服务端处理小于 250 毫秒。在根目录运行 `node backend/supabase/benchmark.mjs 8` 对 dev 公开接口采样。worker 含数据库与序列化，db 含连接、查询和清理，networkIncluded95 另含客户端网络。隔离集成测试可设置 TRIP_ASSERT_TIMINGS=1，覆盖写入和鉴权路径，外部服务使用模拟实现。
+
+匿名店铺和个人动态第一页仅在当前 Worker 实例内保留最多 10 秒，按完整 URL 区分语言，每个环境最多 24 条，每条最多 64000 字符。有 Authorization 或 Cookie 时绕过。成功写入后清除当前实例缓存，其他实例依赖短 TTL。视频处理见[转码方案](./VIDEO.md)。
+
 [产品需求](../README.md) · [接口契约](../contract/README.md) · [文章推荐与商户投放](../RECOMMENDATION.md)
 
 已提供 Hono Worker 入口、健康检查与契约错误响应。已接入 Cloudflare Hyperdrive、Supabase PostgreSQL 和 PostGIS 就绪检查。已实现登录注册、管理员操作、文章推荐、互动和消息接口，尚未完成压测。推荐算法、权重、投放价格及资金不变量以推荐文档为准。

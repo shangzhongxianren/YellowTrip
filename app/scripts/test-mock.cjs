@@ -5,6 +5,28 @@ const S = require("@yellow-trip/contract/schemas");
 const doc = require("../../contract/generated/openapi.json");
 const { mockRequest } = require("../dist-api/src/api/mock");
 async function test() {
+  const {
+    selectVideo,
+  } = require("../dist-api/src/screens/PostDetail/hooks/videoSource");
+  const { windowStart, tick } = require("../dist-api/src/monitoring/frames");
+  const base = "https://media-dev.mewpupu.com/sample";
+  for (const tier of ["wifi", "mobile"])
+    assert.equal(
+      selectVideo(base + ".mp4", tier === "wifi"),
+      base + ".v1." + tier + ".mp4",
+    );
+  for (const url of [
+    base + ".mp4?signature=abc",
+    "https://example.com/sample.mp4",
+    base + ".v1.mobile.mp4",
+  ])
+    assert.equal(selectVideo(url, true), url);
+  let w = windowStart();
+  tick(w, 1);
+  for (let i = 1; i < 180; i++) tick(w, 1 + (i * 1000) / 60);
+  assert.deepEqual(tick(w, 3001), { fps: 60, slowPercent: 0, worstMs: 17 });
+  for (let i = 1; i < 90; i++) tick(w, 3001 + (i * 1000) / 30);
+  assert.deepEqual(tick(w, 6001), { fps: 30, slowPercent: 100, worstMs: 33 });
   const operations = Object.values(doc.paths).flatMap((obj) =>
     Object.values(obj).map((v) => v.operationId),
   );

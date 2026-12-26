@@ -239,11 +239,18 @@ export function Person({
     });
     pick(next);
   }
-  const entries = q.data?.pages.flatMap((p) => p.items) ?? [];
-  const rows: S.Activity[][] = [];
   const step = tab === "comments" ? 1 : 2;
-  for (let i = 0; i < entries.length; i += step)
-    rows.push(entries.slice(i, i + step));
+  const sharedValues = React.useMemo(
+    () => ({ scrollOffset: scroll }),
+    [scroll],
+  );
+  const rows = React.useMemo(() => {
+    const entries = q.data?.pages.flatMap((p) => p.items) ?? [];
+    const rows: S.Activity[][] = [];
+    for (let i = 0; i < entries.length; i += step)
+      rows.push(entries.slice(i, i + step));
+    return rows;
+  }, [q.data, step]);
   const [height, measure] = useState(0);
   return (
     <View
@@ -253,7 +260,7 @@ export function Person({
       <AnimatedLegendList
         ref={list}
         testID="profile-list"
-        sharedValues={{ scrollOffset: scroll }}
+        sharedValues={sharedValues}
         scrollEventThrottle={16}
         maintainVisibleContentPosition={false}
         showsVerticalScrollIndicator={false}

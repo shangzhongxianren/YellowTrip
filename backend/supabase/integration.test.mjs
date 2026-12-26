@@ -480,6 +480,9 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const people = "people/" + owner.userId;
   const followPath = "users/" + owner.userId + "/follow";
   await call(followPath, { active: true }, session.token, 200, "PUT");
+  const publicProfile = await call(people + "?tab=posts");
+  assert.equal(publicProfile.isFollowing, false);
+  assert.deepEqual(await call(people + "?tab=posts"), publicProfile);
   const profile = await call(people + "?tab=posts", undefined, session.token);
   assert.ok(profile.isFollowing && profile.fans === 1 && profile.likes === 1);
   assert.equal(
@@ -704,6 +707,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.equal(allReviews.total, 3);
   assert.equal(allReviews.items[0].productName, item.source.name);
   assert.equal((await call("shops/coffee")).rating, 4);
+  assert.equal((await call("shops/coffee?locale=en-US")).rating, 4);
   assert.equal((await call("posts/coffee")).merchant.rating, 4);
   await call("shops/coffee/items/secret/comments", undefined, null, 404);
   await call(

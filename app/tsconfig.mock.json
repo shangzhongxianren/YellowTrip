@@ -9,5 +9,9 @@
     "noEmit": false,
     "allowImportingTsExtensions": false
   },
-  "include": ["src/api/**/*.ts"]
+  "include": [
+    "src/api/**/*.ts",
+    "src/monitoring/frames.ts",
+    "src/screens/PostDetail/hooks/videoSource.ts"
+  ]
 }

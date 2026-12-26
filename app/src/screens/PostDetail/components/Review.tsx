@@ -7,7 +7,8 @@ import { Linking, Alert } from "react-native";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { Carousel } from "react-native-reanimated-carousel";
-import { useVideoPlayer, VideoView } from "expo-video";
+import { useClip } from "../hooks/useClip";
+import { VideoView } from "expo-video";
 import { Tap, Button, Photo, Icon, Label } from "../../../components";
 import { useTrip } from "../../../store";
 import { useUI } from "../../../hooks/useUI";
@@ -60,12 +61,13 @@ function Stars({ value }: { value: number }) {
   );
 }
 function Video({ url, active }: { url: string; active: boolean }) {
-  const player = useVideoPlayer(url);
+  const { player, firstFrame } = useClip(url, "PostDetail", undefined, active);
   React.useEffect(() => {
     if (!active) player.pause();
   }, [active, player]);
   return (
     <VideoView
+      onFirstFrameRender={firstFrame}
       player={player}
       nativeControls
       style={{ width: "100%", height: "100%" }}

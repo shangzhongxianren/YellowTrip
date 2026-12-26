@@ -1,3 +1,4 @@
+import { markVideoTap } from "./monitoring/sentry";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePosition } from "./location";
 import { useAuthStore } from "./auth/store";
@@ -45,6 +46,7 @@ export function useOpenPost() {
   return (post: Card, sourceKey: string) => {
     const node = sourceViews.get(sourceKey);
     if (!nav.isFocused()) return;
+    if (post.video) markVideoTap(post.id);
     // Detail requests issue a view proof, so start only on a confirmed tap.
     void cache.prefetchQuery(
       postOptions(

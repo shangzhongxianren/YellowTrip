@@ -56,6 +56,7 @@ type Options = {
   saved?: boolean;
   shop?: string;
   person?: string;
+  profileLimit?: number;
   activity?: "likes" | "posts" | "comments";
 };
 export async function catalog(sql: postgres.Sql, q: Options) {
@@ -123,7 +124,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  ${q.admin ? sql`` : visibility}
  ${q.categoryId ? sql`and exists(select 1 from trip.shortcuts sc where sc.id=${q.categoryId} and sc.channel_id is null and (pl.category_id=sc.id or (pl.category_id is null and sc.category=a.category)))` : sql``}
  ${topic !== undefined ? sql`and pl.topics @> array[${topic}]::text[]` : q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,array_to_string(pl.topics,' '),a.blocks::text${q.locale ? sql`,tr.content::text` : sql``})),lower(${q.q}))>0` : sql``}
- ${q.activity === "likes" ? sql`order by (select liked_at from trip.interactions l where l.post_id=a.id and l.user_id=${uuidParam(q.person!)}) desc,a.id` : q.person ? sql`order by a.published_at desc,a.id` : q.detailId ? sql`order by (a.id=${q.detailId}) desc,a.valid_likes desc,a.created_at desc,a.id limit 25` : sql`order by a.created_at,a.id`}`;
+ ${q.activity === "likes" ? sql`order by (select liked_at from trip.interactions l where l.post_id=a.id and l.user_id=${uuidParam(q.person!)}) desc,a.id` : q.person ? sql`order by a.published_at desc,a.id` : q.detailId ? sql`order by (a.id=${q.detailId}) desc,a.valid_likes desc,a.created_at desc,a.id limit 25` : sql`order by a.created_at,a.id`} ${q.profileLimit ? sql`limit ${q.profileLimit}` : sql``}`;
   if (!q.locale || !rows.length) return rows;
   const regions = await regionList(sql, { locale: q.locale }, [
     ...new Set(rows.map((row) => row.region_id)),

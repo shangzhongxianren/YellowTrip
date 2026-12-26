@@ -16,6 +16,7 @@ import { createStackNavigator } from "@react-navigation/stack";
 import { Page } from "./monitoring/Page";
 import { failure } from "./monitoring/sentry";
 import {
+  MutationCache,
   QueryCache,
   QueryClient,
   QueryClientProvider,
@@ -40,6 +41,9 @@ import { startLaunchUpdate, downloadStatus, type UpdateStatus } from "./ota";
 import PreviewAdmin from "../PreviewAdmin";
 const Stack = createStackNavigator<Routes>();
 const client = new QueryClient({
+  mutationCache: new MutationCache({
+    onError: (error) => failure(error, "mutation"),
+  }),
   queryCache: new QueryCache({ onError: (error) => failure(error, "query") }),
   defaultOptions: { queries: { retry: 1, staleTime: 30000 } },
 });
@@ -116,6 +120,11 @@ function Shell() {
             <Stack.Navigator
               screenLayout={({ route, children }) => (
                 <Page
+                  entity={
+                    route.name === "PostDetail"
+                      ? route.params.post.id
+                      : undefined
+                  }
                   name={
                     route.name === "PostDetail" && route.params.post.video
                       ? "Video"
@@ -140,7 +149,27 @@ function Shell() {
                   cardStyle: { flex: 1, backgroundColor: "transparent" },
                 }}
                 screenLayout={({ route, children }) => (
-                  <Page name={route.name}>
+                  <Page
+                    name={route.name}
+                    entity={
+                      route.params &&
+                      ("shopId" in route.params
+                        ? route.params.shopId
+                        : "userId" in route.params
+                          ? route.params.userId
+                          : "target" in route.params
+                            ? route.params.target.shopId
+                            : undefined)
+                    }
+                    item={
+                      route.params &&
+                      ("productId" in route.params
+                        ? route.params.productId
+                        : "itemId" in route.params
+                          ? route.params.itemId
+                          : undefined)
+                    }
+                  >
                     <SlidePage>{children}</SlidePage>
                   </Page>
                 )}

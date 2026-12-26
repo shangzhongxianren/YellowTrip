@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
-import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
+import { useClip } from "../hooks/useClip";
+import { VideoView, type VideoPlayer } from "expo-video";
 import { useEvent, useEventListener } from "expo";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -186,10 +187,15 @@ export function InlineVideo({
 }) {
   const muted = useTrip((s) => s.videoMuted);
   const setMuted = useTrip((s) => s.setVideoMuted);
-  const player = useVideoPlayer(url, (p) => {
-    p.muted = muted;
-    p.loop = true;
-  });
+  const { player, firstFrame, load } = useClip(
+    url,
+    "PostDetail",
+    (p) => {
+      p.muted = muted;
+      p.loop = true;
+    },
+    videos.near.includes(id) || videos.active === id,
+  );
   const { videoTrack } = useEvent(player, "videoTrackChange", {
     videoTrack: player.videoTrack,
   });
@@ -237,17 +243,20 @@ export function InlineVideo({
         borderRadius: 10,
       }}
     >
-      <VideoView
-        ref={view}
-        player={player}
-        nativeControls={full}
-        allowsFullscreen
-        contentFit="contain"
-        surfaceType="textureView"
-        style={{ width: "100%", height: "100%" }}
-        onFullscreenEnter={() => setFull(true)}
-        onFullscreenExit={() => setFull(false)}
-      />
+      {load && (
+        <VideoView
+          onFirstFrameRender={firstFrame}
+          ref={view}
+          player={player}
+          nativeControls={full}
+          allowsFullscreen
+          contentFit="contain"
+          surfaceType="textureView"
+          style={{ width: "100%", height: "100%" }}
+          onFullscreenEnter={() => setFull(true)}
+          onFullscreenExit={() => setFull(false)}
+        />
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={shown ? "隐藏视频控件" : "显示视频控件"}

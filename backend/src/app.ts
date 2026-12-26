@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { ApiError } from "@yellow-trip/contract/schemas";
 import { checkPool } from "./database.ts";
 import { cors } from "hono/cors";
-import { showcase } from "./showcase.ts";
+import { showcase, clearSnapshots } from "./showcase.ts";
 import { social } from "./social.ts";
 import { admin } from "./admin.ts";
 import { feed, clearRegions } from "./feed.ts";
@@ -26,6 +26,7 @@ export function createApp(probe = checkPool) {
   app.use("/api/*", async (c, next) => {
     c.header("Cache-Control", "private, no-store");
     await next();
+    if (c.req.method !== "GET" && c.res.ok) clearSnapshots(c.env);
     if (
       c.req.method !== "GET" &&
       c.res.ok &&

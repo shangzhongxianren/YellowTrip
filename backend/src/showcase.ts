@@ -18,6 +18,41 @@ import { comments, commentMedia, notifyMentions } from "./social.ts";
 import { readStore, storeSnapshot } from "./storefront.ts";
 import { variants } from "./languages.ts";
 export const showcase = new Hono<{ Bindings: Bindings }>();
+// Never cache authenticated data, proofs, comment pages or location-based requests.
+const snapshots = new WeakMap<
+  Bindings,
+  Map<string, { expires: number; body: string }>
+>();
+export function clearSnapshots(env: Bindings) {
+  snapshots.delete(env);
+}
+async function snapshot(
+  c: Ctx,
+  enabled: boolean,
+  load: () => Promise<unknown>,
+) {
+  const key = c.req.url;
+  if (
+    !enabled ||
+    key.length > 512 ||
+    c.req.header("Authorization") ||
+    c.req.header("Cookie")
+  )
+    return await load();
+  const cache =
+    snapshots.get(c.env) ??
+    new Map<string, { expires: number; body: string }>();
+  snapshots.set(c.env, cache);
+  const item = cache.get(key);
+  if (item && item.expires > Date.now()) return JSON.parse(item.body);
+  const data = await load();
+  const body = JSON.stringify(data);
+  if (body.length <= 64000) {
+    if (cache.size >= 24) cache.delete(cache.keys().next().value!);
+    cache.set(key, { expires: Date.now() + 10000, body });
+  }
+  return data;
+}
 const missing = () => new ApiFailure(404, "NOT_FOUND");
 const invalid = () => new ApiFailure(400, "INVALID_INPUT");
 function read<T extends { cursor?: string; limit?: string }>(
@@ -117,35 +152,37 @@ showcase.get(route("/api/v1/shops/{shopId}"), async (c) => {
     user = await userId(c);
   const { q } = read(c, S.SavedQuery);
   return c.json(
-    await withDatabase(dbUrl(c), async (sql) => {
-      const [{ design: d, summary, codes }, rows] = await Promise.all([
-        storeSnapshot(sql, shopId, true, {
-          itemId: "",
-          sectionId: "",
-          locale: q.locale,
-        }),
-        catalog(sql, { shop: shopId, locale: q.locale, user }),
-      ]);
-      const localize = translations(new Set(codes), q.locale);
-      const recent = rows.at(-1);
-      const maps =
-        rows.find((a) => a.maps)?.maps ||
-        "https://www.google.com/maps/search/?api=1&query=" +
-          encodeURIComponent(
-            [recent?.city, d.name, d.address].filter(Boolean).join(" "),
-          );
-      return S.StorePage.parse({
-        ...d,
-        cover: d.cover ?? (recent ? card(recent).cover.url : null),
-        maps,
-        rating: summary.rating,
-        comments: summary.total,
-        posts: rows.slice(-12).reverse().map(card),
-        products: d.products.filter((p) => p.active).map(localize),
-        items: [],
-        nextCursor: null,
-      });
-    }),
+    await snapshot(c, !user, () =>
+      withDatabase(dbUrl(c), async (sql) => {
+        const [{ design: d, summary, codes }, rows] = await Promise.all([
+          storeSnapshot(sql, shopId, true, {
+            itemId: "",
+            sectionId: "",
+            locale: q.locale,
+          }),
+          catalog(sql, { shop: shopId, locale: q.locale, user }),
+        ]);
+        const localize = translations(new Set(codes), q.locale);
+        const recent = rows.at(-1);
+        const maps =
+          rows.find((a) => a.maps)?.maps ||
+          "https://www.google.com/maps/search/?api=1&query=" +
+            encodeURIComponent(
+              [recent?.city, d.name, d.address].filter(Boolean).join(" "),
+            );
+        return S.StorePage.parse({
+          ...d,
+          cover: d.cover ?? (recent ? card(recent).cover.url : null),
+          maps,
+          rating: summary.rating,
+          comments: summary.total,
+          posts: rows.slice(-12).reverse().map(card),
+          products: d.products.filter((p) => p.active).map(localize),
+          items: [],
+          nextCursor: null,
+        });
+      }),
+    ),
   );
 });
 
@@ -362,38 +399,44 @@ showcase.get(route("/api/v1/people/{userId}"), async (c) => {
     user = await userId(c);
   const { q, offset, limit } = read(c, S.PeopleQuery);
   return c.json(
-    await withDatabase(dbUrl(c), async (sql) => {
-      const [author, [stats], rows] = await Promise.all([
-        person(sql, id),
-        sql`with links as not materialized (${links(sql)}), visible as not materialized (
+    await snapshot(c, !user && q.tab === "posts" && offset === 0, () =>
+      withDatabase(dbUrl(c), async (sql) => {
+        const [author, [stats], rows] = await Promise.all([
+          person(sql, id),
+          sql`with links as not materialized (${links(sql)}), visible as not materialized (
  select a.id,a.author_id from trip.articles a left join trip.placements pl on pl.post_id=a.id where a.published_at<=now() and coalesce(pl.recommended,true))
  select (select count(*)::int from links where ${authorMatch(sql, id)}) fans,
  (select count(*)::int from links where member=${uuidParam(id)}) following,
  exists(select 1 from links where member=${user ?? null} and ${authorMatch(sql, id)}) "isFollowing",
  (select count(*)::int from trip.interactions i join visible v on v.id=i.post_id where i.liked and ${id === "editorial" ? sql`v.author_id is null` : sql`v.author_id=${uuidParam(id)}`}) likes,
  (select count(*)::int from trip.comments m join visible v on v.id=m.post_id where m.user_id=${uuidParam(id)}) comments`,
-        catalog(sql, {
-          person: id,
-          activity: q.tab,
-          user,
-          locale: q.locale,
-        }),
-      ]);
-      const payload =
-        q.tab === "comments"
-          ? await reviews(sql, user, rows, offset, limit, id)
-          : page(
-              rows
-                .slice(offset, offset + limit + 1)
-                .map((a) => ({ post: card(a) })),
-              offset,
-              limit,
-            );
-      const cover =
-        q.tab === "posts" && rows[0]
-          ? card(rows[0]).cover.url
-          : author.avatarUrl;
-      return S.PersonPage.parse({ ...stats, ...payload, author, cover });
-    }),
+          catalog(sql, {
+            person: id,
+            profileLimit:
+              !q.locale && offset === 0 && q.tab !== "comments"
+                ? limit + 1
+                : undefined,
+            activity: q.tab,
+            user,
+            locale: q.locale,
+          }),
+        ]);
+        const payload =
+          q.tab === "comments"
+            ? await reviews(sql, user, rows, offset, limit, id)
+            : page(
+                rows
+                  .slice(offset, offset + limit + 1)
+                  .map((a) => ({ post: card(a) })),
+                offset,
+                limit,
+              );
+        const cover =
+          q.tab === "posts" && rows[0]
+            ? card(rows[0]).cover.url
+            : author.avatarUrl;
+        return S.PersonPage.parse({ ...stats, ...payload, author, cover });
+      }),
+    ),
   );
 });

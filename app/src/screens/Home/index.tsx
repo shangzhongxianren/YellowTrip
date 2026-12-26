@@ -50,7 +50,9 @@ function useRegions() {
 export default function Home() {
   useForegroundLocation();
   const { c, width, size, fontScale } = useUI(),
-    { city, setCity, autoCity } = useTrip(),
+    city = useTrip((s) => s.city),
+    setCity = useTrip((s) => s.setCity),
+    autoCity = useTrip((s) => s.autoCity),
     config = useConfig((s) => s.config);
   const [tab, setTab] = useState("city"),
     [bottom, setBottom] = useState(0),

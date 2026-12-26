@@ -8,7 +8,9 @@ import {
   View,
   Pressable,
 } from "react-native";
-import { useVideoPlayer, VideoView } from "expo-video";
+import { finishVideoTap } from "../../../monitoring/sentry";
+import { useClip } from "../hooks/useClip";
+import { VideoView } from "expo-video";
 import { useEvent } from "expo";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
@@ -120,10 +122,14 @@ export function VideoArticle({
   const authOpen = useAuthStore((s) => s.open);
   const muted = useTrip((s) => s.videoMuted),
     setMuted = useTrip((s) => s.setVideoMuted);
-  const player = useVideoPlayer(clip.url, (p) => {
-    p.loop = true;
-    p.muted = muted;
-  });
+  const { player, firstFrame: onFirstFrame } = useClip(
+    clip.url,
+    "Video",
+    (p) => {
+      p.loop = true;
+      p.muted = muted;
+    },
+  );
   const { status } = useEvent(player, "statusChange", {
     status: player.status,
   });
@@ -222,7 +228,11 @@ export function VideoArticle({
         >
           <VideoView
             player={player}
-            onFirstFrameRender={() => paint(true)}
+            onFirstFrameRender={() => {
+              onFirstFrame();
+              finishVideoTap(post.id);
+              paint(true);
+            }}
             nativeControls={false}
             surfaceType="textureView"
             contentFit="contain"

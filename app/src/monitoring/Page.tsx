@@ -10,32 +10,7 @@ import {
 import { useAuthStore } from "../auth/store";
 import { metric, failure, focus } from "./sentry";
 
-function windowStart() {
-  "worklet";
-  return { start: 0, last: 0, count: 0, slow: 0, worst: 0 };
-}
-function tick(w: ReturnType<typeof windowStart>, now: number) {
-  "worklet";
-  if (!w.count && !w.last) {
-    w.start = w.last = now;
-    return;
-  }
-  const delta = now - w.last;
-  w.last = now;
-  w.count++;
-  if (delta > 18.4) w.slow++;
-  w.worst = Math.max(delta, w.worst);
-  const elapsed = now - w.start;
-  if (elapsed < 3000) return;
-  const result = {
-    fps: Math.round((w.count * 10000) / elapsed) / 10,
-    slowPercent: Math.round((w.slow * 1000) / w.count) / 10,
-    worstMs: Math.round(w.worst),
-  };
-  w.count = w.slow = w.worst = 0;
-  w.start = now;
-  return result;
-}
+import { windowStart, tick } from "./frames";
 function Frames({ name }: { name: string }) {
   const ui = useSharedValue(windowStart());
   useFrameCallback(
@@ -87,13 +62,19 @@ function Initial({ name }: { name: string }) {
   return null;
 }
 export function useBodyPaint(name: string, updated: number, enabled = true) {
-  const [start] = React.useState(Date.now);
+  const visibleSince = React.useRef<number | null>(Date.now());
   const focused = useIsFocused();
+  const auth = useAuthStore((s) => s.open);
   const seen = React.useRef(0);
   React.useLayoutEffect(() => {
-    if (!updated || !enabled || !focused || seen.current === updated) return;
+    if (!enabled || !focused || auth) {
+      visibleSince.current = null;
+      return;
+    }
     const now = Date.now();
-    const cached = updated < start || updated < seen.current;
+    visibleSince.current ??= now;
+    if (!updated || seen.current === updated) return;
+    const cached = updated < visibleSince.current || updated < seen.current;
     const cancel = paint(
       name,
       cached ? "cachedBody" : "responseBody",
@@ -101,7 +82,7 @@ export function useBodyPaint(name: string, updated: number, enabled = true) {
     );
     seen.current = updated;
     return cancel;
-  }, [name, updated, enabled, focused, start]);
+  }, [name, updated, enabled, focused, auth]);
 }
 const keys: Record<string, string[]> = {
   Home: ["home", "feed", "regions", "unread", "saved", "messages"],
@@ -174,8 +155,12 @@ class Boundary extends React.Component<
 }
 export function Page({
   name,
+  entity,
+  item,
   children,
 }: {
+  entity?: string;
+  item?: string;
   name: string;
   children: React.ReactNode;
 }) {
@@ -186,7 +171,16 @@ export function Page({
       retry={() =>
         client.invalidateQueries(
           {
-            predicate: (q) => !!keys[name]?.includes(String(q.queryKey[0])),
+            predicate: ({ queryKey: [type, id, product, reviewItem] }) => {
+              if (
+                !keys[name]?.includes(String(type)) ||
+                (entity && id !== entity)
+              )
+                return false;
+              if (type === "product") return product === item;
+              if (type === "reviews" && item) return reviewItem === item;
+              return true;
+            },
             refetchType: "all",
           },
           { throwOnError: true },

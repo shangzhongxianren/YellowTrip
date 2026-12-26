@@ -9,6 +9,7 @@ import {
 // LegendList's viewport excludes the fixed author bar and comment composer.
 // Layout offsets are local to the header, which starts at content offset zero.
 export function useVideoViewport(focused: boolean) {
+  const [near, setNear] = useState<string[]>([]);
   const [active, setActive] = useState<string>();
   const [foreground, setForeground] = useState(
     AppState.currentState === "active",
@@ -26,18 +27,27 @@ export function useVideoViewport(focused: boolean) {
       body: number | undefined,
       current: string | undefined;
     const frames = new Map<string, { y: number; height: number }>();
+    let last: string[] = [];
     function update() {
+      if (!frames.size && !last.length && current === undefined) return;
+      const next: string[] = [];
       let winner: string | undefined,
         distance = Infinity;
       for (const [id, frame] of frames) {
         if (body === undefined || !frame.height) continue;
         const y = body + frame.y - top;
+        if (y < viewport * 1.4 && y + frame.height > -viewport * 0.4)
+          next.push(id);
         if (y < 0 || y + frame.height > viewport) continue;
         const delta = Math.abs(y + (frame.height - viewport) / 2);
         if (delta < distance) {
           distance = delta;
           winner = id;
         }
+      }
+      if (next.length !== last.length || next.some((id, i) => last[i] !== id)) {
+        last = next;
+        setNear(next);
       }
       if (current !== winner) {
         current = winner;
@@ -69,6 +79,7 @@ export function useVideoViewport(focused: boolean) {
   }, []);
   return {
     ...events,
+    near: focused && foreground ? near : [],
     active: focused && foreground ? active : undefined,
     height,
   };

@@ -1,10 +1,9 @@
 import { useTripNav } from "../../../navigation";
 import { guard } from "../../../auth/store";
 import React from "react";
-export default React.memo(PostCard);
 import { Play } from "lucide-react-native";
 import { api } from "../../../api/client";
-import { useIsFocused } from "@react-navigation/native";
+import { useFocusEffect } from "@react-navigation/native";
 import { View, Dimensions, AppState } from "react-native";
 import {
   Avatar,
@@ -18,6 +17,7 @@ import { useUI } from "../../../hooks/useUI";
 import { useReaction } from "../../../queries/useReaction";
 import { coverKey, sourceViews, useOpenPost } from "../../../navigation";
 import type { Card } from "@yellow-trip/contract/schemas";
+export default React.memo(PostCard);
 function PostCard({
   post: p,
   visible = false,
@@ -37,44 +37,45 @@ function PostCard({
   const [renderedRatio, setRenderedRatio] = React.useState(ratio);
   const grow = fill ? { flexGrow: 1 } : undefined;
   const key = coverKey(p) + ":" + React.useId();
-  const ref = React.useRef<View>(null),
-    focused = useIsFocused();
-  React.useEffect(() => {
-    const proof = p.impressionId;
-    if (!visible || !proof || !focused) return;
-    let start = 0,
-      done = false;
-    const timer = setInterval(
-      () =>
-        ref.current?.measureInWindow((x, y, w, h) => {
-          if (done) return;
-          const size = Dimensions.get("window");
-          const area =
-            Math.max(0, Math.min(size.width, x + w) - Math.max(0, x)) *
-            Math.max(0, Math.min(size.height - 60, y + h) - Math.max(90, y));
-          if (
-            !w ||
-            !h ||
-            area < w * h * 0.5 ||
-            AppState.currentState !== "active"
-          ) {
-            start = 0;
-            return;
-          }
-          if (!start) start = Date.now();
-          if (Date.now() - start >= 1000) {
-            done = true;
-            clearInterval(timer);
-            void api.impression(p.id, proof).catch(() => {});
-          }
-        }),
-      200,
-    );
-    return () => {
-      done = true;
-      clearInterval(timer);
-    };
-  }, [visible, p.id, p.impressionId, focused]);
+  const ref = React.useRef<View>(null);
+  useFocusEffect(
+    React.useCallback(() => {
+      const proof = p.impressionId;
+      if (!visible || !proof) return;
+      let start = 0,
+        done = false;
+      const timer = setInterval(
+        () =>
+          ref.current?.measureInWindow((x, y, w, h) => {
+            if (done) return;
+            const size = Dimensions.get("window");
+            const area =
+              Math.max(0, Math.min(size.width, x + w) - Math.max(0, x)) *
+              Math.max(0, Math.min(size.height - 60, y + h) - Math.max(90, y));
+            if (
+              !w ||
+              !h ||
+              area < w * h * 0.5 ||
+              AppState.currentState !== "active"
+            ) {
+              start = 0;
+              return;
+            }
+            if (!start) start = Date.now();
+            if (Date.now() - start >= 1000) {
+              done = true;
+              clearInterval(timer);
+              void api.impression(p.id, proof).catch(() => {});
+            }
+          }),
+        200,
+      );
+      return () => {
+        done = true;
+        clearInterval(timer);
+      };
+    }, [visible, p.id, p.impressionId]),
+  );
   const distance =
     p.distanceM === null
       ? ""
