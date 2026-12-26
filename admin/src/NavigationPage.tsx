@@ -6,7 +6,6 @@ import {
   type NavItem,
   type AdminSnapshot,
 } from "@yellow-trip/contract/schemas";
-import { artwork } from "../../app/src/artwork";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -37,11 +36,13 @@ const icons = {
   plane: "机票",
   pin: "定位",
 };
+const artwork = import.meta.glob<string>("../../assets/icons/*.svg", {
+  eager: true,
+  import: "default",
+  query: "?url",
+});
 function icon(key: keyof typeof icons) {
-  return (
-    "data:image/svg+xml;charset=utf-8," +
-    encodeURIComponent(artwork[`icons/${key}`])
-  );
+  return artwork[`../../assets/icons/${key}.svg`];
 }
 export function useNavigationConfig() {
   return useQuery({ queryKey: ["navigation"], queryFn: loadNavigation });
