@@ -1,3 +1,5 @@
+import { adminAbility } from "@yellow-trip/contract/permissions";
+import { allowsRequest } from "./permissions.ts";
 import { Hono } from "hono";
 import { drizzle } from "drizzle-orm/postgres-js";
 import * as S from "@yellow-trip/contract/schemas";
@@ -21,15 +23,17 @@ const invalid = (message: S.ErrorCode) => new ApiFailure(400, message);
 const conflict = (message: S.ErrorCode) => new ApiFailure(409, message);
 export const admin = new Hono<{
   Bindings: Bindings;
-  Variables: { adminId: string; operator: S.AdminSnapshot["operator"] };
+  Variables: {
+    ability: ReturnType<typeof adminAbility>;
+    adminId: string;
+    operator: S.AdminSnapshot["operator"];
+  };
 }>();
 admin.use("/api/v1/admin/*", async (c, next) => {
   const { userId, ...staff } = await operator(c);
-  if (
-    staff.role === "reviewer" &&
-    !(c.req.method === "GET" && c.req.path === "/api/v1/admin/data")
-  )
-    throw forbidden();
+  const ability = adminAbility(staff.role);
+  if (!allowsRequest(ability, c.req.method, c.req.path)) throw forbidden();
+  c.set("ability", ability);
   c.set("adminId", userId);
   c.set("operator", staff);
   await next();
@@ -37,10 +41,6 @@ admin.use("/api/v1/admin/*", async (c, next) => {
 admin.route("/", userManagement);
 admin.route("/", placeManagement);
 const staffPath = route("/api/v1/admin/staff");
-admin.use(staffPath, async (c, next) => {
-  if (c.get("operator").role !== "super_admin") throw forbidden();
-  await next();
-});
 admin.get(staffPath, async (c) =>
   c.json(
     S.StaffList.parse(
@@ -68,7 +68,11 @@ admin.post(route("/api/v1/admin/media"), async (c) =>
 admin.get(route("/api/v1/admin/data"), async (c) => {
   const result = await withDatabase(dbUrl(c), async (sql) => {
     const operator = c.get("operator");
-    const review = operator.role === "reviewer";
+    const ability = c.get("ability");
+    const review =
+      ability.cannot("read", "Dashboard") ||
+      ability.cannot("read", "Merchant") ||
+      ability.cannot("read", "Billing");
     if (!review) await sql`select trip.settle()`;
     const articles = (await catalog(sql, { admin: true })).map(adminRow);
     const merchants = await drizzle(sql)

@@ -59,7 +59,7 @@ jobs:
           pnpm --filter yellow-trip-tools --filter ./ci --filter ./contract --filter "./${{ matrix.target }}" install --frozen-lockfile
           pnpm -C contract run build
       - if: matrix.target == 'admin'
-        run: pnpm -C admin run build
+        run: pnpm -C admin test && pnpm -C admin run build
       - if: matrix.target == 'admin'
         run: ci/node_modules/.bin/wrangler pages deploy admin/dist --project-name="${PAGES_PROJECT:?}" --branch=dev --commit-hash="$GITHUB_SHA"
         env:

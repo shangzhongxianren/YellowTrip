@@ -10,6 +10,10 @@
     "./public": {
       "types": "./dist/public.d.ts"
     },
+    "./permissions": {
+      "types": "./dist/permissions.d.ts",
+      "default": "./dist/permissions.js"
+    },
     "./routes": {
       "types": "./dist/routes.d.ts",
       "default": "./dist/routes.js"
@@ -23,13 +27,14 @@
     "build": "tsc && node dist/generate.js && openapi-typescript generated/openapi.json -o dist/public.d.ts"
   },
   "dependencies": {
+    "@casl/ability": "^7.1.4",
     "@hono/zod-openapi": "^1.1.0",
     "hono": "^4.10.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "~5.9.2",
-    "openapi-typescript": "^7.10.0"
+    "openapi-typescript": "^7.10.0",
+    "typescript": "~5.9.2"
   }
 }

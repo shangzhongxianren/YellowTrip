@@ -4,12 +4,14 @@ import * as S from "@yellow-trip/contract/schemas";
 import { create } from "zustand";
 
 const origin =
-  import.meta.env.VITE_API_ORIGIN ||
+  import.meta.env?.VITE_API_ORIGIN ||
   "https://yellow-trip-api-dev.seasplayoffical.workers.dev";
 export const client = createClient<paths>({ baseUrl: origin });
 export const useSession = create<{
   session?: S.AuthSession;
   restoring: boolean;
+  permissionRevision?: number;
+  retryRestore?: boolean;
   error?: string;
 }>(() => ({ restoring: true }));
 const sessionKey = "trip.admin.session:" + origin;
@@ -47,7 +49,12 @@ export function logout() {
   const session = useSession.getState().session;
   window.clearTimeout(timer);
   remember();
-  useSession.setState({ session: undefined, restoring: false });
+  useSession.setState({
+    session: undefined,
+    restoring: false,
+    retryRestore: false,
+    error: undefined,
+  });
   if (session)
     void client
       .POST("/api/v1/auth/logout", {
@@ -67,8 +74,17 @@ client.use({
       !request.url.includes("/auth/") &&
       request.headers.get("Authorization") ===
         "Bearer " + useSession.getState().session?.token
-    )
-      logout();
+    ) {
+      if (
+        response.status === 401 ||
+        new URL(request.url).pathname === "/api/v1/admin/data"
+      )
+        logout();
+      else
+        useSession.setState((s) => ({
+          permissionRevision: (s.permissionRevision ?? 0) + 1,
+        }));
+    }
   },
 });
 export async function parse<T>(
@@ -102,8 +118,10 @@ async function authorize(
     | ReturnType<typeof credentials.parse>,
 ) {
   if ("ticket" in result) throw Error(S.businessError("ADMIN_ONLY"));
+  remember(result);
   const response = await client
     .GET("/api/v1/auth/me", {
+      signal: AbortSignal.timeout(15000),
       headers: { Authorization: "Bearer " + result.token },
     })
     .catch(() => {
@@ -121,7 +139,6 @@ async function authorize(
   }
   const session = S.Session.parse({ ...result, ...me });
   window.clearTimeout(timer);
-  remember(session);
   useSession.setState({ session, restoring: false, error: undefined });
   timer = window.setTimeout(logout, Math.max(0, result.expiresAt - Date.now()));
 }
@@ -161,6 +178,11 @@ export async function google() {
   location.assign(url);
 }
 export async function restore() {
+  useSession.setState({
+    restoring: true,
+    retryRestore: false,
+    error: undefined,
+  });
   try {
     const params = new URLSearchParams(location.search);
     const code = params.get("code"),
@@ -192,7 +214,10 @@ export async function restore() {
       ),
     );
   } catch (e) {
-    useSession.setState({ error: e instanceof Error ? e.message : "登录失败" });
+    useSession.setState({
+      retryRestore: !!savedSession(),
+      error: e instanceof Error ? e.message : "登录失败",
+    });
   } finally {
     useSession.setState({ restoring: false });
   }

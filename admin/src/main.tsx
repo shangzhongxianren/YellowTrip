@@ -6,6 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import { adminAbility, type Resource } from "@yellow-trip/contract/permissions";
 import { businessError } from "@yellow-trip/contract/schemas";
 import { PageSkeleton } from "./ListSkeleton";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,7 +45,7 @@ import { Management } from "./Management";
 import { useDirectory } from "./directory";
 import { Store } from "lucide-react";
 import { Dashboard } from "./Dashboard";
-import { logout, useSession, saveArticle, loadAdmin } from "./api";
+import { restore, logout, useSession, saveArticle, loadAdmin } from "./api";
 import { Login } from "./Login";
 import { StaffPage, roles } from "./Staff";
 import "./style.css";
@@ -79,6 +80,16 @@ const paths = [
   "/merchants",
   "/staff",
 ] as const;
+const pageResources: Record<(typeof paths)[number], Resource> = {
+  "/overview": "Dashboard",
+  "/articles": "Article",
+  "/new": "Article",
+  "/users": "User",
+  "/regions": "Region",
+  "/recharge": "Billing",
+  "/merchants": "Merchant",
+  "/staff": "Staff",
+};
 const root = createRootRoute({
   component: App,
   notFoundComponent: () => <Navigate to="/overview" replace />,
@@ -167,8 +178,12 @@ const useUI = create<{
   toggle: () => set((s) => ({ collapsed: !s.collapsed })),
 }));
 const queryClient = new QueryClient();
+useSession.subscribe((state, previous) => {
+  if (state.permissionRevision !== previous.permissionRevision)
+    void queryClient.invalidateQueries({ queryKey: ["admin"] });
+});
 function App() {
-  const { session, restoring } = useSession();
+  const { session, restoring, retryRestore, error } = useSession();
   useEffect(() => {
     if (!session) queryClient.clear();
   }, [session]);
@@ -176,6 +191,17 @@ function App() {
     return (
       <main className="mx-auto max-w-[1600px] p-4 md:p-7">
         <PageSkeleton />
+      </main>
+    );
+  if (retryRestore)
+    return (
+      <main role="alert" className="grid gap-4 place-content-center h-screen">
+        <h1>暂时无法恢复登录</h1>
+        <p>{error}</p>
+        <Button onClick={() => void restore()}>重试</Button>
+        <Button variant="outline" onClick={logout}>
+          退出登录
+        </Button>
       </main>
     );
   if (!session)
@@ -207,13 +233,16 @@ function Console({
     queryKey: ["admin", useSession.getState().session?.userId],
     queryFn: loadAdmin,
     retry: 1,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
   });
   const data = snapshot.data;
-  const reviewer = data?.operator.role === "reviewer";
-  const owner = data?.operator.role === "super_admin";
-  const page = reviewer ? 1 : requested === 7 && !owner ? 0 : requested;
-  const editing = editRequested && !reviewer;
+  const ability = adminAbility(data?.operator.role);
+  const page = requested;
+  const canWrite = ability.can("write", "Article");
+  const editing = editRequested && canWrite;
+  const visible = [0, 1, 2, 6, 5, 3, 7, 4].filter((i) =>
+    ability.can(i === 2 ? "write" : "read", pageResources[paths[i]]),
+  );
   useLayoutEffect(() => {
     if (!data) return;
     useDirectory.setState({ shops: data.shops });
@@ -304,6 +333,8 @@ function Console({
       </main>
     );
 
+  if (data && (!visible.includes(page) || (editRequested && !canWrite)))
+    return <Navigate to={paths[visible[0]]} replace />;
   const current = detail === null ? undefined : posts[detail];
   const rows = posts
     .map((_, i) => i)
@@ -328,10 +359,7 @@ function Console({
             ? Array.from({ length: 7 }, (_, i) => (
                 <Skeleton key={i} className="my-5 h-6 w-3/4" />
               ))
-            : (reviewer
-                ? [1]
-                : [0, 1, 2, 6, 5, 3, ...(owner ? [7] : []), 4]
-              ).map((i) => {
+            : visible.map((i) => {
                 const p = pages[i];
                 const Icon = icons[i];
                 return (
@@ -429,9 +457,9 @@ function Console({
               recharge={recharge}
               post={current}
               back={() => navigate(1)}
-              publish={reviewer ? undefined : () => save(current, true)}
+              publish={canWrite ? () => save(current, true) : undefined}
             />
-          ) : page === 7 && owner ? (
+          ) : page === 7 ? (
             <StaffPage />
           ) : page === 3 ? (
             <UsersPage />
@@ -452,7 +480,7 @@ function Console({
               ) : (
                 <div className="flex items-center justify-between">
                   <h1>{pages[page]}</h1>
-                  {page === 1 && !reviewer && (
+                  {page === 1 && canWrite && (
                     <Button onClick={() => navigate(2)}>
                       <Plus />
                       新建文章
@@ -582,7 +610,7 @@ function Console({
                                 >
                                   查看
                                 </Button>
-                                {!reviewer && (
+                                {canWrite && (
                                   <Button
                                     variant="ghost"
                                     size="sm"

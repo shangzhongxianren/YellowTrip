@@ -1,0 +1,31 @@
+import type { adminAbility, Resource } from "@yellow-trip/contract/permissions";
+
+const endpoints = new Map<string, Resource>([
+  ["GET /api/v1/admin/data", "Article"],
+  ["PUT /api/v1/admin/articles", "Article"],
+  ["POST /api/v1/admin/media", "Article"],
+  ["GET /api/v1/admin/users", "User"],
+  ["GET /api/v1/admin/activity", "User"],
+  ["PUT /api/v1/admin/moderation", "User"],
+  ["GET /api/v1/admin/regions", "Region"],
+  ["POST /api/v1/admin/regions", "Region"],
+  ["PUT /api/v1/admin/regions", "Region"],
+  ["DELETE /api/v1/admin/regions", "Region"],
+  ["PUT /api/v1/admin/shops", "Merchant"],
+  ["POST /api/v1/admin/credits", "Billing"],
+  ["POST /api/v1/admin/campaigns", "Billing"],
+  ["GET /api/v1/admin/staff", "Staff"],
+  ["PUT /api/v1/admin/staff", "Staff"],
+  ["POST /api/v1/admin/staff", "Staff"],
+]);
+
+export function allowsRequest(
+  ability: ReturnType<typeof adminAbility>,
+  method: string,
+  path: string,
+) {
+  const resource = endpoints.get(method + " " + path);
+  return (
+    !!resource && ability.can(method === "GET" ? "read" : "write", resource)
+  );
+}

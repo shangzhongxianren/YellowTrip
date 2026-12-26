@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+test("reload, temporary auth failure, permission change and revocation", async (t) => {
+  const storage = new Map();
+  Object.assign(globalThis, {
+    window: globalThis,
+    location: new URL("https://admin.example.org/regions"),
+  });
+  Object.defineProperty(globalThis, "sessionStorage", {
+    configurable: true,
+    value: {
+      setItem: (k, v) => storage.set(k, v),
+      getItem: (k) => storage.get(k) ?? null,
+      removeItem: (k) => storage.delete(k),
+    },
+  });
+  const identity = {
+    userId: "owner",
+    nickname: "Owner",
+    avatar: null,
+    admin: true,
+  };
+  const session = { ...identity, token: "test", expiresAt: Date.now() + 60000 };
+  let status = 200;
+  t.mock.method(globalThis, "fetch", async (req) => {
+    const path = new URL(req.url).pathname;
+    if (path.endsWith("/verify")) return Response.json(session);
+    assert.equal(req.headers.get("Authorization"), "Bearer test");
+    if (path.endsWith("/logout")) return Response.json({});
+    return Response.json(identity, { status });
+  });
+  const api = await import("../src/api.ts");
+  const state = api.useSession.getState;
+  t.after(api.logout);
+  const reload = async (code) => {
+    status = code;
+    api.useSession.setState({ session: undefined });
+    await api.restore();
+  };
+  await api.verify("challenge", "123456");
+  await reload(200);
+  assert.equal(state().session.userId, "owner");
+  await reload(503);
+  assert.equal(state().session, undefined);
+  assert.equal(state().retryRestore, true);
+  await reload(200);
+  status = 403;
+  await api.client.GET("/api/v1/admin/staff");
+  assert.equal(state().session.userId, "owner");
+  assert.equal(state().permissionRevision, 1);
+  await api.client.GET("/api/v1/admin/data");
+  assert.equal(state().session, undefined);
+  assert.equal(storage.size, 0);
+  status = 200;
+  await api.verify("challenge", "123456");
+  await reload(401);
+  assert.equal(state().session, undefined);
+  assert.equal(state().retryRestore, false);
+  assert.equal(storage.size, 0);
+});
