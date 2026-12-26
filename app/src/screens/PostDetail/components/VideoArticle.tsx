@@ -51,7 +51,29 @@ import {
 } from "../../../components";
 import { Timeline } from "./InlineVideo";
 
+type Playback = ReturnType<typeof useClip>;
+// Prepare the stream concurrently with the detail request on a confirmed tap.
+// Playback still requires a successful, current detail response.
+export function PrepareVideo({
+  url,
+  children,
+}: {
+  url?: string;
+  children: (playback: Playback) => React.ReactNode;
+}) {
+  const playback = useClip(
+    url ?? "",
+    "Video",
+    (p) => {
+      p.loop = true;
+      p.muted = useTrip.getState().videoMuted;
+    },
+    !!url,
+  );
+  return children(playback);
+}
 type Props = {
+  playback: Playback;
   post: Detail;
   clip: Extract<Detail["media"][number], { kind: "video" }>;
   focused: boolean;
@@ -63,6 +85,7 @@ type Props = {
   save: () => void;
   sort: string;
   changeSort: () => void;
+  onOpenComments: () => void;
   compose: () => void;
   children: React.ReactNode;
 };
@@ -96,6 +119,7 @@ function Action({
 }
 const noop = () => {};
 export function VideoArticle({
+  playback: { player, firstFrame: onFirstFrame },
   post,
   clip,
   focused,
@@ -107,6 +131,7 @@ export function VideoArticle({
   save,
   sort,
   changeSort,
+  onOpenComments,
   compose,
   children,
 }: Props) {
@@ -122,14 +147,6 @@ export function VideoArticle({
   const authOpen = useAuthStore((s) => s.open);
   const muted = useTrip((s) => s.videoMuted),
     setMuted = useTrip((s) => s.setVideoMuted);
-  const { player, firstFrame: onFirstFrame } = useClip(
-    clip.url,
-    "Video",
-    (p) => {
-      p.loop = true;
-      p.muted = muted;
-    },
-  );
   const { status } = useEvent(player, "statusChange", {
     status: player.status,
   });
@@ -176,6 +193,7 @@ export function VideoArticle({
     transform: [{ translateY: sheetHeight * (1 - amount.value) }],
   }));
   function open() {
+    onOpenComments();
     setVisible(true);
     amount.value = withTiming(1, { duration: 260 });
   }

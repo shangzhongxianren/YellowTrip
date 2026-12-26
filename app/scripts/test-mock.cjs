@@ -23,6 +23,9 @@ async function test() {
     assert.equal(selectVideo(url, true), url);
   let w = windowStart();
   tick(w, 1);
+  tick(w, 1);
+  tick(w, -1);
+  tick(w, 3);
   for (let i = 1; i < 180; i++) tick(w, 1 + (i * 1000) / 60);
   assert.deepEqual(tick(w, 3001), { fps: 60, slowPercent: 0, worstMs: 17 });
   for (let i = 1; i < 90; i++) tick(w, 3001 + (i * 1000) / 30);

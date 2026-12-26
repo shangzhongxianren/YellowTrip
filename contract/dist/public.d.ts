@@ -1729,6 +1729,8 @@ export interface operations {
                                 preview?: {
                                     intro: string;
                                     mediaCount: number;
+                                    /** Format: uri */
+                                    videoUrl?: string;
                                 };
                                 channelId?: string;
                                 id: string;
@@ -1904,6 +1906,8 @@ export interface operations {
                                 preview?: {
                                     intro: string;
                                     mediaCount: number;
+                                    /** Format: uri */
+                                    videoUrl?: string;
                                 };
                                 channelId?: string;
                                 id: string;
@@ -1986,6 +1990,8 @@ export interface operations {
                             preview?: {
                                 intro: string;
                                 mediaCount: number;
+                                /** Format: uri */
+                                videoUrl?: string;
                             };
                             channelId?: string;
                             id: string;
@@ -4063,6 +4069,8 @@ export interface operations {
                             preview?: {
                                 intro: string;
                                 mediaCount: number;
+                                /** Format: uri */
+                                videoUrl?: string;
                             };
                             channelId?: string;
                             id: string;
@@ -4146,6 +4154,8 @@ export interface operations {
                                 preview?: {
                                     intro: string;
                                     mediaCount: number;
+                                    /** Format: uri */
+                                    videoUrl?: string;
                                 };
                                 channelId?: string;
                                 id: string;
@@ -4256,6 +4266,8 @@ export interface operations {
                         preview?: {
                             intro: string;
                             mediaCount: number;
+                            /** Format: uri */
+                            videoUrl?: string;
                         };
                         channelId?: string;
                         id: string;
@@ -4296,6 +4308,8 @@ export interface operations {
                             preview?: {
                                 intro: string;
                                 mediaCount: number;
+                                /** Format: uri */
+                                videoUrl?: string;
                             };
                             channelId?: string;
                             id: string;
@@ -4880,6 +4894,8 @@ export interface operations {
                             preview?: {
                                 intro: string;
                                 mediaCount: number;
+                                /** Format: uri */
+                                videoUrl?: string;
                             };
                             channelId?: string;
                             id: string;

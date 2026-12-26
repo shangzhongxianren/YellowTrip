@@ -204,6 +204,8 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.equal(preview.video, false);
   const shortFilm = S.PostDetail.parse(await call("posts/coffee-video"));
   assert.equal(shortFilm.video, true);
+  assert.equal(shortFilm.preview.videoUrl, shortFilm.media[0].url);
+  assert.equal(preview.preview.videoUrl, undefined);
   assert.equal(shortFilm.media[0].kind, "video");
   assert.equal(shortFilm.merchant.id, "coffee");
   assert.equal(shortFilm.media[0].durationMs, 24000);

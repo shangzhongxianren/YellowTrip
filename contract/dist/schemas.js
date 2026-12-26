@@ -104,7 +104,11 @@ exports.PostCard = zod_1.z.object({
     video: zod_1.z.boolean().optional(),
     topics: exports.Topics.optional(),
     preview: zod_1.z
-        .object({ intro: zod_1.z.string().max(512), mediaCount: Count })
+        .object({
+        intro: zod_1.z.string().max(512),
+        mediaCount: Count,
+        videoUrl: url.optional(),
+    })
         .optional(),
     channelId: exports.Id.optional(),
     id: exports.Id,

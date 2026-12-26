@@ -220,18 +220,26 @@ feed.get(route("/api/v1/feed"), async (c) => {
 feed.get(route("/api/v1/search"), async (c) => {
   const q = query(c, S.SearchQuery),
     user = await userId(c);
-  const rows = await withDatabase(dbUrl(c), (sql) =>
-    catalog(sql, { ...q, user }),
-  );
   const start = Number(q.cursor ?? 0),
-    end = start + Number(q.limit ?? 20);
-  if (!Number.isSafeInteger(start) || start < 0) throw invalid();
+    limit = Number(q.limit ?? 20),
+    end = start + limit;
+  if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(end))
+    throw invalid();
+  // Localized rows are filtered for regional visibility after SQL. Preserve that ordering.
+  const rows = await withDatabase(dbUrl(c), (sql) =>
+    catalog(sql, {
+      ...q,
+      user,
+      window: q.locale ? undefined : { offset: start, limit: limit + 1 },
+    }),
+  );
+  const results = q.locale ? rows.slice(start) : rows;
   return c.json(
     S.Search.parse({
-      items: rows
-        .slice(start, end)
+      items: results
+        .slice(0, limit)
         .map((x) => ({ kind: "post", post: card(x) })),
-      nextCursor: end < rows.length ? String(end) : null,
+      nextCursor: limit < results.length ? String(end) : null,
     }),
   );
 });

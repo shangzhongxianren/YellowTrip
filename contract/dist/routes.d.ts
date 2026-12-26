@@ -907,6 +907,7 @@ export declare const routes: (({
                                 preview: z.ZodOptional<z.ZodObject<{
                                     intro: z.ZodString;
                                     mediaCount: z.ZodNumber;
+                                    videoUrl: z.ZodOptional<z.ZodURL>;
                                 }, z.core.$strip>>;
                                 channelId: z.ZodOptional<z.ZodString>;
                                 id: z.ZodString;
@@ -1073,6 +1074,7 @@ export declare const routes: (({
                                 preview: z.ZodOptional<z.ZodObject<{
                                     intro: z.ZodString;
                                     mediaCount: z.ZodNumber;
+                                    videoUrl: z.ZodOptional<z.ZodURL>;
                                 }, z.core.$strip>>;
                                 channelId: z.ZodOptional<z.ZodString>;
                                 id: z.ZodString;
@@ -1148,6 +1150,7 @@ export declare const routes: (({
                             preview: z.ZodOptional<z.ZodObject<{
                                 intro: z.ZodString;
                                 mediaCount: z.ZodNumber;
+                                videoUrl: z.ZodOptional<z.ZodURL>;
                             }, z.core.$strip>>;
                             channelId: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;
@@ -3185,6 +3188,7 @@ export declare const routes: (({
                             preview: z.ZodOptional<z.ZodObject<{
                                 intro: z.ZodString;
                                 mediaCount: z.ZodNumber;
+                                videoUrl: z.ZodOptional<z.ZodURL>;
                             }, z.core.$strip>>;
                             channelId: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;
@@ -3265,6 +3269,7 @@ export declare const routes: (({
                                 preview: z.ZodOptional<z.ZodObject<{
                                     intro: z.ZodString;
                                     mediaCount: z.ZodNumber;
+                                    videoUrl: z.ZodOptional<z.ZodURL>;
                                 }, z.core.$strip>>;
                                 channelId: z.ZodOptional<z.ZodString>;
                                 id: z.ZodString;
@@ -3366,6 +3371,7 @@ export declare const routes: (({
                         preview: z.ZodOptional<z.ZodObject<{
                             intro: z.ZodString;
                             mediaCount: z.ZodNumber;
+                            videoUrl: z.ZodOptional<z.ZodURL>;
                         }, z.core.$strip>>;
                         channelId: z.ZodOptional<z.ZodString>;
                         id: z.ZodString;
@@ -3396,6 +3402,7 @@ export declare const routes: (({
                             preview: z.ZodOptional<z.ZodObject<{
                                 intro: z.ZodString;
                                 mediaCount: z.ZodNumber;
+                                videoUrl: z.ZodOptional<z.ZodURL>;
                             }, z.core.$strip>>;
                             channelId: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;
@@ -3921,6 +3928,7 @@ export declare const routes: (({
                             preview: z.ZodOptional<z.ZodObject<{
                                 intro: z.ZodString;
                                 mediaCount: z.ZodNumber;
+                                videoUrl: z.ZodOptional<z.ZodURL>;
                             }, z.core.$strip>>;
                             channelId: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;

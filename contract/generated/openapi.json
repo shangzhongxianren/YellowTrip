@@ -2811,6 +2811,10 @@
                                   "mediaCount": {
                                     "type": "integer",
                                     "minimum": 0
+                                  },
+                                  "videoUrl": {
+                                    "type": "string",
+                                    "format": "uri"
                                   }
                                 },
                                 "required": [
@@ -3464,6 +3468,10 @@
                                   "mediaCount": {
                                     "type": "integer",
                                     "minimum": 0
+                                  },
+                                  "videoUrl": {
+                                    "type": "string",
+                                    "format": "uri"
                                   }
                                 },
                                 "required": [
@@ -3848,6 +3856,10 @@
                               "mediaCount": {
                                 "type": "integer",
                                 "minimum": 0
+                              },
+                              "videoUrl": {
+                                "type": "string",
+                                "format": "uri"
                               }
                             },
                             "required": [
@@ -9354,6 +9366,10 @@
                               "mediaCount": {
                                 "type": "integer",
                                 "minimum": 0
+                              },
+                              "videoUrl": {
+                                "type": "string",
+                                "format": "uri"
                               }
                             },
                             "required": [
@@ -9675,6 +9691,10 @@
                                       "mediaCount": {
                                         "type": "integer",
                                         "minimum": 0
+                                      },
+                                      "videoUrl": {
+                                        "type": "string",
+                                        "format": "uri"
                                       }
                                     },
                                     "required": [
@@ -10110,6 +10130,10 @@
                         "mediaCount": {
                           "type": "integer",
                           "minimum": 0
+                        },
+                        "videoUrl": {
+                          "type": "string",
+                          "format": "uri"
                         }
                       },
                       "required": [
@@ -10289,6 +10313,10 @@
                               "mediaCount": {
                                 "type": "integer",
                                 "minimum": 0
+                              },
+                              "videoUrl": {
+                                "type": "string",
+                                "format": "uri"
                               }
                             },
                             "required": [
@@ -12080,6 +12108,10 @@
                               "mediaCount": {
                                 "type": "integer",
                                 "minimum": 0
+                              },
+                              "videoUrl": {
+                                "type": "string",
+                                "format": "uri"
                               }
                             },
                             "required": [

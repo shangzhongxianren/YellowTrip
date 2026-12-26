@@ -412,9 +412,9 @@ showcase.get(route("/api/v1/people/{userId}"), async (c) => {
  (select count(*)::int from trip.comments m join visible v on v.id=m.post_id where m.user_id=${uuidParam(id)}) comments`,
           catalog(sql, {
             person: id,
-            profileLimit:
+            window:
               !q.locale && offset === 0 && q.tab !== "comments"
-                ? limit + 1
+                ? { limit: limit + 1, offset }
                 : undefined,
             activity: q.tab,
             user,

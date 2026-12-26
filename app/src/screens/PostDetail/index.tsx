@@ -33,7 +33,7 @@ import {
 import { useCoverTransition } from "./hooks/useCoverTransition";
 import { useComments } from "./hooks/useComments";
 import { useVideoViewport } from "./hooks/useVideoViewport";
-import { VideoArticle } from "./components/VideoArticle";
+import { PrepareVideo, VideoArticle } from "./components/VideoArticle";
 import { Review } from "./components/Review";
 import { CommentRow } from "./components/CommentRow";
 
@@ -84,7 +84,8 @@ export default function PostDetail(
       clearTimeout(timer);
     };
   }, [id, focused, p?.viewId]);
-  const comments = useComments(id, uid),
+  const [opened, setOpened] = React.useState(false);
+  const comments = useComments(id, uid, opened || !(p?.video ?? post.video)),
     list = useRef<LegendListRef>(null);
   const like = useReaction(id, "like"),
     save = useReaction(id, "save");
@@ -251,58 +252,72 @@ export default function PostDetail(
     return (
       <View className="flex-1">
         <Animated.View style={[{ flex: 1, backgroundColor: "black" }, sheet]}>
-          {p && clip ? (
-            <VideoArticle
-              post={p}
-              clip={clip}
-              focused={focused}
-              uid={uid}
-              back={back}
-              share={share}
-              follow={async () => {
-                if (!follow.isPending && (await guard())) follow.mutate();
-              }}
-              like={async () => {
-                if (!like.isPending && (await guard()))
-                  like.mutate(!p.viewer.liked);
-              }}
-              save={async () => {
-                if (!save.isPending && (await guard()))
-                  save.mutate(!p.viewer.saved);
-              }}
-              sort={comments.sort}
-              changeSort={comments.changeSort}
-              compose={() => compose()}
-            >
-              {commentList}
-            </VideoArticle>
-          ) : (
-            <View className="flex-1 items-center justify-center">
-              <View
-                style={{
-                  width,
-                  height: width,
-                  position: "absolute",
-                  opacity: 0.65,
-                }}
-              >
-                <Photo uri={post.cover.url} />
-              </View>
-              <Tap
-                className="absolute left-3 p-2"
-                style={{ top: insets.top + 12 }}
-                accessibilityLabel="返回"
-                onPress={back}
-              >
-                <Icon name="back" color="white" />
-              </Tap>
-              {detail.isError || p ? (
-                <Button label="重新加载视频" onPress={() => detail.refetch()} />
+          <PrepareVideo
+            url={
+              clip?.url ??
+              (!p && !detail.isError ? post.preview?.videoUrl : undefined)
+            }
+          >
+            {(playback) =>
+              p && clip ? (
+                <VideoArticle
+                  playback={playback}
+                  onOpenComments={() => setOpened(true)}
+                  post={p}
+                  clip={clip}
+                  focused={focused}
+                  uid={uid}
+                  back={back}
+                  share={share}
+                  follow={async () => {
+                    if (!follow.isPending && (await guard())) follow.mutate();
+                  }}
+                  like={async () => {
+                    if (!like.isPending && (await guard()))
+                      like.mutate(!p.viewer.liked);
+                  }}
+                  save={async () => {
+                    if (!save.isPending && (await guard()))
+                      save.mutate(!p.viewer.saved);
+                  }}
+                  sort={comments.sort}
+                  changeSort={comments.changeSort}
+                  compose={() => compose()}
+                >
+                  {commentList}
+                </VideoArticle>
               ) : (
-                <Label color="#FFFFFFAA">视频加载中…</Label>
-              )}
-            </View>
-          )}
+                <View className="flex-1 items-center justify-center">
+                  <View
+                    style={{
+                      width,
+                      height: width,
+                      position: "absolute",
+                      opacity: 0.65,
+                    }}
+                  >
+                    <Photo uri={post.cover.url} />
+                  </View>
+                  <Tap
+                    className="absolute left-3 p-2"
+                    style={{ top: insets.top + 12 }}
+                    accessibilityLabel="返回"
+                    onPress={back}
+                  >
+                    <Icon name="back" color="white" />
+                  </Tap>
+                  {detail.isError || p ? (
+                    <Button
+                      label="重新加载视频"
+                      onPress={() => detail.refetch()}
+                    />
+                  ) : (
+                    <Label color="#FFFFFFAA">视频加载中…</Label>
+                  )}
+                </View>
+              )
+            }
+          </PrepareVideo>
         </Animated.View>
         {transitionCover}
       </View>

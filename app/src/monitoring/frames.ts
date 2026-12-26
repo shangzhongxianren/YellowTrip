@@ -9,6 +9,9 @@ export function tick(w: ReturnType<typeof windowStart>, now: number) {
     return;
   }
   const delta = now - w.last;
+  // Scroll events can flush the same UI vsync twice. Ignore repeats, including
+  // backwards timestamps and sub-4ms intervals (faster than 240 Hz).
+  if (delta < 4) return;
   w.last = now;
   w.count++;
   if (delta > 18.4) w.slow++;
