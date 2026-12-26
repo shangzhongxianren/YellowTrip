@@ -41,7 +41,7 @@ feed.get(route("/api/v1/home/config"), async (c) => {
   return c.json(
     S.HomeConfig.parse({
       regionId,
-      searchHint: "搜索文章、地点或商户",
+      searchHint: "搜索文章、#话题、地点或商户",
       version: 2,
       channels,
       shortcuts: shortcuts.map((x) => ({

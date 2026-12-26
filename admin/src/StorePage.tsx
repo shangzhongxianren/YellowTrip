@@ -227,15 +227,7 @@ export function BindStore({ user }: { user: S.UserRecord }) {
   );
 }
 
-export function StorePage({
-  id,
-  choose,
-  merchant,
-}: {
-  id?: string;
-  choose: (id: string) => void;
-  merchant: boolean;
-}) {
+export function StorePage({ id }: { id?: string }) {
   const shops = useDirectory((s) => s.shops);
   const valid = !!id && shops.some((s) => s.id === id);
   const query = useQuery({
@@ -265,28 +257,7 @@ export function StorePage({
         <Skeleton className="h-80" />
       </>
     );
-  return (
-    <Designer
-      key={id}
-      initial={query.data}
-      switcher={
-        merchant ? null : (
-          <select
-            className={select}
-            value={id}
-            aria-label="选择店铺"
-            onChange={(e) => choose(e.target.value)}
-          >
-            {shops.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        )
-      }
-    />
-  );
+  return <Designer key={id} initial={query.data} />;
 }
 function Order({
   i,
@@ -338,13 +309,7 @@ const item = () => ({
   description: "",
   tag: "",
 });
-function Designer({
-  initial,
-  switcher,
-}: {
-  initial: S.Design;
-  switcher: React.ReactNode;
-}) {
+function Designer({ initial }: { initial: S.Design }) {
   const [draft, set] = useState<S.Design | null>(null);
   const d = draft ?? initial;
   const edit = (change: (v: S.Design) => void) =>
@@ -383,7 +348,9 @@ function Designer({
     <>
       <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 bg-white rounded-xl p-3 shadow-sm">
         <h1>店铺装修</h1>
-        {switcher}
+        <span className="text-sm text-stone-600 break-all">
+          {initial.name} · ID {initial.shopId}
+        </span>
         <span role="status" className="ml-auto text-sm text-amber-800">
           {save.error?.message ||
             (draft ? "有未保存的修改" : save.isSuccess ? "已保存" : "")}

@@ -263,9 +263,11 @@ admin.put(route("/api/v1/admin/articles"), async (c) => {
  on conflict(id) do update set title=excluded.title,shop_id=excluded.shop_id,region_id=excluded.region_id,place=excluded.place,
  lat=excluded.lat,lng=excluded.lng,maps=excluded.maps,video=excluded.video,blocks=excluded.blocks,weight=excluded.weight,
  updated_at=now(),published_at=coalesce(trip.articles.published_at,excluded.published_at)`;
-      await tx`insert into trip.placements(official,post_id,channel_id,category_id,recommended,author_rating)
- values(true,${p.id},${p.channelId ?? null},${p.categoryId ?? null},${p.recommended ?? true},${p.authorRating ?? null})
- on conflict(post_id) do update set channel_id=${p.channelId === undefined ? tx`trip.placements.channel_id` : tx`excluded.channel_id`},
+      const topics = [...new Set((p.topics ?? []).map((t) => t.toLowerCase()))];
+      if (!S.Topics.safeParse(topics).success) throw invalid("INVALID_INPUT");
+      await tx`insert into trip.placements(topics,official,post_id,channel_id,category_id,recommended,author_rating)
+ values(array(select jsonb_array_elements_text(${JSON.stringify(topics)}::text::jsonb)),true,${p.id},${p.channelId ?? null},${p.categoryId ?? null},${p.recommended ?? true},${p.authorRating ?? null})
+ on conflict(post_id) do update set topics=${p.topics === undefined ? tx`trip.placements.topics` : tx`excluded.topics`},channel_id=${p.channelId === undefined ? tx`trip.placements.channel_id` : tx`excluded.channel_id`},
  category_id=${p.categoryId === undefined ? tx`trip.placements.category_id` : tx`excluded.category_id`},
  recommended=${p.recommended === undefined ? tx`trip.placements.recommended` : tx`excluded.recommended`},
  author_rating=${p.authorRating === undefined ? tx`trip.placements.author_rating` : tx`excluded.author_rating`}`;

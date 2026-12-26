@@ -15,6 +15,7 @@ import { useUI } from "../hooks/useUI";
 import { guard, useAuthStore } from "../auth/store";
 import { api, regionLocale } from "../api/client";
 import {
+  OfficialBadge,
   Avatar,
   Label,
   Tap,
@@ -134,6 +135,46 @@ function Tile({ post }: { post: S.Card }) {
         {post.title}
       </Label>
     </Tap>
+  );
+}
+export function Topic({ route }: StackScreenProps<Routes, "Topic">) {
+  const { topic, regionId } = route.params,
+    { c } = useUI(),
+    uid = useAuthStore((s) => s.session?.userId);
+  const q = useInfiniteQuery({
+    queryKey: ["feed", "topic", regionId, topic, regionLocale, uid],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => api.search(regionId, "#" + topic, pageParam),
+    getNextPageParam: (p) => p.nextCursor,
+  });
+  if (!q.data) return <Wait error={q.error} retry={q.refetch} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.card }}>
+      <Back />
+      <Label
+        style={{
+          textAlign: "center",
+          paddingVertical: 21,
+          paddingHorizontal: 62,
+        }}
+        bold
+        size={18}
+      >
+        #{topic}
+      </Label>
+      <LegendList
+        numColumns={2}
+        data={q.data.pages.flatMap((p) => p.items)}
+        keyExtractor={(p) => p.id}
+        estimatedItemSize={250}
+        onEndReached={() => {
+          if (q.hasNextPage && !q.isFetching) void q.fetchNextPage();
+        }}
+        renderItem={({ item }) => <Tile post={item} />}
+        ListEmptyComponent={<Empty text="当前城市暂无相关动态" />}
+        ListFooterComponent={<End query={q} />}
+      />
+    </View>
   );
 }
 function ReviewRow({ item }: { item: S.Activity }) {
@@ -266,12 +307,14 @@ export function Person({
                   <Label size={24} color="white" bold>
                     {a.nickname}
                   </Label>
-                  {(a.badge || a.cityName) && (
-                    <Label color="#FFECAD" bold size={12}>
-                      {a.badge === "官方"
-                        ? "✓ 官方"
-                        : [a.badge, a.cityName].filter(Boolean).join(" · ")}
-                    </Label>
+                  {a.badge === "官方" ? (
+                    <OfficialBadge />
+                  ) : (
+                    (a.badge || a.cityName) && (
+                      <Label color="#FFECAD" bold size={12}>
+                        {[a.badge, a.cityName].filter(Boolean).join(" · ")}
+                      </Label>
+                    )
                   )}
                 </View>
               </View>

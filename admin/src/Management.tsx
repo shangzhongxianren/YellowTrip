@@ -108,7 +108,7 @@ export function Management({
     .filter(
       (s) =>
         match(areas.find((a) => a.id === s.region)) &&
-        [s.name, s.address, "M" + (s.i + 1001), label(s.region)]
+        [s.name, s.address, s.id, label(s.region)]
           .join(" ")
           .toLowerCase()
           .includes(filter.trim().toLowerCase()),
@@ -236,13 +236,13 @@ export function Management({
               {query.isPending && <SkeletonRows columns={6} thumbnail />}
               {!query.isPending &&
                 merchants.map((s) => (
-                  <tr key={s.i}>
+                  <tr key={s.id}>
                     <td>
                       <div className="flex items-center gap-3">
                         <Store className="size-10 rounded-lg bg-amber-50 p-2 text-amber-700" />
                         <div>
                           <b>{s.name}</b>
-                          <small className="block">M{1001 + s.i}</small>
+                          <small className="block">ID {s.id}</small>
                         </div>
                       </div>
                     </td>
@@ -266,7 +266,7 @@ export function Management({
                     </td>
                     <td>
                       <Button variant="ghost" onClick={() => configure(s.id!)}>
-                        店铺详情
+                        店铺装修
                       </Button>
                       <Button variant="ghost" onClick={() => open(s.i)}>
                         编辑

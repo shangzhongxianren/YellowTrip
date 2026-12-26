@@ -1623,6 +1623,16 @@
                           "post": {
                             "type": "object",
                             "properties": {
+                              "topics": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 24,
+                                  "pattern": "^[\\p{L}\\p{M}\\p{N}_-]+$/u"
+                                },
+                                "maxItems": 8
+                              },
                               "preview": {
                                 "type": "object",
                                 "properties": {
@@ -2234,6 +2244,16 @@
                           "post": {
                             "type": "object",
                             "properties": {
+                              "topics": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 24,
+                                  "pattern": "^[\\p{L}\\p{M}\\p{N}_-]+$/u"
+                                },
+                                "maxItems": 8
+                              },
                               "preview": {
                                 "type": "object",
                                 "properties": {
@@ -2576,6 +2596,16 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "topics": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 24,
+                              "pattern": "^[\\p{L}\\p{M}\\p{N}_-]+$/u"
+                            },
+                            "maxItems": 8
+                          },
                           "preview": {
                             "type": "object",
                             "properties": {
@@ -5669,6 +5699,16 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "topics": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 24,
+                              "pattern": "^[\\p{L}\\p{M}\\p{N}_-]+$/u"
+                            },
+                            "maxItems": 8
+                          },
                           "channelId": {
                             "type": [
                               "string",
@@ -5791,6 +5831,13 @@
                           },
                           "publish": {
                             "type": "boolean"
+                          },
+                          "authorAvatarUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uri"
                           },
                           "publishedAt": {
                             "type": [
@@ -6195,6 +6242,16 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "topics": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24,
+                      "pattern": "^[\\p{L}\\p{M}\\p{N}_-]+$/u"
+                    },
+                    "maxItems": 8
+                  },
                   "channelId": {
                     "type": [
                       "string",
@@ -7977,6 +8034,16 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "topics": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 24,
+                              "pattern": "^[\\p{L}\\p{M}\\p{N}_-]+$/u"
+                            },
+                            "maxItems": 8
+                          },
                           "preview": {
                             "type": "object",
                             "properties": {
@@ -8285,6 +8352,16 @@
                               "post": {
                                 "type": "object",
                                 "properties": {
+                                  "topics": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 24,
+                                      "pattern": "^[\\p{L}\\p{M}\\p{N}_-]+$/u"
+                                    },
+                                    "maxItems": 8
+                                  },
                                   "preview": {
                                     "type": "object",
                                     "properties": {
@@ -8707,6 +8784,16 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "topics": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 24,
+                        "pattern": "^[\\p{L}\\p{M}\\p{N}_-]+$/u"
+                      },
+                      "maxItems": 8
+                    },
                     "preview": {
                       "type": "object",
                       "properties": {
@@ -8873,6 +8960,16 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "topics": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 24,
+                              "pattern": "^[\\p{L}\\p{M}\\p{N}_-]+$/u"
+                            },
+                            "maxItems": 8
+                          },
                           "preview": {
                             "type": "object",
                             "properties": {
@@ -10548,6 +10645,16 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "topics": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 24,
+                              "pattern": "^[\\p{L}\\p{M}\\p{N}_-]+$/u"
+                            },
+                            "maxItems": 8
+                          },
                           "preview": {
                             "type": "object",
                             "properties": {

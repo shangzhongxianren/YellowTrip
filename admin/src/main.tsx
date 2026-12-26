@@ -32,7 +32,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Article, cover, kind, type Post } from "./Article";
+import { Article, Publisher, cover, kind, type Post } from "./Article";
 import { Editor } from "./Editor";
 import { Recharge, useLedger } from "./Recharge";
 import { Wallet } from "lucide-react";
@@ -170,13 +170,8 @@ const legacy = createRoute({
   path: "/legacy/$kind/$number",
   component: () => {
     const { kind, number } = legacy.useParams();
-    return (
-      <Console
-        requested={kind === "recharge" ? 5 : 1}
-        legacyIndex={Number(number) - 1}
-        editRequested={kind === "edit"}
-      />
-    );
+    if (kind !== "recharge") return <Navigate to="/articles" replace />;
+    return <Console requested={5} legacyIndex={Number(number) - 1} />;
   },
 });
 const hash = location.hash.slice(1);
@@ -294,27 +289,17 @@ function Console({
   }));
   const [tab, setTab] = useState("全部");
   const [filter, setFilter] = useState("");
-  const detail = postId
-    ? posts.findIndex((p) => p.id === postId)
-    : requested === 1
-      ? (legacyIndex ?? null)
-      : null;
+  const current = posts.find((p) => p.id === postId);
   const shop = shopId
     ? (data?.shops.findIndex((s) => s.id === shopId) ?? -1)
     : requested === 5
       ? (legacyIndex ?? 0)
       : 0;
-  function setDetail(i: number) {
-    void router.navigate({
-      to: "/articles/$postId",
-      params: { postId: posts[i].id! },
-    });
+  function setDetail(postId: string) {
+    void router.navigate({ to: "/articles/$postId", params: { postId } });
   }
-  function edit(i: number) {
-    void router.navigate({
-      to: "/articles/$postId/edit",
-      params: { postId: posts[i].id! },
-    });
+  function edit(postId: string) {
+    void router.navigate({ to: "/articles/$postId/edit", params: { postId } });
   }
   function recharge(i: number) {
     const shopId = data?.shops[i]?.id;
@@ -361,16 +346,33 @@ function Console({
 
   if (data && (!visible.includes(page) || (editRequested && !canWrite)))
     return <Navigate to={paths[visible[0]]} replace />;
-  const current = detail === null ? undefined : posts[detail];
+  if (data && page === 11 && !shopId) {
+    if (data.operator.role !== "merchant")
+      return <Navigate to="/merchants" replace />;
+    if (data.operator.shopId)
+      return (
+        <Navigate
+          to="/stores/$shopId"
+          params={{ shopId: data.operator.shopId }}
+          replace
+        />
+      );
+  }
   const rows = posts
     .map((_, i) => i)
     .filter((i) =>
       page === 0
         ? !!posts[i].published
         : (tab === "全部" || (tab === "已发布") === !!posts[i].published) &&
-          (posts[i].title + (shops[posts[i].shop]?.name ?? "")).includes(
-            filter.trim(),
-          ),
+          (
+            (posts[i].topics ?? []).map((t) => "#" + t).join(" ") +
+            " " +
+            posts[i].title +
+            " " +
+            posts[i].id +
+            " " +
+            (shops[posts[i].shop]?.name ?? "")
+          ).includes(filter.trim()),
     );
 
   return (
@@ -398,33 +400,39 @@ function Console({
                   ))}
                 </div>
               ))
-            : visible.map((i) => {
-                const p = pages[i];
-                const Icon = icons[i];
-                return (
-                  <div key={p}>
-                    {[0, 1, 6, 3].includes(i) && (
-                      <small>
-                        {i === 0
-                          ? "工作台"
-                          : i === 1
-                            ? "内容运营"
-                            : i === 6
-                              ? "商户运营"
-                              : "平台管理"}
-                      </small>
-                    )}
-                    <button
-                      title={p}
-                      aria-current={page === i ? "page" : undefined}
-                      onClick={() => navigate(i)}
-                    >
-                      <Icon size={18} />
-                      <span>{p}</span>
-                    </button>
-                  </div>
-                );
-              })}
+            : visible
+                .filter((i) => i !== 11 || data.operator.role === "merchant")
+                .map((i) => {
+                  const p = pages[i];
+                  const Icon = icons[i];
+                  return (
+                    <div key={p}>
+                      {[0, 1, 6, 3].includes(i) && (
+                        <small>
+                          {i === 0
+                            ? "工作台"
+                            : i === 1
+                              ? "内容运营"
+                              : i === 6
+                                ? "商户运营"
+                                : "平台管理"}
+                        </small>
+                      )}
+                      <button
+                        title={p}
+                        aria-current={
+                          page === i || (page === 11 && i === 6)
+                            ? "page"
+                            : undefined
+                        }
+                        onClick={() => navigate(i)}
+                      >
+                        <Icon size={18} />
+                        <span>{p}</span>
+                      </button>
+                    </div>
+                  );
+                })}
         </nav>
         <button
           disabled={!data}
@@ -451,7 +459,7 @@ function Console({
             管理后台
           </span>
           <ChevronRight size={14} className="hidden text-gray-400 md:block" />
-          {editing ? "编辑文章" : detail !== null ? "文章详情" : pages[page]}
+          {editing ? "编辑文章" : postId ? "文章详情" : pages[page]}
           {!data ? (
             <div className="ml-auto flex items-center gap-3">
               <Skeleton className="h-6 w-16" />
@@ -479,41 +487,39 @@ function Console({
                     : 6
               }
               overview={requested === 0}
-              articles={requested === 1 && detail === null}
-              detail={detail !== null || requested === 2}
+              articles={requested === 1 && !postId}
+              detail={!!postId || requested === 2}
             />
-          ) : detail !== null && !current ? (
+          ) : !!postId && !current ? (
             <Card>
               文章不存在。
               <Button onClick={() => navigate(1)}>返回文章管理</Button>
             </Card>
           ) : editing || page === 2 ? (
             <Editor
-              key={detail ?? "new"}
+              publisher={{
+                name: data.identity?.nickname ?? data.operator.name,
+                avatar: data.identity?.avatarUrl,
+              }}
+              suggestions={[
+                ...new Set(data.articles.flatMap((a) => a.topics ?? [])),
+              ]}
+              key={postId ?? "new"}
               post={current}
               save={save}
               back={() => navigate(1)}
             />
-          ) : current && detail !== null ? (
+          ) : current && !!postId ? (
             <Article
-              key={detail}
-              edit={() => edit(detail)}
+              key={postId}
+              edit={() => edit(postId)}
               recharge={recharge}
               post={current}
               back={() => navigate(1)}
               publish={canWrite ? () => save(current, true) : undefined}
             />
           ) : page === 11 ? (
-            <StorePage
-              id={shopId ?? shops[0]?.id}
-              merchant={data.operator.role === "merchant"}
-              choose={(id) =>
-                void router.navigate({
-                  to: "/stores/$shopId",
-                  params: { shopId: id },
-                })
-              }
-            />
+            <StorePage id={shopId} />
           ) : page === 9 || page === 10 ? (
             <NavigationPage
               key={page}
@@ -581,7 +587,7 @@ function Console({
                   ) : (
                     <Input
                       className="max-w-60"
-                      placeholder="搜索文章或商户"
+                      placeholder="搜索文章、ID、话题或商户"
                       value={filter}
                       onChange={(e) => setFilter(e.target.value)}
                     />
@@ -636,11 +642,11 @@ function Console({
                           const p = posts[i],
                             media = p.blocks.find((b) => b.type !== "text");
                           return (
-                            <tr key={i}>
+                            <tr key={p.id}>
                               <td>
                                 <button
                                   className="flex items-center gap-3 font-medium"
-                                  onClick={() => setDetail(i)}
+                                  onClick={() => setDetail(p.id!)}
                                 >
                                   <div
                                     className="grid size-10 place-items-center rounded-md"
@@ -653,7 +659,7 @@ function Console({
                                   <span className="max-w-72 truncate text-left">
                                     {p.title}
                                     <small className="block mt-0.5">
-                                      {kind(p)}
+                                      {kind(p)} · {p.id}
                                     </small>
                                   </span>
                                 </button>
@@ -661,7 +667,12 @@ function Console({
                               <td title="无定位、无偏好的城市分">
                                 {p.published ? p.score?.toFixed(2) : "—"}
                               </td>
-                              <td>{p.author}</td>
+                              <td>
+                                <Publisher
+                                  name={p.author || "管理员"}
+                                  avatar={p.authorAvatarUrl}
+                                />
+                              </td>
                               <td>{p.updated}</td>
                               <td>
                                 <span
@@ -679,7 +690,7 @@ function Console({
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  onClick={() => setDetail(i)}
+                                  onClick={() => setDetail(p.id!)}
                                 >
                                   查看
                                 </Button>
@@ -687,7 +698,7 @@ function Console({
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => edit(i)}
+                                    onClick={() => edit(p.id!)}
                                   >
                                     编辑
                                   </Button>

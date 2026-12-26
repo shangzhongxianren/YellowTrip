@@ -60,6 +60,8 @@ async function test() {
   assert.equal(S.Toggle.safeParse({ active: "false" }).success, false);
   assert.equal(S.NewComment.safeParse({ content: "   " }).success, false);
   const post = await api.detail("0");
+  assert.equal((await api.search(regionId, "#探店")).items[0].id, "0");
+  assert.equal((await api.search(regionId, "#探")).items.length, 0);
   assert.equal(post.commentCount, 11);
   const person = await api.person(post.author.id, "posts");
   assert.ok(person.items.some((i) => i.post.id === post.id));

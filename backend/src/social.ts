@@ -40,11 +40,17 @@ for (const action of ["like", "save"] as const) {
 }
 social.put(route("/api/v1/users/{userId}/follow"), async (c) => {
   const uid = (await actor(c)).userId,
-    id = c.req.param("userId")!,
+    target = c.req.param("userId")!,
     { active } = await body(c, S.Toggle);
-  if (uid === id) throw invalid();
   await withDatabase(dbUrl(c), (sql) =>
     sql.begin(async (tx) => {
+      const id =
+        target === "editorial"
+          ? ((
+              await tx`select user_id from trip.staff_access where enabled and role='super_admin'`
+            )[0]?.user_id ?? target)
+          : target;
+      if (uid === id) throw invalid();
       if (id === "editorial") {
         if (active)
           await tx`insert into trip.editorial_followers(user_id) values(${uid}) on conflict do nothing`;

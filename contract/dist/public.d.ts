@@ -1237,6 +1237,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             post: {
+                                topics?: string[];
                                 preview?: {
                                     intro: string;
                                     mediaCount: number;
@@ -1405,6 +1406,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             post: {
+                                topics?: string[];
                                 preview?: {
                                     intro: string;
                                     mediaCount: number;
@@ -1480,6 +1482,7 @@ export interface operations {
                         rating: number | null;
                         comments: number;
                         posts: {
+                            topics?: string[];
                             preview?: {
                                 intro: string;
                                 mediaCount: number;
@@ -2650,6 +2653,7 @@ export interface operations {
                             lockedMinor: number;
                         }[];
                         articles: {
+                            topics?: string[];
                             channelId?: string | null;
                             categoryId?: string | null;
                             recommended?: boolean;
@@ -2673,6 +2677,8 @@ export interface operations {
                             }[];
                             weight: number;
                             publish: boolean;
+                            /** Format: uri */
+                            authorAvatarUrl?: string | null;
                             publishedAt: string | null;
                             updatedAt: string;
                             score: number;
@@ -2796,6 +2802,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    topics?: string[];
                     channelId?: string | null;
                     categoryId?: string | null;
                     recommended?: boolean;
@@ -3537,6 +3544,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            topics?: string[];
                             preview?: {
                                 intro: string;
                                 mediaCount: number;
@@ -3618,6 +3626,7 @@ export interface operations {
                             /** @enum {string} */
                             kind: "post";
                             post: {
+                                topics?: string[];
                                 preview?: {
                                     intro: string;
                                     mediaCount: number;
@@ -3726,6 +3735,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        topics?: string[];
                         preview?: {
                             intro: string;
                             mediaCount: number;
@@ -3764,6 +3774,7 @@ export interface operations {
                         };
                         viewId?: string;
                         related?: {
+                            topics?: string[];
                             preview?: {
                                 intro: string;
                                 mediaCount: number;
@@ -4329,6 +4340,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            topics?: string[];
                             preview?: {
                                 intro: string;
                                 mediaCount: number;

@@ -1,5 +1,5 @@
 import { useNavigationConfig } from "./NavigationPage";
-import { businessError } from "@yellow-trip/contract/schemas";
+import { businessError, Topics } from "@yellow-trip/contract/schemas";
 import { useState, useRef } from "react";
 import {
   ArrowLeft,
@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { RegionPicker } from "./Management";
 import { useAreas, useDirectory, mapSearch, validMap } from "./directory";
 import { uploadMedia } from "./api";
-import { Media, issue, type Post, type Block } from "./Article";
+import { Publisher, Media, issue, type Post, type Block } from "./Article";
 
 function readFile(file: File): Promise<Block> {
   const video = file.type.startsWith("video/");
@@ -58,10 +58,14 @@ function readFile(file: File): Promise<Block> {
   });
 }
 export function Editor({
+  suggestions,
+  publisher,
   post,
   save,
   back,
 }: {
+  suggestions: string[];
+  publisher: { name: string; avatar?: string | null };
   post?: Post;
   save: (p: Post, live: boolean) => void;
   back: () => void;
@@ -107,7 +111,33 @@ export function Editor({
     next.splice(j, 0, ...next.splice(i, 1));
     change({ blocks: next });
   }
+  const [inputTopic, typeTopic] = useState("");
+  const selected = p.topics ?? [];
+  const pending = inputTopic
+    .trim()
+    .replace(/^[#＃]/u, "")
+    .trim()
+    .toLowerCase();
+  function withTopic(name: string) {
+    const topics = [...new Set([...selected, name])];
+    if (!Topics.safeParse(topics).success) {
+      setError(
+        "每篇最多 8 个话题，每个 1 至 24 个字符，可用文字、数字、下划线或短横线。",
+      );
+      return;
+    }
+    return topics;
+  }
+  function addTopic(t: string) {
+    const topics = withTopic(t);
+    if (topics) {
+      change({ topics });
+      typeTopic("");
+    }
+  }
   function submit(live: boolean) {
+    const topics = inputTopic.trim() ? withTopic(pending) : selected;
+    if (!topics) return;
     if (p.recommended === false && !p.channelId)
       return setError(businessError("NAV_LINK"));
     if (p.authorRating != null && (p.authorRating < 1 || p.authorRating > 5))
@@ -130,6 +160,7 @@ export function Editor({
         {
           ...p,
           title: p.title.trim(),
+          topics,
           blocks: blocks.filter((b) => b.value.trim()),
         },
         live,
@@ -427,6 +458,81 @@ export function Editor({
             />
           </label>
           <div className="grid gap-3">
+            <div className="grid gap-2">
+              <div className="flex items-center justify-between">
+                <b>文章话题</b>
+                <small>{selected.length} / 8</small>
+              </div>
+              {!!selected.length && (
+                <div className="flex gap-2 flex-wrap">
+                  {selected.map((t) => (
+                    <button
+                      type="button"
+                      key={t}
+                      className="rounded-full inline-flex items-center gap-2 px-3 py-1 text-sm bg-amber-100 text-amber-950"
+                      aria-label={"移除话题 " + t}
+                      onClick={() =>
+                        change({ topics: selected.filter((x) => x !== t) })
+                      }
+                    >
+                      #{t}
+                      <X size={13} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {selected.length < 8 && (
+                <>
+                  <div className="flex gap-2">
+                    <Input
+                      aria-label="文章话题"
+                      placeholder="搜索或创建话题，例如 #海边"
+                      value={inputTopic}
+                      onChange={(e) => typeTopic(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          if (pending) addTopic(pending);
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!pending}
+                      onClick={() => addTopic(pending)}
+                    >
+                      添加话题
+                    </Button>
+                  </div>
+                  <div className="flex gap-2 flex-wrap">
+                    {[
+                      ...new Set([
+                        ...suggestions,
+                        "海边",
+                        "美食",
+                        "探店",
+                        "周末出游",
+                      ]),
+                    ]
+                      .filter(
+                        (t) => !selected.includes(t) && t.includes(pending),
+                      )
+                      .slice(0, 10)
+                      .map((t) => (
+                        <button
+                          type="button"
+                          key={t}
+                          className="rounded-full bg-stone-100 px-3 py-1 text-sm text-stone-700 hover:bg-amber-100"
+                          onClick={() => addTopic(t)}
+                        >
+                          #{t}
+                        </button>
+                      ))}
+                  </div>
+                </>
+              )}
+            </div>
             <b>{p.video ? "视频说明" : "正文"}</b>
             {body.map((b, j) => {
               const i = j + count;
@@ -527,7 +633,15 @@ export function Editor({
         <Card className="!gap-5 lg:sticky lg:top-5">
           <h2>发布设置</h2>
           <p className="flex justify-between">
-            发布人<b>管理员</b>
+            发布人
+            <Publisher
+              {...(post
+                ? {
+                    name: post.author ?? publisher.name,
+                    avatar: post.authorAvatarUrl,
+                  }
+                : publisher)}
+            />
           </p>
           <RegionPicker
             value={p.regionId}

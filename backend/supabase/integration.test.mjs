@@ -200,6 +200,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     id: "integration",
     publish: false,
     title: "Integration",
+    topics: ["海边", "Coffee", "coffee"],
   };
   await call("admin/articles", draft, owner.token, 200, "PUT");
   await call("posts/integration", undefined, null, 404);
@@ -214,6 +215,22 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     await call("posts/integration?lat=22.54&lng=113.93"),
   );
   assert.deepEqual(detail.blocks, draft.blocks);
+  assert.deepEqual(detail.topics, ["海边", "coffee"]);
+  const byTopic = async (term) =>
+    (await call("search?regionId=sz&q=" + encodeURIComponent(term))).items.map(
+      (x) => x.post.id,
+    );
+  assert.deepEqual(await byTopic("#海边"), ["integration"]);
+  assert.deepEqual(await byTopic("＃Coffee"), ["integration"]);
+  assert.deepEqual(await byTopic("#海"), []);
+  assert.ok((await byTopic("海边")).includes("integration"));
+  await call(
+    "admin/articles",
+    { ...draft, topics: ["#bad"] },
+    owner.token,
+    400,
+    "PUT",
+  );
   assert.equal(detail.cover.url, photo.url);
   assert.ok(
     detail.related.length > 0 && detail.related.every((x) => x.id !== draft.id),
@@ -294,6 +311,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   await call("posts/integration", undefined, null, 404);
   await call("posts/integration?channelId=other", undefined, null, 404);
+  assert.deepEqual(await byTopic("#海边"), []);
   const inSection = await call("posts/integration?channelId=walk");
   assert.equal(inSection.merchant.rating, 4.7);
   assert.equal(inSection.authorRating, 4.7);
@@ -366,6 +384,13 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.equal(identityPost.author.nickname, editProfile.nickname);
   assert.equal(identityPost.author.avatarUrl, photo.url);
   assert.equal(identityPost.author.cityName, null);
+  const oldPost = await call("posts/coffee");
+  assert.equal(oldPost.author.id, owner.userId);
+  assert.equal(oldPost.author.nickname, editProfile.nickname);
+  assert.equal(oldPost.author.avatarUrl, photo.url);
+  const adminPost = (await readAdmin()).articles.find((a) => a.id === "coffee");
+  assert.equal(adminPost.authorAvatarUrl, photo.url);
+  assert.equal(adminPost.author, editProfile.nickname);
   const people = "people/" + owner.userId;
   const followPath = "users/" + owner.userId + "/follow";
   await call(followPath, { active: true }, session.token, 200, "PUT");

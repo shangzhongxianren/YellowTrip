@@ -40,7 +40,29 @@ export type Block = {
   type: "text" | "video" | "image";
   value: string;
 };
+export function Publisher({
+  name,
+  avatar,
+}: {
+  name: string;
+  avatar?: string | null;
+}) {
+  return (
+    <span className="inline-flex items-center gap-2 min-w-0">
+      {avatar ? (
+        <img src={avatar} alt="" className="size-7 rounded-full object-cover" />
+      ) : (
+        <span className="grid size-7 place-items-center rounded-full bg-amber-100 text-amber-900 text-xs">
+          {name.slice(0, 1)}
+        </span>
+      )}
+      <b>{name}</b>
+    </span>
+  );
+}
 export type Post = {
+  topics?: string[];
+  authorAvatarUrl?: string | null;
   id?: string;
   channelId?: string | null;
   categoryId?: string | null;
@@ -190,6 +212,15 @@ export function Article({
             </span>
           </div>
           <h2 className="text-2xl break-all">{p.title}</h2>
+          {!!p.topics?.length && (
+            <div className="flex gap-2 flex-wrap">
+              {p.topics.map((t) => (
+                <span className="badge bg-amber-50 text-amber-900" key={t}>
+                  #{t}
+                </span>
+              ))}
+            </div>
+          )}
           <div
             className={
               "grid items-start gap-6 " +
@@ -243,7 +274,11 @@ export function Article({
               {p.authorRating ? " · 作者评分 " + p.authorRating + " 星" : ""}
             </p>
             <div className="flex justify-between">
-              发布人<b>{p.author || "管理员"}</b>
+              发布人
+              <Publisher
+                name={p.author || "管理员"}
+                avatar={p.authorAvatarUrl}
+              />
             </div>
             <p className="flex items-center gap-2 text-gray-600">
               <Clock3 size={16} />
@@ -275,7 +310,7 @@ export function Article({
                   <b>{shops[p.shop].name}</b>
                   <p>
                     <small>
-                      M{1001 + p.shop} · {label(shops[p.shop].region)}
+                      ID {shops[p.shop].id} · {label(shops[p.shop].region)}
                     </small>
                   </p>
                 </div>

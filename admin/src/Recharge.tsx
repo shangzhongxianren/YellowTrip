@@ -117,7 +117,7 @@ export function Recharge({
             >
               {shops.map((s, i) => (
                 <option key={i} value={i}>
-                  {s.name}　·　M{1001 + i}
+                  {s.name}　·　ID {s.id}
                 </option>
               ))}
             </select>
@@ -189,7 +189,7 @@ export function Recharge({
                 <b>{shops[shop].name}</b>
                 <p>
                   <small>
-                    {label(shops[shop].region)} · M{1001 + shop}
+                    {label(shops[shop].region)} · ID {shops[shop].id}
                   </small>
                 </p>
               </div>
@@ -300,7 +300,7 @@ export function Recharge({
             请核对商户与收款凭证。确认后会更新商户余额并生成不可重复的流水。
           </DialogDescription>
           <b>
-            {shops[shop].name} · M{1001 + shop}
+            {shops[shop].name} · ID {shops[shop].id}
           </b>
           <p className="break-all">凭证号　{normalized}</p>
           {memo && <p className="break-all">备注　{memo}</p>}

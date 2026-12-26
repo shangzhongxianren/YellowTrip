@@ -18,6 +18,7 @@ import { useUI } from "../../hooks/useUI";
 import { api } from "../../api/client";
 import { postKey, useReaction } from "../../queries/useReaction";
 import {
+  OfficialBadge,
   Avatar,
   Label,
   Photo,
@@ -152,19 +153,7 @@ export default function PostDetail(
                     {author.nickname}
                   </Label>
                   {author.badge === "官方" ? (
-                    <Label
-                      bold
-                      size={10}
-                      color="#874607"
-                      style={{
-                        alignSelf: "flex-start",
-                        paddingHorizontal: 6,
-                        borderRadius: 5,
-                        backgroundColor: "#FFE8A0",
-                      }}
-                    >
-                      ✓ 官方
-                    </Label>
+                    <OfficialBadge />
                   ) : (
                     <Label lines={1} muted size={11}>
                       {[author.cityName, author.badge]

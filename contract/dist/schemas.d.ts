@@ -168,7 +168,10 @@ export declare const Video: z.ZodObject<{
         height: z.ZodNumber;
     }, z.core.$strip>;
 }, z.core.$strip>;
+export declare const Topic: z.ZodString;
+export declare const Topics: z.ZodArray<z.ZodString>;
 export declare const PostCard: z.ZodObject<{
+    topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
     preview: z.ZodOptional<z.ZodObject<{
         intro: z.ZodString;
         mediaCount: z.ZodNumber;
@@ -230,6 +233,7 @@ export declare const ContentBlock: z.ZodObject<{
     durationMs: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strip>;
 export declare const PostDetail: z.ZodObject<{
+    topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
     preview: z.ZodOptional<z.ZodObject<{
         intro: z.ZodString;
         mediaCount: z.ZodNumber;
@@ -258,6 +262,7 @@ export declare const PostDetail: z.ZodObject<{
     likeCount: z.ZodNumber;
     viewId: z.ZodOptional<z.ZodString>;
     related: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
         preview: z.ZodOptional<z.ZodObject<{
             intro: z.ZodString;
             mediaCount: z.ZodNumber;
@@ -387,6 +392,7 @@ export declare const Page: <T extends z.ZodType>(schema: T) => z.ZodObject<{
 }, z.core.$strip>;
 export declare const Feed: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
+        topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
         preview: z.ZodOptional<z.ZodObject<{
             intro: z.ZodString;
             mediaCount: z.ZodNumber;
@@ -559,6 +565,7 @@ export declare const Search: z.ZodObject<{
     items: z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
         kind: z.ZodLiteral<"post">;
         post: z.ZodObject<{
+            topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
             preview: z.ZodOptional<z.ZodObject<{
                 intro: z.ZodString;
                 mediaCount: z.ZodNumber;
@@ -986,6 +993,7 @@ export declare const StoreDesign: z.ZodObject<{
 }, z.core.$strip>;
 export declare const ActivityEntry: z.ZodObject<{
     post: z.ZodObject<{
+        topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
         preview: z.ZodOptional<z.ZodObject<{
             intro: z.ZodString;
             mediaCount: z.ZodNumber;
@@ -1055,6 +1063,7 @@ export declare const PeopleQuery: z.ZodObject<{
 export declare const PersonPage: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
         post: z.ZodObject<{
+            topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
             preview: z.ZodOptional<z.ZodObject<{
                 intro: z.ZodString;
                 mediaCount: z.ZodNumber;
@@ -1147,6 +1156,7 @@ export declare const Connections: z.ZodObject<{
 export declare const StorePage: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
         post: z.ZodObject<{
+            topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
             preview: z.ZodOptional<z.ZodObject<{
                 intro: z.ZodString;
                 mediaCount: z.ZodNumber;
@@ -1215,6 +1225,7 @@ export declare const StorePage: z.ZodObject<{
     rating: z.ZodNullable<z.ZodNumber>;
     comments: z.ZodNumber;
     posts: z.ZodArray<z.ZodObject<{
+        topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
         preview: z.ZodOptional<z.ZodObject<{
             intro: z.ZodString;
             mediaCount: z.ZodNumber;
@@ -1489,6 +1500,7 @@ export declare const Upload: z.ZodObject<{
     durationMs: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strip>;
 export declare const ArticleInput: z.ZodObject<{
+    topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
     channelId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     categoryId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     recommended: z.ZodOptional<z.ZodBoolean>;
@@ -1517,6 +1529,7 @@ export declare const ArticleInput: z.ZodObject<{
     publish: z.ZodBoolean;
 }, z.core.$strip>;
 export declare const ArticleRow: z.ZodObject<{
+    topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
     channelId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     categoryId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     recommended: z.ZodOptional<z.ZodBoolean>;
@@ -1543,6 +1556,7 @@ export declare const ArticleRow: z.ZodObject<{
     }, z.core.$strip>>;
     weight: z.ZodNumber;
     publish: z.ZodBoolean;
+    authorAvatarUrl: z.ZodOptional<z.ZodNullable<z.ZodURL>>;
     publishedAt: z.ZodNullable<z.ZodString>;
     updatedAt: z.ZodString;
     score: z.ZodNumber;
@@ -1672,6 +1686,7 @@ export declare const AdminData: z.ZodObject<{
         lockedMinor: z.ZodNumber;
     }, z.core.$strip>>;
     articles: z.ZodArray<z.ZodObject<{
+        topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
         channelId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         categoryId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         recommended: z.ZodOptional<z.ZodBoolean>;
@@ -1698,6 +1713,7 @@ export declare const AdminData: z.ZodObject<{
         }, z.core.$strip>>;
         weight: z.ZodNumber;
         publish: z.ZodBoolean;
+        authorAvatarUrl: z.ZodOptional<z.ZodNullable<z.ZodURL>>;
         publishedAt: z.ZodNullable<z.ZodString>;
         updatedAt: z.ZodString;
         score: z.ZodNumber;

@@ -6,6 +6,7 @@ import { regionList } from "./places.ts";
 import { ApiFailure } from "./http.ts";
 export type Row = Feature & {
   official: boolean;
+  topics: string[];
   avatar_url: string | null;
   channelId: string | null;
   categoryId: string | null;
@@ -63,6 +64,10 @@ export async function catalog(sql: postgres.Sql, q: Options) {
       ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
       : sql`null::gis.geography`;
   const channel = q.mode === "channel" || q.id ? q.channelId : undefined;
+  const topic = q.q
+    ?.match(/^[#＃](.*)$/u)?.[1]
+    .trim()
+    .toLowerCase();
   const locales = q.locale ? variants(q.locale) : [];
   const rows = await sql<(Row & { localized?: S.LocalizedText })[]>`
  with history as (
@@ -72,7 +77,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
   case when i.saved and i.saved_at>now()-interval '30 days' then 5 else 0 end) points
  from trip.interactions i join trip.articles p on p.id=i.post_id left join trip.shops s on s.id=p.shop_id
  where i.user_id=${user} group by 1)
- select a.*,ap.avatar_url,coalesce(pl.official,false) official,pl.channel_id "channelId",pl.category_id "categoryId",coalesce(pl.recommended,true) recommended,pl.author_rating::float8 "authorRating",
+ select a.*,array_to_json(coalesce(pl.topics,'{}'::text[])) topics,ap.avatar_url,coalesce(pl.official,false) official,pl.channel_id "channelId",pl.category_id "categoryId",coalesce(pl.recommended,true) recommended,pl.author_rating::float8 "authorRating",
  ${q.id ? sql`(select round(avg(pm.author_rating),1)::float8 from trip.placements pm join trip.articles pa on pa.id=pm.post_id where pa.shop_id=a.shop_id and pa.published_at<=now())` : sql`null`} rating,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
  to_char(a.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') "publishedAt",
  round(gis.st_distance(a.point,${point}))::int "distanceM",
@@ -102,7 +107,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  ${q.saved ? sql`and i.saved` : sql``}
  ${q.admin ? sql`` : channel ? sql`and pl.channel_id=${channel}` : sql`and coalesce(pl.recommended,true)`}
  ${q.categoryId ? sql`and exists(select 1 from trip.shortcuts sc where sc.id=${q.categoryId} and sc.channel_id is null and (pl.category_id=sc.id or (pl.category_id is null and sc.category=a.category)))` : sql``}
- ${q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,a.blocks::text${q.locale ? sql`,tr.content::text` : sql``})),lower(${q.q}))>0` : sql``}
+ ${topic !== undefined ? sql`and pl.topics @> array[${topic}]::text[]` : q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,array_to_string(pl.topics,' '),a.blocks::text${q.locale ? sql`,tr.content::text` : sql``})),lower(${q.q}))>0` : sql``}
  ${q.activity === "likes" ? sql`order by (select liked_at from trip.interactions l where l.post_id=a.id and l.user_id::text=${q.person!}) desc,a.id` : q.person ? sql`order by a.published_at desc,a.id` : q.relatedTo ? sql`and a.id<>${q.relatedTo} order by a.valid_likes desc,a.created_at desc,a.id limit 24` : sql`order by a.created_at,a.id`}`;
   if (!q.locale || !rows.length) return rows;
   const regions = await regionList(
@@ -134,6 +139,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
 export function adminRow(a: Row) {
   return S.ArticleRow.parse({
     ...a,
+    authorAvatarUrl: a.avatar_url,
     regionId: a.region_id,
     googleMapsUrl: a.maps,
     publish: !!a.publishedAt,
@@ -189,6 +195,7 @@ export function card(a: Row) {
     },
     id: a.id,
     title: a.title,
+    topics: a.topics,
     channelId: a.recommended ? undefined : a.channelId,
     author: {
       id: a.author_id ?? "editorial",

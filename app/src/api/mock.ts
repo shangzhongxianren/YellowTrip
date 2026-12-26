@@ -115,11 +115,14 @@ function thread(postId: string) {
   threads.set(postId, rows);
   return rows;
 }
+const tags = (p: Post) =>
+  p.id === 0 ? ["咖啡", "探店"] : p.cats.includes(3) ? ["海边"] : ["周末出游"];
 function card(p: Post): S.Card {
   const id = String(p.id);
   return {
     id,
     title: p.title,
+    topics: tags(p),
     cover: picture(p.id, p.ratio),
     author: user(p),
     placeName: p.shop,
@@ -328,10 +331,19 @@ export async function mockRequest(request: Request): Promise<Response> {
         tab,
         [...following],
         [],
-        query.q ?? "",
+        "",
         Number(query.categoryId ?? -1),
         config,
-      ).map(card);
+      )
+        .filter((p) => {
+          const q = query.q ?? "";
+          return /^[#＃]/.test(q)
+            ? tags(p).includes(q.slice(1))
+            : [p.title, p.shop, p.address, p.author, ...tags(p)]
+                .join("")
+                .includes(q);
+        })
+        .map(card);
       return response(
         search
           ? page(

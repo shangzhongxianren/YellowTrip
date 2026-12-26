@@ -7,6 +7,7 @@ import { View } from "react-native";
 import { Carousel } from "react-native-reanimated-carousel";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Tap, Button, Photo, Icon, Label } from "../../../components";
+import { useTrip } from "../../../store";
 import { useUI } from "../../../hooks/useUI";
 import type { Card, Detail } from "@yellow-trip/contract/schemas";
 
@@ -87,6 +88,8 @@ export function Review({
   mediaStyle: { opacity: number };
 }) {
   const nav = useTripNav();
+  const city = useTrip((s) => s.city);
+  const topics = p?.topics ?? post.topics ?? [];
   const { width, c, size } = useUI(),
     [index, setIndex] = useState(0);
   const blocks = p?.blocks;
@@ -169,23 +172,24 @@ export function Review({
         />
       </View>
       <View className="px-4 pt-1 pb-4 gap-3">
-        {(post.placeName || m || p?.googleMapsUrl) && (
-          <Tap
-            disabled={!p}
-            onPress={openMap}
-            accessibilityLabel="在 Google 地图中查看位置"
-            className="self-start flex-row items-center gap-1 rounded-full px-3 py-1"
-            style={{
-              backgroundColor: c.soft,
-              width: Math.min(width - 32, size(220)),
-            }}
-          >
-            <Icon name="pin" size={14} />
-            <Label lines={1} style={{ flexShrink: 1 }} size={13}>
-              {m?.name || post.placeName || "Google 地图"}
-              {m?.rating != null ? " · " + m.rating.toFixed(1) + " 星" : ""}
-            </Label>
-          </Tap>
+        {!!topics.length && (
+          <View className="flex-row flex-wrap gap-2">
+            {topics.map((t) => (
+              <Tap
+                key={t}
+                accessibilityLabel={"查看话题 #" + t}
+                onPress={() =>
+                  nav.push("Topic", { topic: t, regionId: p?.regionId ?? city })
+                }
+                className="rounded-full px-3 py-1"
+                style={{ backgroundColor: c.soft }}
+              >
+                <Label size={13} bold color={c.gold}>
+                  #{t}
+                </Label>
+              </Tap>
+            ))}
+          </View>
         )}
         <Label size={20} bold>
           {p?.title ?? post.title}
@@ -332,8 +336,15 @@ export function Review({
                 </Tap>
               </View>
             )}
+            {!m && p.googleMapsUrl && (
+              <Tap className="self-start py-2" onPress={openMap}>
+                <Label color={c.gold} bold>
+                  Google 地图 ↗
+                </Label>
+              </Tap>
+            )}
             <Label muted size={12}>
-              {p.publishedAt.slice(0, 10)} · 发布于{p.publishRegion}
+              {p.publishedAt.slice(0, 10)}
             </Label>
           </>
         )}

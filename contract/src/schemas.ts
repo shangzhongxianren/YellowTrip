@@ -91,7 +91,14 @@ export const Video = Picture.extend({
   poster: Picture,
 });
 const viewer = z.object({ liked: z.boolean() });
+export const Topic = z
+  .string()
+  .min(1)
+  .max(24)
+  .regex(/^[\p{L}\p{M}\p{N}_-]+$/u);
+export const Topics = z.array(Topic).max(8);
 export const PostCard = z.object({
+  topics: Topics.optional(),
   preview: z
     .object({ intro: z.string().max(512), mediaCount: Count })
     .optional(),
@@ -566,6 +573,7 @@ export const Upload = z.object({
   durationMs: Count.max(900000).optional(),
 });
 export const ArticleInput = z.object({
+  topics: Topics.optional(),
   channelId: Id.nullable().optional(),
   categoryId: Id.nullable().optional(),
   recommended: z.boolean().optional(),
@@ -584,6 +592,7 @@ export const ArticleInput = z.object({
   publish: z.boolean(),
 });
 export const ArticleRow = ArticleInput.extend({
+  authorAvatarUrl: url.nullable().optional(),
   publishedAt: z.string().nullable(),
   updatedAt: z.string(),
   score: z.number(),
