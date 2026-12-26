@@ -1,7 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
-import { useEvent } from "expo";
+import { useEvent, useEventListener } from "expo";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import Svg, { Path } from "react-native-svg";
 import { Label, yellow } from "../../../components";
 import { useTrip } from "../../../store";
@@ -9,70 +17,156 @@ import type { VideoViewport } from "../hooks/useVideoViewport";
 
 function clock(seconds: number) {
   const n = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
-  return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+  return (
+    String(Math.floor(n / 60)).padStart(2, "0") +
+    ":" +
+    String(n % 60).padStart(2, "0")
+  );
 }
 
 function Timeline({
   player,
+  hold,
   reset,
 }: {
   player: VideoPlayer;
+  hold: () => void;
   reset: () => void;
 }) {
-  const [width, setWidth] = useState(0);
-  const { currentTime } = useEvent(player, "timeUpdate", {
-    currentTime: player.currentTime,
-    bufferedPosition: 0,
-    currentLiveTimestamp: null,
-    currentOffsetFromLive: null,
+  const [time, setTime] = useState(Math.floor(player.currentTime));
+  const duration = Number.isFinite(player.duration) ? player.duration : 0;
+  const width = useSharedValue(0);
+  const progress = useSharedValue(
+    duration > 0 ? player.currentTime / duration : 0,
+  );
+  const emphasis = useSharedValue(0);
+  const preview = useSharedValue(-1);
+  const dragging = useRef(false);
+
+  useEventListener(player, "timeUpdate", ({ currentTime }) => {
+    if (dragging.current) return;
+    if (player.duration > 0)
+      progress.value = Math.min(1, currentTime / player.duration);
+    setTime(Math.floor(currentTime));
   });
-  const duration = player.duration;
   useEffect(() => {
-    player.timeUpdateEventInterval = 0.5;
+    player.timeUpdateEventInterval = 0.25;
     return () => {
       player.timeUpdateEventInterval = 0;
     };
   }, [player]);
+
+  function start() {
+    dragging.current = true;
+    hold();
+  }
+  function finish(fraction: number) {
+    dragging.current = false;
+    if (fraction >= 0 && duration > 0) {
+      progress.value = fraction;
+      player.currentTime = duration * fraction;
+      setTime(Math.floor(duration * fraction));
+    } else {
+      progress.value = duration > 0 ? player.currentTime / duration : 0;
+      setTime(Math.floor(player.currentTime));
+    }
+    reset();
+  }
+
+  // Move the handle on the UI thread. Only seek the native decoder on release.
+  function move(x: number) {
+    "worklet";
+    if (width.value <= 0 || !Number.isFinite(x)) return;
+    progress.value = Math.max(0, Math.min(1, x / width.value));
+    const seconds = Math.floor(progress.value * duration);
+    if (seconds !== preview.value) {
+      preview.value = seconds;
+      scheduleOnRN(setTime, seconds);
+    }
+  }
+  const pan = Gesture.Pan()
+    .activeOffsetX([-3, 3])
+    .failOffsetY([-8, 8])
+    .onBegin((e) => {
+      emphasis.value = withTiming(1, { duration: 100 });
+      scheduleOnRN(start);
+      move(e.x);
+    })
+    .onUpdate((e) => move(e.x))
+    .onFinalize((_, success) => {
+      emphasis.value = withTiming(0, { duration: 150 });
+      preview.value = -1;
+      scheduleOnRN(finish, success ? progress.value : -1);
+    });
+  const tap = Gesture.Tap()
+    .maxDuration(60000)
+    .maxDistance(8)
+    .onEnd((e, ok) => {
+      if (ok && width.value > 0) {
+        move(e.x);
+        scheduleOnRN(finish, progress.value);
+      }
+    });
+  const track = useAnimatedStyle(() => ({ height: 3 + 4 * emphasis.value }));
+  const fill = useAnimatedStyle(() => ({
+    width: width.value * progress.value,
+  }));
+  const thumb = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: width.value * progress.value },
+      { scale: 0.55 + 0.45 * emphasis.value },
+    ],
+  }));
+  const bubble = useAnimatedStyle(() => ({
+    opacity: emphasis.value,
+    transform: [
+      { translateX: width.value * progress.value },
+      { translateY: 6 * (1 - emphasis.value) },
+    ],
+  }));
+  const elapsed = useAnimatedStyle(() => ({ opacity: 1 - emphasis.value }));
   return (
     <View style={styles.timeline}>
-      <Label size={11} color="white" style={styles.time}>
-        {clock(currentTime)}
-      </Label>
-      <Pressable
-        accessibilityRole="adjustable"
-        accessibilityLabel="播放进度"
-        style={{ flex: 1, height: 36, justifyContent: "center" }}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        onPress={(e) => {
-          const touch = e.nativeEvent as typeof e.nativeEvent & {
-            offsetX?: number;
-          };
-          const x = touch.locationX ?? touch.offsetX;
-          if (
-            width &&
-            Number.isFinite(x) &&
-            Number.isFinite(duration) &&
-            duration > 0
-          )
-            player.currentTime = duration * Math.max(0, Math.min(1, x / width));
-          reset();
-        }}
-      >
+      <Animated.View style={elapsed}>
+        <Label size={11} color="white" style={styles.time}>
+          {clock(time)}
+        </Label>
+      </Animated.View>
+      <GestureDetector gesture={Gesture.Race(pan, tap)} touchAction="pan-y">
         <View
-          pointerEvents="none"
-          style={{ height: 3, borderRadius: 2, backgroundColor: "#FFFFFF66" }}
+          accessibilityRole="adjustable"
+          accessibilityLabel="播放进度"
+          accessibilityValue={{ min: 0, max: Math.floor(duration), now: time }}
+          accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+          onAccessibilityAction={({ nativeEvent }) => {
+            if (duration <= 0) return;
+            const fraction = Math.min(
+              1,
+              Math.max(
+                0,
+                (time + (nativeEvent.actionName === "increment" ? 5 : -5)) /
+                  duration,
+              ),
+            );
+            finish(fraction);
+          }}
+          style={{ flex: 1, height: 44, justifyContent: "center" }}
+          onLayout={(e) => {
+            width.value = e.nativeEvent.layout.width;
+          }}
         >
-          <View
-            style={{
-              height: 3,
-              borderRadius: 2,
-              backgroundColor: yellow,
-              width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%`,
-            }}
-          />
+          <Animated.View pointerEvents="none" style={[styles.track, track]}>
+            <Animated.View style={[styles.fill, fill]} />
+          </Animated.View>
+          <Animated.View pointerEvents="none" style={[styles.thumb, thumb]} />
+          <Animated.View pointerEvents="none" style={[styles.bubble, bubble]}>
+            <Label size={12} bold color="#17191D" style={styles.time}>
+              {clock(time)}
+            </Label>
+          </Animated.View>
         </View>
-      </Pressable>
-      <Label size={11} color="white" style={styles.time}>
+      </GestureDetector>
+      <Label size={11} color="#FFFFFFDD" style={styles.time}>
         {clock(duration)}
       </Label>
     </View>
@@ -161,11 +255,18 @@ export function InlineVideo({
         onPress={() => (shown ? setShown(false) : reveal())}
       />
       <View pointerEvents="box-none" style={styles.bar}>
+        {shown && (
+          <Animated.View
+            pointerEvents="none"
+            entering={FadeIn.duration(140)}
+            style={styles.backdrop}
+          />
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={muted ? "解除静音" : "静音"}
           hitSlop={6}
-          style={styles.button}
+          style={[styles.button, !shown && styles.solo]}
           onPress={() => {
             player.muted = !muted;
             setMuted(!muted);
@@ -194,7 +295,11 @@ export function InlineVideo({
         </Pressable>
         {shown && (
           <>
-            <Timeline player={player} reset={reveal} />
+            <Timeline
+              player={player}
+              hold={() => clearTimeout(timer.current)}
+              reset={reveal}
+            />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="全屏播放"
@@ -203,8 +308,8 @@ export function InlineVideo({
               onPress={expand}
             >
               <Svg
-                width={17}
-                height={17}
+                width={18}
+                height={18}
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="white"
@@ -212,7 +317,7 @@ export function InlineVideo({
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
-                <Path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+                <Path d="M14 4h6v6M20 4l-7 7M4 14v6h6M4 20l7-7" />
               </Svg>
             </Pressable>
           </>
@@ -224,18 +329,23 @@ export function InlineVideo({
 const styles = StyleSheet.create({
   bar: {
     position: "absolute",
-    bottom: 8,
+    bottom: 2,
+    height: 44,
     left: 8,
     right: 8,
     flexDirection: "row-reverse",
     alignItems: "center",
-    gap: 8,
+    gap: 2,
+  },
+  solo: {
+    borderRadius: 22,
+    backgroundColor: "#10131A99",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#FFFFFF33",
   },
   button: {
-    backgroundColor: "#0008",
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -243,11 +353,45 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
-    height: 28,
-    paddingHorizontal: 10,
-    backgroundColor: "#0008",
-    borderRadius: 14,
+    gap: 10,
+    height: 44,
+    paddingHorizontal: 3,
   },
-  time: { fontVariant: ["tabular-nums"] },
+  backdrop: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 4,
+    height: 36,
+    backgroundColor: "rgba(14, 17, 24, 0.72)",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#FFFFFF2B",
+    borderRadius: 18,
+  },
+  bubble: {
+    position: "absolute",
+    top: -31,
+    left: -26,
+    width: 52,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: yellow,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 3,
+  },
+  track: { borderRadius: 4, backgroundColor: "#FFFFFF52" },
+  fill: { height: "100%", borderRadius: 4, backgroundColor: yellow },
+  thumb: {
+    position: "absolute",
+    left: -9,
+    top: 13,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "white",
+    borderColor: yellow,
+    borderWidth: 3,
+  },
+  time: { fontVariant: ["tabular-nums"], fontWeight: "600" },
 });

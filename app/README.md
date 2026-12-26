@@ -195,7 +195,7 @@ pnpm run web
 - [应用入口](./src/Root.tsx) 使用 React Navigation Stack。原生冷启动先显示品牌图标，再由 [Launch](./src/screens/Launch/index.tsx) 渲染字标和深圳海湾。导航就绪即进首页，无固定等待。Web 地址加 `#launch` 后刷新可单独查看启动屏。
 - [首页](./src/screens/Home/index.tsx) 使用 LegendList 分组虚拟化双列卡片，React Query 分页。通过「我的 → 外观」切换主题，城市与主题偏好使用 MMKV 持久化。宽屏 Web 的运营面板用于本地演示。
 - 富文本中的[行内视频](./src/screens/PostDetail/components/InlineVideo.tsx)完全进入文章阅读区才自动播放，顶部作者栏和底部评论栏不计入可视高度。多条同时完整可见时播放最靠近中心的一条。滑出、离开详情或切到后台时暂停，返回后续播。
-- 行内播放默认只显示右下角声音按钮，首次静音，后续沿用本机上次选择。轻点画面展开时间、可点选进度条和全屏入口，再次轻点或 3 秒无操作后收起。行内无暂停按钮，全屏使用系统播放器。
+- 行内播放默认只显示右下角声音按钮，首次静音，后续沿用本机上次选择。轻点画面展开单行半透明控制栏，声音按钮位置保持固定。可点按或拖动进度条，也可进入全屏。按住进度条时轨道加粗、滑块放大，黄色时间浮标跟随滑块移动，松手后跳转播放。拖动期间保持控件可见，松手后重新计时，3 秒无操作或再次轻点画面收起。行内无暂停按钮，全屏使用系统播放器。
 - [详情](./src/screens/PostDetail/index.tsx) 通过 Reanimated 对齐卡片和详情封面，支持返回按钮、系统返回及左缘手势。轮播支持图片和视频，当前示例媒体为图片。分享地址使用示例域名。
 - [评论](./src/screens/PostDetail/components/Composer.tsx) 使用 npm 实际发布的 `react-native-promise-portal` 与 `react-native-keyboard-controller`。PortalProvider 托管弹窗，KeyboardStickyView 跟随软键盘。发送失败保留草稿，继续提交同一内容复用幂等键。
 - [API 客户端](./src/api/client.ts) 使用生成的路径类型和 Zod，默认连接测试 Worker，可通过 `EXPO_PUBLIC_API_ORIGIN` 切换。附近推荐按需申请前台定位，坐标用于推荐与详情距离。接口错误通过共享业务码映射为中文或英文。
