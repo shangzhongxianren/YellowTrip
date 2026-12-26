@@ -30,7 +30,20 @@ for (const path of [
 }
 const regions = await check("regions", S.Regions);
 assert.ok(regions.items.some((r) => r.id === "sz"));
-const geo = await check("regions?locale=en&lat=22.543&lng=114.058", S.Regions);
+// /ready can still be served by the previous Worker while the new build propagates.
+// Retry only the old response shape. A null location is valid outside configured radii.
+async function waitForGeo() {
+  for (let attempt = 1; attempt <= 7; attempt++) {
+    const value = await check(
+      "regions?locale=en&lat=22.543&lng=114.058",
+      S.Regions,
+    );
+    if (value.locatedId !== undefined) return value;
+    if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+  throw Error("Worker still returns the legacy region format after 30s");
+}
+const geo = await waitForGeo();
 assert.ok(
   geo.locatedId === null ||
     geo.items.some((r) => r.id === geo.locatedId && r.cityId),
