@@ -15,8 +15,8 @@ import { withDatabase, uuidParam } from "./database.ts";
 import { catalog, card, type Row } from "./catalog.ts";
 import { userId } from "./feed.ts";
 import { comments, commentMedia, notifyMentions } from "./social.ts";
-import { readStore } from "./storefront.ts";
-import { variants, languages } from "./languages.ts";
+import { readStore, storeSnapshot } from "./storefront.ts";
+import { variants } from "./languages.ts";
 export const showcase = new Hono<{ Bindings: Bindings }>();
 const missing = () => new ApiFailure(404, "NOT_FOUND");
 const invalid = () => new ApiFailure(400, "INVALID_INPUT");
@@ -118,16 +118,15 @@ showcase.get(route("/api/v1/shops/{shopId}"), async (c) => {
   const { q } = read(c, S.SavedQuery);
   return c.json(
     await withDatabase(dbUrl(c), async (sql) => {
-      const [d, rows, summary, codes] = await Promise.all([
-        readStore(sql, shopId, true),
+      const [{ design: d, summary, codes }, rows] = await Promise.all([
+        storeSnapshot(sql, shopId, true, {
+          itemId: "",
+          sectionId: "",
+          locale: q.locale,
+        }),
         catalog(sql, { shop: shopId, locale: q.locale, user }),
-        stats(sql, shopId),
-        q.locale ? languages(sql) : [],
       ]);
-      const localize = translations(
-        new Set(codes.map((l) => l.code)),
-        q.locale,
-      );
+      const localize = translations(new Set(codes), q.locale);
       const recent = rows.at(-1);
       const maps =
         rows.find((a) => a.maps)?.maps ||
@@ -152,7 +151,12 @@ showcase.get(route("/api/v1/shops/{shopId}"), async (c) => {
 
 const shopPath = route("/api/v1/shops/{shopId}/reviews");
 const itemPath = route("/api/v1/shops/{shopId}/items/{itemId}/comments");
-async function scope(sql: postgres.Sql, c: Ctx, shop: boolean) {
+async function scope(
+  sql: postgres.Sql,
+  c: Ctx,
+  shop: boolean,
+  read?: { user?: string },
+) {
   const params = shop
     ? S.StoreKey.safeParse(c.req.param())
     : S.StoreItem.safeParse(c.req.param());
@@ -161,7 +165,16 @@ async function scope(sql: postgres.Sql, c: Ctx, shop: boolean) {
   const shopId = params.data.shopId,
     itemId = shop ? "" : c.req.param("itemId")!,
     sectionId = shop ? "" : (query.data.sectionId ?? "");
-  const d = await readStore(sql, shopId, true);
+  const {
+    design: d,
+    summary,
+    saved,
+  } = await storeSnapshot(
+    sql,
+    shopId,
+    true,
+    read && { ...read, sectionId, itemId },
+  );
   if (
     !shop &&
     !(sectionId
@@ -171,19 +184,7 @@ async function scope(sql: postgres.Sql, c: Ctx, shop: boolean) {
       : d.products.some((p) => p.id === itemId && p.active))
   )
     throw missing();
-  return { shopId, itemId, sectionId, d };
-}
-async function stats(
-  sql: postgres.Sql,
-  shopId: string,
-  itemId = "",
-  sectionId = "",
-) {
-  const [row] =
-    await sql`select round(avg(m.score),1)::float rating,count(*)::int total
- from trip.item_comments m join trip.profiles p on p.id=m.user_id and p.enabled
- where m.shop_id=${shopId} and m.section_id=${sectionId} ${itemId ? sql`and m.item_id=${itemId}` : sql``}`;
-  return { rating: row.rating, total: row.total };
+  return { shopId, itemId, sectionId, d, summary, saved };
 }
 for (const path of [shopPath, itemPath]) {
   showcase.get(path, async (c) => {
@@ -191,18 +192,12 @@ for (const path of [shopPath, itemPath]) {
     const uid = await userId(c);
     return c.json(
       await withDatabase(dbUrl(c), async (sql) => {
-        const { shopId, itemId, sectionId, d } = await scope(
+        const { shopId, itemId, sectionId, d, summary, saved } = await scope(
           sql,
           c,
           path === shopPath,
+          { user: uid },
         );
-        const summary = await stats(sql, shopId, itemId, sectionId);
-        const saved =
-          !!uid &&
-          !sectionId &&
-          !!(
-            await sql`select 1 from trip.store_favorites where user_id=${uid} and shop_id=${shopId} and product_id=${itemId}`
-          ).length;
         const rows =
           await sql`select m.id,m.content,m.mentions,m.score,to_json(m.images) images,m.anonymous,m.item_id,m.created_at,p.id as uid,p.nickname,p.avatar_url,
  exists(select 1 from trip.staff_access a where a.user_id=p.id and a.enabled and a.role in ('admin','super_admin')) official

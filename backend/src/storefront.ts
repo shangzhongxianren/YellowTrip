@@ -69,11 +69,35 @@ export async function readStore(
   id: string,
   publicOnly = false,
 ) {
+  return (await storeSnapshot(sql, id, publicOnly)).design;
+}
+
+// Read the published design and its public review totals in one database snapshot.
+export async function storeSnapshot(
+  sql: postgres.Sql,
+  id: string,
+  publicOnly: boolean,
+  review?: {
+    sectionId: string;
+    itemId: string;
+    user?: string;
+    locale?: string;
+  },
+) {
   const [shop] =
     await sql`select s.name,s.address,s.category,s.active,d.revision,d.design
+ ${
+   review
+     ? sql`,(select jsonb_build_object('rating',round(avg(m.score),1),'total',count(*))
+ from trip.item_comments m join trip.profiles p on p.id=m.user_id and p.enabled
+ where m.shop_id=s.id and m.section_id=${review.sectionId} ${review.itemId ? sql`and m.item_id=${review.itemId}` : sql``}) summary,
+ ${review.user && !review.sectionId ? sql`exists(select 1 from trip.store_favorites where user_id=${review.user} and shop_id=s.id and product_id=${review.itemId})` : sql`false`} saved,
+ ${review.locale ? sql`(select jsonb_agg(code) from trip.languages where enabled)` : sql`null`} codes`
+     : sql``
+ }
  from trip.shops s left join trip.storefronts d on d.shop_id=s.id where s.id=${id}`;
   if (!shop || (publicOnly && !shop.active)) throw missing();
-  return S.StoreDesign.parse({
+  const design = S.StoreDesign.parse({
     cover: null,
     hours: "",
     intro: "",
@@ -86,6 +110,12 @@ export async function readStore(
     address: shop.address,
     category: shop.category,
   });
+  return {
+    design,
+    summary: shop.summary as { rating: number | null; total: number },
+    saved: shop.saved as boolean,
+    codes: (shop.codes ?? []) as string[],
+  };
 }
 
 function authorize(operator: Operator, id: string) {
