@@ -320,9 +320,7 @@ export function ReviewCard({ item }: { item: S.Review }) {
             </Label>
           </View>
         )}
-        <Label size={15} style={{ lineHeight: 23 }}>
-          {item.content}
-        </Label>
+        <Label variant="review">{item.content}</Label>
         {!!images.length && (
           <View className="flex-row flex-wrap" style={{ gap: 4 }}>
             {images.map((uri, i) => (

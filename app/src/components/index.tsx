@@ -14,6 +14,7 @@ import { Skeleton } from "./Skeleton";
 import { Spinner } from "./Spinner";
 export { Spinner };
 import { artwork } from "../artwork";
+import { typography, type TextVariant } from "../typography";
 import { useUI } from "../hooks/useUI";
 
 export const yellow = "#FDD803",
@@ -21,6 +22,7 @@ export const yellow = "#FDD803",
 export function Label({
   children,
   size = 14,
+  variant,
   bold = false,
   muted = false,
   color,
@@ -28,6 +30,7 @@ export function Label({
   style,
 }: {
   children: React.ReactNode;
+  variant?: TextVariant;
   size?: number;
   bold?: boolean;
   muted?: boolean;
@@ -35,17 +38,23 @@ export function Label({
   lines?: number;
   style?: StyleProp<TextStyle>;
 }) {
-  const { c, size: adapt } = useUI();
-  const fontSize = adapt(size);
+  const { c, dark, size: adapt } = useUI();
+  const preset = variant && typography[variant];
+  const fontSize = adapt(preset?.[0] ?? size);
+  const secondary =
+    variant === "lead" || variant === "excerpt" || variant === "summary";
+  const ink = secondary ? (dark ? "#DFE1E6" : "#383B42") : c.ink;
   return (
     <Text
       numberOfLines={lines}
       style={[
         {
           fontSize,
-          lineHeight: Math.round(fontSize * 1.42),
-          fontWeight: bold ? "700" : "400",
-          color: color ?? (muted ? c.sub : c.ink),
+          lineHeight: preset ? adapt(preset[1]) : Math.round(fontSize * 1.42),
+          fontWeight: bold ? "700" : (preset?.[2] ?? "400"),
+          letterSpacing: preset?.[3],
+          fontVariant: variant === "price" ? ["tabular-nums"] : undefined,
+          color: color ?? (muted ? c.sub : ink),
         },
         style,
       ]}

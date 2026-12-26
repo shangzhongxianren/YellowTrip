@@ -24,37 +24,66 @@ function RichPhoto({ uri }: { uri: string }) {
   );
 }
 
-function RichBody({ b, i }: { b: S.Copy["blocks"][number]; i: number }) {
-  const { c } = useUI();
+function RichBody({
+  b,
+  first,
+}: {
+  b: S.Copy["blocks"][number];
+  first: boolean;
+}) {
+  const { c, size, fontScale } = useUI();
+  const heading = b.kind === "heading",
+    quote = b.kind === "quote",
+    bullet = b.kind === "bullet";
   return (
     <View
       style={{
-        backgroundColor: c.card,
-        marginHorizontal: 12,
-        paddingHorizontal: 16,
-        paddingVertical: 9,
+        paddingHorizontal: 18,
+        paddingTop: first ? 18 : heading ? 20 : bullet ? 4 : 8,
+        paddingBottom: bullet ? 4 : 8,
       }}
     >
       {b.kind === "image" ? (
-        <RichPhoto key={i + b.url} uri={b.url} />
+        <RichPhoto key={b.url} uri={b.url} />
       ) : (
-        <Label
-          key={i}
-          size={b.kind === "heading" ? 19 : 15}
-          bold={b.bold || b.kind === "heading"}
+        <View
           style={[
-            { fontStyle: b.italic ? "italic" : "normal" },
-            b.kind === "quote" && {
-              padding: 12,
+            { flexDirection: "row", alignItems: "flex-start" },
+            quote && {
+              borderLeftWidth: 3,
+              borderLeftColor: yellow,
+              paddingVertical: 12,
+              paddingHorizontal: 14,
               backgroundColor: c.soft,
-              borderLeftWidth: 4,
-              borderColor: yellow,
             },
           ]}
         >
-          {b.kind === "bullet" ? "•  " : ""}
-          {b.text}
-        </Label>
+          {bullet && (
+            <View
+              style={{
+                height: size(26) * fontScale,
+                width: 18,
+                justifyContent: "center",
+              }}
+            >
+              <View
+                style={{
+                  height: 6,
+                  width: 6,
+                  borderRadius: 2,
+                  backgroundColor: c.gold,
+                }}
+              />
+            </View>
+          )}
+          <Label
+            variant={heading ? "heading" : quote ? "quote" : "body"}
+            bold={b.bold}
+            style={{ flex: 1, fontStyle: b.italic ? "italic" : "normal" }}
+          >
+            {b.text}
+          </Label>
+        </View>
       )}
     </View>
   );
@@ -106,7 +135,7 @@ export function ItemDiscussion({
         }}
         renderItem={({ item, index }) =>
           item.kind === "block" ? (
-            <RichBody b={item.block} i={index} />
+            <RichBody b={item.block} first={index === 0} />
           ) : item.kind === "title" ? (
             <ReviewTitle q={q} target={target} name={name} />
           ) : (

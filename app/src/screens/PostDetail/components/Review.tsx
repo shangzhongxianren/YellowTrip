@@ -191,9 +191,7 @@ export function Review({
             ))}
           </View>
         )}
-        <Label size={20} bold>
-          {p?.title ?? post.title}
-        </Label>
+        <Label variant="headline">{p?.title ?? post.title}</Label>
         {!p && !failed && intro !== "" && (
           <View
             testID="review-intro"
@@ -202,7 +200,7 @@ export function Review({
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
-            <Label lines={4} size={16} style={{ lineHeight: line, opacity: 0 }}>
+            <Label lines={4} variant="body" style={{ opacity: 0 }}>
               {intro ?? "　"}
             </Label>
             <View className="absolute inset-0">
@@ -222,7 +220,7 @@ export function Review({
             {inline ? (
               inline.map((block, i) =>
                 block.type === "text" ? (
-                  <Label key={i} size={16} style={{ lineHeight: size(26) }}>
+                  <Label key={i} variant="body">
                     {block.value}
                   </Label>
                 ) : (
@@ -242,9 +240,7 @@ export function Review({
                 ),
               )
             ) : (
-              <Label size={16} style={{ lineHeight: size(26) }}>
-                {p.body}
-              </Label>
+              <Label variant="body">{p.body}</Label>
             )}
             {p.authorRating != null && (
               <View className="flex-row flex-wrap items-center gap-2">

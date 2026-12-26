@@ -136,8 +136,7 @@ export default function PostCard({
           )}
         </View>
         <Label
-          bold
-          size={15}
+          variant="card"
           lines={2}
           style={{ marginHorizontal: 9, marginTop: 6 }}
         >

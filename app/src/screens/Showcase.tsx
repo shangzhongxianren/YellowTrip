@@ -365,7 +365,7 @@ function ProductLine({
             </View>
             <View className="flex-1 gap-1">
               <View className="flex-row items-center gap-2">
-                <Label style={{ flexShrink: 1 }} bold size={15} lines={2}>
+                <Label style={{ flexShrink: 1 }} variant="card" lines={2}>
                   {p.name}
                 </Label>
                 {single && (
@@ -380,7 +380,7 @@ function ProductLine({
                 )}
               </View>
               {!!p.summary && (
-                <Label muted size={12} lines={2}>
+                <Label variant="excerpt" lines={2}>
                   {p.summary}
                 </Label>
               )}
@@ -471,14 +471,8 @@ function SectionTile({
         className="p-3 gap-1"
         style={solo ? { flex: 1, justifyContent: "center" } : undefined}
       >
-        <Label bold size={15}>
-          {i.name}
-        </Label>
-        {!!i.description && (
-          <Label muted size={12}>
-            {i.description}
-          </Label>
-        )}
+        <Label variant="card">{i.name}</Label>
+        {!!i.description && <Label variant="excerpt">{i.description}</Label>}
       </View>
     </Tap>
   );
@@ -566,7 +560,7 @@ function StoreHeader({ d }: { d?: S.Store }) {
         {d ? (
           <>
             <View className="flex-row items-center gap-3">
-              <Label color="white" bold size={21} style={{ flex: 1 }}>
+              <Label color="white" variant="headline" style={{ flex: 1 }}>
                 {d.name}
               </Label>
               <View
@@ -609,8 +603,8 @@ function StoreHeader({ d }: { d?: S.Store }) {
             {!!d.intro && (
               <Label
                 color="white"
-                style={{ marginBottom: 12, lineHeight: 21 }}
-                size={14}
+                style={{ marginBottom: 12 }}
+                variant="summary"
               >
                 {d.intro}
               </Label>
@@ -1033,7 +1027,6 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
         header={
           <CoverPanel uri={p.cover} ratio={0.8}>
             <View style={{ gap: 8 }}>
-              {" "}
               <View className="flex-row items-center gap-2">
                 <Label bold size={12} color="#FFDA95">
                   {p.category}
@@ -1047,14 +1040,14 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
                   · {p.shopName}
                 </Label>
               </View>
-              <Label color="white" size={21} bold>
+              <Label color="white" variant="headline">
                 {p.name}
               </Label>
-              <Label size={24} bold color="#FFCF82">
+              <Label variant="price" color="#FFCF82">
                 {price(p)}
               </Label>
               {!!p.summary && (
-                <Label color="#FFFFFFCF" size={14} style={{ lineHeight: 22 }}>
+                <Label color="#FFFFFFED" variant="summary">
                   {p.summary}
                 </Label>
               )}
@@ -1097,28 +1090,43 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
           i.layout === "article" ? (
             <View
               style={{
-                paddingTop: 56,
+                paddingTop: 62,
                 paddingHorizontal: 18,
-                paddingBottom: 12,
+                paddingBottom: 8,
               }}
             >
-              <Label muted size={13}>
-                {shop.name} · {section.title}
-              </Label>
-              <Label bold size={25} style={{ marginVertical: 14 }}>
+              <View className="flex-row items-center gap-2">
+                <View
+                  style={{
+                    width: 20,
+                    height: 4,
+                    borderRadius: 1,
+                    backgroundColor: yellow,
+                  }}
+                />
+                <Label variant="meta" muted style={{ flex: 1 }}>
+                  {shop.name} · {section.title}
+                </Label>
+              </View>
+              <Label variant="title" style={{ marginTop: 10 }}>
                 {i.name}
               </Label>
-              {!!i.image && (
-                <View
-                  style={{ height: 210, overflow: "hidden", borderRadius: 16 }}
-                >
-                  <Photo uri={i.image} />
-                </View>
-              )}
               {!!i.description && (
-                <Label muted style={{ marginTop: 14, lineHeight: 23 }}>
+                <Label variant="lead" style={{ marginTop: 10 }}>
                   {i.description}
                 </Label>
+              )}
+              {!!i.image && (
+                <View
+                  style={{
+                    marginTop: 18,
+                    aspectRatio: 1.72,
+                    overflow: "hidden",
+                    borderRadius: 12,
+                  }}
+                >
+                  <Photo uri={i.image} ratio={1 / 1.72} />
+                </View>
               )}
             </View>
           ) : (
@@ -1128,7 +1136,7 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
                   {shop.name} · {section.title}
                 </Label>
                 <View className="flex-row items-center gap-3">
-                  <Label bold size={22} color="white" style={{ flex: 1 }}>
+                  <Label variant="headline" color="white" style={{ flex: 1 }}>
                     {i.name}
                   </Label>
                   {!!i.tag && (
@@ -1138,7 +1146,7 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
                   )}
                 </View>
                 {!!i.description && (
-                  <Label color="#FFFFFFDE" style={{ lineHeight: 23 }}>
+                  <Label variant="summary" color="#FFFFFFED">
                     {i.description}
                   </Label>
                 )}
