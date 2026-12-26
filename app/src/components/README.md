@@ -1,10 +1,16 @@
 # Yellow Trip 公共组件索引
 
-下列 9 个组件已在 [index.tsx](./index.tsx) 导出。遵循[移动端 UI 开发规范](../../README.md#移动端-ui-开发规范)，从页面入口按以下方式导入。按钮尺寸随屏宽调整，图标按钮保留至少 44 × 44 的触控区。提交期间请将 pending 状态传给 loading 或 disabled。
+下列组件已在 [index.tsx](./index.tsx) 导出。遵循[移动端 UI 开发规范](../../README.md#移动端-ui-开发规范)，从页面入口按以下方式导入。按钮尺寸随屏宽调整，图标按钮保留至少 44 × 44 的触控区。提交期间请将 pending 状态传给 loading 或 disabled。
 
 ```tsx
 import { Button, IconButton, Tap, Icon, Label, Avatar, Photo, ListEnd, Spinner } from '../../components'
 ```
+
+## 详情页通用组件
+
+- [SlidePage](./SlidePage.tsx) 统一处理常规详情页的 Reanimated 入场和退出。
+- Portrait 用于紧凑头像，缺图时显示昵称首字。OfficialBadge 通过 compact 切换到文章导航栏的小尺寸。
+- [Skeleton](./Skeleton.tsx) 默认延迟 300 毫秒绘制，个人主页和店铺首屏使用 immediate。
 
 ## 操作组件
 

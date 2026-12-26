@@ -19,7 +19,7 @@ import { api } from "../../api/client";
 import { postKey, useReaction } from "../../queries/useReaction";
 import {
   OfficialBadge,
-  Avatar,
+  Portrait,
   Label,
   Photo,
   Icon,
@@ -39,7 +39,7 @@ export default function PostDetail(
   const { post } = props.route.params,
     id = post.id;
   const { c, width, fontScale } = useUI(),
-    header = Math.max(56, Math.ceil(42 * fontScale + 10)),
+    header = Math.max(48, Math.ceil(34 * fontScale + 10)),
     insets = useSafeAreaInsets();
   const { mediaStyle, sheet, cover, photo, content } = useCoverTransition(
     props,
@@ -133,11 +133,12 @@ export default function PostDetail(
         >
           <Animated.View style={[StyleSheet.absoluteFill, content]}>
             <View
-              className="flex-row items-center px-1 gap-1"
+              className="flex-row items-center pr-1"
               style={{ height: header }}
             >
               <IconButton
                 icon="back"
+                size="sm"
                 accessibilityLabel="返回"
                 onPress={back}
               />
@@ -147,13 +148,17 @@ export default function PostDetail(
                   props.navigation.push("Person", { userId: author.id })
                 }
               >
-                <Avatar uri={author.avatarUrl} size={34} />
+                <Portrait
+                  uri={author.avatarUrl}
+                  name={author.nickname}
+                  size={29}
+                />
                 <View className="flex-1 pl-1">
-                  <Label bold lines={1}>
+                  <Label bold size={13} lines={1}>
                     {author.nickname}
                   </Label>
                   {author.badge === "官方" ? (
-                    <OfficialBadge />
+                    <OfficialBadge compact />
                   ) : (
                     <Label lines={1} muted size={11}>
                       {[author.cityName, author.badge]
@@ -177,6 +182,7 @@ export default function PostDetail(
               )}
               <IconButton
                 icon="share"
+                size="sm"
                 accessibilityLabel="分享文章"
                 onPress={share}
                 disabled={!p}

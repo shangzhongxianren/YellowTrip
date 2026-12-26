@@ -281,7 +281,7 @@ export function Photo({
     </View>
   );
 }
-export function OfficialBadge() {
+export function OfficialBadge({ compact = false }: { compact?: boolean } = {}) {
   const { size } = useUI();
   return (
     <View
@@ -289,21 +289,49 @@ export function OfficialBadge() {
       className="flex-row items-center self-start"
       style={{
         backgroundColor: "#FFE6A0",
-        paddingHorizontal: 6,
-        paddingVertical: 1,
+        paddingHorizontal: compact ? 4 : 6,
+        paddingVertical: compact ? 0 : 1,
         borderRadius: 6,
-        gap: 3,
+        gap: compact ? 2 : 3,
       }}
     >
       <SvgXml
-        width={size(13)}
-        height={size(13)}
+        width={size(compact ? 11 : 13)}
+        height={size(compact ? 11 : 13)}
         xml={
           '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#975100"><path d="M2 7l5.8 4.1L12 4l4.2 7.1L22 7l-2.3 10H4.3z"/><rect x="4.5" y="18.5" width="15" height="2.3" rx="1.1"/><circle cx="2" cy="6.2" r="1.7"/><circle cx="12" cy="3.4" r="1.8"/><circle cx="22" cy="6.2" r="1.7"/><path fill="#FFE6A0" d="M12 10l2 2.5-2 2.5-2-2.5z"/></svg>'
         }
       />
-      <Label bold size={11} color="#7A4000">
+      <Label bold size={compact ? 10 : 11} color="#7A4000">
         官方
+      </Label>
+    </View>
+  );
+}
+export function Portrait({
+  uri,
+  name,
+  size,
+}: {
+  uri: string | null;
+  name: string;
+  size: number;
+}) {
+  return uri ? (
+    <Avatar uri={uri} size={size} />
+  ) : (
+    <View
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: "#FFE9AC",
+        borderRadius: size / 2,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <Label bold color="#674324" size={Math.round(size * 0.42)}>
+        {Array.from(name.trim())[0] ?? "旅"}
       </Label>
     </View>
   );

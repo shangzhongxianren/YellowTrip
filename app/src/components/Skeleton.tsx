@@ -3,13 +3,20 @@ import { View, type ViewStyle } from "react-native";
 import { useUI } from "../hooks/useUI";
 
 // Mount the slot immediately; only the placeholder paint is delayed.
-export function Skeleton({ style }: { style?: ViewStyle }) {
+export function Skeleton({
+  style,
+  immediate = false,
+}: {
+  style?: ViewStyle;
+  immediate?: boolean;
+}) {
   const { c } = useUI();
-  const [visible, show] = React.useState(false);
+  const [visible, show] = React.useState(immediate);
   React.useEffect(() => {
+    if (immediate) return;
     const timer = setTimeout(() => show(true), 300);
     return () => clearTimeout(timer);
-  }, []);
+  }, [immediate]);
   return (
     <View
       testID="skeleton"

@@ -22,7 +22,9 @@ import Auth from "./screens/Auth";
 import { useAuthStore } from "./auth/store";
 import Launch from "./screens/Launch";
 import Home from "./screens/Home";
-import { Topic, Person, Connections, Shop, Product } from "./screens/Showcase";
+import { SlidePage } from "./components/SlidePage";
+import { Person } from "./screens/Profile";
+import { Topic, Connections, Shop, Product } from "./screens/Showcase";
 import PostDetail from "./screens/PostDetail";
 import { syncUpdates } from "./updates";
 import { startLaunchUpdate, downloadStatus, type UpdateStatus } from "./ota";
@@ -99,11 +101,21 @@ function Shell() {
               }}
             >
               <Stack.Screen name="Home" component={Home} />
-              <Stack.Screen name="Topic" component={Topic} />
-              <Stack.Screen name="Person" component={Person} />
-              <Stack.Screen name="Connections" component={Connections} />
-              <Stack.Screen name="Shop" component={Shop} />
-              <Stack.Screen name="Product" component={Product} />
+              <Stack.Group
+                screenOptions={{
+                  presentation: "transparentModal",
+                  cardStyle: { flex: 1, backgroundColor: "transparent" },
+                }}
+                screenLayout={({ children }) => (
+                  <SlidePage>{children}</SlidePage>
+                )}
+              >
+                <Stack.Screen name="Topic" component={Topic} />
+                <Stack.Screen name="Person" component={Person} />
+                <Stack.Screen name="Connections" component={Connections} />
+                <Stack.Screen name="Shop" component={Shop} />
+                <Stack.Screen name="Product" component={Product} />
+              </Stack.Group>
               <Stack.Screen
                 name="PostDetail"
                 component={PostDetail}
