@@ -1,8 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Profile = exports.VerifyCode = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.HomeQuery = exports.Translations = exports.TranslationEdit = exports.ArticleText = exports.TranslationKey = exports.TranslatedName = exports.PlaceTranslation = exports.ArticleKey = exports.Languages = exports.LanguageKey = exports.SavedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Topics = exports.Topic = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Navigation = exports.NavigationKey = exports.NavigationItem = exports.Shortcut = exports.Section = exports.Regions = exports.Region = exports.Id = void 0;
-exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = exports.ConnectionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.EditProfile = exports.Identity = exports.Verification = exports.Session = exports.Registration = void 0;
-exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = void 0;
+exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = exports.ConnectionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.AddItemComment = exports.ItemComments = exports.ItemComment = exports.ItemQuery = exports.ItemScope = exports.StoreItem = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.EditProfile = exports.Identity = exports.Verification = exports.Session = exports.Registration = void 0;
+exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -381,6 +381,17 @@ exports.ShopSection = zod_1.z.object({
         .max(24),
 });
 exports.StoreKey = zod_1.z.object({ shopId: exports.Id });
+exports.StoreItem = exports.StoreKey.extend({ itemId: exports.Id });
+exports.ItemScope = zod_1.z.object({ sectionId: exports.Id.optional() });
+exports.ItemQuery = exports.Paging.extend(exports.ItemScope.shape);
+exports.ItemComment = zod_1.z.object({
+    id: exports.Id,
+    author: exports.Author,
+    content: zod_1.z.string(),
+    createdAt: zod_1.z.string(),
+});
+exports.ItemComments = (0, exports.Page)(exports.ItemComment);
+exports.AddItemComment = exports.NewComment.pick({ content: true });
 exports.StoreDesign = exports.StoreKey.extend({
     name: zod_1.z.string().trim().min(1).max(80),
     address: zod_1.z.string().trim().max(250),

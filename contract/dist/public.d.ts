@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/shops/{shopId}/items/{itemId}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_shops_shopId_items_itemId_comments"];
+        put?: never;
+        post: operations["post_shops_shopId_items_itemId_comments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/store-binding": {
         parameters: {
             query?: never;
@@ -769,6 +785,109 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_shops_shopId_items_itemId_comments: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: string;
+                sectionId?: string;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            author: {
+                                id: string;
+                                nickname: string;
+                                /** Format: uri */
+                                avatarUrl: string | null;
+                                cityName: string | null;
+                                badge: string | null;
+                            };
+                            content: string;
+                            createdAt: string;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    post_shops_shopId_items_itemId_comments: {
+        parameters: {
+            query?: {
+                sectionId?: string;
+            };
+            header?: never;
+            path: {
+                shopId: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        /** @description JSON */
+        requestBody: {
+            content: {
+                "application/json": {
+                    content: string;
+                };
+            };
+        };
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        ok: true;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
     put_admin_store_binding: {
         parameters: {
             query?: never;

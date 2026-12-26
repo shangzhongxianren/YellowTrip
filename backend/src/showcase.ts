@@ -1,7 +1,15 @@
 import { Hono } from "hono";
 import type postgres from "postgres";
 import * as S from "@yellow-trip/contract/schemas";
-import { ApiFailure, dbUrl, route, type Bindings, type Ctx } from "./http.ts";
+import { actor } from "./auth.ts";
+import {
+  body,
+  ApiFailure,
+  dbUrl,
+  route,
+  type Bindings,
+  type Ctx,
+} from "./http.ts";
 import { withDatabase } from "./database.ts";
 import { catalog, card, type Row } from "./catalog.ts";
 import { userId } from "./feed.ts";
@@ -130,6 +138,63 @@ showcase.get(route("/api/v1/shops/{shopId}"), async (c) => {
   );
 });
 
+const itemPath = route("/api/v1/shops/{shopId}/items/{itemId}/comments");
+async function itemScope(sql: postgres.Sql, c: Ctx) {
+  const parsed = S.StoreItem.safeParse(c.req.param()),
+    scope = S.ItemScope.safeParse(c.req.query());
+  if (!parsed.success || !scope.success) throw invalid();
+  const { shopId, itemId } = parsed.data,
+    sectionId = scope.data.sectionId ?? "";
+  const d = await readStore(sql, shopId, true);
+  const found = sectionId
+    ? d.sections
+        .find((s) => s.id === sectionId)
+        ?.items.some((i) => i.id === itemId)
+    : d.products.some((p) => p.id === itemId && p.active);
+  if (!found) throw missing();
+  return { shopId, itemId, sectionId };
+}
+showcase.get(itemPath, async (c) => {
+  const { offset, limit } = read(c, S.ItemQuery);
+  return c.json(
+    await withDatabase(dbUrl(c), async (sql) => {
+      const { shopId, itemId, sectionId } = await itemScope(sql, c);
+      const rows =
+        await sql`select m.id,m.content,m.created_at,p.id as uid,p.nickname,p.avatar_url,
+ exists(select 1 from trip.staff_access a where a.user_id=p.id and a.enabled and a.role in ('admin','super_admin')) official
+ from trip.item_comments m join trip.profiles p on p.id=m.user_id and p.enabled
+ where m.shop_id=${shopId} and m.section_id=${sectionId} and m.item_id=${itemId}
+ order by m.created_at desc,m.id desc limit ${limit + 1} offset ${offset}`;
+      return S.ItemComments.parse(
+        page(
+          rows.map((r) => ({
+            id: r.id,
+            content: r.content,
+            createdAt: new Date(r.created_at).toISOString(),
+            author: {
+              id: r.uid,
+              nickname: r.nickname,
+              avatarUrl: r.avatar_url,
+              cityName: null,
+              badge: r.official ? "官方" : null,
+            },
+          })),
+          offset,
+          limit,
+        ),
+      );
+    }),
+  );
+});
+showcase.post(itemPath, async (c) => {
+  const uid = (await actor(c)).userId,
+    { content } = await body(c, S.AddItemComment);
+  await withDatabase(dbUrl(c), async (sql) => {
+    const { shopId, itemId, sectionId } = await itemScope(sql, c);
+    await sql`insert into trip.item_comments(shop_id,section_id,item_id,user_id,content) values(${shopId},${sectionId},${itemId},${uid},${content})`;
+  });
+  return c.json({ ok: true });
+});
 async function person(sql: postgres.Sql, id: string) {
   if (id === "editorial")
     return {

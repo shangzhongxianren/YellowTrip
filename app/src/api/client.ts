@@ -79,6 +79,31 @@ export const api = {
       }),
       S.StorePage,
     ),
+  itemComments: (
+    shopId: string,
+    itemId: string,
+    sectionId?: string,
+    cursor?: string,
+  ) =>
+    parse(
+      client.GET("/api/v1/shops/{shopId}/items/{itemId}/comments", {
+        params: { path: { shopId, itemId }, query: { sectionId, cursor } },
+      }),
+      S.ItemComments,
+    ),
+  addItemComment: (
+    shopId: string,
+    itemId: string,
+    sectionId: string | undefined,
+    content: string,
+  ) =>
+    parse(
+      client.POST("/api/v1/shops/{shopId}/items/{itemId}/comments", {
+        params: { path: { shopId, itemId }, query: { sectionId } },
+        body: { content },
+      }),
+      S.Success,
+    ),
   product: (shopId: string, productId: string) =>
     parse(
       client.GET("/api/v1/shops/{shopId}/products/{productId}", {

@@ -395,6 +395,17 @@ export const ShopSection = z.object({
     .max(24),
 });
 export const StoreKey = z.object({ shopId: Id });
+export const StoreItem = StoreKey.extend({ itemId: Id });
+export const ItemScope = z.object({ sectionId: Id.optional() });
+export const ItemQuery = Paging.extend(ItemScope.shape);
+export const ItemComment = z.object({
+  id: Id,
+  author: Author,
+  content: z.string(),
+  createdAt: z.string(),
+});
+export const ItemComments = Page(ItemComment);
+export const AddItemComment = NewComment.pick({ content: true });
 export const StoreDesign = StoreKey.extend({
   name: z.string().trim().min(1).max(80),
   address: z.string().trim().max(250),

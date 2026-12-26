@@ -10,6 +10,7 @@ export type Routes = {
   Person: { userId: string };
   Connections: { userId: string; tab: "fans" | "following" };
   Shop: { shopId: string };
+  Block: { shopId: string; sectionId: string; itemId: string };
   Product: { shopId: string; productId: string };
   PostDetail: { post: Card; origin: Frame; sourceKey: string };
 };

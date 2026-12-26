@@ -543,6 +543,22 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.equal(openStore.sections[0].items[0].name, "派");
   const product = await call("shops/coffee/products/brew?locale=en");
   assert.equal(product.priceMinor, 2900);
+  const pie = "shops/coffee/items/pie/comments?sectionId=food",
+    brew = "shops/coffee/items/brew/comments";
+  await call(pie, { content: "喜欢" }, null, 401);
+  await call(pie, { content: "  " }, session.token, 400);
+  await call(pie, { content: "喜欢" }, session.token);
+  assert.equal((await call(pie)).items[0].content, "喜欢");
+  assert.equal((await call(brew)).items.length, 0);
+  await call(brew, { content: "好喝" }, session.token);
+  assert.equal((await call(brew)).items[0].content, "好喝");
+  await call("shops/coffee/items/secret/comments", undefined, null, 404);
+  await call(
+    "shops/coffee/items/pie/comments?sectionId=other",
+    undefined,
+    null,
+    404,
+  );
   assert.deepEqual(product.blocks, copy.blocks);
   await call("shops/coffee/products/secret", undefined, null, 404);
   await call(

@@ -48,6 +48,22 @@ const post = zod_openapi_1.z.object({ postId: s.Id });
 const toggle = { ...json(s.Toggle), required: true };
 exports.routes = [
     (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/shops/{shopId}/items/{itemId}/comments",
+        request: { params: s.StoreItem, query: s.ItemQuery },
+        responses: ok(s.ItemComments),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/shops/{shopId}/items/{itemId}/comments",
+        request: {
+            params: s.StoreItem,
+            query: s.ItemScope,
+            body: { ...json(s.AddItemComment), required: true },
+        },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
         method: "put",
         path: "/api/v1/admin/store-binding",
         request: { body: { ...json(s.StoreBinding), required: true } },

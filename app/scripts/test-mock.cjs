@@ -70,6 +70,14 @@ async function test() {
   const shop = await api.shop(post.merchant.id);
   assert.equal(shop.items.length, 11);
   assert.ok(shop.sections.length);
+  const block = shop.sections[0],
+    entry = block.items[0];
+  await api.addItemComment(shop.shopId, entry.id, block.id, "测试");
+  assert.equal(
+    (await api.itemComments(shop.shopId, entry.id, block.id)).items[0].content,
+    "测试",
+  );
+  assert.equal((await api.itemComments(shop.shopId, entry.id)).items.length, 0);
   const product = await api.product(shop.shopId, shop.products[0].id);
   assert.equal(product.priceMinor, 4200);
   assert.equal(product.blocks[2].kind, "image");

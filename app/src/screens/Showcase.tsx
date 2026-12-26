@@ -1,3 +1,11 @@
+import { CoverPanel } from "../components/CoverPanel";
+import { AnimatedLegendList } from "@legendapp/list/reanimated";
+import type { LegendListRef } from "@legendapp/list/react-native";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+} from "react-native-reanimated";
+import { ItemDiscussion } from "./ItemDiscussion";
 import React, { useState } from "react";
 import { View, Linking, Alert } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
@@ -282,56 +290,34 @@ function price(p: Pick<S.Goods, "priceMinor" | "currency">) {
 }
 type ProductRow = {
   kind: "product";
-  p?: S.Store["products"][number];
-  k?: string;
+  p: S.Store["products"][number];
+  first: boolean;
   id: string;
 };
 function ProductLine({
   single,
   shop,
-  k,
   p,
-  selected,
-  pick,
-}: {
-  single: boolean;
-  shop: S.Store;
-  selected: string;
-  pick: (k: string) => void;
-} & ProductRow) {
+  first,
+}: { single: boolean; shop: S.Store } & ProductRow) {
   const { c } = useUI(),
     nav = useTripNav();
   return (
-    <View className="flex-row">
-      {!single && (
+    <View style={{ marginLeft: single ? 0 : "23%" }}>
+      {!single && first && (
         <View
           style={{
-            width: "24%",
-            backgroundColor: c.soft,
-            borderTopRightRadius: 12,
-            borderBottomRightRadius: 12,
+            height: 35,
+            paddingHorizontal: 12,
+            justifyContent: "center",
           }}
         >
-          {k && (
-            <Tap
-              key={k}
-              style={{
-                paddingVertical: 14,
-                paddingHorizontal: 8,
-                backgroundColor: k === selected ? c.card : "transparent",
-                borderLeftWidth: 4,
-                borderColor: k === selected ? yellow : "transparent",
-              }}
-              onPress={() => pick(k)}
-            >
-              <Label bold={k === selected} muted={k !== selected} size={13}>
-                {k}
-              </Label>
-            </Tap>
-          )}
+          <Label lines={1} size={14} bold>
+            {p.category}
+          </Label>
         </View>
       )}
-      <View className="flex-1 px-3 pb-4">
+      <View className="px-3 pb-4">
         {p && (
           <Tap
             key={p.id}
@@ -398,19 +384,26 @@ function ProductLine({
   );
 }
 function SectionTile({
+  shopId,
   s,
   i,
 }: {
+  shopId: string;
   s: S.SectionBlock;
   i: S.SectionBlock["items"][number];
 }) {
+  const nav = useTripNav();
   const { width, c } = useUI(),
     hero = s.kind === "feature",
     portrait = s.kind === "team",
     gallery = s.kind === "gallery",
     solo = !hero && s.items.length === 1;
   return (
-    <View
+    <Tap
+      onPress={() =>
+        nav.push("Block", { shopId, sectionId: s.id, itemId: i.id })
+      }
+      accessibilityLabel={"查看" + i.name}
       key={i.id}
       className="overflow-hidden rounded-2xl"
       style={{
@@ -475,17 +468,17 @@ function SectionTile({
           </Label>
         )}
       </View>
-    </View>
+    </Tap>
   );
 }
-function Section({ s }: { s: S.SectionBlock }) {
+function Section({ s, shopId }: { s: S.SectionBlock; shopId: string }) {
   const { width } = useUI();
   return (
     <View>
       <SectionTitle text={s.title} />
       {s.items.length === 1 ? (
         <View style={{ marginHorizontal: 16 }}>
-          <SectionTile s={s} i={s.items[0]!} />
+          <SectionTile shopId={shopId} s={s} i={s.items[0]!} />
         </View>
       ) : (
         <LegendList
@@ -505,7 +498,7 @@ function Section({ s }: { s: S.SectionBlock }) {
           ListHeaderComponent={<View style={{ width: 16 }} />}
           renderItem={({ item }) => (
             <View style={{ marginRight: 12 }}>
-              <SectionTile s={s} i={item} />
+              <SectionTile shopId={shopId} s={s} i={item} />
             </View>
           )}
         />
@@ -555,37 +548,13 @@ function SectionTitle({ text, count }: { text: string; count?: number }) {
   );
 }
 function StoreHeader({ d }: { d?: S.Store }) {
-  const { c, width, dark } = useUI();
-  const h = d && !d.cover ? 108 : Math.round(width * 0.61);
   return (
     <View>
-      <View
-        style={{ height: h, backgroundColor: dark ? "#32302D" : "#F6EBD2" }}
-      >
-        {d?.cover ? (
-          <Photo uri={d.cover} ratio={0.61} />
-        ) : !d ? (
-          <Skeleton immediate style={{ height: h }} />
-        ) : null}
-      </View>
-      <View
-        style={{
-          backgroundColor: c.card,
-          marginHorizontal: 13,
-          marginTop: -35,
-          paddingHorizontal: 17,
-          paddingTop: 17,
-          paddingBottom: 7,
-          borderRadius: 20,
-          borderWidth: 1,
-          borderColor: dark ? c.line : "#EFECE6",
-          boxShadow: "0 4px 14px rgba(70,48,23,0.06)",
-        }}
-      >
+      <CoverPanel uri={d?.cover} loading={!d}>
         {d ? (
           <>
             <View className="flex-row items-center gap-3">
-              <Label bold size={21} style={{ flex: 1 }}>
+              <Label color="white" bold size={21} style={{ flex: 1 }}>
                 {d.name}
               </Label>
               <View
@@ -593,11 +562,11 @@ function StoreHeader({ d }: { d?: S.Store }) {
                   borderRadius: 8,
                   paddingHorizontal: 9,
                   paddingVertical: 4,
-                  backgroundColor: dark ? "#41361D" : "#FFF4D3",
+                  backgroundColor: "#FFFFFF20",
                   maxWidth: "42%",
                 }}
               >
-                <Label color={c.gold} size={12} lines={1} bold>
+                <Label color="#FFE3A3" size={12} lines={1} bold>
                   {d.category}
                 </Label>
               </View>
@@ -607,26 +576,30 @@ function StoreHeader({ d }: { d?: S.Store }) {
               style={{ marginTop: 7, marginBottom: 12 }}
             >
               {d.rating !== null && (
-                <Label bold size={14} color={dark ? "#FFBD71" : "#C55712"}>
+                <Label bold size={14} color="#FFCB79">
                   ★ {d.rating.toFixed(1)}
                 </Label>
               )}
               {!!d.hours && (
-                <Label muted size={12}>
-                  营业时间 {d.hours}
+                <Label color="#FFFFFFCC" size={12}>
+                  {d.hours}
                 </Label>
               )}
               {d.rating === null && !d.hours && !!d.posts.length && (
-                <Label muted size={12}>
+                <Label color="#FFFFFFCC" size={12}>
                   {d.posts.length} 篇相关动态
                 </Label>
               )}
-              <Label muted size={12}>
-                {d.comments} 条评论
+              <Label color="#FFFFFFCC" size={12}>
+                · {d.comments} 条评论
               </Label>
             </View>
             {!!d.intro && (
-              <Label style={{ marginBottom: 12, lineHeight: 21 }} size={14}>
+              <Label
+                color="white"
+                style={{ marginBottom: 12, lineHeight: 21 }}
+                size={14}
+              >
                 {d.intro}
               </Label>
             )}
@@ -635,8 +608,8 @@ function StoreHeader({ d }: { d?: S.Store }) {
               className="flex-row items-center gap-2"
               style={{
                 borderTopWidth: 1,
-                borderColor: c.line,
-                minHeight: 47,
+                borderColor: "#FFFFFF28",
+                minHeight: 38,
                 paddingTop: 5,
               }}
               onPress={() =>
@@ -645,22 +618,24 @@ function StoreHeader({ d }: { d?: S.Store }) {
                 )
               }
             >
-              <Icon name="pin" size={16} color={c.sub} />
-              <Label size={13} style={{ flex: 1 }}>
+              <Icon name="pin" size={16} color="#FFFFFFCE" />
+              <Label color="white" size={13} style={{ flex: 1 }}>
                 {d.address || d.name}
               </Label>
               <View
                 className="flex-row items-center gap-1 rounded-full"
                 style={{
-                  backgroundColor: c.soft,
+                  backgroundColor: "#FFFFFF20",
                   paddingVertical: 6,
                   paddingHorizontal: 12,
                 }}
               >
-                <Label bold size={12}>
+                <Label color="white" bold size={12}>
                   地图
                 </Label>
-                <Label size={13}>↗</Label>
+                <Label color="white" size={13}>
+                  ↗
+                </Label>
               </View>
             </Tap>
           </>
@@ -674,7 +649,7 @@ function StoreHeader({ d }: { d?: S.Store }) {
             />
           </View>
         )}
-      </View>
+      </CoverPanel>
       {!!d?.products.length && (
         <SectionTitle text="店铺商品" count={d.products.length} />
       )}
@@ -801,7 +776,13 @@ function Related({ d }: { d: S.Store }) {
   );
 }
 export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
-  const [chosen, pick] = useState("");
+  const [selected, pick] = useState(0),
+    [start, setStart] = useState(0);
+  const list = React.useRef<LegendListRef>(null),
+    rail = React.useRef<LegendListRef>(null);
+  const scroll = useSharedValue(0);
+  const { height, size, fontScale } = useUI();
+  const rowH = Math.max(112, size(118) * Math.max(1, fontScale));
   const { shopId } = route.params,
     { c } = useUI(),
     uid = useAuthStore((s) => s.session?.userId);
@@ -811,6 +792,20 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
     queryFn: ({ pageParam }) => api.shop(shopId, pageParam),
     getNextPageParam: (p) => p.nextCursor,
   });
+  const count = new Set(q.data?.pages[0].products.map((p) => p.category)).size;
+  const railH = Math.min(count * 46, Math.max(92, height * 0.56));
+  const end =
+    start + rowH * (q.data?.pages[0].products.length ?? 0) + 35 * count;
+  const railStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateY: Math.min(
+          start - scroll.value + Math.max(0, end - start - railH),
+          Math.max(54, start - scroll.value),
+        ),
+      },
+    ],
+  }));
   if (!q.data)
     return q.error ? (
       <Wait error={q.error} retry={q.refetch} />
@@ -828,18 +823,20 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
     );
   const d = q.data.pages[0];
   const groups = [...new Set(d.products.map((p) => p.category))],
-    selected = groups.includes(chosen) ? chosen : groups[0];
-  const products = d.products.filter((p) => p.category === selected);
+    offsets: number[] = [];
   const rows: (
     | ProductRow
     | { kind: "section"; s: S.SectionBlock; id: string }
     | { kind: "related"; id: string }
     | { kind: "comment"; review: S.Activity; id: string }
   )[] = [];
-  for (let i = 0; i < Math.max(groups.length, products.length); i++) {
-    const p = products[i],
-      k = groups[i];
-    rows.push({ kind: "product", p, k, id: p ? "p:" + p.id : "k:" + k });
+  for (const group of groups) {
+    offsets.push(start + rows.length * rowH + offsets.length * 35);
+    d.products
+      .filter((p) => p.category === group)
+      .forEach((p, i) =>
+        rows.push({ kind: "product", p, first: i === 0, id: "p:" + p.id }),
+      );
   }
   for (const s of d.sections)
     rows.push({ kind: "section", s, id: "s:" + s.id });
@@ -851,25 +848,49 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
       <Back />
-      <LegendList
+      <AnimatedLegendList
+        ref={list}
+        sharedValues={{ scrollOffset: scroll }}
+        onScroll={(event) => {
+          if (count < 2) return;
+          const { contentOffset, layoutMeasurement, contentSize } =
+            event.nativeEvent;
+          const y = contentOffset.y;
+          let current = count - 1;
+          if (y + layoutMeasurement.height < contentSize.height - 2) {
+            while (current > 0 && offsets[current] > y + 66) current--;
+          }
+          if (current !== selected) {
+            pick(current);
+            if (count * 46 > railH)
+              void rail.current?.scrollToIndex({
+                index: current,
+                viewPosition: 0.5,
+                animated: true,
+              });
+          }
+        }}
+        getFixedItemSize={(r) =>
+          r.kind === "product" && count > 1
+            ? rowH + (r.first ? 35 : 0)
+            : undefined
+        }
         data={rows}
         keyExtractor={(i) => i.id}
         estimatedItemSize={144}
         onEndReached={() => {
           if (q.hasNextPage && !q.isFetching) void q.fetchNextPage();
         }}
-        ListHeaderComponent={<StoreHeader d={q.data.pages[0]} />}
+        ListHeaderComponent={
+          <View onLayout={(e) => setStart(e.nativeEvent.layout.height)}>
+            <StoreHeader d={d} />
+          </View>
+        }
         renderItem={({ item }) =>
           item.kind === "product" ? (
-            <ProductLine
-              single={groups.length === 1}
-              {...item}
-              shop={d}
-              selected={selected}
-              pick={pick}
-            />
+            <ProductLine single={groups.length === 1} {...item} shop={d} />
           ) : item.kind === "section" ? (
-            <Section s={item.s} />
+            <Section s={item.s} shopId={shopId} />
           ) : item.kind === "related" ? (
             <Related d={d} />
           ) : (
@@ -878,6 +899,62 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
         }
         ListFooterComponent={<End query={q} />}
       />
+      {count > 1 && start > 0 && (
+        <Animated.View
+          style={[
+            {
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "23%",
+              height: railH,
+              backgroundColor: c.soft,
+              borderTopRightRadius: 12,
+              borderBottomRightRadius: 12,
+              overflow: "hidden",
+            },
+            railStyle,
+          ]}
+        >
+          <LegendList
+            ref={rail}
+            data={groups}
+            extraData={selected}
+            keyExtractor={(i) => i}
+            estimatedItemSize={46}
+            scrollEnabled={count * 46 > railH}
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item, index }) => (
+              <Tap
+                accessibilityState={{ selected: index === selected }}
+                style={{
+                  height: 46,
+                  paddingHorizontal: 7,
+                  justifyContent: "center",
+                  borderLeftWidth: 3,
+                  borderColor: index === selected ? yellow : "transparent",
+                  backgroundColor: index === selected ? c.card : c.soft,
+                }}
+                onPress={() => {
+                  void list.current?.scrollToOffset({
+                    offset: Math.max(0, offsets[index] - 54),
+                    animated: true,
+                  });
+                }}
+              >
+                <Label
+                  size={13}
+                  bold={index === selected}
+                  muted={index !== selected}
+                  lines={2}
+                >
+                  {item}
+                </Label>
+              </Tap>
+            )}
+          />
+        </Animated.View>
+      )}
     </View>
   );
 }
@@ -894,8 +971,7 @@ function RichPhoto({ uri }: { uri: string }) {
 }
 export function Product({ route }: StackScreenProps<Routes, "Product">) {
   const { shopId, productId } = route.params,
-    { width, c } = useUI(),
-    { bottom } = useSafeAreaInsets();
+    { c } = useUI();
   const q = useQuery({
     queryKey: ["product", shopId, productId, regionLocale],
     queryFn: () => api.product(shopId, productId),
@@ -905,56 +981,42 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <Back />
-      <LegendList
-        data={p.blocks}
-        estimatedItemSize={110}
-        keyExtractor={(b, i) => p.id + ":" + b.kind + ":" + i}
-        style={{ flex: 1, backgroundColor: c.page }}
-        contentContainerStyle={{ paddingBottom: bottom + 20 }}
-        ListHeaderComponent={
-          <View>
-            <View
-              style={{
-                height: p.cover ? width * 0.8 : 96,
-                backgroundColor: "#472C1F",
-              }}
-            >
-              {p.cover && <Photo uri={p.cover} ratio={0.8} />}
-            </View>
-            <View
-              style={{
-                backgroundColor: c.card,
-                borderRadius: 20,
-                marginHorizontal: 12,
-                marginTop: -26,
-                marginBottom: 12,
-                padding: 18,
-                gap: 9,
-              }}
-            >
+      <ItemDiscussion
+        shopId={shopId}
+        itemId={productId}
+        blocks={p.blocks}
+        header={
+          <CoverPanel uri={p.cover} ratio={0.8}>
+            <View style={{ gap: 8 }}>
+              {" "}
               <View className="flex-row items-center gap-2">
-                <Label bold size={12} color={c.gold}>
+                <Label bold size={12} color="#FFDA95">
                   {p.category}
                 </Label>
-                <Label muted size={12} lines={1} style={{ flex: 1 }}>
+                <Label
+                  color="#FFFFFFCF"
+                  size={12}
+                  lines={1}
+                  style={{ flex: 1 }}
+                >
                   · {p.shopName}
                 </Label>
               </View>
-              <Label size={21} bold>
+              <Label color="white" size={21} bold>
                 {p.name}
               </Label>
-              <Label size={24} bold color={orange}>
+              <Label size={24} bold color="#FFCF82">
                 {price(p)}
               </Label>
               {!!p.summary && (
-                <Label muted size={14} style={{ lineHeight: 22 }}>
+                <Label color="#FFFFFFCF" size={14} style={{ lineHeight: 22 }}>
                   {p.summary}
                 </Label>
               )}
             </View>
-          </View>
+          </CoverPanel>
         }
-        renderItem={({ item: b, index: i }) => (
+        renderBlock={(b, i) => (
           <View
             style={{
               backgroundColor: c.card,
@@ -986,6 +1048,60 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
             )}
           </View>
         )}
+      />
+    </View>
+  );
+}
+
+export function Block({ route }: StackScreenProps<Routes, "Block">) {
+  const { shopId, itemId, sectionId } = route.params;
+  const uid = useAuthStore((s) => s.session?.userId),
+    { c } = useUI();
+  const q = useInfiniteQuery({
+    queryKey: ["shop", shopId, regionLocale, uid],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => api.shop(shopId, pageParam),
+    getNextPageParam: (p) => p.nextCursor,
+  });
+  const shop = q.data?.pages[0],
+    section = shop?.sections.find((s) => s.id === sectionId),
+    i = section?.items.find((entry) => entry.id === itemId);
+  if (!i || !section || !shop)
+    return (
+      <Wait
+        error={q.error ?? (shop ? new Error("内容已下架") : null)}
+        retry={q.refetch}
+      />
+    );
+  return (
+    <View style={{ flex: 1, backgroundColor: c.card }}>
+      <Back />
+      <ItemDiscussion
+        {...route.params}
+        header={
+          <CoverPanel uri={i.image} ratio={0.83}>
+            <View className="gap-2">
+              <Label size={12} color="#FFE2A8">
+                {shop.name} · {section.title}
+              </Label>
+              <View className="flex-row items-center gap-3">
+                <Label bold size={22} color="white" style={{ flex: 1 }}>
+                  {i.name}
+                </Label>
+                {!!i.tag && (
+                  <Label bold color="#FFDA86">
+                    {i.tag}
+                  </Label>
+                )}
+              </View>
+              {!!i.description && (
+                <Label color="#FFFFFFDE" style={{ lineHeight: 23 }}>
+                  {i.description}
+                </Label>
+              )}
+            </View>
+          </CoverPanel>
+        }
       />
     </View>
   );

@@ -187,6 +187,7 @@ const response = (data: unknown, status = 200) =>
   });
 const error = (status: number, code: string) =>
   response({ code, message: code, requestId: "local" }, status);
+const itemMessages = new Map<string, S.Reply[]>();
 export async function mockRequest(request: Request): Promise<Response> {
   const [path, params = ""] = request.url.split("/api/v1/")[1].split("?");
   const query: Record<string, string> = {};
@@ -195,6 +196,22 @@ export async function mockRequest(request: Request): Promise<Response> {
     query[key] = decodeURIComponent(v.replace(/\+/g, " "));
   }
   const [resource, id, action] = path.split("/");
+  if (resource === "shops" && action === "items") {
+    const key = path + ":" + (query.sectionId ?? ""),
+      items = itemMessages.get(key) ?? [];
+    if (request.method === "GET") return response(page(items, query));
+    const input = S.AddItemComment.safeParse(await request.json());
+    if (!input.success) return error(400, "INVALID_INPUT");
+    const item = {
+      ...thread("0")[0],
+      id: "m" + items.length,
+      content: input.data.content,
+      createdAt: new Date().toISOString(),
+      author: author("我", 1),
+    };
+    itemMessages.set(key, [item, ...items]);
+    return response({ ok: true });
+  }
   if (resource === "auth" && request.method === "POST")
     return mockAuth(id, await request.json());
   const config = useConfig.getState().config;

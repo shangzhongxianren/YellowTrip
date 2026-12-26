@@ -911,6 +911,48 @@ export declare const ShopSection: z.ZodObject<{
 export declare const StoreKey: z.ZodObject<{
     shopId: z.ZodString;
 }, z.core.$strip>;
+export declare const StoreItem: z.ZodObject<{
+    shopId: z.ZodString;
+    itemId: z.ZodString;
+}, z.core.$strip>;
+export declare const ItemScope: z.ZodObject<{
+    sectionId: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export declare const ItemQuery: z.ZodObject<{
+    cursor: z.ZodOptional<z.ZodString>;
+    limit: z.ZodOptional<z.ZodString>;
+    sectionId: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export declare const ItemComment: z.ZodObject<{
+    id: z.ZodString;
+    author: z.ZodObject<{
+        id: z.ZodString;
+        nickname: z.ZodString;
+        avatarUrl: z.ZodNullable<z.ZodURL>;
+        cityName: z.ZodNullable<z.ZodString>;
+        badge: z.ZodNullable<z.ZodString>;
+    }, z.core.$strip>;
+    content: z.ZodString;
+    createdAt: z.ZodString;
+}, z.core.$strip>;
+export declare const ItemComments: z.ZodObject<{
+    items: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        author: z.ZodObject<{
+            id: z.ZodString;
+            nickname: z.ZodString;
+            avatarUrl: z.ZodNullable<z.ZodURL>;
+            cityName: z.ZodNullable<z.ZodString>;
+            badge: z.ZodNullable<z.ZodString>;
+        }, z.core.$strip>;
+        content: z.ZodString;
+        createdAt: z.ZodString;
+    }, z.core.$strip>>;
+    nextCursor: z.ZodNullable<z.ZodString>;
+}, z.core.$strip>;
+export declare const AddItemComment: z.ZodObject<{
+    content: z.ZodString;
+}, z.core.$strict>;
 export declare const StoreDesign: z.ZodObject<{
     shopId: z.ZodString;
     name: z.ZodString;

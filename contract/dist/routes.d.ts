@@ -1,5 +1,106 @@
 import { z } from "@hono/zod-openapi";
 export declare const routes: (({
+    method: "get";
+    path: "/api/v1/shops/{shopId}/items/{itemId}/comments";
+    request: {
+        params: z.ZodObject<{
+            shopId: z.ZodString;
+            itemId: z.ZodString;
+        }, z.core.$strip>;
+        query: z.ZodObject<{
+            cursor: z.ZodOptional<z.ZodString>;
+            limit: z.ZodOptional<z.ZodString>;
+            sectionId: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        items: z.ZodArray<z.ZodObject<{
+                            id: z.ZodString;
+                            author: z.ZodObject<{
+                                id: z.ZodString;
+                                nickname: z.ZodString;
+                                avatarUrl: z.ZodNullable<z.ZodURL>;
+                                cityName: z.ZodNullable<z.ZodString>;
+                                badge: z.ZodNullable<z.ZodString>;
+                            }, z.core.$strip>;
+                            content: z.ZodString;
+                            createdAt: z.ZodString;
+                        }, z.core.$strip>>;
+                        nextCursor: z.ZodNullable<z.ZodString>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/shops/:shopId/items/:itemId/comments";
+}) | ({
+    method: "post";
+    path: "/api/v1/shops/{shopId}/items/{itemId}/comments";
+    request: {
+        params: z.ZodObject<{
+            shopId: z.ZodString;
+            itemId: z.ZodString;
+        }, z.core.$strip>;
+        query: z.ZodObject<{
+            sectionId: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>;
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        content: z.ZodString;
+                    }, z.core.$strict>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/shops/:shopId/items/:itemId/comments";
+}) | ({
     method: "put";
     path: "/api/v1/admin/store-binding";
     request: {
