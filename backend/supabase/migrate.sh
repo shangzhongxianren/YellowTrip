@@ -29,3 +29,8 @@ for file in *.sql; do
   psql -X -v ON_ERROR_STOP=1 --single-transaction -f "$file" \
     -c "insert into yellow_trip_internal.migrations(filename,digest) values ('$file','$digest')"
 done
+
+# Demo catalog belongs only to Yellow Trip's development project.
+if [[ "$SUPABASE_URL" == "https://jxeyowtwowgeoxjmfefd.supabase.co" ]]; then
+  psql -X -v ON_ERROR_STOP=1 --single-transaction -f ../dev/coffee.sql
+fi
