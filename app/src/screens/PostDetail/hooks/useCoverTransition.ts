@@ -16,6 +16,7 @@ import { useUI } from "../../../hooks/useUI";
 export function useCoverTransition(
   { route, navigation }: StackScreenProps<Routes, "PostDetail">,
   header: number,
+  safeTop: number,
 ) {
   const { origin, post } = route.params;
   const { width, height } = useUI();
@@ -29,6 +30,8 @@ export function useCoverTransition(
   const top = post.video ? (viewport - targetHeight) / 2 : header;
   const reduced = useReducedMotion();
   const video = post.video;
+  // Card positions are relative to Home below the inset. Only video draws edge to edge.
+  const originOffset = video ? safeTop : 0;
   const [entered, setEntered] = React.useState(
     !video || reduced || !origin.width || !origin.height,
   );
@@ -80,7 +83,11 @@ export function useCoverTransition(
       left: 0,
       transform: [
         { translateX: (r.x + (r.width - width) / 2) * (1 - t) },
-        { translateY: (r.y - top + (r.height - targetHeight) / 2) * (1 - t) },
+        {
+          translateY:
+            (r.y + originOffset - top + (r.height - targetHeight) / 2) *
+            (1 - t),
+        },
         { scaleX: 1 + (r.width / width - 1) * (1 - t) },
         { scaleY: 1 + (r.height / targetHeight - 1) * (1 - t) },
       ],
@@ -182,6 +189,7 @@ export function useCoverTransition(
     ],
   );
   return {
+    viewport,
     measureViewport,
     entered,
     revealPlayer,

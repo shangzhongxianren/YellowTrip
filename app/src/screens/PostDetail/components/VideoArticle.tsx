@@ -58,6 +58,7 @@ export function PrepareVideo({
     url ?? "",
     "Video",
     (p) => {
+      p.timeUpdateEventInterval = 0.25;
       p.loop = true;
       p.muted = useTrip.getState().videoMuted;
     },
@@ -66,6 +67,7 @@ export function PrepareVideo({
   return children(playback);
 }
 type Props = {
+  available: number;
   playback: Playback;
   revealPlayer: () => void;
   post: Detail;
@@ -114,6 +116,7 @@ function Action({
 const noop = () => {};
 export function VideoArticle({
   revealPlayer,
+  available,
   playback: { player, firstFrame: onFirstFrame },
   post,
   clip,
@@ -130,7 +133,7 @@ export function VideoArticle({
   compose,
   children,
 }: Props) {
-  const { c, height, width } = useUI(),
+  const { c, width } = useUI(),
     { bottom, top } = useSafeAreaInsets(),
     nav = useTripNav();
   const [paused, pause] = useState(false),
@@ -138,10 +141,16 @@ export function VideoArticle({
     [visible, setVisible] = useState(false),
     [foreground, setForeground] = useState(AppState.currentState === "active");
 
-  const [available, measure] = useState(height);
   const authOpen = useAuthStore((s) => s.open);
   const muted = useTrip((s) => s.videoMuted),
     setMuted = useTrip((s) => s.setVideoMuted);
+  const currentPlayer = React.useRef<typeof player | null>(null);
+  React.useLayoutEffect(() => {
+    currentPlayer.current = player;
+    return () => {
+      currentPlayer.current = null;
+    };
+  }, [player]);
   const { status } = useEvent(player, "statusChange", {
     status: player.status,
   });
@@ -232,11 +241,7 @@ export function VideoArticle({
     .filter(Boolean)
     .join("  ");
   return (
-    <View
-      testID="video-article"
-      style={{ flex: 1, overflow: "hidden" }}
-      onLayout={(e) => measure(e.nativeEvent.layout.height)}
-    >
+    <View testID="video-article" style={{ flex: 1, overflow: "hidden" }}>
       <Animated.View style={[viewport, { overflow: "hidden" }]}>
         <Animated.View
           pointerEvents="none"
@@ -245,6 +250,7 @@ export function VideoArticle({
           <VideoView
             player={player}
             onFirstFrameRender={() => {
+              if (currentPlayer.current !== player) return;
               onFirstFrame();
               finishVideoTap(post.id);
               revealPlayer();
@@ -267,7 +273,9 @@ export function VideoArticle({
                 pause(false);
                 void player
                   .replaceAsync(clip.url)
-                  .then(() => player.play())
+                  .then(() => {
+                    if (currentPlayer.current === player) player.play();
+                  })
                   .catch(() => pause(true));
               }}
             />

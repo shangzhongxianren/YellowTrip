@@ -46,6 +46,7 @@ export default function PostDetail(
     header = Math.max(48, Math.ceil(34 * fontScale + 10)),
     insets = useSafeAreaInsets();
   const {
+    viewport,
     measureViewport,
     entered,
     revealPlayer,
@@ -54,7 +55,7 @@ export default function PostDetail(
     cover,
     photo,
     content,
-  } = useCoverTransition(props, header);
+  } = useCoverTransition(props, header, insets.top);
   const cache = useQueryClient();
   const point = usePosition((s) => s.point),
     uid = useAuthStore((s) => s.session?.userId),
@@ -279,6 +280,7 @@ export default function PostDetail(
                 entered && p && clip ? (
                   <VideoArticle
                     playback={playback}
+                    available={viewport}
                     revealPlayer={revealPlayer}
                     onOpenComments={() => setOpened(true)}
                     post={p}

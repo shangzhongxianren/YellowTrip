@@ -45,23 +45,27 @@ export function Timeline({
   const dragging = useRef(false);
 
   useEventListener(player, "timeUpdate", ({ currentTime }) => {
-    if (dragging.current) return;
+    if (activePlayer.current !== player || dragging.current) return;
     if (player.duration > 0)
       progress.value = Math.min(1, currentTime / player.duration);
     setTime(Math.floor(currentTime));
   });
-  useEffect(() => {
-    player.timeUpdateEventInterval = 0.25;
+  // Gesture callbacks may arrive on JS after the screen or source has changed.
+  const activePlayer = useRef<VideoPlayer | null>(null);
+  React.useLayoutEffect(() => {
+    activePlayer.current = player;
     return () => {
-      player.timeUpdateEventInterval = 0;
+      activePlayer.current = null;
     };
   }, [player]);
 
   function start() {
+    if (activePlayer.current !== player) return;
     dragging.current = true;
     hold();
   }
   function finish(fraction: number) {
+    if (activePlayer.current !== player) return;
     dragging.current = false;
     if (fraction >= 0 && duration > 0) {
       progress.value = fraction;
@@ -191,6 +195,7 @@ export function InlineVideo({
     url,
     "PostDetail",
     (p) => {
+      p.timeUpdateEventInterval = 0.25;
       p.muted = muted;
       p.loop = true;
     },

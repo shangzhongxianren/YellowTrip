@@ -99,7 +99,7 @@ function Shell() {
           pointerEvents={auth ? "none" : "auto"}
           accessibilityElementsHidden={auth}
           importantForAccessibility={auth ? "no-hide-descendants" : "auto"}
-          edges={video ? ["left", "right"] : ["top", "left", "right"]}
+          edges={["left", "right"]}
           style={{ flex: 1, backgroundColor: c.card }}
         >
           <NavigationContainer
@@ -131,7 +131,13 @@ function Shell() {
                       : route.name
                   }
                 >
-                  {children}
+                  {route.name === "PostDetail" && route.params.post.video ? (
+                    children
+                  ) : (
+                    <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+                      {children}
+                    </SafeAreaView>
+                  )}
                 </Page>
               )}
               detachInactiveScreens={Platform.OS === "web"}
@@ -170,7 +176,11 @@ function Shell() {
                           : undefined)
                     }
                   >
-                    <SlidePage>{children}</SlidePage>
+                    <SlidePage>
+                      <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
+                        {children}
+                      </SafeAreaView>
+                    </SlidePage>
                   </Page>
                 )}
               >
