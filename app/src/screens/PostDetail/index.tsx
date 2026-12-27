@@ -38,10 +38,17 @@ import { PrepareVideo, VideoArticle } from "./components/VideoArticle";
 import { Review } from "./components/Review";
 import { CommentRow } from "./components/CommentRow";
 
-export default function PostDetail(
-  props: StackScreenProps<Routes, "PostDetail">,
+import { VideoPager, useVideoQueue } from "./components/VideoPager";
+
+type ScreenProps = StackScreenProps<Routes, "PostDetail">;
+export default function PostDetail(props: ScreenProps) {
+  const queue = useVideoQueue(props.route.params.post);
+  return <Detail key={queue.current.id} {...props} queue={queue} />;
+}
+function Detail(
+  props: ScreenProps & { queue: ReturnType<typeof useVideoQueue> },
 ) {
-  const { post } = props.route.params,
+  const post = props.queue.current,
     id = post.id;
   const { c, width, fontScale } = useUI(),
     header = Math.max(48, Math.ceil(34 * fontScale + 10)),
@@ -56,7 +63,7 @@ export default function PostDetail(
     cover,
     photo,
     content,
-  } = useCoverTransition(props, header, insets.top);
+  } = useCoverTransition(props, header, insets.top, post, props.queue.paged);
   const cache = useQueryClient();
   const point = usePosition((s) => s.point),
     uid = useAuthStore((s) => s.session?.userId),
@@ -286,85 +293,92 @@ export default function PostDetail(
   if (isVideo) {
     const clip = p?.media.find((m) => m.kind === "video");
     return (
-      <View
-        className="flex-1"
-        onLayout={(e) => measureViewport(e.nativeEvent.layout.height)}
+      <VideoPager
+        queue={props.queue}
+        height={viewport}
+        enabled={focused && entered && !fullscreen && !drawerVisible}
       >
-        <Animated.View style={[{ flex: 1, backgroundColor: "black" }, sheet]}>
-          <Animated.View style={[StyleSheet.absoluteFill, content]}>
-            <PrepareVideo
-              url={
-                clip?.url ??
-                (!p && !detail.isError ? post.preview?.videoUrl : undefined)
-              }
-            >
-              {(playback) =>
-                entered && p && clip ? (
-                  <VideoArticle
-                    playback={playback}
-                    available={viewport}
-                    revealPlayer={revealPlayer}
-                    onOpenComments={() => setOpened(true)}
-                    post={p}
-                    clip={clip}
-                    focused={focused}
-                    uid={uid}
-                    fullscreen={fullscreen}
-                    setFullscreen={setFullscreen}
-                    visible={drawerVisible}
-                    setVisible={setDrawerVisible}
-                    share={share}
-                    follow={async () => {
-                      if (!follow.isPending && (await guard())) follow.mutate();
-                    }}
-                    like={async () => {
-                      if (await guard()) like.mutate(!p.viewer.liked);
-                    }}
-                    save={async () => {
-                      if (!save.isPending && (await guard()))
-                        save.mutate(!p.viewer.saved);
-                    }}
-                    sort={comments.sort}
-                    changeSort={comments.changeSort}
-                    compose={() => compose()}
-                  >
-                    {commentList}
-                  </VideoArticle>
-                ) : (
-                  <View className="flex-1 items-center justify-center">
-                    {detail.isError || (p && !clip) ? (
-                      <Button
-                        label="重新加载视频"
-                        onPress={() => detail.refetch()}
-                      />
-                    ) : null}
-                  </View>
-                )
-              }
-            </PrepareVideo>
+        <View
+          className="flex-1"
+          onLayout={(e) => measureViewport(e.nativeEvent.layout.height)}
+        >
+          <Animated.View style={[{ flex: 1, backgroundColor: "black" }, sheet]}>
+            <Animated.View style={[StyleSheet.absoluteFill, content]}>
+              <PrepareVideo
+                url={
+                  clip?.url ??
+                  (!p && !detail.isError ? post.preview?.videoUrl : undefined)
+                }
+              >
+                {(playback) =>
+                  entered && p && clip ? (
+                    <VideoArticle
+                      playback={playback}
+                      available={viewport}
+                      revealPlayer={revealPlayer}
+                      onOpenComments={() => setOpened(true)}
+                      post={p}
+                      clip={clip}
+                      focused={focused}
+                      uid={uid}
+                      fullscreen={fullscreen}
+                      setFullscreen={setFullscreen}
+                      visible={drawerVisible}
+                      setVisible={setDrawerVisible}
+                      share={share}
+                      follow={async () => {
+                        if (!follow.isPending && (await guard()))
+                          follow.mutate();
+                      }}
+                      like={async () => {
+                        if (await guard()) like.mutate(!p.viewer.liked);
+                      }}
+                      save={async () => {
+                        if (!save.isPending && (await guard()))
+                          save.mutate(!p.viewer.saved);
+                      }}
+                      sort={comments.sort}
+                      changeSort={comments.changeSort}
+                      compose={() => compose()}
+                    >
+                      {commentList}
+                    </VideoArticle>
+                  ) : (
+                    <View className="flex-1 items-center justify-center">
+                      {detail.isError || (p && !clip) ? (
+                        <Button
+                          label="重新加载视频"
+                          onPress={() => detail.refetch()}
+                        />
+                      ) : null}
+                    </View>
+                  )
+                }
+              </PrepareVideo>
+            </Animated.View>
+            {!drawerVisible && !fullscreen && (
+              <Tap
+                accessibilityLabel="返回"
+                onPress={back}
+                style={{
+                  position: "absolute",
+                  left: 12,
+                  top: insets.top + 8,
+                  width: 38,
+                  height: 38,
+                  borderRadius: 19,
+                  backgroundColor: "#0005",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <ChevronLeft color="white" size={24} />
+              </Tap>
+            )}
           </Animated.View>
-          {!drawerVisible && !fullscreen && (
-            <Tap
-              accessibilityLabel="返回"
-              onPress={back}
-              style={{
-                position: "absolute",
-                left: 12,
-                top: insets.top + 8,
-                width: 38,
-                height: 38,
-                borderRadius: 19,
-                backgroundColor: "#0005",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <ChevronLeft color="white" size={24} />
-            </Tap>
-          )}
-        </Animated.View>
-        {transitionCover}
-      </View>
+          {transitionCover}
+        </View>
+      </VideoPager>
     );
   }
   const compact = width < 360 || fontScale > 1.25;

@@ -17,8 +17,10 @@ export function useCoverTransition(
   { route, navigation }: StackScreenProps<Routes, "PostDetail">,
   header: number,
   safeTop: number,
+  post: Routes["PostDetail"]["post"],
+  paged: boolean,
 ) {
-  const { origin, post } = route.params;
+  const { origin } = route.params;
   const { width, height } = useUI();
   const [viewport, measureViewport] = React.useState(height);
   const aspect = post.cover.width / post.cover.height;
@@ -33,7 +35,7 @@ export function useCoverTransition(
   // Card positions are relative to Home below the inset. Only video draws edge to edge.
   const originOffset = video ? safeTop : 0;
   const [entered, setEntered] = React.useState(
-    !video || reduced || !origin.width || !origin.height,
+    !video || reduced || paged || !origin.width || !origin.height,
   );
   const posterOpacity = useSharedValue(video ? 1 : 0);
   const revealPlayer = React.useCallback(() => {
@@ -41,10 +43,10 @@ export function useCoverTransition(
       posterOpacity.value = withTiming(0, { duration: reduced ? 0 : 90 });
   }, [posterOpacity, reduced]);
   const moving = useSharedValue(
-    !reduced && origin.width > 0 && origin.height > 0,
+    !paged && !reduced && origin.width > 0 && origin.height > 0,
   );
   const frame = useSharedValue(origin),
-    progress = useSharedValue(0);
+    progress = useSharedValue(video && paged ? 1 : 0);
   const exiting = React.useRef(false),
     allow = React.useRef(false);
   const sheet = useAnimatedStyle(() => ({
@@ -127,7 +129,8 @@ export function useCoverTransition(
           navigation.dispatch(e.data.action);
         };
         const key = route.params.sourceKey,
-          node = sourceViews.get(key);
+          node =
+            post.id === route.params.post.id ? sourceViews.get(key) : undefined;
         let started = false;
         const play = (valid: boolean) => {
           if (started) return;
@@ -185,6 +188,7 @@ export function useCoverTransition(
       frame,
       moving,
       posterOpacity,
+      route.params.post.id,
       route.params.sourceKey,
     ],
   );
