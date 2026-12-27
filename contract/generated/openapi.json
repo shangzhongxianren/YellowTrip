@@ -2922,6 +2922,13 @@
                                   "null"
                                 ]
                               },
+                              "locationLabel": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "outsideNearby": {
+                                "type": "boolean"
+                              },
                               "distanceM": {
                                 "type": [
                                   "integer",
@@ -3717,6 +3724,13 @@
                                   "null"
                                 ]
                               },
+                              "locationLabel": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "outsideNearby": {
+                                "type": "boolean"
+                              },
                               "distanceM": {
                                 "type": [
                                   "integer",
@@ -4109,6 +4123,13 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "locationLabel": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "outsideNearby": {
+                            "type": "boolean"
                           },
                           "distanceM": {
                             "type": [
@@ -7640,6 +7661,37 @@
                           "score": {
                             "type": "number"
                           },
+                          "scoreParts": {
+                            "type": "object",
+                            "properties": {
+                              "distance": {
+                                "type": "number"
+                              },
+                              "quality": {
+                                "type": "number"
+                              },
+                              "fresh": {
+                                "type": "number"
+                              },
+                              "interest": {
+                                "type": "number"
+                              },
+                              "editorial": {
+                                "type": "number"
+                              },
+                              "paid": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "distance",
+                              "quality",
+                              "fresh",
+                              "interest",
+                              "editorial",
+                              "paid"
+                            ]
+                          },
                           "likes": {
                             "type": "integer",
                             "minimum": 0
@@ -7778,6 +7830,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "targetCityId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -7810,6 +7866,10 @@
                             "minimum": 0,
                             "exclusiveMinimum": 0
                           },
+                          "unitMinor": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
                           "remaining": {
                             "type": "integer",
                             "minimum": 0
@@ -7830,6 +7890,7 @@
                           "tier",
                           "mode",
                           "quantity",
+                          "unitMinor",
                           "remaining",
                           "lockedMinor",
                           "status"
@@ -8372,6 +8433,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "targetCityId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                  },
                   "id": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -9823,6 +9888,17 @@
           {
             "schema": {
               "type": "string",
+              "enum": [
+                "video"
+              ]
+            },
+            "required": false,
+            "name": "surface",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "pattern": "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8}){0,3}$"
             },
             "required": false,
@@ -9834,7 +9910,7 @@
               "type": "string",
               "pattern": "^[A-Za-z0-9_-]{1,64}$"
             },
-            "required": true,
+            "required": false,
             "name": "regionId",
             "in": "query"
           },
@@ -10035,6 +10111,13 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "locationLabel": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "outsideNearby": {
+                            "type": "boolean"
                           },
                           "distanceM": {
                             "type": [
@@ -10365,6 +10448,13 @@
                                       "string",
                                       "null"
                                     ]
+                                  },
+                                  "locationLabel": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "outsideNearby": {
+                                    "type": "boolean"
                                   },
                                   "distanceM": {
                                     "type": [
@@ -10810,6 +10900,13 @@
                         "null"
                       ]
                     },
+                    "locationLabel": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "outsideNearby": {
+                      "type": "boolean"
+                    },
                     "distanceM": {
                       "type": [
                         "integer",
@@ -10997,6 +11094,13 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "locationLabel": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "outsideNearby": {
+                            "type": "boolean"
                           },
                           "distanceM": {
                             "type": [
@@ -14218,6 +14322,13 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "locationLabel": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "outsideNearby": {
+                            "type": "boolean"
                           },
                           "distanceM": {
                             "type": [

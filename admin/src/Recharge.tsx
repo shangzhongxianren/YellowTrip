@@ -350,6 +350,11 @@ function CampaignForm({
     (a) => a.shopId === shopId && a.publishedAt,
   );
   const [postId, select] = useState(articles[0]?.id ?? "");
+  const regions = useAreas().query.data ?? [];
+  const cities = new Map(
+    regions.map((r) => [r.cityId, r.country + " · " + r.city]),
+  );
+  const [targetCityId, setTarget] = useState("");
   const [mode, change] = useState<Promotion["mode"]>("time");
   const [tier, setTier] = useState<Promotion["tier"]>("basic");
   const [quantity, setQuantity] = useState(24);
@@ -363,7 +368,16 @@ function CampaignForm({
       ? { basic: 300, priority: 600, premium: 1200 }
       : { basic: 2, priority: 5, premium: 10 })[tier];
   const submit = useMutation({
-    mutationFn: () => promote({ id, shopId, postId, mode, tier, quantity }),
+    mutationFn: () =>
+      promote({
+        id,
+        shopId,
+        postId,
+        mode,
+        tier,
+        quantity,
+        targetCityId: targetCityId || undefined,
+      }),
     onSuccess: async () => {
       setApproved(false);
       newId(crypto.randomUUID());
@@ -379,15 +393,30 @@ function CampaignForm({
           className="grid gap-4"
           onChange={() => setApproved(false)}
         >
-          <div className="grid md:grid-cols-4 gap-3">
+          <div className="grid md:grid-cols-5 gap-3">
             <select
               aria-label="推广文章"
               value={postId}
-              onChange={(e) => select(e.target.value)}
+              onChange={(e) => {
+                select(e.target.value);
+                setTarget("");
+              }}
             >
               {articles.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.title}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="投放城市"
+              value={targetCityId}
+              onChange={(e) => setTarget(e.target.value)}
+            >
+              <option value="">文章所在城市</option>
+              {Array.from(cities, ([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </select>
@@ -427,8 +456,8 @@ function CampaignForm({
             </select>
           </div>
           <small>
-            有效阅读人数达到 100 且互动质量达到 0.35 后参与加权。未消耗额度 30
-            天后释放。
+            仅在投放城市加 {{ basic: 36, priority: 48, premium: 60 }[tier]}{" "}
+            分，新文章可直接投放。其他城市仅自然展示。未消耗额度 30 天后释放。
           </small>
           <div>
             <label>
@@ -459,9 +488,17 @@ function CampaignForm({
         .map((c) => (
           <div key={c.id}>
             {articles.find((a) => a.id === c.postId)?.title} ·{" "}
+            {cities.get(c.targetCityId ?? "") ?? c.targetCityId} ·{" "}
             {c.status === "active" ? "投放中" : "已结束"} · 剩余 {c.remaining}
             {c.mode === "time" ? " 分钟" : " 次"} · 锁定{" "}
-            {money(c.lockedMinor / 100)}
+            {money(c.lockedMinor / 100)} · 已用{" "}
+            {c.quantity * (c.mode === "time" ? 60 : 1) - c.remaining}
+            {c.mode === "time" ? " 分钟" : " 次"} · 消耗{" "}
+            {money(
+              ((c.quantity * (c.mode === "time" ? 60 : 1) - c.remaining) *
+                c.unitMinor) /
+                100,
+            )}
           </div>
         ))}
     </Card>

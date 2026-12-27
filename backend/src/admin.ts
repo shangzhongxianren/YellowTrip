@@ -119,7 +119,9 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
       ability.cannot("read", "Billing");
     if (!review) await sql`select trip.settle()`;
     // Drizzle changes timestamp decoding on the shared client. Map native dates first.
-    const articles = (await catalog(sql, { admin: true })).map(adminRow);
+    const articles = (await catalog(sql, { admin: true })).map((a) =>
+      adminRow(review ? { ...a, tier: null } : a),
+    );
     const merchants = await drizzle(sql)
       .select()
       .from(shops)
@@ -141,7 +143,7 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
     }
     const [receipts, campaigns, metrics] = await Promise.all([
       sql`select id,shop_id "shopId",amount_minor "amountMinor",after_minor "afterMinor",ref,memo,created_at::text "createdAt" from trip.credits order by created_at desc`,
-      sql`select id,shop_id "shopId",post_id "postId",tier,mode,quantity,remaining,locked_minor "lockedMinor",status from trip.campaigns order by created_at desc`,
+      sql`select id,shop_id "shopId",post_id "postId",target_city "targetCityId",tier,mode,quantity,remaining,unit_minor "unitMinor",locked_minor "lockedMinor",status from trip.campaigns order by created_at desc`,
       sql`
  with bounds as (select (now() at time zone 'Asia/Shanghai')::date as today),
  days as (select today-i as metric_day from bounds,generate_series(0,59) i),
@@ -345,13 +347,27 @@ admin.post(route("/api/v1/admin/campaigns"), async (c) => {
     sql.begin(async (tx) => {
       await tx`select trip.settle()`;
       const [post] =
-        await tx`select id from trip.articles where id=${p.postId} and shop_id=${p.shopId} and published_at<=now() for update`;
+        await tx`select a.id,r.city_id from trip.articles a join trip.regions r on r.id=a.region_id where a.id=${p.postId} and a.shop_id=${p.shopId} and a.published_at<=now() for update of a`;
       if (!post) throw invalid("CAMPAIGN_POST");
+      const market = p.targetCityId ?? post.city_id;
+      if (
+        p.targetCityId &&
+        !(await tx`select 1 from trip.regions where city_id=${market} limit 1`)
+          .length
+      )
+        throw invalid("CAMPAIGN_POST");
+      if (
+        (
+          await tx`select 1 from trip.placements where post_id=${p.postId} and feed_city<>${market}`
+        ).length
+      )
+        throw invalid("CAMPAIGN_POST");
       const [prev] = await tx`select * from trip.campaigns where id=${p.id}`;
       if (prev) {
         if (
           prev.post_id !== p.postId ||
           prev.shop_id !== p.shopId ||
+          prev.target_city !== market ||
           prev.tier !== p.tier ||
           prev.mode !== p.mode ||
           prev.quantity !== p.quantity
@@ -369,8 +385,8 @@ admin.post(route("/api/v1/admin/campaigns"), async (c) => {
         await tx`update trip.shops set balance_minor=balance_minor-${price.cost},locked_minor=locked_minor+${price.cost}
  where id=${p.shopId} and active and balance_minor>=${price.cost} returning id`;
       if (!wallet.length) throw invalid("BALANCE");
-      await tx`insert into trip.campaigns(id,shop_id,post_id,operator,tier,mode,quantity,remaining,unit_minor,locked_minor)
- values(${p.id},${p.shopId},${p.postId},${c.get("adminId")},${p.tier},${p.mode},${p.quantity},${price.units},${price.unit},${price.cost})`;
+      await tx`insert into trip.campaigns(id,shop_id,post_id,operator,tier,mode,quantity,remaining,unit_minor,locked_minor,target_city)
+ values(${p.id},${p.shopId},${p.postId},${c.get("adminId")},${p.tier},${p.mode},${p.quantity},${price.units},${price.unit},${price.cost},${market})`;
       await tx`insert into trip.journal(shop_id,reference,debit,credit,amount_minor,operator) values(${p.shopId},${"lock:" + p.id},'available','locked',${price.cost},${c.get("adminId")})`;
     }),
   );

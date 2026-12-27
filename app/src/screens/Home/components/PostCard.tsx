@@ -136,7 +136,7 @@ function PostCard({
               </Label>
             </View>
           )}
-          {p.placeName && (
+          {(p.placeName || p.locationLabel || p.promoted) && (
             <View
               className="absolute bottom-2 left-2 flex-row items-center rounded-full px-2 py-1 gap-1"
               style={{ backgroundColor: "#0009", maxWidth: "92%" }}
@@ -144,7 +144,7 @@ function PostCard({
               <Icon name="pin" color="#fff" size={12} />
               <Label color="#fff" lines={1} style={{ flexShrink: 1 }} size={11}>
                 {p.promoted ? "推广 · " : ""}
-                {p.placeName}
+                {p.locationLabel ?? p.placeName}
                 {distance ? " · " + distance : ""}
               </Label>
             </View>

@@ -69,7 +69,7 @@ Zod 定义字段，`z.input` 和 `z.output` 分别表示解析前后类型。路
 | `POST /auth/register` | 注册票据，`{ticket, nickname, avatar}`，头像为可空示例资源编号 | Session 包含 userId、nickname、avatar、token 和 expiresAt（毫秒时间戳） |
 | `GET /regions` | 公开 | `{ items: Region[] }` |
 | `GET /home/config` | 公开，regionId | HomeConfig |
-| `GET /feed` | 公开，regionId、mode、channelId?、categoryId?、lat?、lng?、分页。following 需登录 | `Page<PostCard>` |
+| `GET /feed` | 公开，regionId?、mode、channelId?、categoryId?、lat?、lng?、surface?、分页。following 需登录。无地区时使用 GPS 匹配或全球自然推荐。surface=video 仅取自然视频，不预留曝光 | `Page<PostCard>` |
 | `GET /search` | 公开，regionId、q、kind?、分页 | `Page<SearchHit>`，kind 为 post、merchant 或 place，分别携带 PostCard、Merchant 或 `{ id, name, address }` |
 | `GET /posts/{postId}` | 公开，lat?、lng? | PostDetail |
 | `GET /posts/{postId}/comments` | 公开，sort 为 hot 或 latest，分页 | `Page<Comment>`，只返回主评论 |

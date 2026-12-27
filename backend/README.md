@@ -6,7 +6,7 @@
 
 匿名店铺和个人动态第一页仅在当前 Worker 实例内保留最多 10 秒，按完整 URL 区分语言，每个环境最多 24 条，每条最多 64000 字符。有 Authorization 或 Cookie 时绕过。成功写入后清除当前实例缓存，其他实例依赖短 TTL。视频处理见[转码方案](./VIDEO.md)。
 
-[产品需求](../README.md) · [接口契约](../contract/README.md) · [文章推荐与商户投放](../RECOMMENDATION.md)
+[产品需求](../README.md) · [接口契约](../contract/README.md) · [首页推荐 V2](../RECOMMENDATION_V2_PRD.md) · [商户投放与对账](../RECOMMENDATION.md)
 
 已提供 Hono Worker 入口、健康检查与契约错误响应。已接入 Cloudflare Hyperdrive、Supabase PostgreSQL 和 PostGIS 就绪检查。已实现登录注册、管理员操作、文章推荐、互动和消息接口，尚未完成压测。推荐算法、权重、投放价格及资金不变量以推荐文档为准。
 
@@ -125,20 +125,34 @@ App 和 Admin 通过 Hono 使用[公共认证路由](../contract/src/routes.ts)�
 
 | 数据 | 持久化及查询要求 |
 | --- | --- |
-| 地区与内容 | 国家 → 城市 → 地区。文章、门店以 region_id 关联。posts 建仅覆盖已发布记录的 (region_id, published_at DESC, id) 部分索引，post_channels 建 (channel_id, post_id) 唯一索引 |
+| 地区与内容 | 国家 → 城市 → 地区。复用 articles_feed(region_id, published_at DESC, id)、publications_analytics 和 placement_channel。频道可限制同城，单篇可指定分发城市 |
 | 空间检索 | 文章主地点及门店使用 geography(Point,4326) 和 GiST 索引。写入顺序为经度、纬度。先用 ST_DWithin 限定半径，再计算 ST_Distance 米数。Google 地图分享链接只用于跳转，不能直接作为坐标。参考 [Supabase PostGIS](https://supabase.com/docs/guides/database/extensions/postgis) |
-| 有效互动 | post_likes、post_viewers 分别保证 (post_id, user_id) 唯一。行为事件按事件 ID 去重。按文章增量维护 30 天有效浏览人数 V、点赞人数 L 和质量 Q，确保 0 ≤ L ≤ V。撤赞、风控回退和窗口过期均触发重算 |
-| 候选与特征 | post_features 保存公共统计、计算时间和版本，user_interests 按用户与分类联合索引。热点增长后维护按地区、频道和排序键索引的候选投影。不得每刷一页都扫描全部行为明细 |
-| 规则与投放 | ranking_rules、ranking_versions 记录运营配置和版本。campaigns 关联商户、授权文章、投放范围、档位和计费方式。时长与曝光次数分别由 campaign_runtime、campaign_quota 管理 |
-| 分页 | 无 Redis 时用 feed_snapshots 和 feed_pages 存候选顺序、双分、已出文章、频控状态与页结果，按 expires_at 清理，(snapshot_id, page_offset) 唯一。按实际写入量评估是否迁移到 Redis。持久化计费凭证必须独立于快照 |
+| 有效互动 | interactions 按文章和用户去重。近 30 天有效浏览和点赞排除作者、商户员工、停用和不可信账户，保证点赞人数不超过有效浏览人数 |
+| 候选与特征 | feed_metrics 维护有效浏览、点赞和下一次过期时间。互动、人员资格或归属变更使统计失效。每分钟按 feed_metrics_due 锁定最多 500 篇刷新，过期未刷新的文章直接按实时数据计算。用户兴趣复用 interaction_history、interaction_likes、interaction_saves |
+| 规则与投放 | campaigns.target_city 在购买时锁定，campaigns_market 仅索引活动计划。投放城市使用 cities.billing_timezone，未配置时按中国、日本或 UTC 缺省值计算自然日 |
+| 分页 | snapshots 保存规则版本、地区、筛选、用户、10 分钟共同截止时间、频控及重试结果。自然候选尾部每 64 条压缩为一组，只写一次。独立的 impressions 表用于计费 |
 
 ### 一次推荐请求
 
 1. Hono 校验身份、地区、频道、定位和游标。关注流只取已关注作者并按发布时间倒序。附近需要定位，按推荐规则限定 20 公里；缺少坐标的文章不进入附近流。
-2. 首屏批量召回热度、最新、附近、兴趣、投放及置顶候选。数据库负责权限过滤、空间查询、候选去重与特征读取。只返回打分需要的列，候选扩容时检查 Data API 行数上限，避免静默截断。严禁每篇文章独立查一次库。
-3. Hono 的纯评分函数根据同一快照时间和配置版本计算自然分与推广分。城市及频道投放最高 35 分，附近最高 30 分。按置顶、分数、发布时间和文章 ID 稳定排序，遵守推广频控。账户余额不直接加分。
-4. 仅为本页实际入选的推广位批量复核资格和预留额度。竞争失败按自然分补位。写入幂等页结果后批量组装卡片。客户端仅获得公开卡片、必要的推广标识与凭证、nextCursor。
-5. 翻页复用快照并重新检查下架、屏蔽与紧急停投。游标绑定会话、地区、筛选、位置网格与版本，建议有效期 10 分钟。失效返回 400 CURSOR_INVALID。快照不可用时允许重刷，资金预留不能因缓存丢失而重复创建。
+2. 首屏只读打分所需字段。用一次候选 SQL 关联投放、兴趣与有效互动，按可见地区分池。两次读取均检查上架状态、商家状态、频道和分类、placements.feed_city、channels.local_only、feed_hidden_posts 与双向 feed_blocked_authors。后三类限制由数据库配置，未增加操作界面。
+3. Hono 按同一时间计算自然分和推广分。投放最高 60 分，地理最高 25 分，其他四项合计 15 分。自然首选依次取同城、同国、海外。第 12 位保护稀缺海外内容。推广不相邻，连续 5 条最多 2 条，同商家 6 条内最多推广一次。
+4. 预测本页需要的卡片，批量取回并检查被替换的自然首选。仅对实际提位的计划加行锁，锁冲突、到期和超预算时重新竞争。未登录用户、视频预加载、自然展示均不预留曝光。按时间购买的计划可向访客展示。
+5. 翻页读取快照并再次校验。到期、跨用户或筛选不匹配返回 HTTP 400 FILTER，重新从首屏请求。已返回页重试复用原游标和凭证，移除不再可见的卡片。
+
+### 推荐 V2 验证和回滚
+
+- 从仓库根目录运行 `pnpm -C backend test` 测纯排序，`bash backend/supabase/integration.sh` 在一次性 PostGIS 容器执行全量迁移、接口和账务断言。使用 `TRIP_BENCHMARK=1 bash backend/supabase/integration.sh` 单独测量耗时并打印执行计划。容器脚本依赖 Docker。
+- 本机隔离 PGlite + PostGIS 复测使用相同迁移和测试程序。5,008 篇文章，包含 5,000 篇正文 2,000 字符的样本，每篇一条互动。每页 4 条，预热一轮后串行采样 20 轮。下表为推荐函数调用耗时，包含数据库读写和分页快照，未包含 Worker、鉴权和公网传输。5,000 篇统计同时失效时，首次城市请求单次测得 154 ms。
+
+| 场景 | 首屏 P50 / P95（ms） | 下一页 P50 / P95（ms） |
+| --- | ---: | ---: |
+| 访客城市 | 42.9 / 54.3 | 5.8 / 8.9 |
+| 登录用户城市，含 5,000 条历史 | 48.9 / 57.6 | 6.2 / 8.1 |
+| 附近 20 km | 5.9 / 6.7 | 4.0 / 5.5 |
+
+- EXPLAIN ANALYZE 显示附近命中 articles_geo，卡片按 articles_pkey 读取，公开点赞命中 feed_public_likes。默认城市首次请求为保证海外补位和付费候选完整，顺序读取全部合格候选，统计有效时跳过实时聚合。首屏数据库读取与快照写入量随库存线性增长，应用排序为 O(n log n)。尚需在目标环境按下方容量和并发方案验证。
+- 版本由 Git 和游标中的 v2 标识。先部署迁移，再部署服务端和客户端。需回滚时先冻结新增投放并核对未结计划，特别是跨城市投放和分发限制。旧服务不理解这些限制，须先停投、隐藏受限文章。通过 GitHub CI 恢复配套前后端版本，使用前向修复迁移还原对应版本的 settle 函数，保留资金流水、投放城市和凭证。客户端刷新后重建游标。
 
 ### 资金与异步任务
 

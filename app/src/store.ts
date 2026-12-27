@@ -3,18 +3,30 @@ import { createMMKV } from "react-native-mmkv";
 const preferences = createMMKV({ id: "yellow-trip.preferences" });
 export type Theme = "system" | "light" | "dark";
 const mode = preferences.getString("theme");
-const city = preferences.getString("regionId") ?? "sz";
+const city =
+  preferences.getString("regionId") ??
+  preferences.getString("lastCity") ??
+  "sz";
 export const useTrip = create<{
   theme: Theme;
   city: string;
   recent: string[];
   autoCity: boolean;
+  lastCity?: string;
+  rememberCity: (id: string) => void;
   useLocation: () => void;
   setTheme: (theme: Theme) => void;
   setCity: (city: string) => void;
 }>((set, get) => ({
   theme: mode === "light" || mode === "dark" ? mode : "system",
   city: String(city),
+  lastCity:
+    preferences.getString("lastCity") ?? preferences.getString("regionId"),
+  rememberCity: (id) => {
+    if (get().lastCity === id) return;
+    preferences.set("lastCity", id);
+    set({ lastCity: id });
+  },
   recent:
     preferences.getString("recentRegions")?.split(",").filter(Boolean) ?? [],
   autoCity:
@@ -35,6 +47,7 @@ export const useTrip = create<{
       8,
     );
     preferences.set("recentRegions", recent.join(","));
+    get().rememberCity(city);
     set({ city, recent, autoCity: false });
   },
 }));

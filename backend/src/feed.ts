@@ -13,7 +13,8 @@ import { regionList } from "./places.ts";
 import { actor } from "./auth.ts";
 import { withDatabase, uuidParam } from "./database.ts";
 import { catalog, card, detail } from "./catalog.ts";
-import { pick, score, type Entry, type History } from "./rank.ts";
+import { score } from "./rank.ts";
+import { rankedFeed } from "./rankedFeed.ts";
 export const feed = new Hono<{ Bindings: Bindings }>();
 export const userId = async (c: Ctx) =>
   c.req.header("Authorization") ? (await actor(c)).userId : undefined;
@@ -84,141 +85,13 @@ feed.get(route("/api/v1/home/config"), async (c) => {
     }),
   );
 });
-type Snapshot = {
-  items: Entry[];
-  history: History;
-  page?: ReturnType<typeof S.Feed.parse>;
-};
 feed.get(route("/api/v1/feed"), async (c) => {
-  const q = query(c, S.FeedQuery),
-    user = q.mode === "following" ? (await actor(c)).userId : await userId(c);
-  const audience = JSON.stringify([
-    user ?? "guest",
-    q.regionId,
-    q.locale,
-    q.mode,
-    q.categoryId,
-    q.channelId,
-    ...[q.lat, q.lng].map((x) => (x ? Number(x).toFixed(2) : null)),
-    q.limit,
-  ]);
-  const page = await withDatabase(dbUrl(c), async (sql) => {
-    // Scheduled settlement runs every minute. Do not serialize the read path on cleanup.
-    const rows = await catalog(sql, { ...q, user });
-    const byId = new Map(rows.map((r) => [r.id, r]));
-    const now = Date.now();
-    const initial: Snapshot = {
-      items: rows.map((r) => {
-        const plain = q.mode === "following";
-        const values = score(
-          {
-            ...r,
-            tier: r.campaign_mode === "impression" && !user ? null : r.tier,
-          },
-          q.mode === "nearby",
-          now,
-        );
-        return {
-          id: r.id,
-          shopId: r.shopId,
-          publishedAt: r.publishedAt!,
-          campaignId: r.campaign_id,
-          natural: plain ? 0 : values.natural,
-          total: plain ? 0 : values.total,
-        };
-      }),
-      history: { index: 0, last: -5, shops: {} },
-    };
-    // First organic pages without a continuation require no writes or locks.
-    if (
-      !q.cursor &&
-      rows.length <= Number(q.limit ?? 20) &&
-      initial.items.every((x) => x.total === x.natural)
-    ) {
-      const ordered = initial.items.sort(
-        (a, b) =>
-          b.natural - a.natural ||
-          Date.parse(b.publishedAt) - Date.parse(a.publishedAt) ||
-          a.id.localeCompare(b.id),
-      );
-      return S.Feed.parse({
-        items: ordered.map((x) => card(byId.get(x.id)!)),
-        nextCursor: null,
-      });
-    }
-    return sql.begin(async (tx) => {
-      let state = initial;
-      if (q.cursor) {
-        const [record] =
-          await tx`select items from trip.snapshots where id=${uuidParam(q.cursor)} and audience=${audience} and created_at>now()-interval '10 minutes' for update`;
-        if (!record) throw invalid();
-        state = record.items;
-        if (state.page)
-          return {
-            ...state.page,
-            items: state.page.items.filter((x) => byId.has(x.id)),
-          };
-      }
-      const list = state.items.filter((x) => byId.has(x.id)),
-        history = state.history;
-      const items: S.Card[] = [];
-      while (list.length && items.length < Number(q.limit ?? 20)) {
-        const { item, promoted } = pick(list, history);
-        const row = byId.get(item.id)!;
-        const value = card(row);
-        if (promoted) {
-          if (
-            row.campaign_id !== item.campaignId ||
-            !row.tier ||
-            score(row, q.mode === "nearby").total ===
-              score(row, q.mode === "nearby").natural
-          ) {
-            item.total = item.natural;
-            continue;
-          }
-          const [plan] =
-            await tx`select * from trip.campaigns where id=${item.campaignId} and status='active' and expires_at>now() and remaining>0 for update`;
-          if (!plan) {
-            item.total = item.natural;
-            continue;
-          }
-          if (plan.mode === "impression") {
-            if (!user) {
-              item.total = item.natural;
-              continue;
-            }
-            const [reservation] =
-              await tx`insert into trip.impressions(campaign_id,post_id,user_id,local_day)
- select ${plan.id},${item.id},${user},(now() at time zone ${row.country === "日本" ? "Asia/Tokyo" : "Asia/Shanghai"})::date
- where (select count(*) from trip.impressions where campaign_id=${plan.id} and confirmed_at is null)<${plan.remaining}
- on conflict do nothing returning id`;
-            if (!reservation) {
-              item.total = item.natural;
-              continue;
-            }
-            value.impressionId = reservation.id;
-          }
-          history.last = history.index;
-          history.shops[item.shopId!] = history.index;
-          value.promoted = true;
-        }
-        history.index++;
-        items.push(value);
-        list.splice(list.indexOf(item), 1);
-      }
-      let nextCursor = null;
-      if (list.length) {
-        const [next] =
-          await tx`insert into trip.snapshots(audience,items) values(${audience},${JSON.stringify({ items: list, history })}::text::jsonb) returning id`;
-        nextCursor = next.id;
-      }
-      const result = S.Feed.parse({ items, nextCursor });
-      if (q.cursor)
-        await tx`update trip.snapshots set items=${JSON.stringify({ page: result })}::text::jsonb where id=${uuidParam(q.cursor)}`;
-      return result;
-    });
-  });
-  return c.json(page);
+  const q = query(c, S.FeedQuery);
+  const user =
+    q.mode === "following" ? (await actor(c)).userId : await userId(c);
+  return c.json(
+    await withDatabase(dbUrl(c), (sql) => rankedFeed(sql, q, user)),
+  );
 });
 feed.get(route("/api/v1/search"), async (c) => {
   const q = query(c, S.SearchQuery),
@@ -299,7 +172,9 @@ feed.post(route("/api/v1/posts/{postId}/impression"), async (c) => {
       const [plan] =
         await tx`update trip.campaigns set remaining=remaining-1,locked_minor=locked_minor-unit_minor,
  status=case when remaining=1 then 'ended' else status end where id=${event.campaign_id} and status='active'
- and expires_at>now() and remaining>0 and mode='impression' returning *`;
+ and expires_at>now() and remaining>0 and locked_minor>=unit_minor and mode='impression'
+ and exists(select 1 from trip.feed_cards a where a.id=${id} and a.published_at<=now() and a.campaign_id=${event.campaign_id})
+ returning *`;
       if (!plan) return;
       await tx`update trip.impressions set confirmed_at=now() where id=${event.id}`;
       await tx`update trip.shops set locked_minor=locked_minor-${plan.unit_minor} where id=${plan.shop_id}`;

@@ -1,3 +1,4 @@
+import { verifyFeed } from "./verify-feed.mjs";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -1719,6 +1720,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
         m.kind === "comment_reply" && m.commentId === replyNotice.comment.id,
     ),
   );
+  await verifyFeed(call, env.HYPERDRIVE.connectionString, owner, session);
   await call("auth/logout", {}, owner.token);
   const devices = postgres(env.HYPERDRIVE.connectionString, { max: 1 });
   try {

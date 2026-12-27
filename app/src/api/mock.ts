@@ -560,7 +560,7 @@ export async function mockRequest(request: Request): Promise<Response> {
               ? 2
               : 1;
       const list = rank(
-        Number(q.regionId),
+        Number(q.regionId ?? 0),
         tab,
         [...following],
         [],

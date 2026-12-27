@@ -36,6 +36,10 @@ insert into auth.sessions(id,user_id) select id,id from auth.users;
 SQL
 for file in migrations/*.sql; do psql_test < "$file"; done
 export TRIP_TEST_PORT=$(docker port "$container" 5432/tcp | cut -d: -f2)
+if [[ "${TRIP_BENCHMARK:-}" == 1 ]]; then
+  node --experimental-strip-types benchmark-feed.mjs
+  exit 0
+fi
 if ! node --experimental-strip-types --test integration.test.mjs; then
   docker logs "$container" 2>&1 | grep 'ERROR:' | tail -10 || true
   exit 1

@@ -92,7 +92,7 @@ export function PageSkeleton({
                 <tr>
                   {[
                     "文章标题",
-                    "城市参考分",
+                    "推荐基准分",
                     "发布人",
                     "更新时间",
                     "状态",

@@ -123,6 +123,8 @@ export const PostCard = z.object({
   cover: Picture,
   author: Author,
   placeName: z.string().nullable(),
+  locationLabel: Name.optional(),
+  outsideNearby: z.boolean().optional(),
   distanceM: Count.nullable(),
   promoted: z.boolean().optional(),
   impressionId: Id.optional(),
@@ -262,8 +264,9 @@ export const HomeQuery = z.object({
   locale: Language.optional(),
 });
 export const FeedQuery = Paging.extend({
+  surface: z.literal("video").optional(),
   locale: Language.optional(),
-  regionId: Id,
+  regionId: Id.optional(),
   mode: z.enum(["following", "city", "nearby", "channel"]),
   categoryId: Id.optional(),
   channelId: Id.optional(),
@@ -710,6 +713,16 @@ export const ArticleRow = ArticleInput.extend({
   publishedAt: z.string().nullable(),
   updatedAt: z.string(),
   score: z.number(),
+  scoreParts: z
+    .object({
+      distance: z.number(),
+      quality: z.number(),
+      fresh: z.number(),
+      interest: z.number(),
+      editorial: z.number(),
+      paid: z.number(),
+    })
+    .optional(),
   likes: Count,
   views: Count,
   author: Name,
@@ -728,6 +741,7 @@ export const Receipt = Credit.extend({
   createdAt: Name,
 });
 export const CampaignInput = z.object({
+  targetCityId: Id.optional(),
   id: Id,
   postId: Id,
   shopId: Id,
@@ -736,6 +750,7 @@ export const CampaignInput = z.object({
   quantity: Count.positive(),
 });
 export const Campaign = CampaignInput.extend({
+  unitMinor: Count,
   remaining: Count,
   lockedMinor: Count,
   status: Name,
