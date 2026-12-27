@@ -111,6 +111,7 @@ function Action({
   onPress: () => void;
 }) {
   const color = active || "white";
+  const iconSize = horizontal ? 21 : icon === "share" ? 26 : 28;
   const { size, fontScale } = useUI();
   const countHeight = Math.ceil(size(11) * 1.42 * fontScale);
   const hasCount = count !== undefined && count > 0;
@@ -122,11 +123,7 @@ function Action({
       style={horizontal ? styles.horizontal : styles.action}
     >
       <View style={styles.actionIcon}>
-        <Svg
-          width={horizontal ? 21 : 28}
-          height={horizontal ? 21 : 28}
-          viewBox="0 0 28 28"
-        >
+        <Svg width={iconSize} height={iconSize} viewBox="0 0 28 28">
           <Path
             d={actionPaths[icon]}
             fill="#000"
@@ -467,7 +464,7 @@ export function VideoArticle({
             }}
             accessibilityLabel="全屏播放"
           >
-            <FullscreenIcon size={21} />
+            <FullscreenIcon size={18} />
           </Tap>
           <View
             style={{
