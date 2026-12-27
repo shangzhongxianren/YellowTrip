@@ -13,7 +13,6 @@ import {
   Photo,
   Tap,
 } from "../../../components";
-import { typography } from "../../../typography";
 import { useUI } from "../../../hooks/useUI";
 import { useLike, optimisticLike } from "../../../queries/useReaction";
 import { coverKey, sourceViews, useOpenPost } from "../../../navigation";
@@ -29,7 +28,7 @@ function PostCard({
   single?: boolean;
 }) {
   const nav = useTripNav();
-  const { c, size, fontScale } = useUI(),
+  const { c } = useUI(),
     open = useOpenPost(),
     like = useLike(p.id);
   const reaction = optimisticLike(p, like.active);
@@ -142,13 +141,7 @@ function PostCard({
         <Label
           variant="card"
           lines={2}
-          style={{
-            marginHorizontal: 9,
-            marginTop: 6,
-            height: single
-              ? undefined
-              : 2 * Math.ceil(size(typography.card[1]) * fontScale),
-          }}
+          style={{ marginHorizontal: 9, marginTop: 6 }}
         >
           {p.title}
         </Label>
