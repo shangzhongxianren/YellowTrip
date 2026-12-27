@@ -24,17 +24,14 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import {
   Maximize2,
   ChevronRight,
-  Heart,
   MapPin,
   MessageCircle,
   Plus,
   Check,
-  Forward,
-  Star,
   Play,
   X,
 } from "lucide-react-native";
-import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
+import Svg, { Path, Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import type { Detail } from "@yellow-trip/contract/schemas";
 import { useTripNav } from "../../../navigation";
 import { useAuthStore } from "../../../auth/store";
@@ -85,15 +82,25 @@ type Props = {
   compose: () => void;
   children: React.ReactNode;
 };
+// Shared 28-point grid. The three holes in the bubble show the video underneath.
+const actionPaths = {
+  heart:
+    "M14 5.8C9.8.8 1.5 2.7 1.5 10.1c0 5.1 5.4 10.2 11.3 15a1.9 1.9 0 0 0 2.4 0c5.9-4.8 11.3-9.9 11.3-15C26.5 2.7 18.2.8 14 5.8Z",
+  comment:
+    "M14 1.6C7 1.6 1.4 6.4 1.4 12.4S7 23.2 14 23.2v2.5c0 .6.6.9 1.1.6 6.2-3.6 11.5-7.8 11.5-13.9C26.6 6.4 21 1.6 14 1.6Z M6.2 12.6a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0 M12.2 12.6a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0 M18.2 12.6a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 1 0-3.6 0",
+  star: "M12.7 2.8Q14 .1 15.3 2.8l3 6.4 7 .7q2.9.3.8 2.4l-5.3 4.9 1.4 7q.5 2.8-2 1.4L14 22l-6.2 3.6q-2.5 1.4-2-1.4l1.4-7-5.3-4.9q-2.1-2.1.8-2.4l7-.7Z",
+  share:
+    "M15.6 4.7q0-1.8 1.4-.6l9 8.3q1.1 1.1 0 2.2l-9 8.3q-1.4 1.2-1.4-.6v-3.9C9 17.6 5 19 2.6 22.7q-1.1 1.5-1-.4C2 14 6.5 8.9 15.6 8.5Z",
+};
 function Action({
   label,
-  icon: Symbol,
+  icon,
   count,
   active,
   onPress,
 }: {
   label: string;
-  icon: typeof Heart;
+  icon: keyof typeof actionPaths;
   count?: number;
   active?: string;
   onPress: () => void;
@@ -110,16 +117,28 @@ function Action({
       style={styles.action}
     >
       <View style={styles.actionIcon}>
-        <Symbol
-          size={Symbol === Forward ? 28 : 25}
-          strokeWidth={1.85}
-          color={color}
-          fill={active || "none"}
-        />
+        <Svg width={28} height={28} viewBox="0 0 28 28">
+          <Path
+            d={actionPaths[icon]}
+            fill="#000"
+            fillOpacity={0.2}
+            translateY={1}
+            fillRule="evenodd"
+          />
+          <Path d={actionPaths[icon]} fill={color} fillRule="evenodd" />
+        </Svg>
       </View>
       <View style={{ height: countHeight }}>
         {hasCount && (
-          <Label bold size={11} lines={1} color="white" style={styles.shadow}>
+          <Label
+            size={11}
+            lines={1}
+            color="white"
+            style={[
+              styles.shadow,
+              { fontWeight: "600", fontVariant: ["tabular-nums"] },
+            ]}
+          >
             {count}
           </Label>
         )}
@@ -395,23 +414,23 @@ export function VideoArticle({
               label="点赞"
               active={viewer.liked ? "#FF405C" : undefined}
               count={post.likeCount}
-              icon={Heart}
+              icon="heart"
               onPress={like}
             />
             <Action
               label="查看评论"
               count={post.commentCount}
-              icon={MessageCircle}
+              icon="comment"
               onPress={open}
             />
             <Action
               label="收藏"
               active={viewer.saved ? yellow : undefined}
               count={post.saveCount}
-              icon={Star}
+              icon="star"
               onPress={save}
             />
-            <Action label="转发" icon={Forward} onPress={share} />
+            <Action label="转发" icon="share" onPress={share} />
           </View>
           <View
             style={{
