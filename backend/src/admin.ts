@@ -177,7 +177,10 @@ function preview(b: S.ArticleDraft["blocks"][number], cdn?: string) {
     ((b.type === "image" && b.value === cdn + "/travel.png") ||
       (b.type === "video" &&
         b.value === cdn + "/sample.mp4" &&
-        b.durationMs === 24000))
+        b.durationMs === 24000) ||
+      (b.type === "video" &&
+        b.value === "https://yellow-trip-admin-dev.pages.dev/forest-walk.mp4" &&
+        b.durationMs === 60000))
   );
 }
 export function validatePost(p: S.ArticleDraft, cdn?: string, legacy?: string) {
