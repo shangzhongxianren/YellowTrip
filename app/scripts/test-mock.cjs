@@ -1,6 +1,6 @@
 process.env.EXPO_PUBLIC_MOCK_API = "1";
 const assert = require("node:assert/strict");
-const { api } = require("../dist-api/src/api/client");
+const { api, setToken } = require("../dist-api/src/api/client");
 const S = require("@yellow-trip/contract/schemas");
 const doc = require("../../contract/generated/openapi.json");
 const { mockRequest } = require("../dist-api/src/api/mock");
@@ -133,7 +133,10 @@ async function test() {
   assert.equal(post.merchant.distanceM, 800);
   const root = (await api.comments(post.id, "hot")).items[0];
   assert.equal(root.replyCount, 5);
-  assert.deepEqual(root.topReplies.map((r) => r.likeCount), [12, 9, 6]);
+  assert.deepEqual(
+    root.topReplies.map((r) => r.likeCount),
+    [12, 9, 6],
+  );
   const replies = await api.replies(root.id);
   assert.deepEqual(root.topReplies, replies.items);
   assert.deepEqual(
@@ -181,6 +184,19 @@ async function test() {
   assert((await api.messages()).items.every((m) => !m.unread));
   assert.equal((await api.unread()).unreadCount, 0);
   assert.equal((await api.comments("8", "latest")).items.length, 0);
+  setToken("mock-demo");
+  const own = await api.send("8", "自己发布", "delete-root");
+  setToken("mock-other");
+  const child = await api.send("8", "保留回复", "keep-child", own.comment.id);
+  await assert.rejects(api.deleteComment(own.comment.id), /NOT_FOUND/);
+  setToken("mock-demo");
+  await api.deleteComment(own.comment.id);
+  const kept = (await api.comments("8", "latest")).items;
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].id, child.comment.id);
+  assert.equal(kept[0].rootId, null);
+  assert.equal((await api.detail("8")).commentCount, 1);
+  setToken(undefined);
   const missing = await mockRequest(
     new Request("https://mock.yellowtrip.example/api/v1/posts/999"),
   );

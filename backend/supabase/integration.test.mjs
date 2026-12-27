@@ -905,6 +905,31 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     4,
   );
   assert.equal(received.mentions[0].id, owner.userId);
+  const removeComment = (id, token, status = 200) =>
+    call("comments/" + id, undefined, token, status, "DELETE");
+  await removeComment(received.id, undefined, 401);
+  await removeComment(received.id, owner.token, 404);
+  await removeComment(received.id, session.token);
+  await removeComment(received.id, session.token, 404);
+  const remaining = (await call("comments/" + thread.id + "/replies")).items;
+  assert.equal(remaining.length, 3);
+  assert.ok(remaining.every((row) => row.replyTo.commentId === thread.id));
+  const child = await call(
+    "posts/integration/comments",
+    { content: "keep me", replyToId: remaining[0].id },
+    owner.token,
+    200,
+    "POST",
+    "surviving-child",
+  );
+  await removeComment(thread.id, session.token);
+  const promoted = (await call("posts/integration/comments")).items;
+  assert.equal(promoted.length, 3);
+  assert.ok(promoted.every((row) => !row.rootId && !row.replyTo));
+  assert.equal(
+    promoted.find((row) => row.id === remaining[0].id).topReplies[0].id,
+    child.comment.id,
+  );
   await call(
     brew,
     { ...review, anonymous: false, mentionIds: rich.mentionIds },

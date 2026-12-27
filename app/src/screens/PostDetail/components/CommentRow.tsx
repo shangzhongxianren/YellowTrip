@@ -2,7 +2,9 @@ import { CommentMedia } from "../../../components/CommentMedia";
 import { updateComment } from "../hooks/commentCache";
 import { guard, useAuthStore } from "../../../auth/store";
 import React from "react";
-import { View } from "react-native";
+import { Alert, Platform, View } from "react-native";
+import { Trash2 } from "lucide-react-native";
+import { postKey } from "../../../queries/useReaction";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { useTripNav } from "../../../navigation";
@@ -21,6 +23,50 @@ export function CommentRow({
   const nav = useTripNav();
   const cache = useQueryClient(),
     { c } = useUI();
+  const mine = useAuthStore((s) => s.session?.userId === item.author.id);
+  const remove = useMutation({
+    mutationFn: (comment: Reply) => api.deleteComment(comment.id),
+    onSuccess: async (_, comment) => {
+      const id = comment.postId;
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ["comments", id] }),
+        cache.invalidateQueries({
+          queryKey: ["replies", id, comment.rootId ?? comment.id],
+        }),
+        cache.invalidateQueries({ queryKey: postKey(id) }),
+        cache.invalidateQueries({ queryKey: ["person"] }),
+        cache.invalidateQueries({ queryKey: ["shop"] }),
+      ]);
+    },
+    onError: () => {
+      const message = "删除失败，请稍后重试";
+      if (Platform.OS === "web") window.alert(message);
+      else Alert.alert(message);
+    },
+  });
+  const kind = item.rootId ? "回复" : "评论";
+  function confirmDelete() {
+    const title = "删除这条" + kind + "？";
+    const message = item.replyCount
+      ? "删除后无法恢复。已有回复会保留，直接回复将成为独立评论。"
+      : "删除后无法恢复。";
+    const submit = () => {
+      if (useAuthStore.getState().session?.userId === item.author.id)
+        remove.mutate(item);
+    };
+    if (Platform.OS === "web") {
+      if (window.confirm(title + "\\n" + message)) submit();
+    } else
+      Alert.alert(
+        title,
+        message,
+        [
+          { text: "取消", style: "cancel" },
+          { text: "删除", style: "destructive", onPress: submit },
+        ],
+        { cancelable: true },
+      );
+  }
   const like = useMutation({
     mutationFn: ({ active }: { active: boolean; uid: string }) =>
       api.likeComment(item.id, active),
@@ -64,13 +110,29 @@ export function CommentRow({
             </View>
           )}
           <View className="flex-1" />
+          {mine && (
+            <Tap
+              accessibilityRole="button"
+              accessibilityLabel={"删除" + kind}
+              disabled={remove.isPending || like.isPending}
+              onPress={confirmDelete}
+              style={{
+                width: 36,
+                height: 44,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Trash2 size={16} strokeWidth={1.7} color={c.sub} />
+            </Tap>
+          )}
           <IconButton
             icon="heart"
             size="sm"
             selected={liked}
             caption={String(count)}
             accessibilityLabel={"点赞评论" + item.id}
-            disabled={like.isPending}
+            disabled={like.isPending || remove.isPending}
             onPress={async () => {
               if (!(await guard())) return;
               const uid = useAuthStore.getState().session?.userId;

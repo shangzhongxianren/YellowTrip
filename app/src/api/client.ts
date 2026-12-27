@@ -333,6 +333,13 @@ export const api = {
       }),
       S.Reaction,
     ),
+  deleteComment: (commentId: string) =>
+    parse(
+      client.DELETE("/api/v1/comments/{commentId}", {
+        params: { path: { commentId } },
+      }),
+      S.Success,
+    ),
   likeComment: (commentId: string, active: boolean) =>
     parse(
       client.PUT("/api/v1/comments/{commentId}/like", {

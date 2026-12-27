@@ -3855,6 +3855,40 @@ export declare const routes: (({
 } & {
     getRoutingPath(): "/api/v1/posts/:postId/like" | "/api/v1/posts/:postId/save";
 }) | ({
+    method: "delete";
+    path: "/api/v1/comments/{commentId}";
+    request: {
+        params: z.ZodObject<{
+            commentId: z.ZodString;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/comments/:commentId";
+}) | ({
     method: "put";
     path: "/api/v1/comments/{commentId}/like";
     request: {

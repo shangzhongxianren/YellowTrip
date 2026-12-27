@@ -274,6 +274,38 @@ export async function mockRequest(request: Request): Promise<Response> {
   const config = useConfig.getState().config;
   const post = posts.find((p) => String(p.id) === id);
   const method = request.method;
+  const viewerId = request.headers
+    .get("Authorization")
+    ?.match(/^Bearer mock-(.+)$/)?.[1];
+  if (method === "DELETE" && resource === "comments" && !action) {
+    if (!viewerId) return error(401, "UNAUTHORIZED");
+    const rows = threads.get(id.split("_")[0]);
+    const target = rows?.find(
+      (row) => row.id === id && row.author.id === viewerId,
+    );
+    if (!rows || !target) return error(404, "NOT_FOUND");
+    rows.splice(rows.indexOf(target), 1);
+    const parent = rows.find((row) => row.id === target.rootId);
+    if (parent) parent.replyCount--;
+    for (const row of rows) {
+      if (row.replyTo?.commentId === id) {
+        row.rootId = parent?.id ?? null;
+        row.replyTo = parent
+          ? {
+              commentId: parent.id,
+              userId: parent.author.id,
+              nickname: parent.author.nickname,
+            }
+          : null;
+      } else if (row.rootId === id) {
+        const ancestor = rows.find((a) => a.id === row.replyTo?.commentId);
+        row.rootId = ancestor?.rootId ?? ancestor?.id ?? null;
+        const head = rows.find((a) => a.id === row.rootId);
+        if (head) head.replyCount++;
+      }
+    }
+    return response({ ok: true });
+  }
   if (method === "GET") {
     if (resource === "people") {
       const records = posts.map(card),
@@ -516,9 +548,9 @@ export async function mockRequest(request: Request): Promise<Response> {
     const root = rows.find((c) => c.id === (target?.rootId ?? target?.id));
     if (root) root.replyCount++;
     const comment: S.Reply = {
-      id: id + "_" + rows.length,
+      id: id + "_new" + sent.size,
       postId: id,
-      author: author("我", 99),
+      author: { ...author("我", 99), id: viewerId ?? "a99" },
       content: body.content,
       images: body.images,
       mentions: mentioned(body.mentionIds),
