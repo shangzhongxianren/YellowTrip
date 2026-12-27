@@ -82,7 +82,16 @@ if (import.meta.main) {
     );
   }
   const identity = createHash("sha256")
-    .update(JSON.stringify([platform, version, url, env.APP_IDENTIFIER, key]))
+    .update(
+      JSON.stringify([
+        platform,
+        version,
+        url,
+        env.APP_IDENTIFIER,
+        key,
+        ...(env.FCM_CONFIG_HASH ? [env.FCM_CONFIG_HASH] : []),
+      ]),
+    )
     .digest("hex");
   const previous = JSON.parse(env.PREVIOUS);
   const release = await chooseRelease(
@@ -91,10 +100,16 @@ if (import.meta.main) {
     offline || env.NATIVE === "true",
     check,
   );
-  const simulator = needsSimulator(platform, release, env.HAS_IOS_SIGNING === "true");
+  const simulator = needsSimulator(
+    platform,
+    release,
+    env.HAS_IOS_SIGNING === "true",
+  );
   const mode = simulator ? "simulator" : release;
   if (simulator) {
-    console.log("::warning::Missing iOS signing credentials. Building simulator app only.");
+    console.log(
+      "::warning::Missing iOS signing credentials. Building simulator app only.",
+    );
     appendFileSync(env.GITHUB_ENV, "REVOPUSH_IOS_KEY=\n");
   }
   const build =
@@ -121,7 +136,15 @@ if (import.meta.main) {
       "\nstate=" +
       JSON.stringify(
         offline || simulator
-          ? { version, build, mode: simulator ? mode : platform === "ios" ? "ipa-only" : "apk-only" }
+          ? {
+              version,
+              build,
+              mode: simulator
+                ? mode
+                : platform === "ios"
+                  ? "ipa-only"
+                  : "apk-only",
+            }
           : { identity, version, build, mode },
       ) +
       "\n",

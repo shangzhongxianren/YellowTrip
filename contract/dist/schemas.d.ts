@@ -737,6 +737,16 @@ export declare const Relation: z.ZodObject<{
 export declare const Unread: z.ZodObject<{
     unreadCount: z.ZodNumber;
 }, z.core.$strip>;
+export declare const PushDevice: z.ZodObject<{
+    token: z.ZodString;
+    expiresAt: z.ZodNumber;
+}, z.core.$strip>;
+export declare const Interaction: z.ZodEnum<{
+    post_like: "post_like";
+    post_comment: "post_comment";
+    comment_like: "comment_like";
+    comment_reply: "comment_reply";
+}>;
 export declare const Messages: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
         id: z.ZodString;
@@ -749,6 +759,14 @@ export declare const Messages: z.ZodObject<{
             badge: z.ZodNullable<z.ZodString>;
         }, z.core.$strip>;
         unread: z.ZodBoolean;
+        kind: z.ZodOptional<z.ZodEnum<{
+            post_like: "post_like";
+            post_comment: "post_comment";
+            comment_like: "comment_like";
+            comment_reply: "comment_reply";
+        }>>;
+        postId: z.ZodOptional<z.ZodString>;
+        commentId: z.ZodOptional<z.ZodString>;
     }, z.core.$strip>>;
     nextCursor: z.ZodNullable<z.ZodString>;
 }, z.core.$strip>;

@@ -2,7 +2,7 @@ import { useBodyPaint } from "../../../monitoring/Page";
 import { useTripNav } from "../../../navigation";
 import { guard, useAuthStore, logout } from "../../../auth/store";
 import React from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTrip, type Theme } from "../../../store";
@@ -31,9 +31,10 @@ export function BottomTabs({
     insets = useSafeAreaInsets();
   const session = useAuthStore((s) => s.session);
   const { data } = useQuery({
-    queryKey: ["unread"],
+    queryKey: ["unread", session?.userId],
     queryFn: api.unread,
     enabled: !!session,
+    refetchInterval: 60000,
   });
   const count = session ? (data?.unreadCount ?? 0) : 0;
   const h = 36 + Math.ceil(18 * fontScale);
@@ -99,7 +100,7 @@ export function Secondary({ tab }: { tab: number }) {
     cache = useQueryClient();
   const session = useAuthStore((s) => s.session);
   const { data } = useQuery({
-    queryKey: ["unread"],
+    queryKey: ["unread", session?.userId],
     queryFn: api.unread,
     enabled: !!session,
   });
@@ -118,8 +119,9 @@ export function Secondary({ tab }: { tab: number }) {
     enabled: !!session && tab === 2,
   });
   const messages = useQuery({
-    queryKey: ["messages"],
+    queryKey: ["messages", session?.userId],
     queryFn: api.messages,
+    refetchInterval: 30000,
     enabled: !!session && tab === 1,
   });
   useBodyPaint(
@@ -131,7 +133,7 @@ export function Secondary({ tab }: { tab: number }) {
       <LegendList
         style={{ flex: 1 }}
         keyExtractor={(m) => m.id}
-        data={messages.data?.items ?? []}
+        data={session ? (messages.data?.items ?? []) : []}
         estimatedItemSize={70}
         ListHeaderComponent={
           <View className="p-4 flex-row justify-between items-center">
@@ -146,7 +148,10 @@ export function Secondary({ tab }: { tab: number }) {
                 onPress={async () => {
                   setReading(true);
                   try {
-                    cache.setQueryData(["unread"], await api.read());
+                    cache.setQueryData(
+                      ["unread", session?.userId],
+                      await api.read(),
+                    );
                     await messages.refetch();
                   } finally {
                     setReading(false);
@@ -159,7 +164,24 @@ export function Secondary({ tab }: { tab: number }) {
           </View>
         }
         renderItem={({ item }) => (
-          <View className="flex-row items-center p-4 gap-2">
+          <Tap
+            disabled={!item.postId}
+            onPress={async () => {
+              if (!item.postId) return;
+              try {
+                const post = await api.detail(item.postId);
+                if (nav.isFocused())
+                  nav.push("PostDetail", {
+                    post,
+                    sourceKey: "message:" + item.id,
+                    origin: { width: 0, height: 0, x: 0, y: 0 },
+                  });
+              } catch {
+                Alert.alert("暂时无法打开文章");
+              }
+            }}
+            className="flex-row items-center p-4 gap-2"
+          >
             <Avatar uri={item.author.avatarUrl} size={34} />
             <Label style={{ flex: 1 }}>
               {item.author.nickname} {item.text}
@@ -167,7 +189,7 @@ export function Secondary({ tab }: { tab: number }) {
             {item.unread && (
               <View className="bg-red-500 w-2 h-2 rounded-full" />
             )}
-          </View>
+          </Tap>
         )}
       />
     );

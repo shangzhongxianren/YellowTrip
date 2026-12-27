@@ -84,7 +84,15 @@ jobs:
       - if: matrix.target == 'backend'
         working-directory: backend
         run: |
-          ../ci/node_modules/.bin/wrangler deploy --env dev \
+          args=()
+          if [[ -n "$FCM_SERVICE_ACCOUNT" ]]; then
+            umask 077
+            file="$RUNNER_TEMP/worker-secrets.json"
+            trap 'rm -f "$file"' EXIT
+            jq -en '{FCM_SERVICE_ACCOUNT: (env.FCM_SERVICE_ACCOUNT | fromjson | select(.private_key and .project_id and .client_email) | tostring)}' > "$file"
+            args+=(--secrets-file "$file")
+          fi
+          ../ci/node_modules/.bin/wrangler deploy --env dev "${args[@]}" \
             --var "SUPABASE_URL:${SUPABASE_URL:?}" \
             --var "SUPABASE_PUBLISHABLE_KEY:${SUPABASE_PUBLISHABLE_KEY:?}"
         env:
@@ -92,6 +100,7 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_WORKERS_TOKEN }}
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
       - name: Check Worker and Supabase readiness
         if: matrix.target == 'backend'
         run: |
@@ -134,12 +143,21 @@ jobs:
           node-version: 24
       - uses: pnpm/action-setup@v4
       - name: Configure native SDK
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [[ "$EXPO_PUBLIC_APP_ENV" != test ]]; then
             echo "::error::The dev workflow only accepts the test environment."
             exit 1
           fi
           if [[ "$PLATFORM" == android ]]; then
+            if [[ -n "$GOOGLE_SERVICES_JSON" ]]; then
+              file="$RUNNER_TEMP/google-services.json"
+              printf '%s' "$GOOGLE_SERVICES_JSON" > "$file"
+              jq -e --arg id "$APP_IDENTIFIER" 'any(.client[]; .client_info.android_client_info.package_name == $id)' "$file" >/dev/null
+              echo "GOOGLE_SERVICES_FILE=$file" >> "$GITHUB_ENV"
+              echo "FCM_CONFIG_HASH=$(sha256sum "$file" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+            fi
             echo "REVOPUSH_ANDROID_KEY=${REVOPUSH_DEPLOYMENT_KEY:?}" >> "$GITHUB_ENV"
           else
             echo "REVOPUSH_IOS_KEY=${REVOPUSH_DEPLOYMENT_KEY:?}" >> "$GITHUB_ENV"

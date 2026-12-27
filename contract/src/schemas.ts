@@ -301,8 +301,30 @@ export const Relation = z.object({
   isBlocked: z.boolean(),
 });
 export const Unread = z.object({ unreadCount: Count });
+export const PushDevice = z.object({
+  token: z
+    .string()
+    .min(32)
+    .max(512)
+    .regex(/^[A-Za-z0-9_:-]+$/),
+  expiresAt: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+});
+export const Interaction = z.enum([
+  "post_like",
+  "post_comment",
+  "comment_like",
+  "comment_reply",
+]);
 export const Messages = Page(
-  z.object({ id: Id, text: Name, author: Author, unread: z.boolean() }),
+  z.object({
+    id: Id,
+    text: Name,
+    author: Author,
+    unread: z.boolean(),
+    kind: Interaction.optional(),
+    postId: Id.optional(),
+    commentId: Id.optional(),
+  }),
 );
 export const ApiError = z.object({
   code: Name,

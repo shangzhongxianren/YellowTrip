@@ -46,11 +46,16 @@ export default ({ config }: ConfigContext) => {
     },
     android: {
       package: identifier,
+      googleServicesFile: process.env.GOOGLE_SERVICES_FILE,
       versionCode: Number(process.env.NATIVE_BUILD || 1),
     },
-    extra: { otaEnabled: { ios: Boolean(ios), android: Boolean(android) } },
+    extra: {
+      fcmEnabled: Boolean(process.env.GOOGLE_SERVICES_FILE),
+      otaEnabled: { ios: Boolean(ios), android: Boolean(android) },
+    },
     plugins: [
       "expo-secure-store",
+      "expo-notifications",
       [
         "expo-image-picker",
         {

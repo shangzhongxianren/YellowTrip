@@ -4148,6 +4148,14 @@ export declare const routes: (({
                                 badge: z.ZodNullable<z.ZodString>;
                             }, z.core.$strip>;
                             unread: z.ZodBoolean;
+                            kind: z.ZodOptional<z.ZodEnum<{
+                                post_like: "post_like";
+                                post_comment: "post_comment";
+                                comment_like: "comment_like";
+                                comment_reply: "comment_reply";
+                            }>>;
+                            postId: z.ZodOptional<z.ZodString>;
+                            commentId: z.ZodOptional<z.ZodString>;
                         }, z.core.$strip>>;
                         nextCursor: z.ZodNullable<z.ZodString>;
                     }, z.core.$strip>;
@@ -4170,6 +4178,49 @@ export declare const routes: (({
     };
 } & {
     getRoutingPath(): "/api/v1/me/messages";
+}) | ({
+    method: "put";
+    path: "/api/v1/me/push-device";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        token: z.ZodString;
+                        expiresAt: z.ZodNumber;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/me/push-device";
 }) | ({
     method: "put";
     path: "/api/v1/me/messages/read-all";

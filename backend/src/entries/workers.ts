@@ -1,3 +1,4 @@
+import { processPush } from "../push.ts";
 import { processTranslations } from "../translations.ts";
 import { createApp } from "../app.ts";
 import { withDatabase } from "../database.ts";
@@ -9,6 +10,9 @@ export default Object.assign(createApp(), {
     await withDatabase(env.HYPERDRIVE.connectionString, async (sql) => {
       await sql`select trip.settle()`;
     });
-    await processTranslations(env.HYPERDRIVE.connectionString, env.AI);
+    await Promise.all([
+      processPush(env.HYPERDRIVE.connectionString, env.FCM_SERVICE_ACCOUNT),
+      processTranslations(env.HYPERDRIVE.connectionString, env.AI),
+    ]);
   },
 });

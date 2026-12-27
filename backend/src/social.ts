@@ -10,12 +10,43 @@ import {
   type Bindings,
   type Ctx,
 } from "./http.ts";
-import { actor } from "./auth.ts";
+import { actor, bearer, digest, verifiedExpiry } from "./auth.ts";
 import { userId } from "./feed.ts";
 import { catalog, card } from "./catalog.ts";
 const missing = () => new ApiFailure(404, "NOT_FOUND");
 const invalid = () => new ApiFailure(400, "INVALID_INPUT");
 export const social = new Hono<{ Bindings: Bindings }>();
+social.put(route("/api/v1/me/push-device"), async (c) => {
+  const user = (await actor(c)).userId;
+  const { token, expiresAt } = await body(c, S.PushDevice);
+  const hash = await digest(bearer(c));
+  const expiry = Math.min(expiresAt, verifiedExpiry(bearer(c)));
+  if (!Number.isFinite(expiry)) throw invalid();
+  if (expiry <= Date.now()) throw invalid();
+  await withDatabase(dbUrl(c), (sql) =>
+    sql.begin(async (tx) => {
+      await tx`delete from trip.push_devices where session_hash=${hash} and token<>${token}`;
+      await tx`insert into trip.push_devices(token,owner_id,session_hash,expires_at) values(${token},${user},${hash},${new Date(expiry)})
+ on conflict(token) do update set owner_id=excluded.owner_id,session_hash=excluded.session_hash,expires_at=excluded.expires_at`;
+    }),
+  );
+  return c.json({ ok: true });
+});
+async function notify(
+  sql: postgres.Sql,
+  sender: string,
+  to: string | null,
+  kind: typeof S.Interaction._output,
+  post: string,
+  text: string,
+  comment?: string,
+) {
+  if (!to || sender === to) return;
+  await sql`with added as (
+ insert into trip.messages(recipient,sender,kind,post_id,comment_id,body)
+ select id,${sender},${kind},${post},${comment ?? null},${text} from trip.profiles where id=${to} and enabled returning id,recipient)
+ insert into trip.push_jobs(message_id,device_id) select a.id,d.id from added a join trip.push_devices d on d.owner_id=a.recipient and d.expires_at>now()`;
+}
 for (const action of ["like", "save"] as const) {
   social.put(route(`/api/v1/posts/{postId}/${action}`), async (c) => {
     const uid = (await actor(c)).userId,
@@ -26,10 +57,20 @@ for (const action of ["like", "save"] as const) {
         const col = tx(action === "like" ? "liked" : "saved"),
           changed = tx(action === "like" ? "liked_at" : "saved_at");
         const [post] =
-          await tx`select id from trip.articles where id=${id} and published_at<=now() for update`;
+          await tx`select id,title,author_id from trip.articles where id=${id} and published_at<=now() for update`;
         if (!post) throw missing();
-        await tx`insert into trip.interactions(post_id,user_id,${col},${changed}) values(${id},${uid},${active},now())
+        const result =
+          await tx`insert into trip.interactions(post_id,user_id,${col},${changed}) values(${id},${uid},${active},now())
  on conflict(post_id,user_id) do update set ${col}=${active},${changed}=now() where trip.interactions.${col} is distinct from ${active}`;
+        if (action === "like" && active && result.count)
+          await notify(
+            tx,
+            uid,
+            post.author_id,
+            "post_like",
+            id,
+            "赞了你的文章《" + post.title + "》",
+          );
         const [stats] =
           await tx`select likes,saves from trip.stats where post_id=${id}`;
         return action === "like" ? stats.likes : stats.saves;
@@ -254,8 +295,17 @@ social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
       }
       const to = parent?.user_id ?? post.author_id;
       await notifyMentions(tx, uid, mentionIds, data.content, to);
-      if (to && to !== uid)
-        await tx`insert into trip.messages(recipient,sender,body) values(${to},${uid},${data.content})`;
+      await notify(
+        tx,
+        uid,
+        to,
+        parent ? "comment_reply" : "post_comment",
+        id,
+        (parent ? "回复了你的评论" : "评论了你的文章") +
+          " · " +
+          (data.content || "[图片]"),
+        saved.id,
+      );
       return saved;
     });
     const [comment] = await comments(sql, uid, {
@@ -290,11 +340,22 @@ social.put(route("/api/v1/comments/{commentId}/like"), async (c) => {
   const count = await withDatabase(dbUrl(c), (sql) =>
     sql.begin(async (tx) => {
       const [target] =
-        await tx`select m.id from trip.comments m join trip.articles a on a.id=m.post_id join trip.profiles p on p.id=m.user_id where m.id=${uuidParam(id)} and a.published_at<=now() and p.enabled`;
+        await tx`select m.id,m.user_id,m.post_id,m.content from trip.comments m join trip.articles a on a.id=m.post_id join trip.profiles p on p.id=m.user_id where m.id=${uuidParam(id)} and a.published_at<=now() and p.enabled`;
       if (!target) throw missing();
-      if (active)
-        await tx`insert into trip.comment_likes values(${id},${user}) on conflict do nothing`;
-      else
+      if (active) {
+        const added =
+          await tx`insert into trip.comment_likes values(${id},${user}) on conflict do nothing`;
+        if (added.count)
+          await notify(
+            tx,
+            user,
+            target.user_id,
+            "comment_like",
+            target.post_id,
+            "赞了你的评论 · " + (target.content || "[图片]"),
+            id,
+          );
+      } else
         await tx`delete from trip.comment_likes where comment_id=${id} and user_id=${user}`;
       const [n] =
         await tx`select count(*)::int total from trip.comment_likes where comment_id=${id}`;
@@ -329,6 +390,9 @@ social.get(route("/api/v1/me/messages"), async (c) => {
         rows.map((r) => ({
           id: r.id,
           text: r.body,
+          kind: r.kind ?? undefined,
+          postId: r.post_id ?? undefined,
+          commentId: r.comment_id ?? undefined,
           author: author(r.sender, r.nickname),
           unread: !r.seen,
         })),

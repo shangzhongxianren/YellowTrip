@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as S from "@yellow-trip/contract/schemas";
 import postgres from "postgres";
+import { generateKeyPairSync } from "node:crypto";
+import { processPush } from "../src/push.ts";
 import { processTranslations } from "../src/translations.ts";
 
 import { createApp } from "../src/app.ts";
@@ -116,7 +118,18 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const admin = account("admin", 1),
     reader = account("reader", 2);
   const users = [reader, admin];
+  const deliveries = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url === "https://oauth2.googleapis.com/token")
+      return Response.json({ access_token: "local-test" });
+    if (
+      url === "https://fcm.googleapis.com/v1/projects/trip-local/messages:send"
+    ) {
+      deliveries.push(JSON.parse(init.body).message);
+      return deliveries.length === 1
+        ? Response.json({ error: {} }, { status: 503 })
+        : Response.json({ name: "sent" });
+    }
     const path = url.slice(env.SUPABASE_URL.length);
     const data = init.body && JSON.parse(init.body);
     if (path === "/auth/v1/otp" && data.create_user) return Response.json({});
@@ -435,6 +448,13 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     );
   assert.equal(detail.media[1].url, video.url);
   assert.ok(detail.distanceM > 0 && detail.distanceM < 20000);
+  const device = {
+    token: "test-device-" + "a".repeat(40),
+    expiresAt: Date.now() + 3600000,
+  };
+  await call("me/push-device", device, undefined, 401, "PUT");
+  await call("me/push-device", device, owner.token, 200, "PUT");
+  await call("me/push-device", device, owner.token, 200, "PUT");
   for (const action of ["like", "save"]) {
     const update = () =>
       call(
@@ -831,9 +851,48 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     404,
   );
   // Only the disposable test DB gets a user-authored article. Public posting stays disabled.
+  const inbox = async (token) =>
+    S.Messages.parse(await call("me/messages?limit=50", undefined, token))
+      .items;
+  const events = (await inbox(owner.token)).filter(
+    (m) => m.postId === "integration",
+  );
+  assert.equal(events.filter((m) => m.kind === "post_like").length, 1);
+  assert.equal(
+    events.filter(
+      (m) => m.kind === "post_comment" && m.commentId === posted.comment.id,
+    ).length,
+    1,
+  );
+  assert.ok(
+    (await inbox(session.token)).some(
+      (m) => m.kind === "comment_like" && m.commentId === posted.comment.id,
+    ),
+  );
+  const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const testAccount = JSON.stringify({
+    project_id: "trip-local",
+    private_key: privateKey.export({ type: "pkcs8", format: "pem" }),
+    client_email: "test@example.org",
+  });
+  await processPush(env.HYPERDRIVE.connectionString, testAccount);
+  assert.deepEqual(deliveries.map((m) => m.data.kind).sort(), [
+    "post_comment",
+    "post_like",
+  ]);
+  assert.ok(
+    deliveries.every(
+      (m) => m.token === device.token && !m.notification.body.includes("hello"),
+    ),
+  );
   const db = postgres(env.HYPERDRIVE.connectionString, { max: 1 });
   let viewProof, eventProof;
   try {
+    assert.equal(
+      (await db`select * from trip.push_jobs where attempts=1 and due_at>now()`)
+        .length,
+      1,
+    );
     [{ id: viewProof }] =
       await db`insert into trip.views(post_id,user_id,created_at) values('integration',${uid},now()-interval '4 seconds') returning id`;
     [{ id: eventProof }] =
@@ -1277,5 +1336,34 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   await call(staff, { ...entry, enabled: false }, owner.token, 200, "PUT");
   await call("admin/data", undefined, reviewer.token, 403);
   assert.equal((await call("auth/me", undefined, reviewer.token)).admin, false);
+  const rootNotice = await call(
+    "posts/coffee/comments",
+    { content: "test root" },
+    session.token,
+    200,
+    "POST",
+    "push-root",
+  );
+  const replyNotice = await call(
+    "posts/coffee/comments",
+    { content: "reply notice", replyToId: rootNotice.comment.id },
+    owner.token,
+    200,
+    "POST",
+    "push-test",
+  );
+  assert.ok(
+    (await inbox(session.token)).some(
+      (m) =>
+        m.kind === "comment_reply" && m.commentId === replyNotice.comment.id,
+    ),
+  );
+  await call("auth/logout", {}, owner.token);
+  const devices = postgres(env.HYPERDRIVE.connectionString, { max: 1 });
+  try {
+    assert.equal((await devices`select * from trip.push_jobs`).length, 0);
+  } finally {
+    await devices.end();
+  }
   await call("auth/logout", {}, session.token);
 });

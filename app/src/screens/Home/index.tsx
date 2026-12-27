@@ -1,6 +1,7 @@
 import { useBodyPaint, Page, Active } from "../../monitoring/Page";
 import { businessError } from "@yellow-trip/contract/schemas";
 import { FeedSkeleton } from "../../components/Skeleton";
+import { usePush } from "../../usePush";
 import { homeRoot } from "../../navigation";
 import React, { useState, useRef } from "react";
 import { locate, usePosition, useForegroundLocation } from "../../location";
@@ -83,6 +84,7 @@ export default function Home() {
     enabled: !!city && (!regions.data || !!selected),
     staleTime: 60000,
   });
+  usePush(setBottom);
   const signedIn = useAuthStore((s) => !!s.session);
   React.useEffect(() => {
     if (!signedIn) {

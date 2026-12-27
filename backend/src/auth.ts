@@ -20,7 +20,7 @@ const limited = () => new ApiFailure(429, "RATE_LIMIT");
 const badCode = () => new ApiFailure(400, "INVALID_CODE");
 const badTicket = () => new ApiFailure(401, "INVALID_TICKET");
 const unavailable = () => new ApiFailure(503, "AUTH_UNAVAILABLE");
-async function digest(value: string) {
+export async function digest(value: string) {
   const hash = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(value),
@@ -28,6 +28,16 @@ async function digest(value: string) {
   return Array.from(new Uint8Array(hash), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
+}
+// Only call after Supabase has authenticated this exact token.
+export function verifiedExpiry(token: string) {
+  return (
+    Number(
+      JSON.parse(
+        atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")),
+      ).exp,
+    ) * 1000
+  );
 }
 export function bearer(c: Ctx) {
   const token = c.req.header("Authorization")?.match(/^Bearer ([^\s]+)$/i)?.[1];
@@ -251,13 +261,7 @@ auth.post(route("/api/v1/auth/register"), async (c) => {
   if (!nickname.trim()) throw new ApiFailure(400, "NICKNAME");
   const id = await subject(c, token),
     hash = await digest(token);
-  // Only read expiration after Supabase has authenticated this exact token.
-  const expiresAt =
-    Number(
-      JSON.parse(
-        atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")),
-      ).exp,
-    ) * 1000;
+  const expiresAt = verifiedExpiry(token);
   const session = S.Session.parse({
     userId: id,
     token,
@@ -279,6 +283,10 @@ auth.post(route("/api/v1/auth/register"), async (c) => {
 });
 auth.get(route("/api/v1/auth/me"), async (c) => c.json(await actor(c)));
 auth.post(route("/api/v1/auth/logout"), async (c) => {
+  const hash = await digest(bearer(c));
+  await withDatabase(dbUrl(c), async (sql) => {
+    await sql`delete from trip.push_devices where session_hash=${hash}`;
+  });
   await authCall(c.env, "logout?scope=local", {}, bearer(c));
   return c.json({ ok: true });
 });

@@ -2,6 +2,7 @@ import { errors, type ErrorCode } from "@yellow-trip/contract/schemas";
 import type { Context } from "hono";
 import { routes } from "@yellow-trip/contract/routes";
 export type Bindings = {
+  FCM_SERVICE_ACCOUNT?: string;
   AI?: {
     run(
       model: string,

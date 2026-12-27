@@ -519,6 +519,10 @@ export async function mockRequest(request: Request): Promise<Response> {
       );
   }
   if (method === "PUT") {
+    if (path === "me/push-device") {
+      S.PushDevice.parse(await request.json());
+      return response({ ok: true });
+    }
     if (path === "me/messages/read-all") {
       unread = 0;
       return response({ unreadCount: 0 });

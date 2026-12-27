@@ -199,3 +199,11 @@ GET 和 PUT /api/v1/admin/store 通过 revision 检查并发写入，冲突返�
 运行 `TRIP_ASSERT_TIMINGS=1 bash backend/supabase/integration.sh` 在一次性数据库里按 OpenAPI 操作统计成功请求，缺失或超标会失败。该环境模拟了 Supabase Auth、AI 和对象存储，不能替代真实登录、上传和翻译测速。CI 默认输出耗时。
 
 无坐标公开地区字典按实例和语言缓存最多 30 秒，当前实例管理端写入地区、语言、文章后清空，其他实例最多滞后 30 秒。定位、权限、关注、曝光与浏览凭证不共享缓存。每分钟运行结算任务，其他 Serverless 部署也需配置同频调度。
+
+## 互动通知
+
+文章点赞、文章一级评论发给文章作者。评论点赞和楼中楼回复发给被点赞或被直接回复的评论作者。本人互动、取消点赞、重复提交不新增消息。站内信和每台设备的发送任务与互动在同一事务写入，未登记推送也能收站内信。
+
+Android 登录后通过 contract 的 PUT /api/v1/me/push-device 注册 FCM Token。服务端按验证后的登录有效期限制设备绑定，登出解绑，账号切换后按当前设备归属投递。沿用 Worker 每分钟定时任务，从 PostgreSQL 领取最多 20 条，跳过已读和超过一小时的消息。失败退避重试，最多尝试 5 次，FCM 报 UNREGISTERED 清除失效设备。推送仅携带互动类型和消息 ID，不发送评论正文。
+
+dev 环境的 GitHub Actions Secret FCM_SERVICE_ACCOUNT 存放独立测试项目中只用于 FCM 发送的服务账号 JSON，需要 cloudmessaging.messages.create 权限。CI 将其作为 Worker Secret 发布。私钥不能放入 App、仓库或日志。未配置时不调用 Firebase。生产环境使用独立项目和凭证。

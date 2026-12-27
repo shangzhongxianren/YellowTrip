@@ -487,6 +487,12 @@ exports.routes = [
     }),
     (0, zod_openapi_1.createRoute)({
         method: "put",
+        path: "/api/v1/me/push-device",
+        request: { body: { ...json(s.PushDevice), required: true } },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
         path: "/api/v1/me/messages/read-all",
         responses: ok(s.Unread),
     }),

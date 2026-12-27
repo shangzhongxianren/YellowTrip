@@ -374,5 +374,10 @@ export const api = {
       client.GET("/api/v1/me/messages", { params: { query: { limit: "50" } } }),
       S.Messages,
     ),
+  pushDevice: (token: string, expiresAt: number) =>
+    parse(
+      client.PUT("/api/v1/me/push-device", { body: { token, expiresAt } }),
+      S.Success,
+    ),
   read: () => parse(client.PUT("/api/v1/me/messages/read-all"), S.Unread),
 };

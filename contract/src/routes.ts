@@ -455,6 +455,12 @@ export const routes = [
   }),
   createRoute({
     method: "put",
+    path: "/api/v1/me/push-device",
+    request: { body: { ...json(s.PushDevice), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "put",
     path: "/api/v1/me/messages/read-all",
     responses: ok(s.Unread),
   }),
