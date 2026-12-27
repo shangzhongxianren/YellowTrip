@@ -38,7 +38,7 @@ import PostCard from "./components/PostCard";
 import { useFeed } from "./hooks/useFeed";
 import { useSearchBar } from "./hooks/useSearchBar";
 import { useChannelMotion, ChannelTitle } from "./components/ChannelTitle";
-import { blocks } from "./helpers/layout";
+import { blocks, blockSize, gap } from "./helpers/layout";
 
 function useRegions() {
   const point = usePosition((s) => s.point);
@@ -446,9 +446,38 @@ function Feed({
   const single = tab === "following" || fontScale > 1.35;
   const rowHeight = single ? width + 125 : (width - 24) / 2 + 100;
   useBodyPaint("Home", feed.dataUpdatedAt, !!scroll);
+  const layoutKey = JSON.stringify([
+    city,
+    tab,
+    category,
+    query,
+    width,
+    fontScale,
+    single,
+  ]);
+  const [measured, setMeasured] = useState(() => ({
+    key: layoutKey,
+    heights: new Map<string, number>(),
+  }));
+  const recordHeight = (id: string, height: number) => {
+    if (height <= 0) return;
+    setMeasured((old) => {
+      const current = old.key === layoutKey ? old.heights : undefined;
+      const previous = current?.get(id);
+      // Android rounds layout coordinates to physical pixels.
+      if (previous !== undefined && Math.abs(previous - height) < 1) return old;
+      return { key: layoutKey, heights: new Map(current).set(id, height) };
+    });
+  };
   const rows = React.useMemo(
-    () => blocks(feed.data?.pages.flatMap((p) => p.items) ?? [], single),
-    [feed.data, single],
+    () =>
+      blocks(
+        feed.data?.pages.flatMap((p) => p.items) ?? [],
+        single,
+        measured.key === layoutKey ? measured.heights : new Map(),
+        rowHeight - gap,
+      ),
+    [feed.data, single, measured, layoutKey, rowHeight],
   );
 
   const { point, status, canAsk } = usePosition();
@@ -498,10 +527,10 @@ function Feed({
       onScroll={onScroll}
       scrollEventThrottle={16}
       testID={scroll ? "feed" : undefined}
-      key={[city, tab, category, query].join(":")}
+      key={layoutKey}
       data={rows}
       keyExtractor={(x) => x.key}
-      estimatedItemSize={rowHeight}
+      estimatedItemSize={single ? rowHeight : (rowHeight * blockSize) / 2}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
@@ -532,19 +561,33 @@ function Feed({
         <View
           style={{
             flexDirection: "row",
-            gap: 8,
-            paddingHorizontal: 8,
-            paddingTop: 8,
+            alignItems: "flex-start",
+            gap,
+            paddingHorizontal: gap,
+            paddingTop: gap,
           }}
         >
-          <View style={{ flex: 1 }}>
-            <PostCard visible={!!scroll} post={item.left} single={single} />
-          </View>
-          {!single && (
-            <View style={{ flex: 1 }}>
-              {item.right && <PostCard visible={!!scroll} post={item.right} />}
+          {item.columns.map((column, index) => (
+            <View
+              key={index === 0 ? "left" : "right"}
+              style={{ flex: 1, gap, marginTop: column.top }}
+            >
+              {column.posts.map((post) => (
+                <View
+                  key={post.id}
+                  onLayout={
+                    single
+                      ? undefined
+                      : ({ nativeEvent: { layout } }) => {
+                          recordHeight(post.id, layout.height);
+                        }
+                  }
+                >
+                  <PostCard visible={!!scroll} post={post} single={single} />
+                </View>
+              ))}
             </View>
-          )}
+          ))}
         </View>
       )}
       onEndReachedThreshold={0.35}

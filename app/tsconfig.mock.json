@@ -11,6 +11,7 @@
   },
   "include": [
     "src/api/**/*.ts",
+    "src/screens/Home/helpers/layout.ts",
     "src/components/mentionText.ts",
     "src/monitoring/frames.ts",
     "src/monitoring/environment.ts",

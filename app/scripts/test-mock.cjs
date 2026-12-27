@@ -5,6 +5,32 @@ const S = require("@yellow-trip/contract/schemas");
 const doc = require("../../contract/generated/openapi.json");
 const { mockRequest } = require("../dist-api/src/api/mock");
 async function test() {
+  const {
+    blocks,
+    gap,
+  } = require("../dist-api/src/screens/Home/helpers/layout");
+  const cards = Array.from({ length: 17 }, (_, i) => ({ id: String(i) }));
+  const heights = new Map(
+    cards.map(({ id }, i) => [id, i % 3 === 0 ? 282 : 261]),
+  );
+  const bottoms = [0, 0];
+  const placed = [];
+  for (const block of blocks(cards, false, heights, 270)) {
+    const edge = Math.max(...bottoms);
+    block.columns.forEach(({ top, posts }, i) => {
+      assert.equal(edge + top, bottoms[i]);
+      for (const p of posts) {
+        placed.push({ id: p.id, y: bottoms[i] });
+        bottoms[i] += heights.get(p.id) + gap;
+      }
+    });
+  }
+  assert.equal(gap, 8);
+  assert.deepEqual(
+    placed.sort((a, b) => a.y - b.y).map((p) => p.id),
+    cards.map((p) => p.id),
+  );
+  assert.equal(blocks(cards, true, heights, 270).length, cards.length);
   assert.equal(regionLocale, "zh-Hans");
   const {
     mentionParts,
