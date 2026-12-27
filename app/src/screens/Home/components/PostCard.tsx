@@ -13,6 +13,7 @@ import {
   Photo,
   Tap,
 } from "../../../components";
+import { typography } from "../../../typography";
 import { useUI } from "../../../hooks/useUI";
 import { useReaction } from "../../../queries/useReaction";
 import { coverKey, sourceViews, useOpenPost } from "../../../navigation";
@@ -22,20 +23,15 @@ function PostCard({
   post: p,
   visible = false,
   single = false,
-  fill = false,
 }: {
   post: Card;
   visible?: boolean;
   single?: boolean;
-  fill?: boolean;
 }) {
   const nav = useTripNav();
-  const { c } = useUI(),
+  const { c, size, fontScale } = useUI(),
     open = useOpenPost(),
     like = useReaction(p.id, "like");
-  const ratio = single ? 1 : p.cover.height / p.cover.width;
-  const [renderedRatio, setRenderedRatio] = React.useState(ratio);
-  const grow = fill ? { flexGrow: 1 } : undefined;
   const key = coverKey(p) + ":" + React.useId();
   const ref = React.useRef<View>(null);
   useFocusEffect(
@@ -87,10 +83,9 @@ function PostCard({
       ref={ref}
       collapsable={false}
       className="rounded-xl overflow-hidden"
-      style={{ backgroundColor: c.card, ...grow }}
+      style={{ backgroundColor: c.card }}
     >
       <Tap
-        style={grow}
         onPress={() => open(p, key)}
         accessibilityLabel={p.placeName ?? p.title}
       >
@@ -106,24 +101,14 @@ function PostCard({
             if (node) sourceViews.set(key, node);
             else sourceViews.delete(key);
           }}
-          onLayout={
-            fill
-              ? ({ nativeEvent: { layout } }) => {
-                  if (layout.width > 0)
-                    setRenderedRatio(layout.height / layout.width);
-                }
-              : undefined
-          }
           style={{
-            ...grow,
+            width: "100%",
+            aspectRatio: 1,
             overflow: "hidden",
             borderRadius: 9,
           }}
         >
-          <View style={{ aspectRatio: 1 / ratio, width: "100%" }} />
-          <View className="absolute inset-0">
-            <Photo uri={p.cover.url} ratio={fill ? renderedRatio : ratio} />
-          </View>
+          <Photo uri={p.cover.url} />
           {p.video && (
             <View
               pointerEvents="none"
@@ -150,7 +135,13 @@ function PostCard({
         <Label
           variant="card"
           lines={2}
-          style={{ marginHorizontal: 9, marginTop: 6 }}
+          style={{
+            marginHorizontal: 9,
+            marginTop: 6,
+            height: single
+              ? undefined
+              : 2 * Math.ceil(size(typography.card[1]) * fontScale),
+          }}
         >
           {p.title}
         </Label>

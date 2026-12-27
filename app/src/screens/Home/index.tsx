@@ -498,7 +498,7 @@ function Feed({
       key={[city, tab, category, query].join(":")}
       data={rows}
       keyExtractor={(x) => x.key}
-      estimatedItemSize={single ? width : width + 210}
+      estimatedItemSize={single ? width + 125 : (width - 24) / 2 + 100}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
@@ -534,26 +534,12 @@ function Feed({
             paddingTop: 8,
           }}
         >
-          <View style={{ flex: 1, gap: 8 }}>
+          <View style={{ flex: 1 }}>
             <PostCard visible={!!scroll} post={item.left} single={single} />
-            {item.belowLeft && (
-              <PostCard
-                visible={!!scroll}
-                post={item.belowLeft}
-                fill={!!item.belowRight}
-              />
-            )}
           </View>
           {!single && (
-            <View style={{ flex: 1, gap: 8 }}>
+            <View style={{ flex: 1 }}>
               {item.right && <PostCard visible={!!scroll} post={item.right} />}
-              {item.belowRight && (
-                <PostCard
-                  visible={!!scroll}
-                  post={item.belowRight}
-                  fill={!!item.belowLeft}
-                />
-              )}
             </View>
           )}
         </View>

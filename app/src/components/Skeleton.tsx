@@ -1,4 +1,5 @@
 import React from "react";
+import { typography } from "../typography";
 import { View, type ViewStyle } from "react-native";
 import { useUI } from "../hooks/useUI";
 
@@ -81,11 +82,15 @@ export function FeedSkeleton({ single }: { single: boolean }) {
             style={{
               marginHorizontal: 9,
               marginTop: 6,
-              height: Math.round(size(15) * 1.42) * fontScale,
+              height:
+                Math.ceil(size(typography.card[1]) * fontScale) *
+                (single ? 1 : 2),
+              gap: 6,
               justifyContent: "center",
             }}
           >
             <Skeleton style={{ height: size(14), width: "92%" }} />
+            {!single && <Skeleton style={{ height: size(14), width: "60%" }} />}
           </View>
           <View
             className="flex-row gap-1 items-center px-2"
