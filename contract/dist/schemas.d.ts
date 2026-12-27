@@ -814,7 +814,19 @@ export declare const Challenge: z.ZodObject<{
     challengeId: z.ZodString;
     retryAfter: z.ZodNumber;
 }, z.core.$strip>;
+export declare const LoginClient: z.ZodEnum<{
+    app: "app";
+    admin: "admin";
+}>;
+export type LoginSide = z.infer<typeof LoginClient>;
+export declare const Renewal: z.ZodObject<{
+    expiresAt: z.ZodNumber;
+}, z.core.$strip>;
 export declare const VerifyCode: z.ZodObject<{
+    client: z.ZodOptional<z.ZodEnum<{
+        app: "app";
+        admin: "admin";
+    }>>;
     challengeId: z.ZodString;
     code: z.ZodString;
 }, z.core.$strip>;
@@ -825,6 +837,7 @@ export declare const Profile: z.ZodObject<{
 export declare const Registration: z.ZodObject<{
     nickname: z.ZodString;
     avatar: z.ZodNullable<z.ZodNumber>;
+    client: z.ZodOptional<z.ZodLiteral<"app">>;
     ticket: z.ZodString;
     registrationToken: z.ZodString;
 }, z.core.$strip>;
@@ -1587,8 +1600,8 @@ export type Activity = z.infer<typeof ActivityEntry>;
 export type Goods = z.infer<typeof ProductDetail>;
 export declare const GoogleStart: z.ZodObject<{
     client: z.ZodEnum<{
-        admin: "admin";
         app: "app";
+        admin: "admin";
     }>;
     challenge: z.ZodString;
 }, z.core.$strip>;
@@ -1596,6 +1609,10 @@ export declare const GoogleUrl: z.ZodObject<{
     url: z.ZodURL;
 }, z.core.$strip>;
 export declare const GoogleExchange: z.ZodObject<{
+    client: z.ZodOptional<z.ZodEnum<{
+        app: "app";
+        admin: "admin";
+    }>>;
     code: z.ZodString;
     verifier: z.ZodString;
 }, z.core.$strip>;

@@ -532,6 +532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_auth_renew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/me": {
         parameters: {
             query?: never;
@@ -3805,6 +3821,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @enum {string} */
+                    client?: "app" | "admin";
                     code: string;
                     verifier: string;
                 };
@@ -3826,6 +3844,41 @@ export interface operations {
                     } | {
                         ticket: string;
                         registrationToken: string;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    post_auth_renew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        expiresAt: number;
                     };
                 };
             };
@@ -3981,6 +4034,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @enum {string} */
+                    client?: "app" | "admin";
                     challengeId: string;
                     code: string;
                 };
@@ -4033,6 +4088,8 @@ export interface operations {
                 "application/json": {
                     nickname: string;
                     avatar: number | null;
+                    /** @enum {string} */
+                    client?: "app";
                     ticket: string;
                     registrationToken: string;
                 };

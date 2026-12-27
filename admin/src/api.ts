@@ -25,11 +25,12 @@ const credentials = S.Session.pick({
 function remember(value?: ReturnType<typeof credentials.parse>) {
   try {
     if (value)
-      sessionStorage.setItem(
+      localStorage.setItem(
         sessionKey,
         JSON.stringify(credentials.parse(value)),
       );
-    else sessionStorage.removeItem(sessionKey);
+    else localStorage.removeItem(sessionKey);
+    sessionStorage.removeItem(sessionKey);
   } catch {
     // Storage may be blocked in private browsing. In-memory login still works.
   }
@@ -37,7 +38,11 @@ function remember(value?: ReturnType<typeof credentials.parse>) {
 function savedSession() {
   try {
     const parsed = credentials.safeParse(
-      JSON.parse(sessionStorage.getItem(sessionKey) ?? "null"),
+      JSON.parse(
+        localStorage.getItem(sessionKey) ??
+          sessionStorage.getItem(sessionKey) ??
+          "null",
+      ),
     );
     if (parsed.success && parsed.data.expiresAt > Date.now())
       return parsed.data;
@@ -47,6 +52,78 @@ function savedSession() {
   remember();
 }
 let timer: number | undefined;
+let nextTouch = 0,
+  renewing: string | undefined;
+function schedule(session: S.AuthSession) {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(
+    () => {
+      if (useSession.getState().session?.token === session.token) logout();
+    },
+    Math.max(0, session.expiresAt - Date.now()),
+  );
+  nextTouch = Date.now() + 3600000;
+}
+async function renew(force = false) {
+  const current = useSession.getState().session;
+  if (!current) return;
+  if (current.expiresAt <= Date.now()) {
+    logout();
+    return;
+  }
+  if (
+    !current.token.startsWith("yt1_") ||
+    renewing === current.token ||
+    (!force && Date.now() < nextTouch)
+  )
+    return;
+  renewing = current.token;
+  nextTouch = Date.now() + 60000;
+  try {
+    const { data, response } = await client.POST("/api/v1/auth/renew", {
+      signal: AbortSignal.timeout(15000),
+    });
+    if (useSession.getState().session?.token !== current.token) return;
+    if ([401, 403].includes(response.status)) {
+      logout();
+      return;
+    }
+    const result = S.Renewal.safeParse(data);
+    if (result.success && result.data.expiresAt > current.expiresAt) {
+      const session = { ...current, ...result.data };
+      remember(session);
+      schedule(session);
+      useSession.setState({ session });
+    }
+  } catch {
+    // A transient failure must not discard an otherwise valid login.
+  } finally {
+    if (renewing === current.token) renewing = undefined;
+  }
+}
+if (
+  typeof window !== "undefined" &&
+  typeof window.addEventListener === "function"
+) {
+  for (const event of ["pointerdown", "keydown"])
+    window.addEventListener(event, () => void renew(), { passive: true });
+  window.addEventListener("focus", () => void renew(true));
+  window.addEventListener("storage", (e) => {
+    if (e.key !== sessionKey) return;
+    const current = useSession.getState().session;
+    if (!current) return;
+    const stored = savedSession();
+    if (stored?.token !== current.token) {
+      window.clearTimeout(timer);
+      queryClient.clear();
+      useSession.setState({ session: undefined, restoring: false });
+    } else if (stored.expiresAt > current.expiresAt) {
+      const session = { ...current, ...stored };
+      schedule(session);
+      useSession.setState({ session });
+    }
+  });
+}
 export function logout() {
   const session = useSession.getState().session;
   window.clearTimeout(timer);
@@ -152,12 +229,14 @@ async function authorize(
   window.clearTimeout(timer);
   queryClient.setQueryData(["admin", session.userId], snapshot);
   useSession.setState({ session, restoring: false, error: undefined });
-  timer = window.setTimeout(logout, Math.max(0, result.expiresAt - Date.now()));
+  schedule(session);
 }
 export async function verify(challengeId: string, code: string) {
   await authorize(
     await parse(
-      client.POST("/api/v1/auth/verify", { body: { challengeId, code } }),
+      client.POST("/api/v1/auth/verify", {
+        body: { client: "admin", challengeId, code },
+      }),
       S.Verification,
     ),
   );
@@ -213,14 +292,17 @@ export async function restore() {
     if (params.has("error")) throw Error(S.businessError("GOOGLE"));
     if (!code) {
       const cached = savedSession();
-      if (cached) await authorize(cached);
+      if (cached) {
+        await authorize(cached);
+        await renew(true);
+      }
       return;
     }
     if (!verifier) throw Error(S.businessError("GOOGLE"));
     await authorize(
       await parse(
         client.POST("/api/v1/auth/google/exchange", {
-          body: { code, verifier },
+          body: { client: "admin", code, verifier },
         }),
         S.Verification,
       ),

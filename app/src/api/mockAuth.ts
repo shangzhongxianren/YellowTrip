@@ -14,7 +14,7 @@ const session = (
 ) => ({
   ...profile,
   token: "mock-" + profile.userId,
-  expiresAt: Date.now() + 86400000,
+  expiresAt: Date.now() + 30 * 86400000,
 });
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {

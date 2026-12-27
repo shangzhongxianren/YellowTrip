@@ -23,6 +23,7 @@ create role anon;
 create role authenticated;
 create schema auth;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz);
 create function auth.uid() returns uuid language sql as 'select null::uuid';
 create schema storage;
 create table storage.buckets(id text,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -30,6 +31,8 @@ create table storage.objects(bucket_id text);
 insert into auth.users values
  ('10000000-0000-4000-8000-000000000001','admin@example.org',now()),
  ('10000000-0000-4000-8000-000000000002','reader@example.org',now());
+alter table auth.users add column banned_until timestamptz;
+insert into auth.sessions(id,user_id) select id,id from auth.users;
 SQL
 for file in migrations/*.sql; do psql_test < "$file"; done
 export TRIP_TEST_PORT=$(docker port "$container" 5432/tcp | cut -d: -f2)

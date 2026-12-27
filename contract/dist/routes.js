@@ -361,6 +361,11 @@ exports.routes = [
         responses: ok(s.Verification),
     }),
     (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/auth/renew",
+        responses: ok(s.Renewal),
+    }),
+    (0, zod_openapi_1.createRoute)({
         method: "get",
         path: "/api/v1/auth/me",
         responses: ok(s.Identity),

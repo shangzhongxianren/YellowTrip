@@ -2823,8 +2823,8 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         client: z.ZodEnum<{
-                            admin: "admin";
                             app: "app";
+                            admin: "admin";
                         }>;
                         challenge: z.ZodString;
                     }, z.core.$strip>;
@@ -2868,6 +2868,10 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        client: z.ZodOptional<z.ZodEnum<{
+                            app: "app";
+                            admin: "admin";
+                        }>>;
                         code: z.ZodString;
                         verifier: z.ZodString;
                     }, z.core.$strip>;
@@ -2909,6 +2913,35 @@ export declare const routes: (({
     };
 } & {
     getRoutingPath(): "/api/v1/auth/google/exchange";
+}) | ({
+    method: "post";
+    path: "/api/v1/auth/renew";
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        expiresAt: z.ZodNumber;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/auth/renew";
 }) | ({
     method: "get";
     path: "/api/v1/auth/me";
@@ -3027,6 +3060,10 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        client: z.ZodOptional<z.ZodEnum<{
+                            app: "app";
+                            admin: "admin";
+                        }>>;
                         challengeId: z.ZodString;
                         code: z.ZodString;
                     }, z.core.$strip>;
@@ -3079,6 +3116,7 @@ export declare const routes: (({
                     schema: z.ZodObject<{
                         nickname: z.ZodString;
                         avatar: z.ZodNullable<z.ZodNumber>;
+                        client: z.ZodOptional<z.ZodLiteral<"app">>;
                         ticket: z.ZodString;
                         registrationToken: z.ZodString;
                     }, z.core.$strip>;

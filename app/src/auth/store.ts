@@ -16,21 +16,66 @@ export const useAuthStore = create<State>(() => ({
 let pending: ((ok: boolean) => void) | undefined;
 let vault: Awaited<ReturnType<typeof openVault>> | undefined;
 let expiry: ReturnType<typeof setTimeout> | undefined;
+let nextTouch = 0;
+let renewing: string | undefined;
+export function touchLogin(force = false) {
+  const current = useAuthStore.getState().session;
+  if (!current) return;
+  if (current.expiresAt <= Date.now()) {
+    logout();
+    return;
+  }
+  if (
+    !current.token.startsWith("yt1_") ||
+    renewing === current.token ||
+    (!force && Date.now() < nextTouch)
+  )
+    return;
+  renewing = current.token;
+  nextTouch = Date.now() + 60000;
+  void api
+    .renew()
+    .then(({ expiresAt }) => {
+      const session = useAuthStore.getState().session;
+      if (
+        !session ||
+        session.token !== current.token ||
+        expiresAt <= session.expiresAt
+      )
+        return;
+      const updated = { ...session, expiresAt };
+      vault?.set(updated.userId, JSON.stringify(updated));
+      activate(updated);
+      useAuthStore.setState({ session: updated });
+    })
+    .catch(() => {})
+    .finally(() => {
+      if (renewing === current.token) renewing = undefined;
+    });
+}
 function activate(session?: AuthSession) {
+  nextTouch = Date.now() + 3600000;
   clearTimeout(expiry);
   const expire = () => {
     if (!session || useAuthStore.getState().session?.token !== session.token)
       return;
+    if (session.expiresAt > Date.now()) {
+      schedule();
+      return;
+    }
     vault?.clearAll();
     resetViewer();
     closeAuth();
   };
   setToken(session?.token, expire);
-  if (session)
-    expiry = setTimeout(
-      expire,
-      Math.min(2147483647, Math.max(0, session.expiresAt - Date.now())),
-    );
+  function schedule() {
+    if (session)
+      expiry = setTimeout(
+        expire,
+        Math.min(2147483647, Math.max(0, session.expiresAt - Date.now())),
+      );
+  }
+  schedule();
 }
 async function restore() {
   try {
@@ -41,6 +86,7 @@ async function restore() {
       if (session.userId === id && session.expiresAt > Date.now()) {
         activate(session);
         useAuthStore.setState({ session, status: "signedIn" });
+        touchLogin(true);
         return;
       }
       vault.clearAll();

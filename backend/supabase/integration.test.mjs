@@ -115,7 +115,9 @@ test("email registration, Google sign-in, admin isolation and publishing", async
       expires_at: exp,
       access_token:
         "test." +
-        Buffer.from(JSON.stringify({ sub: id, exp })).toString("base64url") +
+        Buffer.from(JSON.stringify({ sub: id, exp, session_id: id })).toString(
+          "base64url",
+        ) +
         ".test",
     };
   }
@@ -202,8 +204,24 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const credentials = await call("auth/verify", proof);
   assert.ok(credentials.ticket);
   await call("auth/verify", proof, null, 400);
-  const form = { ...credentials, nickname: "Reader", avatar: null };
-  const session = S.Session.parse(await call("auth/register", form));
+  const form = {
+    ...credentials,
+    client: "app",
+    nickname: "Reader",
+    avatar: null,
+  };
+  const registered = S.Session.parse(await call("auth/register", form));
+  assert.ok(
+    Math.abs(registered.expiresAt - Date.now() - 30 * 86400000) < 10000,
+  );
+  assert.equal(
+    (await call("auth/me", undefined, registered.token)).userId,
+    reader.user.id,
+  );
+  await call("auth/logout", {}, registered.token);
+  await call("auth/renew", {}, registered.token, 401);
+  // Legacy clients still use a verified JWT for the mixed customer/merchant fixtures.
+  const session = { ...registered, token: reader.access_token };
   await call("auth/register", form, null, 401);
   assert.equal((await call("auth/me", undefined, session.token)).admin, false);
   await call("admin/data", undefined, session.token, 403);
@@ -214,6 +232,47 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     }),
   );
   assert.equal((await call("auth/me", undefined, owner.token)).admin, true);
+  async function shiftExpiry(client, seconds) {
+    const sql = postgres(env.HYPERDRIVE.connectionString, { max: 1 });
+    try {
+      await sql`update trip.login_sessions set expires_at=now()+${seconds}::int*interval '1 second' where client=${client}`;
+    } finally {
+      await sql.end();
+    }
+  }
+  for (const [client, days] of [
+    ["app", 30],
+    ["admin", 7],
+  ]) {
+    const result = await call("auth/google/exchange", {
+      client,
+      code: "approved",
+      verifier: "a".repeat(64),
+    });
+    assert.ok(
+      Math.abs(result.expiresAt - Date.now() - days * 86400000) < 10000,
+    );
+    assert.equal(
+      (await call("auth/me", undefined, result.token)).userId,
+      owner.userId,
+    );
+    await call(
+      "admin/data",
+      undefined,
+      result.token,
+      client === "app" ? 403 : 200,
+    );
+    await shiftExpiry(client, 3600);
+    const renewed = await call("auth/renew", {}, result.token);
+    assert.ok(
+      Math.abs(renewed.expiresAt - Date.now() - days * 86400000) < 10000,
+    );
+    if (client === "app") await shiftExpiry(client, -1);
+    else await call("auth/logout", {}, result.token);
+    await call("auth/me", undefined, result.token, 401);
+    await call("auth/renew", {}, result.token, 401);
+  }
+
   const readAdmin = async () =>
     S.AdminData.parse(await call("admin/data", undefined, owner.token));
   const preview = S.PostDetail.parse(await call("posts/r2-preview"));
@@ -1330,10 +1389,12 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     address: reader.user.email,
   });
   const reviewer = await call("auth/verify", {
+    client: "admin",
     challengeId: challenge2.challengeId,
     code: "123456",
   });
   assert.equal(reviewer.nickname, "Reader");
+  assert.ok(Math.abs(reviewer.expiresAt - Date.now() - 7 * 86400000) < 10000);
   const roster = S.StaffList.parse(await call(staff, undefined, owner.token));
   assert.ok(roster.some((x) => x.email === reader.user.email && x.claimed));
   const limited = await call("admin/data", undefined, reviewer.token);

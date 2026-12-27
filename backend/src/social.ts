@@ -12,7 +12,7 @@ import {
   type Bindings,
   type Ctx,
 } from "./http.ts";
-import { actor, bearer, digest, verifiedExpiry } from "./auth.ts";
+import { actor, bearer, digest, pushExpiry } from "./auth.ts";
 import { userId } from "./feed.ts";
 import { catalog, card } from "./catalog.ts";
 const missing = () => new ApiFailure(404, "NOT_FOUND");
@@ -22,7 +22,7 @@ social.put(route("/api/v1/me/push-device"), async (c) => {
   const user = (await actor(c)).userId;
   const { token, expiresAt } = await body(c, S.PushDevice);
   const hash = await digest(bearer(c));
-  const expiry = Math.min(expiresAt, verifiedExpiry(bearer(c)));
+  const expiry = Math.min(expiresAt, await pushExpiry(c));
   if (!Number.isFinite(expiry)) throw invalid();
   if (expiry <= Date.now()) throw invalid();
   await withDatabase(dbUrl(c), (sql) =>

@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { Platform, StatusBar, View } from "react-native";
+import { AppState, Platform, StatusBar, View } from "react-native";
 import {
   initialWindowMetrics,
   SafeAreaProvider,
@@ -29,7 +29,7 @@ import { ForegroundMessages } from "./ForegroundMessages";
 import { useUI } from "./hooks/useUI";
 import type { Routes } from "./navigation";
 import Auth from "./screens/Auth";
-import { useAuthStore } from "./auth/store";
+import { touchLogin, useAuthStore } from "./auth/store";
 import Launch from "./screens/Launch";
 import Home from "./screens/Home";
 import { SlidePage } from "./components/SlidePage";
@@ -78,6 +78,12 @@ function Shell({
     if (percent && /^\d{1,3}$/.test(percent))
       return downloadStatus(Number(percent), 100);
   });
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") touchLogin(true);
+    });
+    return () => sub.remove();
+  }, []);
   const nav = useNavigationContainerRef<Routes>();
 
   const [navigationReady, setNavigationReady] = useState(false);
@@ -90,6 +96,7 @@ function Shell({
   }, [ready]);
   return (
     <View
+      onTouchStart={() => touchLogin()}
       style={{
         width,
         alignSelf: "center",

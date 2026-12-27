@@ -326,6 +326,11 @@ export const routes = [
     responses: ok(s.Verification),
   }),
   createRoute({
+    method: "post",
+    path: "/api/v1/auth/renew",
+    responses: ok(s.Renewal),
+  }),
+  createRoute({
     method: "get",
     path: "/api/v1/auth/me",
     responses: ok(s.Identity),

@@ -15,19 +15,34 @@ test("reload, temporary auth failure, permission change and revocation", async (
       removeItem: (k) => storage.delete(k),
     },
   });
+  const persisted = new Map();
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      setItem: (k, v) => persisted.set(k, v),
+      getItem: (k) => persisted.get(k) ?? null,
+      removeItem: (k) => persisted.delete(k),
+    },
+  });
   const identity = {
     userId: "owner",
     nickname: "Owner",
     avatar: null,
     admin: true,
   };
-  const session = { ...identity, token: "test", expiresAt: Date.now() + 60000 };
+  const session = {
+    ...identity,
+    token: "yt1_test",
+    expiresAt: Date.now() + 60000,
+  };
   let status = 200;
   let merchant = false;
   t.mock.method(globalThis, "fetch", async (req) => {
     const path = new URL(req.url).pathname;
     if (path.endsWith("/verify")) return Response.json(session);
-    assert.equal(req.headers.get("Authorization"), "Bearer test");
+    assert.equal(req.headers.get("Authorization"), "Bearer yt1_test");
+    if (path.endsWith("/renew"))
+      return Response.json({ expiresAt: Date.now() + 7 * 86400000 });
     if (path.endsWith("/logout")) return Response.json({});
     if (status === 200 && path.endsWith("/data"))
       return Response.json({
@@ -53,7 +68,10 @@ test("reload, temporary auth failure, permission change and revocation", async (
     await api.restore();
   };
   await api.verify("challenge", "123456");
+  assert.equal(persisted.size, 1);
+  storage.clear();
   await reload(200);
+  assert.ok(state().session.expiresAt > Date.now() + 6 * 86400000);
   assert.equal(
     api.queryClient.getQueryData(["admin", "owner"]).identity.userId,
     "owner",
@@ -76,6 +94,7 @@ test("reload, temporary auth failure, permission change and revocation", async (
   await api.client.GET("/api/v1/admin/data");
   assert.equal(state().session, undefined);
   assert.equal(storage.size, 0);
+  assert.equal(persisted.size, 0);
   assert.equal(api.queryClient.getQueryData(["admin", "owner"]), undefined);
   status = 200;
   await api.verify("challenge", "123456");

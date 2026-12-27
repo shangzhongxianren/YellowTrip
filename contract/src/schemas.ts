@@ -355,7 +355,11 @@ export const Challenge = z.object({
   challengeId: Id,
   retryAfter: z.number().int().positive(),
 });
+export const LoginClient = z.enum(["app", "admin"]);
+export type LoginSide = z.infer<typeof LoginClient>;
+export const Renewal = z.object({ expiresAt: z.number().int().positive() });
 export const VerifyCode = z.object({
+  client: LoginClient.optional(),
   challengeId: Id,
   code: z.string().regex(/^\d{6}$/),
 });
@@ -364,6 +368,7 @@ export const Profile = z.object({
   avatar: z.number().int().min(0).max(8).nullable(),
 });
 export const Registration = Profile.extend({
+  client: z.literal("app").optional(),
   ticket: Id,
   registrationToken: Name,
 });
@@ -555,6 +560,7 @@ export const GoogleStart = z.object({
 });
 export const GoogleUrl = z.object({ url });
 export const GoogleExchange = z.object({
+  client: LoginClient.optional(),
   code: z.string().min(1).max(512),
   verifier: z.string().regex(/^[a-zA-Z0-9._~-]{43,128}$/),
 });

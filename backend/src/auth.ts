@@ -92,6 +92,62 @@ async function subject(c: Ctx, token: string) {
     throw unauthorized();
   return user.id;
 }
+const sessionPrefix = "yt1_";
+function deadline(client: S.LoginSide) {
+  return new Date(Date.now() + (client === "admin" ? 7 : 30) * 86400000);
+}
+// Only exchange a Supabase token after verification and completion of login.
+async function issue(c: Ctx, id: string, jwt: string, client: S.LoginSide) {
+  const payload = JSON.parse(
+    atob(jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")),
+  );
+  if (
+    !payload.session_id ||
+    payload.sub !== id ||
+    verifiedExpiry(jwt) <= Date.now()
+  )
+    throw unauthorized();
+  const token = sessionPrefix + crypto.randomUUID() + crypto.randomUUID(),
+    hash = await digest(token),
+    expiry = deadline(client);
+  await withDatabase(dbUrl(c), (sql) =>
+    sql.begin(async (tx) => {
+      await tx`delete from trip.login_sessions where token_hash in (select token_hash from trip.login_sessions where expires_at<=now() order by expires_at limit 100)`;
+      await tx`insert into trip.login_sessions(token_hash,user_id,auth_session,client,expires_at) values(${hash},${id},${payload.session_id},${client},${expiry})`;
+      const [valid] =
+        await tx`select 1 from trip.active_logins where token_hash=${hash}`;
+      if (!valid) throw unauthorized();
+    }),
+  );
+  return { token, expiresAt: expiry.getTime() };
+}
+async function login(c: Ctx) {
+  const hash = await digest(bearer(c));
+  const [row] = await withDatabase(
+    dbUrl(c),
+    (sql) =>
+      sql`select user_id,client,expires_at from trip.active_logins where token_hash=${hash}`,
+  );
+  if (!row) throw unauthorized();
+  return {
+    id: String(row.user_id),
+    client: S.LoginClient.parse(row.client),
+    expiresAt: row.expires_at.getTime() as number,
+    hash,
+  };
+}
+async function authenticated(c: Ctx, admin = false) {
+  const token = bearer(c);
+  if (!token.startsWith(sessionPrefix)) return subject(c, token);
+  const current = await login(c);
+  if (admin && current.client !== "admin") throw forbidden();
+  return current.id;
+}
+export async function pushExpiry(c: Ctx) {
+  return bearer(c).startsWith(sessionPrefix)
+    ? (await login(c)).expiresAt
+    : verifiedExpiry(bearer(c));
+}
 async function profile(c: Ctx, id: string) {
   return withDatabase(dbUrl(c), async (sql) => {
     const [p] = await drizzle(sql)
@@ -131,12 +187,12 @@ async function profile(c: Ctx, id: string) {
   });
 }
 export async function operator(c: Ctx) {
-  const p = await profile(c, await subject(c, bearer(c)));
+  const p = await profile(c, await authenticated(c, true));
   if (!p?.operator) throw forbidden();
   return { ...p.operator, identity: p.identity };
 }
 export async function actor(c: Ctx, admin = false) {
-  const p = await profile(c, await subject(c, bearer(c)));
+  const p = await profile(c, await authenticated(c, admin));
   if (!p || (admin && !p.identity.admin)) throw forbidden();
   return p.identity;
 }
@@ -172,7 +228,7 @@ auth.post(route("/api/v1/auth/code"), async (c) => {
   return c.json(S.Challenge.parse({ challengeId: id, retryAfter: 60 }));
 });
 auth.post(route("/api/v1/auth/verify"), async (c) => {
-  const { challengeId, code } = await body(c, S.VerifyCode);
+  const { challengeId, code, client } = await body(c, S.VerifyCode);
   const [challenge] = await withDatabase(
     dbUrl(c),
     async (sql) => sql`
@@ -201,7 +257,7 @@ auth.post(route("/api/v1/auth/verify"), async (c) => {
       sql`delete from trip.email_challenges where id::text=${challengeId} returning id`,
   );
   if (!consumed.length) throw badCode();
-  return finish(c, response, user.id, token);
+  return finish(c, response, user.id, token, client);
 });
 auth.post(route("/api/v1/auth/google"), async (c) => {
   const { client, challenge } = await body(c, S.GoogleStart);
@@ -221,31 +277,34 @@ auth.post(route("/api/v1/auth/google"), async (c) => {
   return c.json(S.GoogleUrl.parse({ url: url.toString() }));
 });
 auth.post(route("/api/v1/auth/google/exchange"), async (c) => {
-  const { code, verifier } = await body(c, S.GoogleExchange);
+  const { code, verifier, client } = await body(c, S.GoogleExchange);
   const response = await authCall(c.env, "token?grant_type=pkce", {
     auth_code: code,
     code_verifier: verifier,
   });
   const token = response.access_token;
   if (typeof token !== "string") throw unauthorized();
-  return finish(c, response, await subject(c, token), token);
+  return finish(c, response, await subject(c, token), token, client);
 });
 async function finish(
   c: Ctx,
   response: Record<string, unknown>,
   id: string,
   token: string,
+  client?: S.LoginSide,
 ) {
   await withDatabase(dbUrl(c), async (sql) => {
     await sql`select trip.claim_invite(${id})`;
   });
   const p = await profile(c, id);
+  if (client === "admin" && !p?.operator) throw forbidden();
   if (p)
     return c.json(
       S.Session.parse({
         ...p.identity,
-        token,
-        expiresAt: Number(response.expires_at) * 1000,
+        ...(client
+          ? await issue(c, id, token, client)
+          : { token, expiresAt: Number(response.expires_at) * 1000 }),
       }),
     );
   const ticket = crypto.randomUUID(),
@@ -258,6 +317,7 @@ async function finish(
 auth.post(route("/api/v1/auth/register"), async (c) => {
   const {
     registrationToken: token,
+    client,
     ticket,
     nickname,
     avatar,
@@ -283,14 +343,32 @@ auth.post(route("/api/v1/auth/register"), async (c) => {
       if (!saved.length) throw badTicket();
     }),
   );
-  return c.json(session);
+  return c.json(
+    client ? { ...session, ...(await issue(c, id, token, client)) } : session,
+  );
+});
+auth.post(route("/api/v1/auth/renew"), async (c) => {
+  const { id, hash, client } = await login(c);
+  const p = await profile(c, id);
+  if (!p) throw unauthorized();
+  if (client === "admin" && !p.operator) throw forbidden();
+  const expiry = deadline(client);
+  const [row] = await withDatabase(
+    dbUrl(c),
+    (sql) =>
+      sql`update trip.login_sessions set expires_at=greatest(expires_at,${expiry}) where token_hash=${hash} and expires_at>now() returning expires_at`,
+  );
+  if (!row) throw unauthorized();
+  return c.json({ expiresAt: row.expires_at.getTime() });
 });
 auth.get(route("/api/v1/auth/me"), async (c) => c.json(await actor(c)));
 auth.post(route("/api/v1/auth/logout"), async (c) => {
   const hash = await digest(bearer(c));
   await withDatabase(dbUrl(c), async (sql) => {
+    await sql`delete from trip.login_sessions where token_hash=${hash}`;
     await sql`delete from trip.push_devices where session_hash=${hash}`;
   });
-  await authCall(c.env, "logout?scope=local", {}, bearer(c));
+  if (!bearer(c).startsWith(sessionPrefix))
+    await authCall(c.env, "logout?scope=local", {}, bearer(c));
   return c.json({ ok: true });
 });

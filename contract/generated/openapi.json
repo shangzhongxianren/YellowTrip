@@ -8516,6 +8516,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "client": {
+                    "type": "string",
+                    "enum": [
+                      "app",
+                      "admin"
+                    ]
+                  },
                   "code": {
                     "type": "string",
                     "minLength": 1,
@@ -8595,6 +8602,61 @@
                         "registrationToken"
                       ]
                     }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/renew": {
+      "post": {
+        "operationId": "post_auth_renew",
+        "responses": {
+          "200": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "expiresAt": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "expiresAt"
                   ]
                 }
               }
@@ -8891,6 +8953,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "client": {
+                    "type": "string",
+                    "enum": [
+                      "app",
+                      "admin"
+                    ]
+                  },
                   "challengeId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -9029,6 +9098,12 @@
                     ],
                     "minimum": 0,
                     "maximum": 8
+                  },
+                  "client": {
+                    "type": "string",
+                    "enum": [
+                      "app"
+                    ]
                   },
                   "ticket": {
                     "type": "string",

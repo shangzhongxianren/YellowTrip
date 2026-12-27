@@ -190,6 +190,7 @@ export const api = {
       }),
       S.ProductDetail,
     ),
+  renew: () => parse(client.POST("/api/v1/auth/renew"), S.Renewal),
   me: () => parse(client.GET("/api/v1/auth/me"), S.Identity),
   logout: (access: string) =>
     parse(
@@ -207,7 +208,9 @@ export const api = {
     ),
   exchange: (code: string, verifier: string) =>
     parse(
-      client.POST("/api/v1/auth/google/exchange", { body: { code, verifier } }),
+      client.POST("/api/v1/auth/google/exchange", {
+        body: { client: "app", code, verifier },
+      }),
       S.Verification,
     ),
   code: (body: S.Account) =>
@@ -218,7 +221,7 @@ export const api = {
   verify: (challengeId: string, code: string) =>
     parse(
       client.POST("/api/v1/auth/verify", {
-        body: S.VerifyCode.parse({ challengeId, code }),
+        body: S.VerifyCode.parse({ client: "app", challengeId, code }),
       }),
       S.Verification,
     ),
@@ -231,6 +234,7 @@ export const api = {
     parse(
       client.POST("/api/v1/auth/register", {
         body: S.Registration.parse({
+          client: "app",
           ticket,
           nickname,
           avatar,
