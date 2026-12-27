@@ -155,7 +155,7 @@ export default function PostDetail(
       scrollEventThrottle={16}
       onLayout={isVideo ? undefined : videos.onLayout}
       data={p ? comments.rows : []}
-      estimatedItemSize={116}
+      estimatedItemSize={86}
       keyExtractor={(x) => x.id}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -189,7 +189,7 @@ export default function PostDetail(
           return (
             <View
               style={{
-                paddingLeft: 56,
+                paddingLeft: 48,
                 flexDirection: "row",
                 alignItems: "center",
                 flexWrap: "wrap",

@@ -8,7 +8,7 @@ import { postKey } from "../../../queries/useReaction";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import { useTripNav } from "../../../navigation";
-import { Tap, Avatar, Label, IconButton, Button } from "../../../components";
+import { Tap, Avatar, Label, IconButton } from "../../../components";
 import { useUI } from "../../../hooks/useUI";
 import type { Reply } from "@yellow-trip/contract/schemas";
 export function CommentRow({
@@ -84,22 +84,28 @@ export function CommentRow({
   );
   return (
     <View
-      className="flex-row gap-2 pr-4 pt-1"
+      className="flex-row"
       style={{
-        paddingLeft: item.rootId ? 56 : 16,
+        paddingLeft: item.rootId ? 48 : 12,
+        paddingRight: 8,
+        gap: 6,
+        paddingBottom: 3,
         borderTopWidth: item.rootId ? 0 : 1,
         borderColor: c.line,
       }}
     >
       <Tap
         onPress={() => nav.push("Person", { userId: item.author.id })}
-        className="pt-2"
+        style={{ paddingTop: item.rootId ? 11 : 7 }}
       >
-        <Avatar uri={item.author.avatarUrl} size={item.rootId ? 25 : 34} />
+        <Avatar uri={item.author.avatarUrl} size={item.rootId ? 22 : 30} />
       </Tap>
       <View className="flex-1">
-        <View className="flex-row items-center gap-2">
-          <Label bold muted lines={1} style={{ flexShrink: 1 }}>
+        <View
+          className="flex-row items-center"
+          style={{ gap: 4, marginBottom: -10 }}
+        >
+          <Label size={13} bold muted lines={1} style={{ flexShrink: 1 }}>
             {item.author.nickname}
           </Label>
           {item.author.id === authorId && (
@@ -117,7 +123,7 @@ export function CommentRow({
               disabled={remove.isPending || like.isPending}
               onPress={confirmDelete}
               style={{
-                width: 36,
+                width: 40,
                 height: 44,
                 alignItems: "center",
                 justifyContent: "center",
@@ -140,7 +146,7 @@ export function CommentRow({
             }}
           />
         </View>
-        <Label size={15}>
+        <Label size={item.rootId ? 14 : 15} style={{ paddingRight: 4 }}>
           {item.replyTo && item.replyTo.commentId !== item.rootId
             ? "回复 " + item.replyTo.nickname + "："
             : ""}
@@ -151,12 +157,24 @@ export function CommentRow({
           )}
         </Label>
         <CommentMedia item={item} reply={!!item.rootId} />
-        <View className="flex-row items-center flex-wrap">
+        <View
+          className="flex-row items-center"
+          style={{ minHeight: 28, gap: 10 }}
+        >
           <Label muted size={12}>
             {item.createdAt.slice(5, 10)}
           </Label>
           {item.viewer.canReply && (
-            <Button label="回复" size="sm" variant="text" onPress={compose} />
+            <Tap
+              accessibilityLabel="回复"
+              onPress={compose}
+              hitSlop={{ top: 6, bottom: 6 }}
+              style={{ minHeight: 28, minWidth: 44, justifyContent: "center" }}
+            >
+              <Label size={12} bold>
+                回复
+              </Label>
+            </Tap>
           )}
         </View>
       </View>

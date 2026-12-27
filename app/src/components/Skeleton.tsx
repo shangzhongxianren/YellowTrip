@@ -32,21 +32,21 @@ export function Skeleton({
   );
 }
 export function CommentSkeleton({ reply = false }: { reply?: boolean }) {
-  const size = reply ? 25 : 34;
+  const size = reply ? 22 : 30;
   return (
     <View
-      className="flex-row gap-2 pr-4 pt-1"
-      style={{ paddingLeft: reply ? 0 : 16, minHeight: 88 }}
+      className="flex-row pr-3"
+      style={{ paddingLeft: reply ? 0 : 12, gap: 6, minHeight: 86 }}
     >
       <Skeleton
         style={{
           width: size,
           height: size,
-          marginTop: 8,
+          marginTop: reply ? 11 : 7,
           borderRadius: size / 2,
         }}
       />
-      <View className="flex-1 gap-3 pt-3">
+      <View className="flex-1 gap-2 pt-3">
         <Skeleton style={{ height: 14, width: "32%" }} />
         <Skeleton style={{ height: 16, width: "92%" }} />
         <Skeleton style={{ height: 11, width: "48%" }} />
