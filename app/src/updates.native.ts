@@ -30,7 +30,6 @@ async function synchronize(report: Report) {
     return "ready" as const;
   }
   const status = CodePush.SyncStatus;
-  report({ message: "正在检查更新" });
   const result = await CodePush.sync(
     {
       // Stage both kinds first. The launch gate requests the reload only
@@ -40,8 +39,7 @@ async function synchronize(report: Report) {
     },
     (phase) => {
       if (phase === status.DOWNLOADING_PACKAGE) report(downloadStatus(0, 0));
-      if (phase === status.INSTALLING_UPDATE)
-        report({ message: "正在安装更新", phase: "install" });
+      if (phase === status.INSTALLING_UPDATE) report({ percent: 100 });
     },
     ({ receivedBytes, totalBytes }) =>
       report(downloadStatus(receivedBytes, totalBytes)),
@@ -58,9 +56,6 @@ async function synchronize(report: Report) {
       if (stillLaunching()) CodePush.restartApp(true);
       else releaseLaunchOverlay();
     };
-  } else if (result === status.UP_TO_DATE) {
-    return "ready" as const;
-  } else {
-    report({ message: "继续使用当前版本" });
   }
+  return "ready" as const;
 }

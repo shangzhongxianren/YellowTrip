@@ -16,7 +16,7 @@ test("dev only references platform-specific Staging keys", () => {
 
 test("OTA progress handles missing totals and clamps percentages", () => {
   assert.equal(downloadStatus(64, 100).percent, 64);
-  assert.equal(downloadStatus(1, 0).percent, undefined);
+  assert.equal(downloadStatus(1, 0).percent, 0);
   assert.equal(downloadStatus(150, 100).percent, 100);
 });
 
@@ -29,13 +29,13 @@ test("slow OTA exits once and ignores later callbacks", (t) => {
       report = cb;
       return new Promise(() => {});
     },
-    (s) => events.push(s.message),
+    (s) => events.push(s.percent),
     () => events.push("home"),
   );
-  report({ message: "checking" });
+  assert.deepEqual(events, []);
   t.mock.timers.tick(8000);
-  report({ message: "late" });
-  assert.deepEqual(events, ["checking", "home"]);
+  report(downloadStatus(1, 2));
+  assert.deepEqual(events, ["home"]);
 });
 
 test("disabled OTA skips the wait and offline errors allow startup", async (t) => {
@@ -46,12 +46,11 @@ test("disabled OTA skips the wait and offline errors allow startup", async (t) =
   assert.deepEqual(events, ["home"]);
   startLaunchUpdate(
     () => Promise.reject(Error("offline")),
-    (s) => events.push(s.message),
+    (s) => events.push(s.percent),
     finish,
   );
   await new Promise((resolve) => setImmediate(resolve));
-  t.mock.timers.tick(650);
-  assert.deepEqual(events, ["home", "更新暂不可用，继续使用当前版本", "home"]);
+  assert.deepEqual(events, ["home", "home"]);
 });
 
 test("ready runtime shows the mounted home without a second status delay", async () => {
@@ -94,22 +93,17 @@ test("an active download can outlast the check and reloads before home", async (
       progress = report;
       return pending.promise;
     },
-    (s) => events.push(s.message),
+    (s) => events.push(s.percent),
     () => events.push("home"),
   );
   t.mock.timers.tick(7000);
   progress(downloadStatus(1, 2));
   t.mock.timers.tick(12000);
-  progress({ message: "正在安装更新", phase: "install" });
+  progress({ percent: 100 });
   pending.resolve(() => events.push("reload"));
   await new Promise((resolve) => setImmediate(resolve));
   t.mock.timers.tick(650);
-  assert.deepEqual(events, [
-    "正在下载更新",
-    "正在安装更新",
-    "正在启用最新版本",
-    "reload",
-  ]);
+  assert.deepEqual(events, [50, 100, 100, "reload"]);
   t.mock.timers.tick(4350);
   assert.equal(events.at(-1), "home");
 });

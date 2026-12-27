@@ -1,6 +1,6 @@
 import React from "react";
 import Animated, { FadeOut } from "react-native-reanimated";
-import { View, StyleSheet, Text, ActivityIndicator } from "react-native";
+import { View, StyleSheet } from "react-native";
 import type { UpdateStatus } from "../../ota";
 import { SvgXml } from "react-native-svg";
 import { artwork } from "../../artwork";
@@ -69,52 +69,26 @@ export default function Launch({
       {status && (
         <View
           testID="ota-status"
+          accessibilityRole="progressbar"
+          accessibilityLabel="加载进度"
+          accessibilityValue={{ min: 0, max: 100, now: status.percent }}
           style={{
             position: "absolute",
             top: height * 0.54,
-            alignItems: "center",
-            gap: 10,
+            width: 176 * scale,
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: c.line,
+            overflow: "hidden",
           }}
         >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            {status.percent === undefined &&
-              status.message.startsWith("正在") && (
-                <ActivityIndicator size="small" color={c.gold} />
-              )}
-            <Text
-              accessibilityLiveRegion="polite"
-              style={{
-                color: c.sub,
-                fontSize: 13,
-                fontVariant: ["tabular-nums"],
-              }}
-            >
-              {status.message}
-              {status.percent !== undefined ? `  ${status.percent}%` : ""}
-            </Text>
-          </View>
-          {status.percent !== undefined && (
-            <View
-              accessibilityRole="progressbar"
-              accessibilityLabel="更新下载进度"
-              accessibilityValue={{ min: 0, max: 100, now: status.percent }}
-              style={{
-                width: 176 * scale,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: c.line,
-                overflow: "hidden",
-              }}
-            >
-              <View
-                style={{
-                  width: `${status.percent}%`,
-                  height: "100%",
-                  backgroundColor: yellow,
-                }}
-              />
-            </View>
-          )}
+          <View
+            style={{
+              width: `${status.percent}%`,
+              height: "100%",
+              backgroundColor: yellow,
+            }}
+          />
         </View>
       )}
     </Animated.View>

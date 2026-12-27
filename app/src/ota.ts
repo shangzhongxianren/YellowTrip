@@ -1,16 +1,12 @@
-export type UpdateStatus = {
-  message: string;
-  percent?: number;
-  phase?: "download" | "install";
-};
+export type UpdateStatus = { percent: number };
 export type Report = (status: UpdateStatus) => void;
 
 export function downloadStatus(received: number, total: number): UpdateStatus {
   const percent =
     total > 0 && Number.isFinite(received / total)
       ? Math.min(100, Math.max(0, Math.floor((received / total) * 100)))
-      : undefined;
-  return { message: "正在下载更新", percent, phase: "download" };
+      : 0;
+  return { percent };
 }
 
 // Only the launch screen may reload JS. A slow sync can finish in the
@@ -42,7 +38,7 @@ export function startLaunchUpdate(
   };
   const report: Report = (status) => {
     if (closed) return;
-    if (status.phase) wait(15000);
+    wait(15000);
     render(status);
   };
   const limit = setTimeout(done, 60000);
@@ -53,20 +49,12 @@ export function startLaunchUpdate(
     void task
       .then((reload) => {
         if (closed) return;
-        if (reload === "ready") return done();
-        if (!reload) {
-          wait(650);
-          return;
-        }
+        if (typeof reload !== "function") return done();
         clearTimeout(limit);
-        render({ message: "正在启用最新版本" });
+        render({ percent: 100 });
         wait(5000); // Fall through if the native runtime cannot reload.
         return reload(() => !closed);
       })
-      .catch(() => {
-        if (closed) return;
-        render({ message: "更新暂不可用，继续使用当前版本" });
-        wait(650);
-      });
+      .catch(done);
   return close;
 }
