@@ -335,9 +335,10 @@ export const creditMerchant = (body: ReturnType<typeof S.Credit.parse>) =>
   parse(client.POST("/api/v1/admin/credits", { body }), S.Receipt);
 export const promote = (body: S.Promotion) =>
   parse(client.POST("/api/v1/admin/campaigns", { body }), S.Success);
-export async function uploadMedia(file: File) {
+export async function uploadMedia(file: File, poster?: Blob) {
   const form = new FormData();
   form.set("file", file);
+  if (poster) form.set("poster", poster, "poster.jpg");
   return parse(
     client.POST("/api/v1/admin/media", {
       body: { file: file.name },

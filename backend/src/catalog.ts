@@ -21,7 +21,6 @@ export type Row = Feature & {
   place: string;
   maps: string;
   video: boolean;
-  video_cover?: string | null;
   blocks: S.ArticleDraft["blocks"];
   lat: number | null;
   lng: number | null;
@@ -94,7 +93,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
   case when i.saved and i.saved_at>now()-interval '30 days' then 5 else 0 end) points
  from trip.interactions i join trip.articles p on p.id=i.post_id left join trip.shops s on s.id=p.shop_id
  where i.user_id=${user} and (i.viewed_at>now()-interval '30 days' or (i.liked and i.liked_at>now()-interval '30 days') or (i.saved and i.saved_at>now()-interval '30 days')) group by 1)
- select a.*,case when a.video then (select design->>'cover' from trip.storefronts where shop_id=a.shop_id) end video_cover,array_to_json(coalesce(pl.topics,'{}'::text[])) topics,ap.avatar_url,coalesce(pl.official,false) official,pl.channel_id "channelId",pl.category_id "categoryId",coalesce(pl.recommended,true) recommended,pl.author_rating::float8 "authorRating",
+ select a.*,array_to_json(coalesce(pl.topics,'{}'::text[])) topics,ap.avatar_url,coalesce(pl.official,false) official,pl.channel_id "channelId",pl.category_id "categoryId",coalesce(pl.recommended,true) recommended,pl.author_rating::float8 "authorRating",
  ${q.detailId ? sql`case when a.id=${q.detailId} then (select round(avg(m.score),1)::float8 from trip.item_comments m join trip.profiles u on u.id=m.user_id and u.enabled where m.shop_id=a.shop_id and m.section_id='') end` : sql`null`} rating,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
  to_char(a.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') "publishedAt",
  round(gis.st_distance(a.point,${point}))::int "distanceM",
@@ -170,13 +169,27 @@ function media(a: Row) {
     width: b.width ?? 800,
     height: b.height ?? 800,
   });
-  const cover = image(
-    a.blocks.find((b) => b.type === "image") ?? {
-      type: "image",
-      value: a.video_cover || fallback,
-    },
-    "cover",
-  );
+  const poster = (b: S.ArticleDraft["blocks"][number]) =>
+    image(
+      {
+        ...b,
+        value:
+          b.value === "https://media-dev.mewpupu.com/sample.mp4"
+            ? "https://yellow-trip-admin-dev.pages.dev/sample.v1.poster.jpg"
+            : b.value.replace(/\.mp4$/i, ".v1.poster.jpg"),
+      },
+      "cover",
+    );
+  const clip = a.video && a.blocks.find((b) => b.type === "video");
+  const cover = clip
+    ? poster(clip)
+    : image(
+        a.blocks.find((b) => b.type === "image") ?? {
+          type: "image",
+          value: fallback,
+        },
+        "cover",
+      );
   return {
     cover,
     items: a.blocks
@@ -188,7 +201,7 @@ function media(a: Row) {
               ...image(b, "m" + i),
               kind: "video",
               durationMs: b.durationMs,
-              poster: cover,
+              poster: poster(b),
             },
       ),
   };

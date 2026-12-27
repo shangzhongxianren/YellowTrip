@@ -43,14 +43,14 @@ export async function upload(
   review = false,
 ) {
   if (
-    Number(c.req.header("content-length") ?? 0) > (review ? 5244928 : 52430848)
+    Number(c.req.header("content-length") ?? 0) > (review ? 5244928 : 53479424)
   )
     throw invalid();
-  const file = (
-    await c.req.formData().catch(() => {
-      throw invalid();
-    })
-  ).get("file");
+  const form = await c.req.formData().catch(() => {
+    throw invalid();
+  });
+  const file = form.get("file"),
+    poster = form.get("poster");
   if (
     !file ||
     typeof file === "string" ||
@@ -71,12 +71,23 @@ export async function upload(
             : "";
   if (!ext || ((shopId || review) && (ext === "mp4" || file.size > 5242880)))
     throw invalid();
+  if (
+    poster !== null &&
+    (ext !== "mp4" ||
+      typeof poster === "string" ||
+      poster.size < 16 ||
+      poster.size > 1048576 ||
+      new DataView(await poster.slice(0, 2).arrayBuffer()).getUint16(0) !==
+        0xffd8)
+  )
+    throw invalid();
   const ms = ext === "mp4" ? await duration(file) : undefined;
   const bucket = c.env.MEDIA,
     origin = c.env.MEDIA_CDN;
   if (!bucket || !origin || !/^https:\/\/[a-z0-9.-]+$/.test(origin))
     throw new ApiFailure(503, "STORAGE");
   const key = "trip-media/" + crypto.randomUUID() + "." + ext;
+  const posterKey = key.slice(0, -4) + ".v1.poster.jpg";
   const url = origin + "/" + key;
   const contentType =
     ext === "mp4" ? "video/mp4" : "image/" + (ext === "jpg" ? "jpeg" : ext);
@@ -91,10 +102,18 @@ export async function upload(
     throw new ApiFailure(503, "STORAGE");
   }
   try {
+    if (poster)
+      await bucket.put(posterKey, poster.stream(), {
+        httpMetadata: {
+          contentType: "image/jpeg",
+          cacheControl: "public,max-age=31536000,immutable",
+        },
+      });
     await withDatabase(dbUrl(c), async (sql) => {
       await sql`insert into trip.media(url,duration_ms,operator,shop_id) values(${url},${ms ?? null},${adminId},${shopId ?? null})`;
     });
   } catch (error) {
+    if (poster) await bucket.delete(posterKey).catch(() => {});
     await bucket.delete(key).catch(() => {});
     throw error;
   }

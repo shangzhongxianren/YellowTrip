@@ -3490,6 +3490,8 @@ export interface operations {
                 "multipart/form-data": {
                     /** Format: binary */
                     file: string;
+                    /** Format: binary */
+                    poster?: string;
                 };
             };
         };

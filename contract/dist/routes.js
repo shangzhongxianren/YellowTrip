@@ -322,6 +322,7 @@ exports.routes = [
                     "multipart/form-data": {
                         schema: zod_openapi_1.z.object({
                             file: zod_openapi_1.z.string().openapi({ format: "binary" }),
+                            poster: zod_openapi_1.z.string().openapi({ format: "binary" }).optional(),
                         }),
                     },
                 },

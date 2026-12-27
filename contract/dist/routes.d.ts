@@ -2630,6 +2630,7 @@ export declare const routes: (({
                 "multipart/form-data": {
                     schema: z.ZodObject<{
                         file: z.ZodString;
+                        poster: z.ZodOptional<z.ZodString>;
                     }, z.core.$strip>;
                 };
             };

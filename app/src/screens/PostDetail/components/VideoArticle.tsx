@@ -262,7 +262,7 @@ export function VideoArticle({
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, styles.center]}
           >
-            <View style={{ width: "100%", aspectRatio: 1 }}>
+            <View style={{ width, height: aspect < 1 ? available : fitHeight }}>
               <Photo uri={post.cover.url} />
             </View>
           </View>

@@ -18,7 +18,15 @@ export function useCoverTransition(
   header: number,
 ) {
   const { origin, post } = route.params;
-  const { width } = useUI();
+  const { width, height } = useUI();
+  const [viewport, measureViewport] = React.useState(height);
+  const aspect = post.cover.width / post.cover.height;
+  const targetHeight = post.video
+    ? aspect < 1
+      ? viewport
+      : Math.min(viewport, width / aspect)
+    : width;
+  const top = post.video ? (viewport - targetHeight) / 2 : header;
   const reduced = useReducedMotion();
   const moving = useSharedValue(
     !reduced && origin.width > 0 && origin.height > 0,
@@ -41,11 +49,12 @@ export function useCoverTransition(
     const k = 1 - progress.value,
       r = frame.value;
     const w = width + (r.width - width) * k,
-      h = width + (r.height - width) * k;
+      h = targetHeight + (r.height - targetHeight) * k;
+    const scale = Math.max(w / width, h / targetHeight);
     return {
       transform: [
-        { scaleX: Math.max(w, h) / Math.max(1, w) },
-        { scaleY: Math.max(w, h) / Math.max(1, h) },
+        { scaleX: (scale * width) / Math.max(1, w) },
+        { scaleY: (scale * targetHeight) / Math.max(1, h) },
       ],
     };
   });
@@ -57,14 +66,14 @@ export function useCoverTransition(
       overflow: "hidden",
       opacity: moving.value ? 1 : 0,
       width,
-      height: width,
-      top: header,
+      height: targetHeight,
+      top,
       left: 0,
       transform: [
         { translateX: (r.x + (r.width - width) / 2) * (1 - t) },
-        { translateY: (r.y - header + (r.height - width) / 2) * (1 - t) },
+        { translateY: (r.y - top + (r.height - targetHeight) / 2) * (1 - t) },
         { scaleX: 1 + (r.width / width - 1) * (1 - t) },
-        { scaleY: 1 + (r.height / width - 1) * (1 - t) },
+        { scaleY: 1 + (r.height / targetHeight - 1) * (1 - t) },
       ],
       borderRadius: (9 * (1 - t) * width) / Math.max(1, r.width),
     };
@@ -74,14 +83,19 @@ export function useCoverTransition(
       if (exiting.current) return;
       progress.value = withTiming(
         1,
-        { duration: 260, easing: Easing.inOut(Easing.cubic) },
+        {
+          duration: 260,
+          easing: post.video
+            ? Easing.bezier(0.2, 0.75, 0.25, 1)
+            : Easing.inOut(Easing.cubic),
+        },
         (done) => {
           if (done) moving.value = false;
         },
       );
     });
     return () => cancelAnimationFrame(raf);
-  }, [progress, moving]);
+  }, [progress, moving, post.video]);
   React.useEffect(
     () =>
       navigation.addListener("beforeRemove", (e) => {
@@ -153,5 +167,13 @@ export function useCoverTransition(
       route.params.sourceKey,
     ],
   );
-  return { mediaStyle, sheet, cover, photo, content };
+  return {
+    measureViewport,
+    targetHeight,
+    mediaStyle,
+    sheet,
+    cover,
+    photo,
+    content,
+  };
 }

@@ -287,6 +287,7 @@ export const routes = [
           "multipart/form-data": {
             schema: z.object({
               file: z.string().openapi({ format: "binary" }),
+              poster: z.string().openapi({ format: "binary" }).optional(),
             }),
           },
         },

@@ -45,10 +45,15 @@ export default function PostDetail(
   const { c, width, fontScale } = useUI(),
     header = Math.max(48, Math.ceil(34 * fontScale + 10)),
     insets = useSafeAreaInsets();
-  const { mediaStyle, sheet, cover, photo, content } = useCoverTransition(
-    props,
-    header,
-  );
+  const {
+    measureViewport,
+    targetHeight,
+    mediaStyle,
+    sheet,
+    cover,
+    photo,
+    content,
+  } = useCoverTransition(props, header);
   const cache = useQueryClient();
   const point = usePosition((s) => s.point),
     uid = useAuthStore((s) => s.session?.userId),
@@ -250,74 +255,76 @@ export default function PostDetail(
   if (isVideo) {
     const clip = p?.media.find((m) => m.kind === "video");
     return (
-      <View className="flex-1">
+      <View
+        className="flex-1"
+        onLayout={(e) => measureViewport(e.nativeEvent.layout.height)}
+      >
         <Animated.View style={[{ flex: 1, backgroundColor: "black" }, sheet]}>
-          <PrepareVideo
-            url={
-              clip?.url ??
-              (!p && !detail.isError ? post.preview?.videoUrl : undefined)
-            }
-          >
-            {(playback) =>
-              p && clip ? (
-                <VideoArticle
-                  playback={playback}
-                  onOpenComments={() => setOpened(true)}
-                  post={p}
-                  clip={clip}
-                  focused={focused}
-                  uid={uid}
-                  back={back}
-                  share={share}
-                  follow={async () => {
-                    if (!follow.isPending && (await guard())) follow.mutate();
-                  }}
-                  like={async () => {
-                    if (!like.isPending && (await guard()))
-                      like.mutate(!p.viewer.liked);
-                  }}
-                  save={async () => {
-                    if (!save.isPending && (await guard()))
-                      save.mutate(!p.viewer.saved);
-                  }}
-                  sort={comments.sort}
-                  changeSort={comments.changeSort}
-                  compose={() => compose()}
-                >
-                  {commentList}
-                </VideoArticle>
-              ) : (
-                <View className="flex-1 items-center justify-center">
-                  <View
-                    style={{
-                      width,
-                      height: width,
-                      position: "absolute",
-                      opacity: 0.65,
+          <Animated.View style={[StyleSheet.absoluteFill, content]}>
+            <PrepareVideo
+              url={
+                clip?.url ??
+                (!p && !detail.isError ? post.preview?.videoUrl : undefined)
+              }
+            >
+              {(playback) =>
+                p && clip ? (
+                  <VideoArticle
+                    playback={playback}
+                    onOpenComments={() => setOpened(true)}
+                    post={p}
+                    clip={clip}
+                    focused={focused}
+                    uid={uid}
+                    back={back}
+                    share={share}
+                    follow={async () => {
+                      if (!follow.isPending && (await guard())) follow.mutate();
                     }}
+                    like={async () => {
+                      if (!like.isPending && (await guard()))
+                        like.mutate(!p.viewer.liked);
+                    }}
+                    save={async () => {
+                      if (!save.isPending && (await guard()))
+                        save.mutate(!p.viewer.saved);
+                    }}
+                    sort={comments.sort}
+                    changeSort={comments.changeSort}
+                    compose={() => compose()}
                   >
-                    <Photo uri={post.cover.url} />
+                    {commentList}
+                  </VideoArticle>
+                ) : (
+                  <View className="flex-1 items-center justify-center">
+                    <View
+                      style={{
+                        width,
+                        height: targetHeight,
+                        position: "absolute",
+                      }}
+                    >
+                      <Photo uri={post.cover.url} />
+                    </View>
+                    <Tap
+                      className="absolute left-3 p-2"
+                      style={{ top: insets.top + 12 }}
+                      accessibilityLabel="返回"
+                      onPress={back}
+                    >
+                      <Icon name="back" color="white" />
+                    </Tap>
+                    {detail.isError || p ? (
+                      <Button
+                        label="重新加载视频"
+                        onPress={() => detail.refetch()}
+                      />
+                    ) : null}
                   </View>
-                  <Tap
-                    className="absolute left-3 p-2"
-                    style={{ top: insets.top + 12 }}
-                    accessibilityLabel="返回"
-                    onPress={back}
-                  >
-                    <Icon name="back" color="white" />
-                  </Tap>
-                  {detail.isError || p ? (
-                    <Button
-                      label="重新加载视频"
-                      onPress={() => detail.refetch()}
-                    />
-                  ) : (
-                    <Label color="#FFFFFFAA">视频加载中…</Label>
-                  )}
-                </View>
-              )
-            }
-          </PrepareVideo>
+                )
+              }
+            </PrepareVideo>
+          </Animated.View>
         </Animated.View>
         {transitionCover}
       </View>
