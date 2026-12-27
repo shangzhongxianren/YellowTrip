@@ -5079,6 +5079,7 @@ export interface operations {
     get_me_chats: {
         parameters: {
             query?: {
+                image?: string;
                 listen?: "1";
                 id?: string;
                 before?: string;
@@ -5096,6 +5097,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        imageData?: string;
                         /** Format: uuid */
                         ticket?: string;
                         threads: {
@@ -5110,6 +5112,7 @@ export interface operations {
                             unread: number;
                         }[];
                         lines: {
+                            hasImage?: boolean;
                             /** Format: uuid */
                             id: string;
                             staff: boolean;
@@ -5157,6 +5160,14 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @enum {string} */
+                    type: "image";
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    key: string;
+                    jpeg: string;
+                } | {
                     /** @enum {string} */
                     type: "open";
                     shopId: string;
@@ -5217,6 +5228,7 @@ export interface operations {
     get_admin_chats: {
         parameters: {
             query?: {
+                image?: string;
                 listen?: "1";
                 id?: string;
                 before?: string;
@@ -5234,6 +5246,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        imageData?: string;
                         /** Format: uuid */
                         ticket?: string;
                         threads: {
@@ -5248,6 +5261,7 @@ export interface operations {
                             unread: number;
                         }[];
                         lines: {
+                            hasImage?: boolean;
                             /** Format: uuid */
                             id: string;
                             staff: boolean;
@@ -5295,6 +5309,14 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @enum {string} */
+                    type: "image";
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: uuid */
+                    key: string;
+                    jpeg: string;
+                } | {
                     /** @enum {string} */
                     type: "open";
                     shopId: string;

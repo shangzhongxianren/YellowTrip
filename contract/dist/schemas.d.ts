@@ -1881,11 +1881,17 @@ export declare const Metric: z.ZodObject<{
 }, z.core.$strip>;
 export { channelPath, watchChats } from "./chat-events";
 export declare const ChatQuery: z.ZodObject<{
+    image: z.ZodOptional<z.ZodUUID>;
     listen: z.ZodOptional<z.ZodLiteral<"1">>;
     id: z.ZodOptional<z.ZodUUID>;
     before: z.ZodOptional<z.ZodUUID>;
 }, z.core.$strip>;
 export declare const ChatAction: z.ZodDiscriminatedUnion<[z.ZodObject<{
+    type: z.ZodLiteral<"image">;
+    id: z.ZodUUID;
+    key: z.ZodUUID;
+    jpeg: z.ZodString;
+}, z.core.$strict>, z.ZodObject<{
     type: z.ZodLiteral<"open">;
     shopId: z.ZodString;
 }, z.core.$strict>, z.ZodObject<{
@@ -1914,6 +1920,7 @@ export declare const ChatThread: z.ZodObject<{
     unread: z.ZodNumber;
 }, z.core.$strip>;
 export declare const ChatLine: z.ZodObject<{
+    hasImage: z.ZodOptional<z.ZodBoolean>;
     id: z.ZodUUID;
     staff: z.ZodBoolean;
     text: z.ZodString;
@@ -1937,6 +1944,7 @@ export declare const ChatLine: z.ZodObject<{
     created: z.ZodString;
 }, z.core.$strip>;
 export declare const Chats: z.ZodObject<{
+    imageData: z.ZodOptional<z.ZodString>;
     ticket: z.ZodOptional<z.ZodUUID>;
     threads: z.ZodArray<z.ZodObject<{
         id: z.ZodUUID;
@@ -1949,6 +1957,7 @@ export declare const Chats: z.ZodObject<{
         unread: z.ZodNumber;
     }, z.core.$strip>>;
     lines: z.ZodArray<z.ZodObject<{
+        hasImage: z.ZodOptional<z.ZodBoolean>;
         id: z.ZodUUID;
         staff: z.ZodBoolean;
         text: z.ZodString;

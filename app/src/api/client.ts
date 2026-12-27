@@ -62,9 +62,11 @@ export const api = {
             S.Chats,
           )
         ).ticket,
-  chats: (id?: string, before?: string) =>
+  chats: (id?: string, before?: string, image?: string) =>
     parse(
-      client.GET("/api/v1/me/chats", { params: { query: { id, before } } }),
+      client.GET("/api/v1/me/chats", {
+        params: { query: { id, before, image } },
+      }),
       S.Chats,
     ),
   chat: (body: S.ChatCommand) =>

@@ -229,9 +229,14 @@ export function Secondary({ tab }: { tab: number }) {
                   logout();
                   cache.removeQueries({
                     predicate: (q) =>
-                      ["chat", "chats", "unread", "messages", "saved"].includes(
-                        String(q.queryKey[0]),
-                      ),
+                      [
+                        "chat-image",
+                        "chat",
+                        "chats",
+                        "unread",
+                        "messages",
+                        "saved",
+                      ].includes(String(q.queryKey[0])),
                   });
                   void cache.resetQueries();
                 }}

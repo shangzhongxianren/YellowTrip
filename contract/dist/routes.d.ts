@@ -4042,6 +4042,7 @@ export declare const routes: (({
     path: "/api/v1/me/chats";
     request: {
         query: z.ZodObject<{
+            image: z.ZodOptional<z.ZodUUID>;
             listen: z.ZodOptional<z.ZodLiteral<"1">>;
             id: z.ZodOptional<z.ZodUUID>;
             before: z.ZodOptional<z.ZodUUID>;
@@ -4052,6 +4053,7 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        imageData: z.ZodOptional<z.ZodString>;
                         ticket: z.ZodOptional<z.ZodUUID>;
                         threads: z.ZodArray<z.ZodObject<{
                             id: z.ZodUUID;
@@ -4064,6 +4066,7 @@ export declare const routes: (({
                             unread: z.ZodNumber;
                         }, z.core.$strip>>;
                         lines: z.ZodArray<z.ZodObject<{
+                            hasImage: z.ZodOptional<z.ZodBoolean>;
                             id: z.ZodUUID;
                             staff: z.ZodBoolean;
                             text: z.ZodString;
@@ -4116,6 +4119,11 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodDiscriminatedUnion<[z.ZodObject<{
+                        type: z.ZodLiteral<"image">;
+                        id: z.ZodUUID;
+                        key: z.ZodUUID;
+                        jpeg: z.ZodString;
+                    }, z.core.$strict>, z.ZodObject<{
                         type: z.ZodLiteral<"open">;
                         shopId: z.ZodString;
                     }, z.core.$strict>, z.ZodObject<{
@@ -4169,6 +4177,7 @@ export declare const routes: (({
     path: "/api/v1/admin/chats";
     request: {
         query: z.ZodObject<{
+            image: z.ZodOptional<z.ZodUUID>;
             listen: z.ZodOptional<z.ZodLiteral<"1">>;
             id: z.ZodOptional<z.ZodUUID>;
             before: z.ZodOptional<z.ZodUUID>;
@@ -4179,6 +4188,7 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        imageData: z.ZodOptional<z.ZodString>;
                         ticket: z.ZodOptional<z.ZodUUID>;
                         threads: z.ZodArray<z.ZodObject<{
                             id: z.ZodUUID;
@@ -4191,6 +4201,7 @@ export declare const routes: (({
                             unread: z.ZodNumber;
                         }, z.core.$strip>>;
                         lines: z.ZodArray<z.ZodObject<{
+                            hasImage: z.ZodOptional<z.ZodBoolean>;
                             id: z.ZodUUID;
                             staff: z.ZodBoolean;
                             text: z.ZodString;
@@ -4243,6 +4254,11 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodDiscriminatedUnion<[z.ZodObject<{
+                        type: z.ZodLiteral<"image">;
+                        id: z.ZodUUID;
+                        key: z.ZodUUID;
+                        jpeg: z.ZodString;
+                    }, z.core.$strict>, z.ZodObject<{
                         type: z.ZodLiteral<"open">;
                         shopId: z.ZodString;
                     }, z.core.$strict>, z.ZodObject<{

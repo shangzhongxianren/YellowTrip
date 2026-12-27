@@ -12580,6 +12580,15 @@
           {
             "schema": {
               "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "image",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": [
                 "1"
               ]
@@ -12615,6 +12624,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "imageData": {
+                      "type": "string"
+                    },
                     "ticket": {
                       "type": "string",
                       "format": "uuid"
@@ -12672,6 +12684,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "hasImage": {
+                            "type": "boolean"
+                          },
                           "id": {
                             "type": "string",
                             "format": "uuid"
@@ -12807,6 +12822,37 @@
             "application/json": {
               "schema": {
                 "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "image"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "key": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "jpeg": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 2800000
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "key",
+                      "jpeg"
+                    ],
+                    "additionalProperties": false
+                  },
                   {
                     "type": "object",
                     "properties": {
@@ -12977,6 +13023,15 @@
           {
             "schema": {
               "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
+            "name": "image",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "enum": [
                 "1"
               ]
@@ -13012,6 +13067,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "imageData": {
+                      "type": "string"
+                    },
                     "ticket": {
                       "type": "string",
                       "format": "uuid"
@@ -13069,6 +13127,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "hasImage": {
+                            "type": "boolean"
+                          },
                           "id": {
                             "type": "string",
                             "format": "uuid"
@@ -13204,6 +13265,37 @@
             "application/json": {
               "schema": {
                 "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "image"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "key": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "jpeg": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 2800000
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "id",
+                      "key",
+                      "jpeg"
+                    ],
+                    "additionalProperties": false
+                  },
                   {
                     "type": "object",
                     "properties": {

@@ -721,11 +721,18 @@ export const Metric = z.object({
 });
 export { channelPath, watchChats } from "./chat-events";
 export const ChatQuery = z.object({
+  image: z.uuid().optional(),
   listen: z.literal("1").optional(),
   id: z.uuid().optional(),
   before: z.uuid().optional(),
 });
 export const ChatAction = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("image"),
+    id: z.uuid(),
+    key: z.uuid(),
+    jpeg: z.string().min(8).max(2800000),
+  }),
   z.strictObject({ type: z.literal("open"), shopId: Id }),
   z.strictObject({ type: z.literal("read"), id: z.uuid(), through: z.uuid() }),
   z.strictObject({
@@ -752,6 +759,7 @@ export const ChatThread = z.object({
   unread: Count,
 });
 export const ChatLine = z.object({
+  hasImage: z.boolean().optional(),
   id: z.uuid(),
   staff: z.boolean(),
   text: z.string(),
@@ -759,6 +767,7 @@ export const ChatLine = z.object({
   created: z.string(),
 });
 export const Chats = z.object({
+  imageData: z.string().optional(),
   ticket: z.uuid().optional(),
   threads: z.array(ChatThread),
   lines: z.array(ChatLine),

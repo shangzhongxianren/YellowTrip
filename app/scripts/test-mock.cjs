@@ -262,6 +262,18 @@ async function test() {
     9,
   );
   assert.equal(unreadTotal(0, inbox), 0);
+  const picture = {
+    type: "image",
+    id: chatId,
+    key: crypto.randomUUID(),
+    jpeg: "/9j/4AACTED/2Q==",
+  };
+  await api.chat(picture);
+  assert.equal((await api.chats(chatId)).lines.at(-1).hasImage, true);
+  assert.equal(
+    (await api.chats(chatId, undefined, picture.key)).imageData,
+    picture.jpeg,
+  );
   const tap = { kind: "chat", chatId };
   assert.equal(await resolveChatNotification(tap, api.chats), chatId);
   const noLoad = () =>
@@ -278,6 +290,7 @@ async function test() {
   setToken("mock-other");
   assert.equal(await resolveChatNotification(tap, api.chats), undefined);
   await assert.rejects(api.chats(chatId), /NOT_FOUND/);
+  await assert.rejects(api.chats(chatId, undefined, picture.key), /NOT_FOUND/);
   const child = await api.send("8", "保留回复", "keep-child", own.comment.id);
   await assert.rejects(api.deleteComment(own.comment.id), /NOT_FOUND/);
   setToken("mock-demo");

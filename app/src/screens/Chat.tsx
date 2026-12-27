@@ -1,12 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  View,
-  TextInput,
-  AppState,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-} from "react-native";
+import { View, TextInput, AppState, Keyboard, Alert } from "react-native";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
+import { ChatPhoto, PickPhoto } from "./ChatPhoto";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { useIsFocused } from "@react-navigation/native";
 import type { StackScreenProps } from "@react-navigation/stack";
@@ -286,7 +282,8 @@ function ConversationScreen({
     retry: 1,
     onSuccess: async (_, a) => {
       if (a.type === "product") setSent(true);
-      else setDraft("");
+      else if (a.type === "text")
+        setDraft((old) => (old.trim() === a.text ? "" : old));
       await Promise.all(
         ["chats", "chat"].map((k) =>
           cache.invalidateQueries({ queryKey: [k] }),
@@ -319,11 +316,19 @@ function ConversationScreen({
     [lines, past],
   );
   const disabled = send.isPending || !thread || !uid;
+  const { height } = useReanimatedKeyboardAnimation();
+  const keyboard = useAnimatedStyle(() => ({
+    paddingBottom: Math.max(bottom, -height.value),
+  }));
+  useEffect(() => {
+    if (!focused) return;
+    const handler = Keyboard.addListener("keyboardDidShow", () =>
+      list.current?.scrollToEnd({ animated: false }),
+    );
+    return () => handler.remove();
+  }, [focused]);
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1, backgroundColor: c.page }}
-    >
+    <Animated.View style={[{ flex: 1, backgroundColor: c.page }, keyboard]}>
       <View
         style={{
           height: 52,
@@ -340,14 +345,6 @@ function ConversationScreen({
         <Label bold size={16} lines={1} style={{ flex: 1 }}>
           {thread?.shop ?? "在线咨询"}
         </Label>
-        {thread && (
-          <Tap
-            accessibilityLabel="进入店铺"
-            onPress={() => nav.push("Shop", { shopId: thread.shopId })}
-          >
-            <Store size={20} color={c.ink} />
-          </Tap>
-        )}
       </View>
       {q.isError && (
         <Tap onPress={() => void q.refetch()}>
@@ -357,6 +354,7 @@ function ConversationScreen({
       {thread && uid ? (
         <LegendList
           ref={list}
+          keyboardShouldPersistTaps="handled"
           data={all}
           keyExtractor={(l) => l.id}
           estimatedItemSize={78}
@@ -395,7 +393,9 @@ function ConversationScreen({
                   maxWidth: "82%",
                 }}
               >
-                {l.product ? (
+                {l.hasImage ? (
+                  <ChatPhoto key={l.id} uid={uid} id={id} line={l.id} />
+                ) : l.product ? (
                   <View style={{ width: 236, maxWidth: "100%" }}>
                     <ProductLink p={l.product} shop={thread.shopId} />
                   </View>
@@ -439,14 +439,20 @@ function ConversationScreen({
           flexDirection: "row",
           alignItems: "center",
           padding: 10,
-          paddingBottom: bottom + 10,
+
           gap: 10,
           backgroundColor: c.card,
         }}
       >
+        <PickPhoto
+          disabled={disabled}
+          send={(jpeg) =>
+            send.mutate({ type: "image", id, key: randomUUID(), jpeg })
+          }
+        />
         <TextInput
           multiline
-          editable={!disabled}
+          editable={!!thread && !!uid}
           maxLength={1000}
           placeholder="输入消息…"
           placeholderTextColor={c.sub}
@@ -480,6 +486,6 @@ function ConversationScreen({
           <Send size={19} color="#17191d" />
         </Tap>
       </View>
-    </KeyboardAvoidingView>
+    </Animated.View>
   );
 }

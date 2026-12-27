@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MessageCircle, Send } from "lucide-react";
+import { MessageCircle, Send, ImagePlus } from "lucide-react";
 import * as S from "@yellow-trip/contract/schemas";
 import {
   Dialog,
@@ -14,10 +14,138 @@ import { watchChats } from "@yellow-trip/contract/schemas";
 import { client, parse, origin } from "./api";
 
 const path = "/api/v1/admin/chats";
-function load(id?: string, before?: string) {
+function load(id?: string, before?: string, image?: string) {
   return parse(
-    client.GET(path, { params: { query: { id, before } } }),
+    client.GET(path, { params: { query: { id, before, image } } }),
     S.Chats,
+  );
+}
+function Picture({ id, line }: { id: string; line: string }) {
+  const q = useQuery({
+    queryKey: ["desk-image", id, line],
+    queryFn: async () => {
+      const { imageData } = await load(id, undefined, line);
+      if (!imageData) throw Error("图片读取失败");
+      return "data:image/jpeg;base64," + imageData;
+    },
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: 1,
+  });
+  if (!q.data)
+    return q.isError ? (
+      <Button variant="ghost" onClick={() => void q.refetch()}>
+        重试加载图片
+      </Button>
+    ) : (
+      <div className="size-36 rounded-lg bg-muted animate-pulse" />
+    );
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button>
+          <img
+            className="size-36 rounded-lg object-cover"
+            src={q.data}
+            alt="查看图片"
+          />
+        </button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-3xl">
+        <DialogTitle>聊天图片</DialogTitle>
+        <img
+          src={q.data}
+          alt="聊天图片"
+          className="max-h-[75vh] w-full object-contain"
+        />
+      </DialogContent>
+    </Dialog>
+  );
+}
+function Attachment({
+  disabled,
+  send,
+}: {
+  disabled: boolean;
+  send: (jpeg: string) => void;
+}) {
+  const [src, setSrc] = useState("");
+  const [failed, setFailed] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  async function select(file: File) {
+    setFailed(false);
+    try {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      try {
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw Error();
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      } finally {
+        bitmap.close();
+      }
+      const url = canvas.toDataURL("image/jpeg", 0.78);
+      if (url.length > 2800023) throw Error();
+      setSrc(url);
+    } catch {
+      setFailed(true);
+    }
+  }
+  return (
+    <>
+      <input
+        hidden
+        ref={input}
+        type="file"
+        accept="image/*"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void select(file);
+        }}
+      />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label="选择图片"
+        disabled={disabled}
+        onClick={() => input.current?.click()}
+      >
+        <ImagePlus />
+      </Button>
+      {failed && <small role="alert">请换一张图片</small>}
+      <Dialog
+        open={!!src}
+        onOpenChange={(open) => {
+          if (!open) setSrc("");
+        }}
+      >
+        <DialogContent>
+          <DialogTitle>发送图片</DialogTitle>
+          {src && (
+            <img
+              alt="预览"
+              className="max-h-[60vh] w-full object-contain"
+              src={src}
+            />
+          )}
+          <Button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              send(src.split(",")[1]);
+              setSrc("");
+            }}
+          >
+            确认发送
+          </Button>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 function post(body: S.ChatCommand) {
@@ -298,8 +426,8 @@ export function Room({ thread }: { thread: S.Conversation }) {
   const send = useMutation({
     mutationFn: post,
     retry: 1,
-    onSuccess: () => {
-      setDraft("");
+    onSuccess: (_, a) => {
+      if (a.type === "text") setDraft("");
       return refresh();
     },
   });
@@ -353,7 +481,9 @@ export function Room({ thread }: { thread: S.Conversation }) {
                 (l.staff ? "bg-yellow-300" : "bg-white")
               }
             >
-              {l.product ? (
+              {l.hasImage ? (
+                <Picture id={id} line={l.id} />
+              ) : l.product ? (
                 <Dialog>
                   <DialogTrigger asChild>
                     <button className="flex gap-3 text-left">
@@ -400,6 +530,12 @@ export function Room({ thread }: { thread: S.Conversation }) {
             });
         }}
       >
+        <Attachment
+          disabled={send.isPending}
+          send={(jpeg) =>
+            send.mutate({ type: "image", id, key: crypto.randomUUID(), jpeg })
+          }
+        />
         <Input
           disabled={send.isPending}
           placeholder="输入回复，按回车发送"

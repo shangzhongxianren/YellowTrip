@@ -24,6 +24,10 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     },
     MEDIA_CDN: "https://media.example.org",
     MEDIA: {
+      async get(key) {
+        const entry = objects.get(key);
+        return entry ? new Response(entry.bytes) : null;
+      },
       async put(key, body, options) {
         objects.set(key, {
           bytes: Buffer.from(await new Response(body).arrayBuffer()),
@@ -745,7 +749,29 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     (await call(consult, undefined, owner.token)).threads[0].unread,
     1,
   );
+  const jpeg = Buffer.from("ffd8ffe000024142ffd9", "hex").toString("base64");
+  const pic = { type: "image", key: crypto.randomUUID(), id: cid, jpeg };
+  await call(consult, { ...pic, jpeg: "AAAAAAAAAAAA" }, owner.token, 400);
+  await call(consult, pic, owner.token);
+  await call(consult, pic, owner.token);
+  const pics = (await call(chatPath, undefined, session.token)).lines.filter(
+    (l) => l.hasImage,
+  );
+  assert.equal(pics.length, 1);
+  assert.equal(pics[0].text, "[图片]");
+  const suffix = "?id=" + cid + "&image=" + pics[0].id;
+  assert.equal(
+    (await call(desk + suffix, undefined, session.token)).imageData,
+    jpeg,
+  );
+  assert.equal(
+    (await call(consult + suffix, undefined, owner.token)).imageData,
+    jpeg,
+  );
+  await call(consult + suffix, undefined, session.token, 404);
+  await call(desk, { ...readChat, through: pics[0].id }, session.token);
   await assign(otherShop.id);
+  await call(desk + suffix, undefined, session.token, 404);
   await call(chatPath, undefined, session.token, 404);
   await call(desk, replyChat, session.token, 404);
   await call(desk, readChat, session.token, 404);

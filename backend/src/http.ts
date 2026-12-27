@@ -15,9 +15,10 @@ export type Bindings = {
   };
   MEDIA_CDN?: string;
   MEDIA?: {
+    get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
     put(
       key: string,
-      body: ReadableStream<Uint8Array>,
+      body: ReadableStream<Uint8Array> | ArrayBuffer,
       options: { httpMetadata: { contentType: string; cacheControl: string } },
     ): Promise<unknown>;
     delete(key: string): Promise<void>;

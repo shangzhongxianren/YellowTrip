@@ -1,4 +1,5 @@
 import { timing } from "./timing.ts";
+import { bodyLimit } from "hono/body-limit";
 import { Hono } from "hono";
 import { ApiError } from "@yellow-trip/contract/schemas";
 import { checkPool } from "./database.ts";
@@ -21,6 +22,15 @@ export function createApp(probe = checkPool) {
       exposeHeaders: ["Server-Timing"],
       allowHeaders: ["Authorization", "Content-Type", "Idempotency-Key"],
       allowMethods: ["GET", "POST", "PUT", "OPTIONS", "DELETE"],
+    }),
+  );
+  app.use(
+    "/api/v1/:side/chats",
+    bodyLimit({
+      maxSize: 2810000,
+      onError: () => {
+        throw new ApiFailure(400, "INVALID_INPUT");
+      },
     }),
   );
   app.use("/api/*", async (c, next) => {

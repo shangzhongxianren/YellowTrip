@@ -1,3 +1,4 @@
+import { storePicture, readPicture } from "./chatImages.ts";
 import * as S from "@yellow-trip/contract/schemas";
 import { ApiFailure, body, dbUrl, forbidden, type Ctx } from "./http.ts";
 import { withDatabase } from "./database.ts";
@@ -21,7 +22,24 @@ function scope(sql: postgres.Sql, user: string, staff?: Operator) {
 export async function chats(c: Ctx, user: string, staff?: Operator) {
   const q = S.ChatQuery.safeParse(c.req.query());
   if (!q.success) throw invalid();
-  const { id, before } = q.data;
+  const { id, before, image } = q.data;
+  if (image) {
+    if (!id) throw invalid();
+    const [line] = await withDatabase(
+      dbUrl(c),
+      (sql) =>
+        sql`select l.image_ref from trip.chat_lines l join trip.chats t on t.id=l.chat where t.id=${id} and l.id=${image} and ${scope(sql, user, staff)}`,
+    );
+    if (!line?.image_ref) throw missing();
+    return c.json(
+      S.Chats.parse({
+        threads: [],
+        lines: [],
+        more: false,
+        imageData: await readPicture(c, line.image_ref),
+      }),
+    );
+  }
   if (q.data.listen) {
     if (!c.env.CHAT_EVENTS)
       return c.json({ threads: [], lines: [], more: false });
@@ -50,7 +68,7 @@ export async function chats(c: Ctx, user: string, staff?: Operator) {
  where ${scope(sql, user, staff)} ${id ? sql`and t.id=${id}` : sql``} order by t.updated desc,t.id`;
     if (id && !threads.length) throw missing();
     const rows = id
-      ? await sql`select id,staff,body as text,product,created from trip.chat_lines where chat=${id}
+      ? await sql`select id,staff,body as text,product,image_ref is not null as "hasImage",created from trip.chat_lines where chat=${id}
  ${before ? sql`and seq<(select seq from trip.chat_lines where id=${before} and chat=${id})` : sql``}
  order by seq desc limit 51`
       : [];
@@ -74,6 +92,7 @@ export async function command(c: Ctx, user: string, staff?: Operator) {
   const a = await body(c, S.ChatAction);
   let tags: string[] = [];
   let push = false;
+  let stored: string | undefined;
   const id = await withDatabase(dbUrl(c), (sql) =>
     sql.begin(async (tx) => {
       if (a.type === "open") {
@@ -109,12 +128,22 @@ export async function command(c: Ctx, user: string, staff?: Operator) {
         if (!item) throw missing();
         product = S.ProductSummary.parse({ ...item, ...item.source });
       }
-      const text = a.type === "text" ? a.text : "[商品] " + product!.name;
+      const text =
+        a.type === "text"
+          ? a.text
+          : a.type === "image"
+            ? "[图片]"
+            : "[商品] " + product!.name;
       const [line] =
         await tx`insert into trip.chat_lines(chat,sender,staff,body,product,request_id)
  values(${a.id},${user},${!!staff},${text},${product ? tx.json(product) : null}::jsonb,${a.key})
  on conflict do nothing returning id`;
       if (line) {
+        if (a.type === "image") {
+          const ref = await storePicture(c, a.jpeg);
+          stored = ref.object;
+          await tx`update trip.chat_lines set image_ref=${tx.json(ref)} where id=${line.id}`;
+        }
         await tx`update trip.chats set preview=left(${text},100),updated=clock_timestamp() where id=${a.id}`;
         if (staff && thread.customer !== user) {
           const jobs = await tx`with sent as (
@@ -125,7 +154,10 @@ export async function command(c: Ctx, user: string, staff?: Operator) {
       }
       return a.id;
     }),
-  );
+  ).catch(async (error) => {
+    if (stored) await c.env.MEDIA?.delete(stored).catch(() => undefined);
+    throw error;
+  });
   const jobs: Promise<unknown>[] = [];
   if (push && c.env.FCM_SERVICE_ACCOUNT)
     jobs.push(

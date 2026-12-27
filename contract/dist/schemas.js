@@ -674,11 +674,18 @@ var chat_events_1 = require("./chat-events");
 Object.defineProperty(exports, "channelPath", { enumerable: true, get: function () { return chat_events_1.channelPath; } });
 Object.defineProperty(exports, "watchChats", { enumerable: true, get: function () { return chat_events_1.watchChats; } });
 exports.ChatQuery = zod_1.z.object({
+    image: zod_1.z.uuid().optional(),
     listen: zod_1.z.literal("1").optional(),
     id: zod_1.z.uuid().optional(),
     before: zod_1.z.uuid().optional(),
 });
 exports.ChatAction = zod_1.z.discriminatedUnion("type", [
+    zod_1.z.strictObject({
+        type: zod_1.z.literal("image"),
+        id: zod_1.z.uuid(),
+        key: zod_1.z.uuid(),
+        jpeg: zod_1.z.string().min(8).max(2800000),
+    }),
     zod_1.z.strictObject({ type: zod_1.z.literal("open"), shopId: exports.Id }),
     zod_1.z.strictObject({ type: zod_1.z.literal("read"), id: zod_1.z.uuid(), through: zod_1.z.uuid() }),
     zod_1.z.strictObject({
@@ -705,6 +712,7 @@ exports.ChatThread = zod_1.z.object({
     unread: Count,
 });
 exports.ChatLine = zod_1.z.object({
+    hasImage: zod_1.z.boolean().optional(),
     id: zod_1.z.uuid(),
     staff: zod_1.z.boolean(),
     text: zod_1.z.string(),
@@ -712,6 +720,7 @@ exports.ChatLine = zod_1.z.object({
     created: zod_1.z.string(),
 });
 exports.Chats = zod_1.z.object({
+    imageData: zod_1.z.string().optional(),
     ticket: zod_1.z.uuid().optional(),
     threads: zod_1.z.array(exports.ChatThread),
     lines: zod_1.z.array(exports.ChatLine),

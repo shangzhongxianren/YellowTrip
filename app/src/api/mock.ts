@@ -211,6 +211,7 @@ const itemMessages = new Map<string, S.Review[]>(),
       cover: string | null;
     }
   >();
+const pictures = new Map<string, string>();
 const rooms = new Map<
   string,
   {
@@ -291,6 +292,11 @@ export async function mockRequest(request: Request): Promise<Response> {
     if (method === "GET") {
       const rows = own.filter((r) => !query.id || query.id === r.thread.id);
       if (query.id && !rows.length) return error(404, "NOT_FOUND");
+      if (query.image) {
+        const imageData = query.id && pictures.get(query.id + query.image);
+        if (!imageData) return error(404, "NOT_FOUND");
+        return response({ threads: [], lines: [], more: false, imageData });
+      }
       return response({
         threads: rows.map((r) => r.thread),
         lines: query.id ? rows[0].lines : [],
@@ -338,10 +344,16 @@ export async function mockRequest(request: Request): Promise<Response> {
               ).json(),
             )
           : null;
+      if (a.type === "image") pictures.set(a.id + a.key, a.jpeg);
       room.thread.preview =
-        a.type === "text" ? a.text : "[商品] " + product!.name;
+        a.type === "image"
+          ? "[图片]"
+          : a.type === "text"
+            ? a.text
+            : "[商品] " + product!.name;
       room.thread.updated = new Date().toISOString();
       room.lines.push({
+        hasImage: a.type === "image",
         id: a.key,
         staff: false,
         text: room.thread.preview,
