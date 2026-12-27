@@ -14,6 +14,13 @@ if [[ "${1:-}" == verify ]]; then
     echo "::error::Expected version $APP_VERSION (build $NATIVE_BUILD), see APK metadata above"
     exit 1
   fi
+  if [[ -n "${GOOGLE_SERVICES_FILE:-}" ]]; then
+    echo "Checking Firebase Android app ID and notification permission"
+    firebase_app=$(jq -er --arg id "$APP_IDENTIFIER" '.client[] | select(.client_info.android_client_info.package_name == $id) | .client_info.mobilesdk_app_id' "$GOOGLE_SERVICES_FILE")
+    "$tools/aapt2" dump resources "$final" > "$RUNNER_TEMP/apk-resources.txt"
+    grep -Fq "$firebase_app" "$RUNNER_TEMP/apk-resources.txt"
+    grep -Fq 'android.permission.POST_NOTIFICATIONS' "$RUNNER_TEMP/badging.txt"
+  fi
   exit 0
 fi
 
