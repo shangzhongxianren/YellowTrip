@@ -55,10 +55,26 @@ export function CommentSkeleton({ reply = false }: { reply?: boolean }) {
   );
 }
 
-export function FeedSkeleton({ single }: { single: boolean }) {
+export function FeedSkeleton({
+  single,
+  rows = 1,
+}: {
+  single: boolean;
+  rows?: number;
+}) {
+  return (
+    <View style={{ padding: 8, gap: 8 }}>
+      {Array.from({ length: rows }, (_, index) => (
+        <FeedSkeletonRow key={index} single={single} />
+      ))}
+    </View>
+  );
+}
+
+function FeedSkeletonRow({ single }: { single: boolean }) {
   const { c, size, fontScale } = useUI();
   return (
-    <View style={{ flexDirection: "row", padding: 8, gap: 8 }}>
+    <View style={{ flexDirection: "row", gap: 8 }}>
       {Array.from({ length: single ? 1 : 2 }, (_, i) => (
         <View
           key={i}

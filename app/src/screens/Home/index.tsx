@@ -424,7 +424,7 @@ function Feed({
   onScroll?: ReturnType<typeof useSearchBar>["onScroll"];
   scroll?: React.RefObject<LegendListRef | null>;
 }) {
-  const { width, fontScale } = useUI(),
+  const { width, height, fontScale } = useUI(),
     city = useTrip((s) => s.city),
     config = useConfig((s) => s.config);
   const regions = useRegions();
@@ -442,6 +442,7 @@ function Feed({
     !!regions.data?.items.some((r) => r.id === city),
   );
   const single = tab === "following" || fontScale > 1.35;
+  const rowHeight = single ? width + 125 : (width - 24) / 2 + 100;
   useBodyPaint("Home", feed.dataUpdatedAt, !!scroll);
   const rows = React.useMemo(
     () => blocks(feed.data?.pages.flatMap((p) => p.items) ?? [], single),
@@ -498,7 +499,7 @@ function Feed({
       key={[city, tab, category, query].join(":")}
       data={rows}
       keyExtractor={(x) => x.key}
-      estimatedItemSize={single ? width + 125 : (width - 24) / 2 + 100}
+      estimatedItemSize={rowHeight}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
@@ -563,7 +564,12 @@ function Feed({
             }}
           />
         ) : feed.isPending || feed.isFetchingNextPage ? (
-          <FeedSkeleton single={single} />
+          <FeedSkeleton
+            single={single}
+            rows={
+              feed.isPending ? Math.max(1, Math.ceil(height / rowHeight)) : 1
+            }
+          />
         ) : !rows.length ? (
           <ListEnd
             label={

@@ -16,7 +16,7 @@ import { Button, IconButton, Tap, Icon, Label, Avatar, Photo, ListEnd, Spinner }
 
 ### Skeleton
 
-从 `../../components/Skeleton` 导入。请求开始立即挂载，300 ms 后才绘制占位色，内容就绪时卸载。默认使用主题分隔色，圆角 5，宽高由实际容器提供。示例 `<Skeleton style={{ width: 40, height: 40, borderRadius: 20 }} />`，可选的 `style` 为 ViewStyle。评论用 `<CommentSkeleton />`，回复传 `reply`（默认 false）。首页用 `<FeedSkeleton single={false} />`，必传 single 指定单列或双列。Photo 的远程图片自动在原容器显示同尺寸骨架。
+从 `../../components/Skeleton` 导入。请求开始立即挂载，300 ms 后才绘制占位色，内容就绪时卸载。默认使用主题分隔色，圆角 5，宽高由实际容器提供。示例 `<Skeleton style={{ width: 40, height: 40, borderRadius: 20 }} />`，可选的 `style` 为 ViewStyle。评论用 `<CommentSkeleton />`，回复传 `reply`（默认 false）。首页用 `<FeedSkeleton single={false} />`，必传 single 指定单列或双列。首次加载按屏幕高度和卡片行高计算 rows，铺满可视区域。分页加载默认仅展示一排。Photo 的远程图片自动在原容器显示同尺寸骨架。
 
 ### Spinner
 
