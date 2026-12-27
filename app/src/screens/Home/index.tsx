@@ -7,7 +7,7 @@ import React, { useState, useRef } from "react";
 import { locate, usePosition, useForegroundLocation } from "../../location";
 import { View, TextInput, Keyboard, Linking } from "react-native";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -35,6 +35,7 @@ import { RegionPicker } from "./components/RegionPicker";
 import { Menu } from "./components/Menu";
 import { BottomTabs, Secondary } from "./components/BottomTabs";
 import PostCard, { CardTitle, cardFooterHeight } from "./components/PostCard";
+import { horizontalPager } from "./helpers/pager";
 import { useFeed } from "./hooks/useFeed";
 import { useSearchBar } from "./hooks/useSearchBar";
 import { useChannelMotion, ChannelTitle } from "./components/ChannelTitle";
@@ -149,13 +150,11 @@ export default function Home() {
     select(id);
   }
   const navHeight = Math.max(46, size(28) * fontScale + 18);
-  const swipe = Gesture.Pan()
+  const swipe = horizontalPager()
     .enabled(!choose && bottom === 0)
     .onTouchesDown((event, manager) => {
       if (event.allTouches[0]?.y < navHeight) manager.fail();
     })
-    .activeOffsetX([-16, 16])
-    .failOffsetY([-12, 12])
     .onStart(() => {
       start.value = position.value;
     })
@@ -167,7 +166,11 @@ export default function Home() {
         Math.min(upper, start.value - translationX / width),
       );
     })
-    .onEnd(({ velocityX }) => {
+    .onEnd(({ velocityX }, success) => {
+      if (!success) {
+        position.value = withTiming(index, { duration: 150 });
+        return;
+      }
       const delta = position.value - index;
       const step =
         Math.abs(delta) >= 0.28 ||
@@ -183,9 +186,6 @@ export default function Home() {
       position.value = withTiming(target, { duration: 180 }, (done) => {
         if (done && step) runOnJS(switchChannel)(channels[target].id);
       });
-    })
-    .onFinalize((_, success) => {
-      if (!success) position.value = withTiming(index, { duration: 150 });
     });
   function select(id: string, text = "") {
     setChoose(id === "city" && tab === id && !choose && !text);
@@ -474,7 +474,7 @@ function Feed({
   onScroll,
 }: {
   searchHeight: number;
-  swipe: ReturnType<typeof Gesture.Pan>;
+  swipe: ReturnType<typeof horizontalPager>;
   tab: string;
   query: string;
   category?: string;

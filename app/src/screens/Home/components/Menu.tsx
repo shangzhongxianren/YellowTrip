@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { Skeleton } from "../../../components/Skeleton";
 import { Image } from "expo-image";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
   useSharedValue,
@@ -13,6 +13,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Icon, Label, Tap, yellow, type IconName } from "../../../components";
 import { artwork } from "../../../artwork";
+import { horizontalPager } from "../helpers/pager";
 import { useUI } from "../../../hooks/useUI";
 import type { api } from "../../../api/client";
 type Items = Awaited<ReturnType<typeof api.config>>["shortcuts"];
@@ -61,7 +62,7 @@ export function Menu({
   items: Items;
   active?: string;
   onSelect: (item: Items[number]) => void;
-  parent: ReturnType<typeof Gesture.Pan>;
+  parent: ReturnType<typeof horizontalPager>;
 }) {
   const { c, width, size, fontScale } = useUI();
   const grouped = new Map<number, Items>();
@@ -93,10 +94,8 @@ export function Menu({
     };
   });
   const duration = reduce ? 0 : 205;
-  const pan = Gesture.Pan()
+  const pan = horizontalPager()
     .enabled(last > 0)
-    .activeOffsetX([-10, 10])
-    .failOffsetY([-10, 10])
     .blocksExternalGesture(parent)
     .onUpdate((e) => {
       position.value = Math.max(
@@ -104,7 +103,11 @@ export function Menu({
         Math.min(index - e.translationX / width, last),
       );
     })
-    .onEnd((e) => {
+    .onEnd((e, success) => {
+      if (!success) {
+        position.value = withTiming(index, { duration });
+        return;
+      }
       const dir =
         Math.abs(e.velocityX) > 450
           ? -Math.sign(e.velocityX)
@@ -115,9 +118,6 @@ export function Menu({
       position.value = withTiming(target, { duration }, (ok) => {
         if (ok) runOnJS(setCurrent)(target);
       });
-    })
-    .onFinalize((_, ok) => {
-      if (!ok) position.value = withTiming(index, { duration });
     });
   if (!items.length) return null;
   return (
