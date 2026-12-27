@@ -24,6 +24,7 @@ import {
 import { PortalProvider } from "react-native-promise-portal";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import * as SplashScreen from "expo-splash-screen";
+import { VideoWindowHost } from "./components/VideoWindow";
 import { useUI } from "./hooks/useUI";
 import type { Routes } from "./navigation";
 import Auth from "./screens/Auth";
@@ -234,7 +235,9 @@ export default function Root() {
         >
           <QueryClientProvider client={client}>
             <PortalProvider>
-              <Shell />
+              <VideoWindowHost>
+                <Shell />
+              </VideoWindowHost>
               <PreviewAdmin />
             </PortalProvider>
           </QueryClientProvider>

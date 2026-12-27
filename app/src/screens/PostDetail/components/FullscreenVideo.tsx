@@ -1,13 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Modal,
-  Pressable,
-  StatusBar,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { VideoWindow } from "../../../components/VideoWindow";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { VideoView, type VideoPlayer } from "expo-video";
@@ -96,17 +89,8 @@ export function FullscreenVideo({
   }
   const side = width > 540 ? gutter + 12 : gutter;
   return (
-    <Modal
-      visible
-      animationType="none"
-      hardwareAccelerated
-      statusBarTranslucent
-      navigationBarTranslucent
-      supportedOrientations={["portrait", "landscape"]}
-      onRequestClose={exit}
-    >
-      <StatusBar hidden />
-      <GestureHandlerRootView
+    <VideoWindow exit={exit}>
+      <View
         style={styles.root}
         onLayout={(e) => {
           const { width, height } = e.nativeEvent.layout;
@@ -356,13 +340,13 @@ export function FullscreenVideo({
             </Animated.View>
           )}
         </View>
-      </GestureHandlerRootView>
-    </Modal>
+      </View>
+    </VideoWindow>
   );
 }
 const styles = StyleSheet.create({
   root: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: "#060608",
     alignItems: "center",
     justifyContent: "center",
