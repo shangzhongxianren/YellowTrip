@@ -19,7 +19,7 @@ import type { Routes } from "../../navigation";
 import { useUI } from "../../hooks/useUI";
 import { api } from "../../api/client";
 import { postOptions } from "../../queries/post";
-import { useReaction } from "../../queries/useReaction";
+import { useLike, optimisticLike, useSave } from "../../queries/useReaction";
 import {
   OfficialBadge,
   Portrait,
@@ -71,8 +71,24 @@ export default function PostDetail(
         : undefined,
   });
   useBodyPaint(post.video ? "Video" : "PostDetail", detail.dataUpdatedAt);
-  const p = detail.data,
-    author = p?.author ?? post.author;
+  const like = useLike(id);
+  const save = useSave(id);
+  const p = React.useMemo(() => {
+    const likedPost = detail.data && optimisticLike(detail.data, like.active);
+    return likedPost &&
+      save.isPending &&
+      save.variables !== likedPost.viewer.saved
+      ? {
+          ...likedPost,
+          viewer: { ...likedPost.viewer, saved: save.variables },
+          saveCount: Math.max(
+            0,
+            likedPost.saveCount + (save.variables ? 1 : -1),
+          ),
+        }
+      : likedPost;
+  }, [detail.data, like.active, save.isPending, save.variables]);
+  const author = p?.author ?? post.author;
   React.useEffect(() => {
     const proof = p?.viewId;
     if (!proof || !focused) return;
@@ -97,8 +113,6 @@ export default function PostDetail(
   const [opened, setOpened] = React.useState(false);
   const comments = useComments(id, uid, opened || !(p?.video ?? post.video)),
     list = useRef<LegendListRef>(null);
-  const like = useReaction(id, "like"),
-    save = useReaction(id, "save");
   const follow = useMutation({
     mutationFn: () => api.follow(author.id, !p?.viewer.isFollowing),
     onSuccess: () =>
@@ -304,8 +318,7 @@ export default function PostDetail(
                       if (!follow.isPending && (await guard())) follow.mutate();
                     }}
                     like={async () => {
-                      if (!like.isPending && (await guard()))
-                        like.mutate(!p.viewer.liked);
+                      if (await guard()) like.mutate(!p.viewer.liked);
                     }}
                     save={async () => {
                       if (!save.isPending && (await guard()))
@@ -444,7 +457,6 @@ export default function PostDetail(
                 accessibilityLabel="点赞"
                 selected={p?.viewer.liked ?? post.viewer.liked}
                 disabled={!p}
-                loading={like.isPending}
                 caption={String(p?.likeCount ?? post.likeCount)}
                 onPress={async () => {
                   if (await guard()) like.mutate(!p?.viewer.liked);

@@ -15,7 +15,7 @@ import {
 } from "../../../components";
 import { typography } from "../../../typography";
 import { useUI } from "../../../hooks/useUI";
-import { useReaction } from "../../../queries/useReaction";
+import { useLike, optimisticLike } from "../../../queries/useReaction";
 import { coverKey, sourceViews, useOpenPost } from "../../../navigation";
 import type { Card } from "@yellow-trip/contract/schemas";
 export default React.memo(PostCard);
@@ -31,7 +31,8 @@ function PostCard({
   const nav = useTripNav();
   const { c, size, fontScale } = useUI(),
     open = useOpenPost(),
-    like = useReaction(p.id, "like");
+    like = useLike(p.id);
+  const reaction = optimisticLike(p, like.active);
   const key = coverKey(p) + ":" + React.useId();
   const ref = React.useRef<View>(null);
   useFocusEffect(
@@ -166,12 +167,11 @@ function PostCard({
           icon="heart"
           size="sm"
           accessibilityLabel={"喜欢" + p.placeName}
-          selected={p.viewer.liked}
-          loading={like.isPending}
+          selected={reaction.viewer.liked}
           onPress={async () => {
-            if (await guard()) like.mutate(!p.viewer.liked);
+            if (await guard()) like.mutate(!reaction.viewer.liked);
           }}
-          caption={String(p.likeCount)}
+          caption={String(reaction.likeCount)}
         />
       </View>
     </View>

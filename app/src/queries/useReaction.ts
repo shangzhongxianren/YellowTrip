@@ -1,67 +1,86 @@
 import {
   useMutation,
+  useMutationState,
   useQueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
 import type { Card, Detail } from "@yellow-trip/contract/schemas";
 import { api } from "../api/client";
-type Feed = InfiniteData<{ items: Card[]; nextCursor: string | null }>;
+import { useAuthStore } from "../auth/store";
+
+type Page = { items: Card[] };
 export const postKey = (id: string) => ["post", id];
-export function useReaction(id: string, type: "like" | "save") {
+
+export function useLike(id: string) {
   const cache = useQueryClient();
+  const uid = useAuthStore((s) => s.session?.userId);
+  const mutationKey = ["like", uid, id];
+  // Keep confirmed data in the cache. All screens display the last queued
+  // intent until it settles, so a failure never restores an entire feed.
+  const pending = useMutationState({
+    filters: { mutationKey, exact: true, status: "pending" },
+    select: (m) => m.state.variables as boolean,
+  });
+  const mutation = useMutation({
+    mutationKey,
+    scope: { id: "reaction:" + id },
+    mutationFn: (active: boolean) => api.react(id, "like", active),
+    onSuccess: ({ active, count }) => {
+      if (useAuthStore.getState().session?.userId !== uid) return;
+      const update = <T extends Card>(p: T) =>
+        p.id === id
+          ? { ...p, viewer: { ...p.viewer, liked: active }, likeCount: count }
+          : p;
+      const updatePage = (page: Page) =>
+        page.items.some((p) => p.id === id)
+          ? { ...page, items: page.items.map(update) }
+          : page;
+      cache.setQueriesData<Detail>(
+        { queryKey: postKey(id), predicate: (q) => q.queryKey[3] === uid },
+        (old) => old && update(old),
+      );
+      cache.setQueriesData<InfiniteData<Page>>(
+        { queryKey: ["feed"], predicate: (q) => q.queryKey.at(-1) === uid },
+        (old) => old && { ...old, pages: old.pages.map(updatePage) },
+      );
+      cache.setQueriesData<Page>(
+        { queryKey: ["saved"] },
+        (old) => old && updatePage(old),
+      );
+      for (const key of ["person", "shop"])
+        void cache.invalidateQueries({ queryKey: [key] });
+    },
+  });
+  return { mutate: mutation.mutate, active: pending.at(-1) };
+}
+
+export function optimisticLike<T extends Card>(post: T, active?: boolean): T {
+  if (active === undefined || active === post.viewer.liked) return post;
+  return {
+    ...post,
+    viewer: { ...post.viewer, liked: active },
+    likeCount: Math.max(0, post.likeCount + (active ? 1 : -1)),
+  };
+}
+
+export function useSave(id: string) {
+  const cache = useQueryClient();
+  const uid = useAuthStore((s) => s.session?.userId);
   return useMutation({
     scope: { id: "reaction:" + id },
-    mutationFn: (active: boolean) => api.react(id, type, active),
-    onMutate: async (active) => {
-      await cache.cancelQueries({ queryKey: postKey(id) });
-      const before = cache.getQueriesData<Detail>({ queryKey: postKey(id) });
-      const update = (p: Card) => ({
-        ...p,
-        viewer: { ...p.viewer, liked: active },
-        likeCount: p.likeCount + Number(active) - Number(p.viewer.liked),
-      });
-      const feeds = cache.getQueriesData<Feed>({ queryKey: ["feed"] });
-      if (type === "like")
-        cache.setQueriesData<Feed>(
-          { queryKey: ["feed"] },
-          (old) =>
-            old && {
-              ...old,
-              pages: old.pages.map((page) => ({
-                ...page,
-                items: page.items.map((p) => (p.id === id ? update(p) : p)),
-              })),
-            },
-        );
-      for (const [key, detail] of before) {
-        if (!detail) continue;
-        cache.setQueryData(
-          key,
-          type === "like"
-            ? update(detail)
-            : {
-                ...detail,
-                saveCount:
-                  detail.saveCount +
-                  Number(active) -
-                  Number(detail.viewer.saved),
-                viewer: { ...detail.viewer, saved: active },
-              },
-        );
-      }
-      return { before, feeds };
+    mutationFn: (active: boolean) => api.react(id, "save", active),
+    onSuccess: ({ active, count }) => {
+      cache.setQueriesData<Detail>(
+        { queryKey: postKey(id), predicate: (q) => q.queryKey[3] === uid },
+        (old) =>
+          old && {
+            ...old,
+            saveCount: count,
+            viewer: { ...old.viewer, saved: active },
+          },
+      );
+      for (const key of ["person", "shop", "feed", "saved"])
+        void cache.invalidateQueries({ queryKey: [key] });
     },
-    onError: (_, __, ctx) => {
-      ctx?.before.forEach(([key, data]) => cache.setQueryData(key, data));
-      ctx?.feeds.forEach(([key, data]) => cache.setQueryData(key, data));
-    },
-    onSettled: () =>
-      Promise.all([
-        cache.invalidateQueries({ queryKey: postKey(id) }),
-        cache.invalidateQueries({ queryKey: ["person"] }),
-        cache.invalidateQueries({ queryKey: ["shop"] }),
-        cache.invalidateQueries({ queryKey: ["feed"] }),
-        cache.invalidateQueries({ queryKey: ["saved"] }),
-      ]),
   });
 }
