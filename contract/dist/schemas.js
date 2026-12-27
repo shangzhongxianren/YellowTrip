@@ -190,7 +190,7 @@ const Page = (schema) => zod_1.z.object({
     nextCursor: zod_1.z.string().min(1).nullable(),
 });
 exports.Page = Page;
-exports.Feed = (0, exports.Page)(exports.PostCard), exports.Comments = (0, exports.Page)(exports.Comment);
+exports.Feed = (0, exports.Page)(exports.PostCard), exports.Comments = (0, exports.Page)(exports.Comment.extend({ topReplies: zod_1.z.array(exports.Comment).max(3).optional() }));
 exports.Paging = zod_1.z.object({
     cursor: zod_1.z.string().min(1).optional(),
     limit: zod_1.z

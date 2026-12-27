@@ -132,7 +132,10 @@ async function test() {
   assert.equal(product.blocks[2].kind, "image");
   assert.equal(post.merchant.distanceM, 800);
   const root = (await api.comments(post.id, "hot")).items[0];
+  assert.equal(root.replyCount, 5);
+  assert.deepEqual(root.topReplies.map((r) => r.likeCount), [12, 9, 6]);
   const replies = await api.replies(root.id);
+  assert.deepEqual(root.topReplies, replies.items);
   assert.deepEqual(
     replies.items.map((r) => r.likeCount),
     [12, 9, 6],

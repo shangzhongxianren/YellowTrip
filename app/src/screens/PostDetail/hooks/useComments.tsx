@@ -34,7 +34,7 @@ export function useComments(id: string, uid?: string, enabled = true) {
   const requests = parents
     .filter((root) => root.replyCount > 0)
     .flatMap((root) =>
-      [undefined, ...(cursors[root.id] ?? [])].map((cursor) => ({
+      (cursors[root.id] ?? []).map((cursor) => ({
         rootId: root.id,
         cursor,
       })),
@@ -59,9 +59,11 @@ export function useComments(id: string, uid?: string, enabled = true) {
   for (const root of parents) {
     rows.push(root);
     if (!root.replyCount) continue;
-    const seen = new Set<string>();
+    const preview = root.topReplies ?? [];
+    rows.push(...preview);
+    const seen = new Set(preview.map((reply) => reply.id));
     const extra = cursors[root.id] ?? [];
-    const group = pages.slice(index, index + extra.length + 1);
+    const group = pages.slice(index, index + extra.length);
     index += group.length;
     for (const page of group) {
       for (const reply of page.data?.items ?? []) {
@@ -70,20 +72,24 @@ export function useComments(id: string, uid?: string, enabled = true) {
       }
     }
     const last = group[group.length - 1];
-    const next = last.data?.nextCursor;
-    if (last.isLoading || last.isLoadingError || next || extra.length) {
+    const next = last
+      ? last.data?.nextCursor
+      : root.replyCount > preview.length
+        ? String(preview.length)
+        : undefined;
+    if (next || extra.length) {
       rows.push({
         kind: "footer",
         id: "more:" + root.id,
-        loading: last.isLoading,
-        error: last.isLoadingError,
+        loading: last?.isLoading ?? false,
+        error: last?.isLoadingError ?? false,
         more: !!next,
         collapse: extra.length
           ? () => setCursors((old) => ({ ...old, [root.id]: [] }))
           : undefined,
         load: () => {
-          if (last.isFetching) return;
-          if (last.isLoadingError) {
+          if (last?.isFetching) return;
+          if (last?.isLoadingError) {
             void last.refetch();
             return;
           }
@@ -112,20 +118,20 @@ export function useComments(id: string, uid?: string, enabled = true) {
     const user = useAuthStore.getState().session?.userId;
     if (!user) return;
     if (root) {
-      const key = ["replies", id, root, undefined, user];
-      cache.setQueryData<Awaited<ReturnType<typeof api.replies>>>(
-        key,
-        (old) => ({
-          items: [
-            result.comment,
-            ...(old?.items ?? []).filter((row) => row.id !== result.comment.id),
-          ],
-          nextCursor: old?.nextCursor ?? null,
-        }),
-      );
       updateComment(cache, user, id, null, root, (old) => ({
         ...old,
         replyCount: result.rootReplyCount ?? old.replyCount + 1,
+        topReplies: [
+          result.comment,
+          ...(old.topReplies ?? []).filter((r) => r.id !== result.comment.id),
+        ]
+          .sort(
+            (a, b) =>
+              b.likeCount - a.likeCount ||
+              b.createdAt.localeCompare(a.createdAt) ||
+              a.id.localeCompare(b.id),
+          )
+          .slice(0, 3),
       }));
     } else {
       const key = ["comments", id, "latest", user];
@@ -145,9 +151,8 @@ export function useComments(id: string, uid?: string, enabled = true) {
       setSort("latest");
     }
     await Promise.all([
-      cache.invalidateQueries({
-        queryKey: root ? ["replies", id, root] : ["comments", id],
-      }),
+      cache.invalidateQueries({ queryKey: ["comments", id] }),
+      root && cache.invalidateQueries({ queryKey: ["replies", id, root] }),
       cache.invalidateQueries({ queryKey: postKey(id) }),
       cache.invalidateQueries({ queryKey: ["person"] }),
       cache.invalidateQueries({ queryKey: ["shop"] }),

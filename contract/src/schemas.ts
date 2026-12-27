@@ -188,7 +188,9 @@ export const Page = <T extends z.ZodType>(schema: T) =>
     nextCursor: z.string().min(1).nullable(),
   });
 export const Feed = Page(PostCard),
-  Comments = Page(Comment);
+  Comments = Page(
+    Comment.extend({ topReplies: z.array(Comment).max(3).optional() }),
+  );
 export const Paging = z.object({
   cursor: z.string().min(1).optional(),
   limit: z

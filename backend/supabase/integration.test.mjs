@@ -868,6 +868,42 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const received = (await call("comments/" + posted.comment.id + "/replies"))
     .items[0];
   assert.deepEqual(received.images, photos);
+  for (let i = 0; i < 3; i++)
+    await call(
+      "posts/integration/comments",
+      { content: "nested " + i, replyToId: received.id },
+      session.token,
+      200,
+      "POST",
+      "nested-" + i,
+    );
+  await call(
+    "comments/" + received.id + "/like",
+    { active: true },
+    owner.token,
+    200,
+    "PUT",
+  );
+  const [thread] = S.Comments.parse(
+    await call(
+      "posts/integration/comments?sort=latest",
+      undefined,
+      owner.token,
+    ),
+  ).items;
+  assert.equal(thread.replyCount, 4);
+  assert.equal(thread.topReplies.length, 3);
+  assert.equal(thread.topReplies[0].id, received.id);
+  assert.equal(thread.topReplies[0].viewer.liked, true);
+  assert.deepEqual(thread.topReplies[0].images, photos);
+  const tail = await call(
+    "comments/" + posted.comment.id + "/replies?cursor=3",
+  );
+  assert.equal(tail.items.length, 1);
+  assert.equal(
+    new Set([...thread.topReplies, ...tail.items].map((r) => r.id)).size,
+    4,
+  );
   assert.equal(received.mentions[0].id, owner.userId);
   await call(
     brew,

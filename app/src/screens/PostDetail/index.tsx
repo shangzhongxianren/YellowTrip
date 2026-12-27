@@ -195,13 +195,18 @@ export default function PostDetail(
                 flexWrap: "wrap",
               }}
             >
-              {item.loading ? (
-                <CommentSkeleton reply />
-              ) : item.error || item.more ? (
+              {item.loading || item.error || item.more ? (
                 <Button
                   variant="text"
                   size="sm"
-                  label={item.error ? "重新加载回复" : "展开更多回复"}
+                  disabled={item.loading}
+                  label={
+                    item.loading
+                      ? "加载中…"
+                      : item.error
+                        ? "重新加载回复"
+                        : "展开更多回复"
+                  }
                   onPress={item.load}
                 />
               ) : null}

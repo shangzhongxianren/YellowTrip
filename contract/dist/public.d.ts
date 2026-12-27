@@ -4488,6 +4488,38 @@ export interface operations {
                                 liked: boolean;
                                 canReply: boolean;
                             };
+                            topReplies?: {
+                                images?: string[];
+                                mentions?: {
+                                    id: string;
+                                    nickname: string;
+                                }[];
+                                id: string;
+                                postId: string;
+                                author: {
+                                    id: string;
+                                    nickname: string;
+                                    /** Format: uri */
+                                    avatarUrl: string | null;
+                                    cityName: string | null;
+                                    badge: string | null;
+                                };
+                                content: string;
+                                /** Format: date-time */
+                                createdAt: string;
+                                rootId: string | null;
+                                replyTo: {
+                                    commentId: string;
+                                    userId: string;
+                                    nickname: string;
+                                } | null;
+                                replyCount: number;
+                                likeCount: number;
+                                viewer: {
+                                    liked: boolean;
+                                    canReply: boolean;
+                                };
+                            }[];
                         }[];
                         nextCursor: string | null;
                     };
@@ -4642,6 +4674,38 @@ export interface operations {
                                 liked: boolean;
                                 canReply: boolean;
                             };
+                            topReplies?: {
+                                images?: string[];
+                                mentions?: {
+                                    id: string;
+                                    nickname: string;
+                                }[];
+                                id: string;
+                                postId: string;
+                                author: {
+                                    id: string;
+                                    nickname: string;
+                                    /** Format: uri */
+                                    avatarUrl: string | null;
+                                    cityName: string | null;
+                                    badge: string | null;
+                                };
+                                content: string;
+                                /** Format: date-time */
+                                createdAt: string;
+                                rootId: string | null;
+                                replyTo: {
+                                    commentId: string;
+                                    userId: string;
+                                    nickname: string;
+                                } | null;
+                                replyCount: number;
+                                likeCount: number;
+                                viewer: {
+                                    liked: boolean;
+                                    canReply: boolean;
+                                };
+                            }[];
                         }[];
                         nextCursor: string | null;
                     };

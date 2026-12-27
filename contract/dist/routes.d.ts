@@ -3575,6 +3575,36 @@ export declare const routes: (({
                                 liked: z.ZodBoolean;
                                 canReply: z.ZodBoolean;
                             }, z.core.$strip>;
+                            topReplies: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+                                mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                    id: z.ZodString;
+                                    nickname: z.ZodString;
+                                }, z.core.$strip>>>;
+                                id: z.ZodString;
+                                postId: z.ZodString;
+                                author: z.ZodObject<{
+                                    id: z.ZodString;
+                                    nickname: z.ZodString;
+                                    avatarUrl: z.ZodNullable<z.ZodURL>;
+                                    cityName: z.ZodNullable<z.ZodString>;
+                                    badge: z.ZodNullable<z.ZodString>;
+                                }, z.core.$strip>;
+                                content: z.ZodString;
+                                createdAt: z.ZodISODateTime;
+                                rootId: z.ZodNullable<z.ZodString>;
+                                replyTo: z.ZodNullable<z.ZodObject<{
+                                    commentId: z.ZodString;
+                                    userId: z.ZodString;
+                                    nickname: z.ZodString;
+                                }, z.core.$strip>>;
+                                replyCount: z.ZodNumber;
+                                likeCount: z.ZodNumber;
+                                viewer: z.ZodObject<{
+                                    liked: z.ZodBoolean;
+                                    canReply: z.ZodBoolean;
+                                }, z.core.$strip>;
+                            }, z.core.$strip>>>;
                         }, z.core.$strip>>;
                         nextCursor: z.ZodNullable<z.ZodString>;
                     }, z.core.$strip>;
@@ -3644,6 +3674,36 @@ export declare const routes: (({
                                 liked: z.ZodBoolean;
                                 canReply: z.ZodBoolean;
                             }, z.core.$strip>;
+                            topReplies: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                images: z.ZodOptional<z.ZodArray<z.ZodURL>>;
+                                mentions: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                                    id: z.ZodString;
+                                    nickname: z.ZodString;
+                                }, z.core.$strip>>>;
+                                id: z.ZodString;
+                                postId: z.ZodString;
+                                author: z.ZodObject<{
+                                    id: z.ZodString;
+                                    nickname: z.ZodString;
+                                    avatarUrl: z.ZodNullable<z.ZodURL>;
+                                    cityName: z.ZodNullable<z.ZodString>;
+                                    badge: z.ZodNullable<z.ZodString>;
+                                }, z.core.$strip>;
+                                content: z.ZodString;
+                                createdAt: z.ZodISODateTime;
+                                rootId: z.ZodNullable<z.ZodString>;
+                                replyTo: z.ZodNullable<z.ZodObject<{
+                                    commentId: z.ZodString;
+                                    userId: z.ZodString;
+                                    nickname: z.ZodString;
+                                }, z.core.$strip>>;
+                                replyCount: z.ZodNumber;
+                                likeCount: z.ZodNumber;
+                                viewer: z.ZodObject<{
+                                    liked: z.ZodBoolean;
+                                    canReply: z.ZodBoolean;
+                                }, z.core.$strip>;
+                            }, z.core.$strip>>>;
                         }, z.core.$strip>>;
                         nextCursor: z.ZodNullable<z.ZodString>;
                     }, z.core.$strip>;

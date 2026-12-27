@@ -58,6 +58,13 @@ export function resetViewer() {
   threads.clear();
   sent.clear();
 }
+function byLikes(a: S.Reply, b: S.Reply) {
+  return (
+    b.likeCount - a.likeCount ||
+    b.createdAt.localeCompare(a.createdAt) ||
+    a.id.localeCompare(b.id)
+  );
+}
 function thread(postId: string) {
   const cached = threads.get(postId);
   if (cached) return cached;
@@ -445,7 +452,17 @@ export async function mockRequest(request: Request): Promise<Response> {
             ? b.createdAt.localeCompare(a.createdAt)
             : b.likeCount - a.likeCount,
         );
-        return response(page(roots, query));
+        const result = page(roots, query);
+        return response({
+          ...result,
+          items: result.items.map((root) => ({
+            ...root,
+            topReplies: thread(id)
+              .filter((r) => r.rootId === root.id)
+              .sort(byLikes)
+              .slice(0, 3),
+          })),
+        });
       }
     }
     if (resource === "comments" && action === "replies")
@@ -453,9 +470,7 @@ export async function mockRequest(request: Request): Promise<Response> {
         page(
           thread(id.split("_")[0])
             .filter((c) => c.rootId === id)
-            .sort(
-              (a, b) => b.likeCount - a.likeCount || a.id.localeCompare(b.id),
-            ),
+            .sort(byLikes),
           query,
         ),
       );

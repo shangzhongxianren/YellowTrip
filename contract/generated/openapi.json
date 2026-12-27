@@ -11066,6 +11066,168 @@
                               "liked",
                               "canReply"
                             ]
+                          },
+                          "topReplies": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "images": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  "maxItems": 6
+                                },
+                                "mentions": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                      },
+                                      "nickname": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "nickname"
+                                    ]
+                                  },
+                                  "maxItems": 10
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "postId": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                    },
+                                    "nickname": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "avatarUrl": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "format": "uri"
+                                    },
+                                    "cityName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "minLength": 1
+                                    },
+                                    "badge": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "nickname",
+                                    "avatarUrl",
+                                    "cityName",
+                                    "badge"
+                                  ]
+                                },
+                                "content": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "createdAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "rootId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "replyTo": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "commentId": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                    },
+                                    "userId": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                    },
+                                    "nickname": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "commentId",
+                                    "userId",
+                                    "nickname"
+                                  ]
+                                },
+                                "replyCount": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "likeCount": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "viewer": {
+                                  "type": "object",
+                                  "properties": {
+                                    "liked": {
+                                      "type": "boolean"
+                                    },
+                                    "canReply": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "liked",
+                                    "canReply"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "postId",
+                                "author",
+                                "content",
+                                "createdAt",
+                                "rootId",
+                                "replyTo",
+                                "replyCount",
+                                "likeCount",
+                                "viewer"
+                              ]
+                            },
+                            "maxItems": 3
                           }
                         },
                         "required": [
@@ -11598,6 +11760,168 @@
                               "liked",
                               "canReply"
                             ]
+                          },
+                          "topReplies": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "images": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  "maxItems": 6
+                                },
+                                "mentions": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                      },
+                                      "nickname": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "nickname"
+                                    ]
+                                  },
+                                  "maxItems": 10
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "postId": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "author": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                    },
+                                    "nickname": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "avatarUrl": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "format": "uri"
+                                    },
+                                    "cityName": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "minLength": 1
+                                    },
+                                    "badge": {
+                                      "type": [
+                                        "string",
+                                        "null"
+                                      ],
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "nickname",
+                                    "avatarUrl",
+                                    "cityName",
+                                    "badge"
+                                  ]
+                                },
+                                "content": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "createdAt": {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                "rootId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "replyTo": {
+                                  "type": [
+                                    "object",
+                                    "null"
+                                  ],
+                                  "properties": {
+                                    "commentId": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                    },
+                                    "userId": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                    },
+                                    "nickname": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "commentId",
+                                    "userId",
+                                    "nickname"
+                                  ]
+                                },
+                                "replyCount": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "likeCount": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "viewer": {
+                                  "type": "object",
+                                  "properties": {
+                                    "liked": {
+                                      "type": "boolean"
+                                    },
+                                    "canReply": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "liked",
+                                    "canReply"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "postId",
+                                "author",
+                                "content",
+                                "createdAt",
+                                "rootId",
+                                "replyTo",
+                                "replyCount",
+                                "likeCount",
+                                "viewer"
+                              ]
+                            },
+                            "maxItems": 3
                           }
                         },
                         "required": [

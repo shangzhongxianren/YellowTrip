@@ -144,18 +144,32 @@ export async function comments(
     offset: number;
   },
 ) {
-  const rows = await sql`
+  const base = sql`
  select m.id,m.post_id,m.content,m.user_id,m.created_at,m.root_id,m.reply_to,m.mentions,to_json(m.images) photos,u.avatar_url,u.nickname,r.user_id target,t.nickname target_name,
- (select count(*)::int from trip.comments a where a.root_id=m.id) replies,
+ (select count(*)::int from trip.comments a join trip.profiles au on au.id=a.user_id and au.enabled where a.root_id=m.id) replies,
  (select count(*)::int from trip.comment_likes l where l.comment_id=m.id) likes,
  exists(select 1 from trip.comment_likes l where l.comment_id=m.id and l.user_id=${user ?? null}) liked
  from trip.comments m join trip.profiles u on u.id=m.user_id join trip.articles p on p.id=m.post_id
  left join trip.comments r on r.id=m.reply_to left join trip.profiles t on t.id=r.user_id
- where p.published_at<=now() and u.enabled
+ where p.published_at<=now() and u.enabled`;
+  const main = sql`${base}
  ${filter.person ? sql`and m.user_id=${uuidParam(filter.person)}` : sql``}
  ${filter.posts ? sql`and m.post_id in ${sql(filter.posts)}` : filter.id ? sql`and m.id=${uuidParam(filter.id)}` : filter.root ? sql`and m.root_id=${uuidParam(filter.root)}` : sql`and m.post_id=${filter.post!} and m.root_id is null`}
  order by ${filter.hot ? sql`likes desc,` : sql``}m.created_at desc,m.id limit ${filter.limit + 1} offset ${filter.offset}`;
-  return rows.map((r) =>
+  // Limit the parent page before selecting ranked replies for each visible thread.
+  const rows = await (filter.post && !filter.root
+    ? sql`
+    select thread.*, (
+      select coalesce(json_agg(preview order by preview.likes desc,preview.created_at desc,preview.id),'[]'::json)
+      from (
+        ${base} and m.root_id=thread.id and m.post_id=thread.post_id
+        order by likes desc,m.created_at desc,m.id limit 3
+      ) preview
+    ) as top_replies
+    from (${main}) thread
+    order by ${filter.hot ? sql`thread.likes desc,` : sql``}thread.created_at desc,thread.id`
+    : main);
+  const parse = (r: postgres.Row) =>
     S.Comment.parse({
       id: r.id,
       postId: r.post_id,
@@ -163,7 +177,7 @@ export async function comments(
       images: r.photos,
       mentions: r.mentions,
       author: { ...author(r.user_id, r.nickname), avatarUrl: r.avatar_url },
-      createdAt: r.created_at.toISOString(),
+      createdAt: new Date(r.created_at).toISOString(),
       rootId: r.root_id,
       replyTo: r.reply_to
         ? { commentId: r.reply_to, userId: r.target, nickname: r.target_name }
@@ -171,8 +185,11 @@ export async function comments(
       replyCount: r.replies,
       likeCount: r.likes,
       viewer: { liked: r.liked, canReply: true },
-    }),
-  );
+    });
+  return rows.map((r) => ({
+    ...parse(r),
+    ...(r.top_replies ? { topReplies: r.top_replies.map(parse) } : {}),
+  }));
 }
 for (const path of [
   "/api/v1/posts/{postId}/comments",
