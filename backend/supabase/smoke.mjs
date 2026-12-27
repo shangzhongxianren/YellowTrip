@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as S from "@yellow-trip/contract/schemas";
 
-async function check(path, schema, status = 200) {
+async function check(path, schema, status = 200, retries = 0) {
   const res = await fetch(
     "https://yellow-trip-api-dev.seasplayoffical.workers.dev/api/v1/" + path,
     {
@@ -10,6 +10,12 @@ async function check(path, schema, status = 200) {
     },
   );
   const label = path.split("?")[0];
+  // Previous Worker versions do not have chat routes. Never retry an unexpected grant.
+  if (res.status === 404 && retries > 0) {
+    await res.body?.cancel();
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    return check(path, schema, status, retries - 1);
+  }
   assert.equal(res.status, status, label + " returned " + res.status);
   const result = schema.safeParse(await res.json());
   assert.ok(result.success, label + " failed contract validation");
@@ -26,7 +32,12 @@ for (const path of [
   "admin/regions",
   "admin/activity",
 ]) {
-  const error = await check(path, S.ApiError, 401);
+  const error = await check(
+    path,
+    S.ApiError,
+    401,
+    path.endsWith("/chats") ? 6 : 0,
+  );
   assert.equal(error.code, "UNAUTHORIZED");
   assert.equal(error.message, S.errors.UNAUTHORIZED[0]);
 }
