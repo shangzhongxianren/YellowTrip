@@ -1,3 +1,4 @@
+import { chats, command } from "./chat.ts";
 import { adminAbility } from "@yellow-trip/contract/permissions";
 import { allowsRequest } from "./permissions.ts";
 import { Hono } from "hono";
@@ -44,6 +45,12 @@ admin.use("/api/v1/admin/*", async (c, next) => {
   c.set("operator", staff);
   await next();
 });
+admin.get(route("/api/v1/admin/chats"), (c) =>
+  chats(c, c.get("adminId"), c.get("operator")),
+);
+admin.post(route("/api/v1/admin/chats"), (c) =>
+  command(c, c.get("adminId"), c.get("operator")),
+);
 admin.route("/", storeManagement);
 admin.route("/", userManagement);
 admin.route("/", placeManagement);
@@ -56,7 +63,7 @@ admin.get(staffPath, async (c) =>
       await withDatabase(
         dbUrl(c),
         (sql) =>
-          sql`select email,name,role,enabled,subject is not null as claimed from trip.admin_invites order by role='super_admin' desc,enabled desc,email`,
+          sql`select email,name,role,shop_id "shopId",enabled,subject is not null as claimed,coalesce(subject=${c.get("adminId")},false) "subjectIsSelf" from trip.admin_invites order by role='super_admin' desc,enabled desc,email`,
       ),
     ),
   ),
@@ -66,8 +73,9 @@ admin.on(["POST", "PUT"], staffPath, async (c) => {
   const [result] = await withDatabase(
     dbUrl(c),
     (sql) =>
-      sql`select trip.save_staff(${c.get("adminId")},${input.email},${input.name},${input.role},${input.enabled},${c.req.method === "PUT"}) as saved`,
+      sql`select trip.save_staff(${c.get("adminId")},${input.email},${input.name},${input.role},${input.enabled},${c.req.method === "PUT"},${input.shopId ?? null}) as saved`,
   );
+  if (!result.saved && c.get("operator").role === "admin") throw forbidden();
   if (!result.saved) throw conflict("STAFF_CONFLICT");
   return c.json({ ok: true });
 });
@@ -78,6 +86,17 @@ admin.get(route("/api/v1/admin/data"), async (c) => {
   const result = await withDatabase(dbUrl(c), async (sql) => {
     const operator = c.get("operator");
     const identity = c.get("identity");
+    if (operator.role === "support")
+      return S.AdminData.parse({
+        operator,
+        identity,
+        shops: [],
+        articles: [],
+        users: [],
+        receipts: [],
+        campaigns: [],
+        metrics: [],
+      });
     if (operator.role === "merchant") {
       const shops =
         await sql`select s.id,s.region,s.name,s.category,s.address,s.active,0 "balanceMinor",0 "lockedMinor" from trip.shops s join trip.merchant_access m on m.shop_id=s.id where m.user_id=${identity.userId} and s.id=${operator.shopId!}`;

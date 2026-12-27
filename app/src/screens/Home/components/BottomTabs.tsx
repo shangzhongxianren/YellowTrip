@@ -1,3 +1,4 @@
+import { Threads, useThreads } from "../../Chat";
 import { useBodyPaint } from "../../../monitoring/Page";
 import { useTripNav } from "../../../navigation";
 import { guard, useAuthStore, logout } from "../../../auth/store";
@@ -16,6 +17,7 @@ import {
   red,
   yellow,
 } from "../../../components";
+import { unreadTotal } from "../../../api/inbox";
 import { api } from "../../../api/client";
 import { useUI } from "../../../hooks/useUI";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -36,7 +38,10 @@ export function BottomTabs({
     enabled: !!session,
     refetchInterval: 60000,
   });
-  const count = session ? (data?.unreadCount ?? 0) : 0;
+  const threads = useThreads(15000);
+  const count = session
+    ? unreadTotal(data?.unreadCount ?? 0, threads.data?.threads)
+    : 0;
   const h = 36 + Math.ceil(18 * fontScale);
   return (
     <View
@@ -136,32 +141,35 @@ export function Secondary({ tab }: { tab: number }) {
         data={session ? (messages.data?.items ?? []) : []}
         estimatedItemSize={70}
         ListHeaderComponent={
-          <View className="p-4 flex-row justify-between items-center">
-            <Label size={22} bold>
-              消息
-            </Label>
-            {data?.unreadCount ? (
-              <Button
-                label="全部已读"
-                loading={reading}
-                variant="secondary"
-                onPress={async () => {
-                  setReading(true);
-                  try {
-                    cache.setQueryData(
-                      ["unread", session?.userId],
-                      await api.read(),
-                    );
-                    await messages.refetch();
-                  } finally {
-                    setReading(false);
-                  }
-                }}
-              />
-            ) : (
-              <Label muted>没有未读消息</Label>
-            )}
-          </View>
+          <>
+            {session && <Threads />}
+            <View className="p-4 flex-row justify-between items-center">
+              <Label size={22} bold>
+                互动消息
+              </Label>
+              {data?.unreadCount ? (
+                <Button
+                  label="全部已读"
+                  loading={reading}
+                  variant="secondary"
+                  onPress={async () => {
+                    setReading(true);
+                    try {
+                      cache.setQueryData(
+                        ["unread", session?.userId],
+                        await api.read(),
+                      );
+                      await messages.refetch();
+                    } finally {
+                      setReading(false);
+                    }
+                  }}
+                />
+              ) : (
+                <Label muted>没有未读消息</Label>
+              )}
+            </View>
+          </>
         }
         renderItem={({ item }) => (
           <Tap
@@ -221,7 +229,7 @@ export function Secondary({ tab }: { tab: number }) {
                   logout();
                   cache.removeQueries({
                     predicate: (q) =>
-                      ["unread", "messages", "saved"].includes(
+                      ["chat", "chats", "unread", "messages", "saved"].includes(
                         String(q.queryKey[0]),
                       ),
                   });

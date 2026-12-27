@@ -1,3 +1,4 @@
+import { chats, command } from "./chat.ts";
 import { Hono } from "hono";
 import type postgres from "postgres";
 import * as S from "@yellow-trip/contract/schemas";
@@ -376,13 +377,19 @@ social.get(route("/api/v1/me/saved"), async (c) => {
   );
   return c.json(page(rows.slice(offset).map(card), offset, limit));
 });
+social.get(route("/api/v1/me/chats"), async (c) =>
+  chats(c, (await actor(c)).userId),
+);
+social.post(route("/api/v1/me/chats"), async (c) =>
+  command(c, (await actor(c)).userId),
+);
 social.get(route("/api/v1/me/messages"), async (c) => {
   const user = (await actor(c)).userId,
     { limit, offset } = paging(c);
   const rows = await withDatabase(
     dbUrl(c),
     async (sql) =>
-      sql`select m.*,p.nickname from trip.messages m join trip.profiles p on m.sender=p.id where recipient=${user} order by m.created_at desc limit ${limit + 1} offset ${offset}`,
+      sql`select m.*,p.nickname from trip.messages m join trip.profiles p on m.sender=p.id where recipient=${user} and chat_line is null order by m.created_at desc limit ${limit + 1} offset ${offset}`,
   );
   return c.json(
     S.Messages.parse(
@@ -407,7 +414,7 @@ social.get(route("/api/v1/me/messages/unread-count"), async (c) => {
   const [row] = await withDatabase(
     dbUrl(c),
     async (sql) =>
-      sql`select count(*)::int n from trip.messages where recipient=${user} and not seen`,
+      sql`select count(*)::int n from trip.messages where recipient=${user} and chat_line is null and not seen`,
   );
   return c.json({ unreadCount: row.n });
 });
@@ -416,7 +423,7 @@ social.put(route("/api/v1/me/messages/read-all"), async (c) => {
   await withDatabase(
     dbUrl(c),
     async (sql) =>
-      sql`update trip.messages set seen=true where recipient=${user} and not seen`,
+      sql`update trip.messages set seen=true where recipient=${user} and chat_line is null and not seen`,
   );
   return c.json({ unreadCount: 0 });
 });

@@ -719,16 +719,72 @@ export const Metric = z.object({
   posts: Count,
   comments: Count,
 });
-export const StaffRole = z.enum(["super_admin", "admin", "reviewer"]);
+export { channelPath, watchChats } from "./chat-events";
+export const ChatQuery = z.object({
+  listen: z.literal("1").optional(),
+  id: z.uuid().optional(),
+  before: z.uuid().optional(),
+});
+export const ChatAction = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("open"), shopId: Id }),
+  z.strictObject({ type: z.literal("read"), id: z.uuid(), through: z.uuid() }),
+  z.strictObject({
+    type: z.literal("text"),
+    id: z.uuid(),
+    key: z.uuid(),
+    text: z.string().trim().min(1).max(1000),
+  }),
+  z.strictObject({
+    type: z.literal("product"),
+    id: z.uuid(),
+    key: z.uuid(),
+    productId: Id,
+  }),
+]);
+export const ChatThread = z.object({
+  id: z.uuid(),
+  shopId: Id,
+  shop: z.string(),
+  customer: z.string(),
+  avatar: z.string().nullable(),
+  preview: z.string(),
+  updated: z.string(),
+  unread: Count,
+});
+export const ChatLine = z.object({
+  id: z.uuid(),
+  staff: z.boolean(),
+  text: z.string(),
+  product: ProductSummary.nullable(),
+  created: z.string(),
+});
+export const Chats = z.object({
+  ticket: z.uuid().optional(),
+  threads: z.array(ChatThread),
+  lines: z.array(ChatLine),
+  more: z.boolean(),
+});
+export type ChatCommand = z.infer<typeof ChatAction>;
+export type Conversation = z.infer<typeof ChatThread>;
+export const ChatResult = z.object({ id: z.uuid() });
+export const StaffRole = z.enum([
+  "super_admin",
+  "admin",
+  "reviewer",
+  "support",
+  "merchant",
+]);
 export const StaffInput = z.strictObject({
   email: z.email().max(254).toLowerCase(),
   name: z.string().trim().min(1).max(20),
-  role: StaffRole.exclude(["super_admin"]),
+  role: StaffRole,
+  shopId: Id.nullish(),
   enabled: z.boolean(),
 });
 export const StaffMember = StaffInput.extend({
   role: StaffRole,
   claimed: z.boolean(),
+  subjectIsSelf: z.boolean().optional(),
 });
 export const StaffList = z.array(StaffMember);
 export type Staff = z.infer<typeof StaffMember>;
@@ -736,7 +792,7 @@ export const AdminData = z.object({
   identity: Identity.optional(),
   operator: z.object({
     name: Name,
-    role: z.union([StaffRole, z.literal("merchant")]),
+    role: StaffRole,
     shopId: Id.optional(),
   }),
   shops: z.array(ShopRow),

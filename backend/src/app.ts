@@ -26,7 +26,8 @@ export function createApp(probe = checkPool) {
   app.use("/api/*", async (c, next) => {
     c.header("Cache-Control", "private, no-store");
     await next();
-    if (c.req.method !== "GET" && c.res.ok) clearSnapshots(c.env);
+    if (c.req.method !== "GET" && c.res.ok && !c.req.path.endsWith("/chats"))
+      clearSnapshots(c.env);
     if (
       c.req.method !== "GET" &&
       c.res.ok &&

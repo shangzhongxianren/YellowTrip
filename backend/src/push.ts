@@ -2,12 +2,14 @@ import { SignJWT, importPKCS8 } from "jose";
 import { withDatabase } from "./database.ts";
 import type { Bindings } from "./http.ts";
 const labels = {
+  chat: "你收到一条新的商家咨询回复",
   post_like: "你的文章收到了点赞",
   post_comment: "你的文章收到了新评论",
   comment_like: "你的评论收到了点赞",
   comment_reply: "你的评论收到了新回复",
 };
 type Job = {
+  chat_id?: string;
   message_id: string;
   device_id: string;
   token: string;
@@ -15,7 +17,7 @@ type Job = {
   attempts: number;
 };
 const oauth = "https://oauth2.googleapis.com/token";
-async function credentials(raw: string) {
+export async function credentials(raw: string) {
   const account = JSON.parse(raw);
   if (!/^[a-z][a-z0-9-]{4,29}$/.test(account.project_id))
     throw Error("Invalid Firebase project");
@@ -62,7 +64,11 @@ export async function deliverPush(
       message: {
         token: job.token,
         notification: { title: "Yellow Trip", body: labels[job.kind] },
-        data: { messageId: job.message_id, kind: job.kind },
+        data: {
+          messageId: job.message_id,
+          kind: job.kind,
+          ...(job.chat_id ? { chatId: job.chat_id } : {}),
+        },
         android: {
           ttl: "3600s",
           notification: { channel_id: "interactions", tag: job.message_id },
@@ -90,7 +96,7 @@ export async function processPush(
     await sql`delete from trip.push_jobs j using trip.messages m,trip.push_devices d where j.message_id=m.id and j.device_id=d.id and (m.seen or m.created_at<now()-interval '1 hour' or m.recipient<>d.owner_id or j.attempts>=5 and j.due_at<=now())`;
     if (!raw) return;
     const jobs = await sql<Job[]>`with ready as (
- select j.message_id,j.device_id,d.token,m.kind from trip.push_jobs j join trip.messages m on m.id=j.message_id join trip.push_devices d on d.id=j.device_id and d.owner_id=m.recipient join trip.profiles p on p.id=m.recipient
+ select j.message_id,j.device_id,d.token,m.kind,(select chat from trip.chat_lines where id=m.chat_line) chat_id from trip.push_jobs j join trip.messages m on m.id=j.message_id join trip.push_devices d on d.id=j.device_id and d.owner_id=m.recipient join trip.profiles p on p.id=m.recipient
  where j.due_at<=now() and not m.seen and p.enabled and d.expires_at>now()
  order by j.due_at limit 20 for update of j skip locked)
  update trip.push_jobs j set attempts=j.attempts+1,due_at=now()+interval '1 minute'*power(2,j.attempts)

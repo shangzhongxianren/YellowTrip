@@ -18,6 +18,8 @@ async function check(path, schema, status = 200) {
 }
 for (const path of [
   "auth/me",
+  "me/chats",
+  "admin/chats",
   "admin/data",
   "admin/users",
   "admin/staff",

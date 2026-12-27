@@ -69,9 +69,20 @@ jobs:
           PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
       - if: matrix.target == 'backend'
         run: pnpm -C backend run format:check && pnpm -C backend lint && pnpm -C backend run check && pnpm -C backend test
+      - name: Verify live chat isolation in the local Workers runtime
+        if: matrix.target == 'backend'
+        working-directory: backend
+        run: |
+          ../ci/node_modules/.bin/wrangler deploy --dry-run --env dev --outdir .wrangler/consult-test
+          node check-chat.mjs
       - name: Test authentication and publishing against isolated PostGIS
         if: matrix.target == 'backend'
         run: bash backend/supabase/integration.sh
+      - name: Verify Firebase chat push without delivering a notification
+        if: matrix.target == 'backend'
+        run: node --experimental-strip-types backend/supabase/check-fcm.mjs
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
       - name: Apply Supabase dev migrations
         if: matrix.target == 'backend'
         run: bash backend/supabase/migrate.sh

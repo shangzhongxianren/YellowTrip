@@ -90,7 +90,7 @@ backend/
 
 登录注册通过 Supabase Auth，通用资料读写使用 Drizzle，PostGIS 查询和投放结算使用参数化 SQL。三端共用 [contract](../contract/src/schemas.ts)。接口只返回英文错误信息、稳定业务码和请求 ID，前端通过 businessError 映射中英文，不透传数据库或认证供应商的错误文本。
 
-测试环境首次部署前在 GitHub dev Secrets 配置 BOOTSTRAP_ADMIN_EMAIL。迁移将该邮箱设为唯一超级管理员，兼容已登录的账号。`trip.admin_invites` 保存后台姓名、授权邮箱、角色和启用状态。首次验证邮箱后绑定 Supabase UID。每次后台请求通过 `trip.staff_access` 核验 UID、已验证邮箱和启用状态，停用不影响普通 App 身份。仅超级管理员可通过 `/api/v1/admin/staff` 管理普通管理员和审核人员，数据库函数同时拒绝提权和修改超级管理员。审核人员仅可读取 `/api/v1/admin/data` 的文章及关联商户摘要。Google Web 客户端回调为 Supabase 项目地址加 `/auth/v1/callback`。Supabase 允许的回跳地址为 `https://yellow-trip-admin-dev.pages.dev/` 和 `yellowtrip://auth/callback`。验证码长度设为 6，注册确认和 Magic Link 邮件模板均需显示 `{{ .Token }}`，需先配置 SMTP 才能修改受限模板。
+测试环境首次部署前在 GitHub dev Secrets 配置 BOOTSTRAP_ADMIN_EMAIL。迁移将该邮箱设为首位超级管理员，兼容已登录的账号。`trip.admin_invites` 保存后台姓名、授权邮箱、角色和启用状态。首次验证邮箱后绑定 Supabase UID。每次后台请求通过 `trip.staff_access` 核验 UID、已验证邮箱和启用状态，停用不影响普通 App 身份。超级管理员通过 `/api/v1/admin/staff` 管理其余账号，不能修改自身授权。管理员可查看人员和维护非超级管理员姓名，数据库函数拒绝其更改角色和访问范围。审核人员仅可读取 `/api/v1/admin/data` 的文章及关联商户摘要。Google Web 客户端回调为 Supabase 项目地址加 `/auth/v1/callback`。Supabase 允许的回跳地址为 `https://yellow-trip-admin-dev.pages.dev/` 和 `yellowtrip://auth/callback`。验证码长度设为 6，注册确认和 Magic Link 邮件模板均需显示 `{{ .Token }}`，需先配置 SMTP 才能修改受限模板。
 
 - **常规读写**使用 Drizzle 的 PostgreSQL schema、类型推导和查询构造器，覆盖商户、文章、互动和充值订单等业务。查询放在数据访问层，显式选择字段、限定分页大小和访问范围。对外响应通过 [contract](../contract/src/schemas.ts) 校验，不直接返回数据库行。
 - **连接与事务**使用 `drizzle-orm/postgres-js`，在 [withDatabase](./src/database.ts) 回调内用传入的 sql 客户端创建 Drizzle 实例。禁止另建连接池或全局缓存客户端。事务内只使用当前 tx，禁止在事务中另取连接或调用外部支付接口。
@@ -207,3 +207,10 @@ GET 和 PUT /api/v1/admin/store 通过 revision 检查并发写入，冲突返�
 Android 登录后通过 contract 的 PUT /api/v1/me/push-device 注册 FCM Token。服务端按验证后的登录有效期限制设备绑定，登出解绑，账号切换后按当前设备归属投递。沿用 Worker 每分钟定时任务，从 PostgreSQL 领取最多 20 条，跳过已读和超过一小时的消息。失败退避重试，最多尝试 5 次，FCM 报 UNREGISTERED 清除失效设备。推送仅携带互动类型和消息 ID，不发送评论正文。
 
 dev 环境的 GitHub Actions Secret FCM_SERVICE_ACCOUNT 存放独立测试项目中只用于 FCM 发送的服务账号 JSON，需要 cloudmessaging.messages.create 权限。CI 将其作为 Worker Secret 发布。私钥不能放入 App、仓库或日志。未配置时不调用 Firebase。生产环境使用独立项目和凭证。
+
+## 商家咨询
+
+- 用户端和后台分别通过 `/api/v1/me/chats` 与 `/api/v1/admin/chats` 读写。会话按用户和店铺唯一，用户只能访问自己的会话。客服、管理员和超级管理员共享接待队列，商家按服务端绑定店铺过滤。商家可从人员管理授权或沿用原有 App 用户店铺绑定，保存装修时在事务内复核当前授权。
+- POST 支持 open、text、product、read。发送按会话、发件人和请求 UUID 去重。服务端从本店在售商品生成卡片快照。GET 指定 id 时按序号取最近 50 条，before 指向已加载的最早消息。用户和接待方分别确认已读，按 through 截止，接待方共享已读状态。
+- Worker 的 CHAT_EVENTS Durable Object 使用一次性凭证，登录后通过 GET 的 listen=1 领取，30 秒有效。客户端通过 `/api/v1/chat-events` 的 WebSocket 子协议提交凭证。只广播刷新信号，正文通过授权 HTTP 接口读取。断线降级轮询，未绑定 Durable Object 的部署可独立使用 HTTP。
+- 回复与推送任务在同一数据库事务写入。配置 FCM_SERVICE_ACCOUNT 后优先在 Worker 后台派发，失败由定时任务重试。仅传会话 ID、消息 ID 和事件类型，不传正文。未配置凭证时仍可使用站内会话。

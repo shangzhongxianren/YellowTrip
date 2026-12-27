@@ -16,6 +16,7 @@ export type Routes = {
   Connections: { userId: string; tab: "fans" | "following" };
   StoreFavorites: undefined;
   WriteReview: { target: ReviewTarget; name: string };
+  Chat: { id: string; productId?: string };
   Shop: { shopId: string };
   Block: { shopId: string; sectionId: string; itemId: string };
   Product: { shopId: string; productId: string };

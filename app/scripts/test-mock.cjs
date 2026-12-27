@@ -227,8 +227,57 @@ async function test() {
   assert.equal((await api.unread()).unreadCount, 0);
   assert.equal((await api.comments("8", "latest")).items.length, 0);
   setToken("mock-demo");
+  const { id: chatId } = await api.chat({ type: "open", shopId: shop.shopId });
+  assert.equal(
+    chatId,
+    (await api.chat({ type: "open", shopId: shop.shopId })).id,
+  );
+  const offer = {
+    id: chatId,
+    key: crypto.randomUUID(),
+    type: "product",
+    productId: product.id,
+  };
+  await api.chat(offer);
+  await api.chat(offer);
+  assert.equal((await api.chats(chatId)).lines.length, 1);
+  assert.equal((await api.chats(chatId)).lines[0].product.id, product.id);
+  await api.chat({
+    id: chatId,
+    key: crypto.randomUUID(),
+    type: "text",
+    text: "营业时间",
+  });
+  assert.equal((await api.chats()).threads[0].preview, "营业时间");
+  const {
+    resolveChatNotification,
+    unreadTotal,
+  } = require("../dist-api/src/api/inbox");
+  const inbox = (await api.chats()).threads;
+  assert.equal(
+    unreadTotal(2, [
+      { ...inbox[0], unread: 3 },
+      { ...inbox[0], unread: 4 },
+    ]),
+    9,
+  );
+  assert.equal(unreadTotal(0, inbox), 0);
+  const tap = { kind: "chat", chatId };
+  assert.equal(await resolveChatNotification(tap, api.chats), chatId);
+  const noLoad = () =>
+    assert.fail("invalid notification must not fetch a thread");
+  assert.equal(
+    await resolveChatNotification({ ...tap, kind: "post_like" }, noLoad),
+    undefined,
+  );
+  assert.equal(
+    await resolveChatNotification({ ...tap, chatId: "---" }, noLoad),
+    undefined,
+  );
   const own = await api.send("8", "自己发布", "delete-root");
   setToken("mock-other");
+  assert.equal(await resolveChatNotification(tap, api.chats), undefined);
+  await assert.rejects(api.chats(chatId), /NOT_FOUND/);
   const child = await api.send("8", "保留回复", "keep-child", own.comment.id);
   await assert.rejects(api.deleteComment(own.comment.id), /NOT_FOUND/);
   setToken("mock-demo");

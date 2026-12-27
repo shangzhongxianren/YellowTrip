@@ -9,6 +9,7 @@ test("every admin endpoint requires an explicit grant", () => {
   assert.ok(endpoints.length);
   for (const role of [
     undefined,
+    "support",
     "merchant",
     "reviewer",
     "admin",
@@ -23,9 +24,14 @@ test("every admin endpoint requires an explicit grant", () => {
       const method = route.method.toUpperCase();
       const allowed =
         role === "super_admin" ||
+        (role === "support" &&
+          (route.path === "/api/v1/admin/chats" ||
+            route.path === "/api/v1/admin/data")) ||
         (role === "merchant" &&
           [
             "GET /api/v1/admin/data",
+            "GET /api/v1/admin/chats",
+            "POST /api/v1/admin/chats",
             "GET /api/v1/admin/store",
             "PUT /api/v1/admin/store",
             "POST /api/v1/admin/translate-product",
@@ -33,8 +39,7 @@ test("every admin endpoint requires an explicit grant", () => {
             "POST /api/v1/admin/media",
           ].includes(method + " " + route.path)) ||
         (role === "admin" &&
-          route.path !== "/api/v1/admin/staff" &&
-          (method === "GET" || route.path !== "/api/v1/admin/languages")) ||
+          (route.path !== "/api/v1/admin/staff" || method !== "POST")) ||
         (role === "reviewer" &&
           method === "GET" &&
           ["/api/v1/admin/data", "/api/v1/admin/translations"].includes(

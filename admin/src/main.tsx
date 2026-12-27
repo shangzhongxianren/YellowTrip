@@ -56,6 +56,8 @@ import { PanelsTopLeft, LayoutGrid } from "lucide-react";
 import { LanguagesPage } from "./Languages";
 import { StaffPage, roles } from "./Staff";
 import { Account, StorePage } from "./StorePage";
+import { MessageCircle } from "lucide-react";
+import { ChatDesk, useDesk } from "./ChatDesk";
 import "./style.css";
 
 const pages = [
@@ -71,6 +73,7 @@ const pages = [
   "专栏管理",
   "金刚区",
   "店铺装修",
+  "在线咨询",
 ];
 const icons = [
   LayoutDashboard,
@@ -85,6 +88,7 @@ const icons = [
   PanelsTopLeft,
   LayoutGrid,
   Store,
+  MessageCircle,
 ];
 const paths = [
   "/overview",
@@ -99,6 +103,7 @@ const paths = [
   "/channels",
   "/shortcuts",
   "/stores",
+  "/chats",
 ] as const;
 const pageResources: Record<(typeof paths)[number], Resource> = {
   "/overview": "Dashboard",
@@ -113,6 +118,7 @@ const pageResources: Record<(typeof paths)[number], Resource> = {
   "/channels": "Navigation",
   "/shortcuts": "Navigation",
   "/stores": "Store",
+  "/chats": "Chat",
 };
 const root = createRootRoute({
   component: App,
@@ -261,7 +267,13 @@ function Console({
   const page = requested;
   const canWrite = ability.can("write", "Article");
   const editing = editRequested && canWrite;
-  const visible = [0, 1, 2, 9, 10, 6, 11, 5, 3, 7, 4, 8].filter((i) =>
+  const desk = useDesk(
+    data?.identity?.userId,
+    ability.can("read", "Chat"),
+    data?.operator.shopId,
+  );
+  const unread = desk.data?.threads.reduce((n, t) => n + t.unread, 0) ?? 0;
+  const visible = [0, 12, 1, 2, 9, 10, 6, 11, 5, 3, 7, 4, 8].filter((i) =>
     ability.can(i === 2 ? "write" : "read", pageResources[paths[i]]),
   );
   useLayoutEffect(() => {
@@ -429,6 +441,11 @@ function Console({
                       >
                         <Icon size={18} />
                         <span>{p}</span>
+                        {i === 12 && unread > 0 && (
+                          <b className="rounded-full bg-red-500 text-white px-2 text-xs">
+                            {unread}
+                          </b>
+                        )}
                       </button>
                     </div>
                   );
@@ -530,7 +547,16 @@ function Console({
           ) : page === 8 ? (
             <LanguagesPage writable={ability.can("write", "Language")} />
           ) : page === 7 ? (
-            <StaffPage />
+            <StaffPage
+              shops={data.shops}
+              manage={ability.can("write", "Staff")}
+            />
+          ) : page === 12 ? (
+            <ChatDesk
+              key={data.operator.shopId ?? data.operator.role}
+              threads={desk.data?.threads}
+              error={desk.isError}
+            />
           ) : page === 3 ? (
             <UsersPage />
           ) : page === 4 ? (

@@ -211,6 +211,14 @@ const itemMessages = new Map<string, S.Review[]>(),
       cover: string | null;
     }
   >();
+const rooms = new Map<
+  string,
+  {
+    owner: string;
+    thread: S.Conversation;
+    lines: ReturnType<typeof S.ChatLine.parse>[];
+  }
+>();
 export async function mockRequest(request: Request): Promise<Response> {
   const [path, params = ""] = request.url.split("/api/v1/")[1].split("?");
   const query: Record<string, string> = {};
@@ -277,6 +285,72 @@ export async function mockRequest(request: Request): Promise<Response> {
   const viewerId = request.headers
     .get("Authorization")
     ?.match(/^Bearer mock-(.+)$/)?.[1];
+  if (path === "me/chats") {
+    if (!viewerId) return error(401, "UNAUTHORIZED");
+    const own = [...rooms.values()].filter((r) => r.owner === viewerId);
+    if (method === "GET") {
+      const rows = own.filter((r) => !query.id || query.id === r.thread.id);
+      if (query.id && !rows.length) return error(404, "NOT_FOUND");
+      return response({
+        threads: rows.map((r) => r.thread),
+        lines: query.id ? rows[0].lines : [],
+        more: false,
+      });
+    }
+    const a = S.ChatAction.parse(await request.json());
+    if (a.type === "open") {
+      const found = own.find((r) => r.thread.shopId === a.shopId);
+      if (found) return response({ id: found.thread.id });
+      const p = posts.find((x) => "m" + x.id === a.shopId);
+      if (!p) return error(404, "NOT_FOUND");
+      const id = crypto.randomUUID();
+      rooms.set(id, {
+        owner: viewerId,
+        thread: {
+          id,
+          shopId: a.shopId,
+          shop: detail(p).merchant!.name,
+          customer: viewerId,
+          avatar: null,
+          updated: new Date().toISOString(),
+          preview: "",
+          unread: 0,
+        },
+        lines: [],
+      });
+      return response({ id });
+    }
+    const room = rooms.get(a.id);
+    if (!room || room.owner !== viewerId) return error(404, "NOT_FOUND");
+    if (a.type !== "read" && !room.lines.some((l) => l.id === a.key)) {
+      const product =
+        a.type === "product"
+          ? S.ProductSummary.parse(
+              await (
+                await mockRequest(
+                  new Request(
+                    "https://mock.yellowtrip.example/api/v1/shops/" +
+                      room.thread.shopId +
+                      "/products/" +
+                      a.productId,
+                  ),
+                )
+              ).json(),
+            )
+          : null;
+      room.thread.preview =
+        a.type === "text" ? a.text : "[商品] " + product!.name;
+      room.thread.updated = new Date().toISOString();
+      room.lines.push({
+        id: a.key,
+        staff: false,
+        text: room.thread.preview,
+        created: room.thread.updated,
+        product,
+      });
+    }
+    return response({ id: a.id });
+  }
   if (method === "DELETE" && resource === "comments" && !action) {
     if (!viewerId) return error(401, "UNAUTHORIZED");
     const rows = threads.get(id.split("_")[0]);

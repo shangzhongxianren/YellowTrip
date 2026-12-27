@@ -114,15 +114,19 @@ async function profile(c: Ctx, id: string) {
     if (!p.enabled) throw new ApiFailure(401, "BANNED");
     return {
       identity: S.Identity.parse({ ...p, admin: p.admin === true }),
-      operator: p.admin
-        ? S.AdminData.shape.operator.parse({ name: p.staffName, role: p.role })
-        : p.shopId
+      operator:
+        p.admin && p.role !== "merchant"
           ? S.AdminData.shape.operator.parse({
-              name: p.nickname,
-              role: "merchant",
-              shopId: p.shopId,
+              name: p.staffName,
+              role: p.role,
             })
-          : null,
+          : p.shopId
+            ? S.AdminData.shape.operator.parse({
+                name: p.staffName ?? p.nickname,
+                role: "merchant",
+                shopId: p.shopId,
+              })
+            : null,
     };
   });
 }

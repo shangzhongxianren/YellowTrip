@@ -3,7 +3,9 @@ import { AppState, Platform } from "react-native";
 import Constants from "expo-constants";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "./auth/store";
-import { api } from "./api/client";
+import { watchChats } from "@yellow-trip/contract/schemas";
+import { api, apiOrigin } from "./api/client";
+import { resolveChatNotification } from "./api/inbox";
 import { useTripNav } from "./navigation";
 
 export function usePush(setBottom: (tab: number) => void) {
@@ -12,14 +14,36 @@ export function usePush(setBottom: (tab: number) => void) {
   const cache = useQueryClient();
   useEffect(() => {
     if (!session) return;
+    const sync = () => {
+      void cache.invalidateQueries({ queryKey: ["chats"] });
+      void cache.invalidateQueries({ queryKey: ["chat"] });
+    };
     const refresh = () => {
+      sync();
       void cache.invalidateQueries({ queryKey: ["messages"] });
       void cache.invalidateQueries({ queryKey: ["unread"] });
     };
+    const listen = () =>
+      watchChats(apiOrigin, api.chatTicket, sync, (b) => {
+        cache.setQueryData(["chat-live"], b);
+        if (!b) sync();
+      });
+    let stop = listen();
     const resume = AppState.addEventListener("change", (state) => {
-      if (state === "active") refresh();
+      stop();
+      cache.setQueryData(["chat-live"], false);
+      if (state === "active") {
+        refresh();
+        stop = listen();
+      }
     });
-    const cleanups = [() => resume.remove()];
+    const cleanups = [
+      () => resume.remove(),
+      () => {
+        stop();
+        cache.setQueryData(["chat-live"], false);
+      },
+    ];
     let live = true;
     async function start() {
       if (
@@ -38,12 +62,45 @@ export function usePush(setBottom: (tab: number) => void) {
           shouldSetBadge: false,
         }),
       });
-      const open = () => {
-        if (!live) return;
-        refresh();
-        nav.popToTop();
-        setBottom(1);
+      let lastHandled: string | undefined;
+      const open = (
+        event: import("expo-notifications").NotificationResponse,
+      ) => {
+        const data = event.notification.request.content.data;
+        const message = data?.messageId;
+        if (!live || typeof message !== "string" || message === lastHandled)
+          return;
+        lastHandled = message;
         notifications.clearLastNotificationResponse();
+        refresh();
+        setBottom(1);
+        const state = nav.getState();
+        const current = state.routes[state.index];
+        if (
+          current.name === "Chat" &&
+          current.params &&
+          "id" in current.params &&
+          current.params.id === data.chatId
+        )
+          return;
+        if (state.index > 0) nav.popToTop();
+        void resolveChatNotification(data, (id) =>
+          cache.fetchQuery({
+            queryKey: ["chat", session.userId, id],
+            queryFn: () => api.chats(id),
+            staleTime: 0,
+            retry: false,
+          }),
+        ).then((id) => {
+          if (
+            id &&
+            live &&
+            lastHandled === message &&
+            nav.isFocused() &&
+            useAuthStore.getState().session?.token === session.token
+          )
+            nav.push("Chat", { id });
+        });
       };
       const received = notifications.addNotificationReceivedListener(refresh);
       const tapped =
@@ -52,11 +109,8 @@ export function usePush(setBottom: (tab: number) => void) {
         () => received.remove(),
         () => tapped.remove(),
       );
-      if (
-        notifications.getLastNotificationResponse()?.notification.request
-          .content.data?.messageId
-      )
-        open();
+      const last = notifications.getLastNotificationResponse();
+      if (last?.notification.request.content.data?.messageId) open(last);
       await notifications.setNotificationChannelAsync("interactions", {
         name: "互动消息",
         importance: notifications.AndroidImportance.DEFAULT,

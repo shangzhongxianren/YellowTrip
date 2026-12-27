@@ -4,7 +4,7 @@ import type { paths } from "@yellow-trip/contract/public";
 import * as S from "@yellow-trip/contract/schemas";
 import { create } from "zustand";
 
-const origin =
+export const origin =
   import.meta.env?.VITE_API_ORIGIN ||
   "https://yellow-trip-api-dev.seasplayoffical.workers.dev";
 export const queryClient = new QueryClient();

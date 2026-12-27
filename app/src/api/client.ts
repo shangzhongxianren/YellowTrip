@@ -6,10 +6,11 @@ import { mockRequest } from "./mock";
 declare const process: { env: Record<string, string | undefined> };
 // Match the active UI catalog. The device's date locale may differ from the app language.
 export const regionLocale = "zh-Hans";
+export const apiOrigin =
+  process.env.EXPO_PUBLIC_API_ORIGIN ||
+  "https://yellow-trip-api-dev.seasplayoffical.workers.dev";
 const client = createClient<paths>({
-  baseUrl:
-    process.env.EXPO_PUBLIC_API_ORIGIN ||
-    "https://yellow-trip-api-dev.seasplayoffical.workers.dev",
+  baseUrl: apiOrigin,
   ...(process.env.EXPO_PUBLIC_MOCK_API === "1" ? { fetch: mockRequest } : {}),
 });
 async function parse<T>(
@@ -50,6 +51,24 @@ client.use({
   },
 });
 export const api = {
+  chatTicket: async () =>
+    process.env.EXPO_PUBLIC_MOCK_API === "1"
+      ? undefined
+      : (
+          await parse(
+            client.GET("/api/v1/me/chats", {
+              params: { query: { listen: "1" } },
+            }),
+            S.Chats,
+          )
+        ).ticket,
+  chats: (id?: string, before?: string) =>
+    parse(
+      client.GET("/api/v1/me/chats", { params: { query: { id, before } } }),
+      S.Chats,
+    ),
+  chat: (body: S.ChatCommand) =>
+    parse(client.POST("/api/v1/me/chats", { body }), S.ChatResult),
   uploadReview: (form: FormData) =>
     parse(
       client.POST("/api/v1/review-images", {

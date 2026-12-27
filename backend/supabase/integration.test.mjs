@@ -684,6 +684,73 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     "PUT",
   );
   await call("admin/store", design, owner.token, 409, "PUT");
+  const consult = "me/chats",
+    desk = "admin/chats";
+  const notices = [];
+  env.CHAT_EVENTS = {
+    idFromName: (x) => x,
+    get: () => ({
+      fetch: async (r) => {
+        const body = await r.text();
+        if (new URL(r.url).pathname === "/issue") {
+          notices.push(body);
+          return new Response(crypto.randomUUID());
+        }
+        notices.push(JSON.parse(body));
+        return new Response(null, { status: 204 });
+      },
+    }),
+  };
+  await call(consult + "?listen=1", undefined, undefined, 401);
+  await call(desk + "?listen=1", undefined, session.token);
+  await call(consult + "?listen=1", undefined, owner.token);
+  await call(desk + "?listen=1", undefined, owner.token);
+  assert.deepEqual(notices, ["s:coffee", "u:" + owner.userId, "desk"]);
+  const start = () =>
+    call(consult, { type: "open", shopId: "coffee" }, owner.token);
+  const { id: cid } = await start();
+  assert.equal((await start()).id, cid);
+  const chatPath = desk + "?id=" + cid;
+  const customer = consult + "?id=" + cid;
+  await call(customer, undefined, session.token, 404);
+  const sendItem = {
+    type: "product",
+    id: cid,
+    key: crypto.randomUUID(),
+    productId: "brew",
+  };
+  await call(consult, { ...sendItem, productId: "secret" }, owner.token, 404);
+  await call(consult, sendItem, owner.token);
+  await call(consult, sendItem, owner.token);
+  assert.deepEqual(notices.at(-1), ["u:" + owner.userId, "s:coffee", "desk"]);
+  delete env.CHAT_EVENTS;
+  const history = await call(chatPath, undefined, session.token);
+  assert.equal(history.lines.length, 1);
+  assert.equal(history.lines[0].product.name, source.name);
+  assert.equal(history.threads[0].unread, 1);
+  const readChat = { type: "read", id: cid, through: history.lines[0].id };
+  await call(desk, readChat, session.token);
+  assert.equal(
+    (await call(chatPath, undefined, session.token)).threads[0].unread,
+    0,
+  );
+  const replyChat = {
+    type: "text",
+    id: cid,
+    key: crypto.randomUUID(),
+    text: "consultation",
+  };
+  await call(desk, replyChat, session.token);
+  assert.equal(
+    (await call(consult, undefined, owner.token)).threads[0].unread,
+    1,
+  );
+  await assign(otherShop.id);
+  await call(chatPath, undefined, session.token, 404);
+  await call(desk, replyChat, session.token, 404);
+  await call(desk, readChat, session.token, 404);
+  assert.deepEqual((await call(desk, undefined, session.token)).threads, []);
+  await assign("coffee");
   const openStore = await call("shops/coffee?locale=en-US");
   assert.deepEqual(openStore.items, []);
   assert.equal(openStore.comments, 0);
@@ -876,7 +943,19 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     client_email: "test@example.org",
   });
   await processPush(env.HYPERDRIVE.connectionString, testAccount);
+  assert.equal(deliveries.find((m) => m.data.kind === "chat").data.chatId, cid);
+  const receivedChat = await call(customer, undefined, owner.token);
+  await call(
+    consult,
+    { type: "read", id: cid, through: receivedChat.lines.at(-1).id },
+    owner.token,
+  );
+  assert.equal(
+    (await call(customer, undefined, owner.token)).threads[0].unread,
+    0,
+  );
   assert.deepEqual(deliveries.map((m) => m.data.kind).sort(), [
+    "chat",
     "post_comment",
     "post_like",
   ]);
@@ -1182,7 +1261,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     enabled: true,
   };
   await call(staff, undefined, session.token, 403);
-  await call(staff, { ...entry, role: "super_admin" }, owner.token, 400);
+  await call(staff, { ...entry, role: "invalid" }, owner.token, 400);
   await call(
     staff,
     { ...entry, email: admin.user.email },
@@ -1233,6 +1312,46 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   await call("admin/articles", draft, reviewer.token, 403, "PUT");
   await call("admin/credits", credit, reviewer.token, 403);
   await call("admin/media", {}, reviewer.token, 403);
+  await call(chatPath, undefined, reviewer.token, 403);
+  const switchRole = (role, shopId) =>
+    call(staff, { ...entry, role, shopId }, owner.token, 200, "PUT");
+  await switchRole("support");
+  assert.deepEqual(
+    (await call("admin/data", undefined, reviewer.token)).shops,
+    [],
+  );
+  await call(chatPath, undefined, reviewer.token);
+  await call(storePath, undefined, reviewer.token, 403);
+  await call(desk, { ...replyChat, key: crypto.randomUUID() }, reviewer.token);
+  await call(
+    consult,
+    { ...replyChat, key: crypto.randomUUID(), text: "one" },
+    owner.token,
+  );
+  const firstNew = (await call(chatPath, undefined, reviewer.token)).lines.at(
+    -1,
+  );
+  await call(
+    consult,
+    { ...replyChat, key: crypto.randomUUID(), text: "two" },
+    owner.token,
+  );
+  await call(desk, { ...readChat, through: firstNew.id }, reviewer.token);
+  assert.equal(
+    (await call(chatPath, undefined, reviewer.token)).threads[0].unread,
+    1,
+  );
+  await switchRole("merchant", otherShop.id);
+  await call(chatPath, undefined, reviewer.token, 404);
+  await call(storePath, undefined, reviewer.token, 403);
+  await switchRole("merchant", "coffee");
+  await call(chatPath, undefined, reviewer.token);
+  await call(storePath, undefined, reviewer.token);
+  const merchantDesign = await call(storePath, undefined, reviewer.token);
+  await call("admin/store", merchantDesign, reviewer.token, 200, "PUT");
+  await call("admin/store", otherDesign, reviewer.token, 403, "PUT");
+  await switchRole("super_admin");
+  await call(staff, undefined, reviewer.token);
   await call(
     staff,
     { ...entry, name: "运营", role: "admin" },
@@ -1240,14 +1359,34 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     200,
     "PUT",
   );
+  await call(chatPath, undefined, reviewer.token);
+  await call(desk, { ...replyChat, key: crypto.randomUUID() }, reviewer.token);
+  const pageDb = postgres(env.HYPERDRIVE.connectionString, { max: 1 });
+  try {
+    await pageDb`insert into trip.chat_lines(chat,sender,staff,body,request_id) select ${cid},${owner.userId},false,i::text,gen_random_uuid() from generate_series(1,55)i`;
+  } finally {
+    await pageDb.end();
+  }
+  const latest = await call(customer, undefined, owner.token);
+  assert.equal(latest.more, true);
+  assert.equal(latest.lines.length, 50);
+  const page = await call(
+    customer + "&before=" + latest.lines[0].id,
+    undefined,
+    owner.token,
+  );
+  assert.equal(page.more, false);
+  assert.equal(page.lines.at(-1).text, "5");
+  assert.equal(latest.lines[0].text, "6");
+  assert.equal(page.lines[0].id, history.lines[0].id);
   const operations = await call("admin/data", undefined, reviewer.token);
   assert.deepEqual(operations.operator, { name: "运营", role: "admin" });
   assert.ok(operations.receipts.length);
   await call(storePath, undefined, reviewer.token);
   await call("admin/store?shopId=" + otherShop.id, undefined, reviewer.token);
   const registry = "admin/languages";
-  await call(registry, { code: "fr" }, reviewer.token, 403);
-  await call(registry + "?code=ja", undefined, reviewer.token, 403, "DELETE");
+  await call(registry, { code: "de" }, reviewer.token);
+  await call(registry + "?code=de", undefined, reviewer.token, 200, "DELETE");
   await call(registry + "?code=en", undefined, owner.token, 409, "DELETE");
   await call(registry, { code: "FR" }, owner.token);
   await call(registry, { code: "fr" }, owner.token, 409);
@@ -1324,7 +1463,28 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   assert.equal(french(await get()).status, "stale");
   assert.equal((await call("posts/integration?locale=fr")).title, "New title");
-  await call(staff, undefined, reviewer.token, 403);
+  await call(staff, undefined, reviewer.token);
+  await call(
+    staff,
+    { ...entry, role: "admin", name: "值班" },
+    reviewer.token,
+    200,
+    "PUT",
+  );
+  await call(
+    staff,
+    { ...entry, role: "super_admin" },
+    reviewer.token,
+    403,
+    "PUT",
+  );
+  await call(
+    staff,
+    { ...entry, role: "admin", enabled: false },
+    reviewer.token,
+    403,
+    "PUT",
+  );
   await call(staff, entry, reviewer.token, 403, "PUT");
   await call(
     staff,

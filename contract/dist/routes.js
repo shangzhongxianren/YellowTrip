@@ -470,6 +470,30 @@ exports.routes = [
     }),
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/me/chats",
+        request: { query: s.ChatQuery },
+        responses: ok(s.Chats),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/me/chats",
+        request: { body: { ...json(s.ChatAction), required: true } },
+        responses: ok(s.ChatResult),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/admin/chats",
+        request: { query: s.ChatQuery },
+        responses: ok(s.Chats),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/admin/chats",
+        request: { body: { ...json(s.ChatAction), required: true } },
+        responses: ok(s.ChatResult),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/me/messages/unread-count",
         responses: ok(s.Unread),
     }),

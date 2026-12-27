@@ -15,6 +15,7 @@ import {
   Bookmark,
   ChevronRight,
   ChevronLeft,
+  Headset,
   PenLine,
 } from "lucide-react-native";
 import {
@@ -264,9 +265,21 @@ export function ReviewBar({
   const { c } = useUI(),
     { bottom } = useSafeAreaInsets(),
     write = useWriteReview(target, name);
+  const nav = useTripNav(),
+    cache = useQueryClient();
+  const open = useMutation({
+    mutationFn: () => api.chat({ type: "open", shopId: target.shopId }),
+    onSuccess: ({ id }) => {
+      void cache.invalidateQueries({ queryKey: ["chats"] });
+      if (nav.isFocused()) nav.push("Chat", { id, productId: target.itemId });
+    },
+    onError: (e) => Alert.alert("暂时无法咨询", e.message),
+  });
   return (
     <View
       style={{
+        flexDirection: "row",
+        gap: 10,
         paddingHorizontal: 16,
         paddingTop: 9,
         paddingBottom: bottom + 9,
@@ -275,9 +288,31 @@ export function ReviewBar({
         borderColor: c.line,
       }}
     >
+      {!target.sectionId && (
+        <Tap
+          accessibilityLabel="在线咨询"
+          disabled={open.isPending}
+          style={{
+            height: 44,
+            flex: 1,
+            backgroundColor: c.soft,
+            borderRadius: 22,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+          }}
+          onPress={async () => {
+            if ((await guard()) && nav.isFocused()) open.mutate();
+          }}
+        >
+          <Headset size={18} color={c.ink} />
+          <Label bold>在线咨询</Label>
+        </Tap>
+      )}
       <Tap
         onPress={write}
-        className="flex-row gap-2 items-center justify-center"
+        className="flex-1 flex-row gap-2 items-center justify-center"
         style={{ height: 44, borderRadius: 24, backgroundColor: yellow }}
       >
         <PenLine size={17} color="#201A0C" />

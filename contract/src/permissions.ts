@@ -16,10 +16,15 @@ export type Resource =
   | "Navigation"
   | "LanguageOptions"
   | "Language"
-  | "Staff";
+  | "StaffProfile"
+  | "Staff"
+  | "Chat";
 type Action = "read" | "write";
 export function adminAbility(role?: Role) {
   const operations: Resource[] = [
+    "StaffProfile",
+    "Chat",
+    "Language",
     "Article",
     "Store",
     "Session",
@@ -32,23 +37,28 @@ export function adminAbility(role?: Role) {
     "Merchant",
     "Billing",
   ];
-  if (role === "super_admin") operations.push("Staff", "Language");
+  if (role === "super_admin") operations.push("Staff");
   return new Ability<[Action, Resource]>(
     role === "super_admin" || role === "admin"
       ? [
           { action: ["read", "write"], subject: operations },
-          { action: "read", subject: ["Language", "LanguageOptions"] },
+          { action: "read", subject: ["Staff", "Language", "LanguageOptions"] },
         ]
-      : role === "merchant"
+      : role === "support"
         ? [
-            {
-              action: "read",
-              subject: ["Session", "Store", "LanguageOptions"],
-            },
-            { action: "write", subject: ["Store", "Media"] },
+            { action: "read", subject: ["Session", "Chat"] },
+            { action: "write", subject: "Chat" },
           ]
-        : role === "reviewer"
-          ? [{ action: "read", subject: ["Article", "Session"] }]
-          : [],
+        : role === "merchant"
+          ? [
+              {
+                action: "read",
+                subject: ["Chat", "Session", "Store", "LanguageOptions"],
+              },
+              { action: "write", subject: ["Chat", "Store", "Media"] },
+            ]
+          : role === "reviewer"
+            ? [{ action: "read", subject: ["Article", "Session"] }]
+            : [],
   );
 }

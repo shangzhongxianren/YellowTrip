@@ -159,9 +159,8 @@ storeManagement.put(designPath, async (c) => {
     sql.begin(async (tx) => {
       if (
         staff.role === "merchant" &&
-        !(
-          await tx`select 1 from trip.shop_staff where manages and user_id=${uid} and shop_id=${d.shopId} for share`
-        ).length
+        !(await tx`select 1 where trip.lock_store_access(${uid},${d.shopId})`)
+          .length
       )
         throw forbidden();
       if (

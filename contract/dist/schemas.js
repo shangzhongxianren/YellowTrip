@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Destination = exports.ApiError = exports.Messages = exports.Interaction = exports.PushDevice = exports.Unread = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.HomeQuery = exports.Translations = exports.TranslationEdit = exports.ArticleText = exports.TranslationKey = exports.TranslatedName = exports.PlaceTranslation = exports.ArticleKey = exports.Languages = exports.LanguageKey = exports.SavedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.MAX_REVIEW_IMAGES = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Topics = exports.Topic = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Navigation = exports.NavigationKey = exports.NavigationItem = exports.Shortcut = exports.Section = exports.Regions = exports.Region = exports.Id = void 0;
 exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = exports.ConnectionQuery = exports.MentionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.SavedStores = exports.SaveStore = exports.ShopReview = exports.AddItemComment = exports.ItemComments = exports.ItemComment = exports.ItemQuery = exports.ItemScope = exports.StoreItem = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.EditProfile = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Challenge = void 0;
-exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = void 0;
+exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.ChatResult = exports.Chats = exports.ChatLine = exports.ChatThread = exports.ChatAction = exports.ChatQuery = exports.watchChats = exports.channelPath = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -670,23 +670,79 @@ exports.Metric = zod_1.z.object({
     posts: Count,
     comments: Count,
 });
-exports.StaffRole = zod_1.z.enum(["super_admin", "admin", "reviewer"]);
+var chat_events_1 = require("./chat-events");
+Object.defineProperty(exports, "channelPath", { enumerable: true, get: function () { return chat_events_1.channelPath; } });
+Object.defineProperty(exports, "watchChats", { enumerable: true, get: function () { return chat_events_1.watchChats; } });
+exports.ChatQuery = zod_1.z.object({
+    listen: zod_1.z.literal("1").optional(),
+    id: zod_1.z.uuid().optional(),
+    before: zod_1.z.uuid().optional(),
+});
+exports.ChatAction = zod_1.z.discriminatedUnion("type", [
+    zod_1.z.strictObject({ type: zod_1.z.literal("open"), shopId: exports.Id }),
+    zod_1.z.strictObject({ type: zod_1.z.literal("read"), id: zod_1.z.uuid(), through: zod_1.z.uuid() }),
+    zod_1.z.strictObject({
+        type: zod_1.z.literal("text"),
+        id: zod_1.z.uuid(),
+        key: zod_1.z.uuid(),
+        text: zod_1.z.string().trim().min(1).max(1000),
+    }),
+    zod_1.z.strictObject({
+        type: zod_1.z.literal("product"),
+        id: zod_1.z.uuid(),
+        key: zod_1.z.uuid(),
+        productId: exports.Id,
+    }),
+]);
+exports.ChatThread = zod_1.z.object({
+    id: zod_1.z.uuid(),
+    shopId: exports.Id,
+    shop: zod_1.z.string(),
+    customer: zod_1.z.string(),
+    avatar: zod_1.z.string().nullable(),
+    preview: zod_1.z.string(),
+    updated: zod_1.z.string(),
+    unread: Count,
+});
+exports.ChatLine = zod_1.z.object({
+    id: zod_1.z.uuid(),
+    staff: zod_1.z.boolean(),
+    text: zod_1.z.string(),
+    product: exports.ProductSummary.nullable(),
+    created: zod_1.z.string(),
+});
+exports.Chats = zod_1.z.object({
+    ticket: zod_1.z.uuid().optional(),
+    threads: zod_1.z.array(exports.ChatThread),
+    lines: zod_1.z.array(exports.ChatLine),
+    more: zod_1.z.boolean(),
+});
+exports.ChatResult = zod_1.z.object({ id: zod_1.z.uuid() });
+exports.StaffRole = zod_1.z.enum([
+    "super_admin",
+    "admin",
+    "reviewer",
+    "support",
+    "merchant",
+]);
 exports.StaffInput = zod_1.z.strictObject({
     email: zod_1.z.email().max(254).toLowerCase(),
     name: zod_1.z.string().trim().min(1).max(20),
-    role: exports.StaffRole.exclude(["super_admin"]),
+    role: exports.StaffRole,
+    shopId: exports.Id.nullish(),
     enabled: zod_1.z.boolean(),
 });
 exports.StaffMember = exports.StaffInput.extend({
     role: exports.StaffRole,
     claimed: zod_1.z.boolean(),
+    subjectIsSelf: zod_1.z.boolean().optional(),
 });
 exports.StaffList = zod_1.z.array(exports.StaffMember);
 exports.AdminData = zod_1.z.object({
     identity: exports.Identity.optional(),
     operator: zod_1.z.object({
         name: Name,
-        role: zod_1.z.union([exports.StaffRole, zod_1.z.literal("merchant")]),
+        role: exports.StaffRole,
         shopId: exports.Id.optional(),
     }),
     shops: zod_1.z.array(exports.ShopRow),

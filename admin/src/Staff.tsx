@@ -9,13 +9,20 @@ import { Input } from "@/components/ui/input";
 import { loadStaff, saveStaff } from "./api";
 
 export const roles = {
+  support: "客服",
   merchant: "商家",
   super_admin: "超级管理员",
   admin: "管理员",
   reviewer: "审核人员",
 };
-const blank = { name: "", email: "", role: "reviewer", enabled: true } as const;
-export function StaffPage() {
+const blank = { name: "", email: "", role: "support", enabled: true } as const;
+export function StaffPage({
+  shops,
+  manage,
+}: {
+  manage: boolean;
+  shops: { id: string; name: string }[];
+}) {
   const cache = useQueryClient();
   const list = useQuery({
     queryKey: ["staff"],
@@ -32,6 +39,8 @@ export function StaffPage() {
         ...form,
         email: form.email.trim(),
       });
+      if (form.role === "merchant" && !form.shopId)
+        throw Error("请选择所属店铺");
       if (!parsed.success) throw Error("请填写姓名和有效的邮箱地址");
       return saveStaff(parsed.data, editing);
     },
@@ -50,7 +59,6 @@ export function StaffPage() {
     },
   });
   function choose(person?: Staff) {
-    if (person?.role === "super_admin") return;
     mutation.reset();
     setNotice("");
     setEditing(!!person);
@@ -60,6 +68,7 @@ export function StaffPage() {
             name: person.name,
             email: person.email,
             role: person.role,
+            shopId: person.shopId,
             enabled: person.enabled,
           }
         : blank,
@@ -113,7 +122,10 @@ export function StaffPage() {
                       <b>{m.name}</b>
                       <small className="block">{m.email}</small>
                     </td>
-                    <td>{roles[m.role]}</td>
+                    <td>
+                      {roles[m.role]}{" "}
+                      {shops.find((s) => s.id === m.shopId)?.name}
+                    </td>
                     <td>
                       <span
                         className={
@@ -133,7 +145,7 @@ export function StaffPage() {
                       </span>
                     </td>
                     <td>
-                      {m.role === "super_admin" ? (
+                      {(manage ? m.subjectIsSelf : m.role === "super_admin") ? (
                         <small className="inline-flex gap-1">
                           <ShieldCheck size={16} />
                           受保护
@@ -164,108 +176,148 @@ export function StaffPage() {
             )}
           </div>
         </Card>
-        <Card>
-          <h2 className="flex items-center gap-2">
-            <UserPlus size={19} />
-            {editing ? "编辑人员" : "添加人员"}
-          </h2>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              mutation.mutate();
-            }}
-          >
-            <fieldset className="grid gap-4" disabled={mutation.isPending}>
-              <label className="grid gap-2">
-                姓名
-                <Input
-                  required
-                  maxLength={20}
-                  placeholder="填写后台显示名称"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
-              </label>
-              <label className="grid gap-2">
-                登录邮箱
-                <Input
-                  required
-                  type="email"
-                  maxLength={254}
-                  disabled={editing}
-                  placeholder="name@example.com"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                />
-              </label>
-              <label className="grid gap-2">
-                角色
-                <select
-                  value={form.role}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      role: e.target.value === "admin" ? "admin" : "reviewer",
-                    })
-                  }
-                >
-                  <option value="reviewer">审核人员</option>
-                  <option value="admin">管理员</option>
-                </select>
-              </label>
-              <small>
-                {form.role === "admin"
-                  ? "可发布文章、管理用户和商户、操作充值与投放。"
-                  : "仅可查看文章和草稿，无法编辑、发布或查看财务数据。"}
-              </small>
-              {editing ? (
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={form.enabled}
+        {manage || editing ? (
+          <Card>
+            <h2 className="flex items-center gap-2">
+              <UserPlus size={19} />
+              {editing ? "编辑人员" : "添加人员"}
+            </h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                mutation.mutate();
+              }}
+            >
+              <fieldset className="grid gap-4" disabled={mutation.isPending}>
+                <label className="grid gap-2">
+                  姓名
+                  <Input
+                    required
+                    maxLength={20}
+                    placeholder="填写后台显示名称"
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  />
+                </label>
+                <label className="grid gap-2">
+                  登录邮箱
+                  <Input
+                    required
+                    type="email"
+                    maxLength={254}
+                    disabled={editing}
+                    placeholder="name@example.com"
+                    value={form.email}
                     onChange={(e) =>
-                      setForm({ ...form, enabled: e.target.checked })
+                      setForm({ ...form, email: e.target.value })
                     }
                   />
-                  启用后台访问
                 </label>
-              ) : (
-                <small>
-                  添加后可用该邮箱的验证码或同邮箱 Google
-                  账号登录。不会自动发送邮件。
-                </small>
-              )}
-              {mutation.isError && (
-                <p role="alert" className="text-red-600">
-                  {mutation.error.message}
-                </p>
-              )}
-              {notice && (
-                <p role="status" className="text-emerald-700">
-                  {notice}
-                </p>
-              )}
-              <div className="flex gap-2">
-                {editing && (
-                  <Button
-                    variant="outline"
-                    type="button"
-                    onClick={() => choose()}
+                <label className="grid gap-2">
+                  角色
+                  <select
+                    disabled={!manage}
+                    value={form.role}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        role: e.target.value as Staff["role"],
+                        shopId: null,
+                      })
+                    }
                   >
-                    取消
-                  </Button>
+                    <option value="support">客服</option>
+                    <option value="merchant">商家</option>
+                    <option value="super_admin">超级管理员</option>
+                    {form.role === "reviewer" && (
+                      <option value="reviewer">审核人员</option>
+                    )}
+                    <option value="admin">管理员</option>
+                  </select>
+                </label>
+                {form.role === "merchant" && (
+                  <label className="grid gap-2">
+                    所属店铺
+                    <select
+                      required
+                      disabled={!manage}
+                      value={form.shopId ?? ""}
+                      onChange={(e) =>
+                        setForm({ ...form, shopId: e.target.value })
+                      }
+                    >
+                      <option value="">请选择店铺</option>
+                      {shops.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} · {s.id}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 )}
-                <Button className="flex-1" type="submit">
-                  {mutation.isPending
-                    ? "保存中…"
-                    : editing
-                      ? "保存修改"
-                      : "添加人员"}
-                </Button>
-              </div>
-            </fieldset>
-          </form>
-        </Card>
+                <small>
+                  {form.role === "support"
+                    ? "接待所有店铺的咨询。"
+                    : form.role === "merchant"
+                      ? "仅接待和装修所选店铺。"
+                      : form.role === "super_admin"
+                        ? "拥有全部权限，包括授予后台角色。"
+                        : form.role === "admin"
+                          ? "可发布文章、管理用户和商户、操作充值与投放。"
+                          : "仅可查看文章和草稿，无法编辑、发布或查看财务数据。"}
+                </small>
+                {editing ? (
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      disabled={!manage}
+                      checked={form.enabled}
+                      onChange={(e) =>
+                        setForm({ ...form, enabled: e.target.checked })
+                      }
+                    />
+                    启用后台访问
+                  </label>
+                ) : (
+                  <small>
+                    添加后可用该邮箱的验证码或同邮箱 Google
+                    账号登录。不会自动发送邮件。
+                  </small>
+                )}
+                {mutation.isError && (
+                  <p role="alert" className="text-red-600">
+                    {mutation.error.message}
+                  </p>
+                )}
+                {notice && (
+                  <p role="status" className="text-emerald-700">
+                    {notice}
+                  </p>
+                )}
+                <div className="flex gap-2">
+                  {editing && (
+                    <Button
+                      variant="outline"
+                      type="button"
+                      onClick={() => choose()}
+                    >
+                      取消
+                    </Button>
+                  )}
+                  <Button className="flex-1" type="submit">
+                    {mutation.isPending
+                      ? "保存中…"
+                      : editing
+                        ? "保存修改"
+                        : "添加人员"}
+                  </Button>
+                </div>
+              </fieldset>
+            </form>
+          </Card>
+        ) : (
+          <Card>{notice || "选择人员可修改显示姓名"}</Card>
+        )}
       </div>
     </>
   );

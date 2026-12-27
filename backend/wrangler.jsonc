@@ -6,6 +6,12 @@
     "dev": {
       "name": "yellow-trip-api-dev",
       "workers_dev": true,
+      "durable_objects": {
+        "bindings": [{ "name": "CHAT_EVENTS", "class_name": "ChatEvents" }],
+      },
+      "migrations": [
+        { "tag": "chat-v1", "new_sqlite_classes": ["ChatEvents"] },
+      ],
       "placement": { "region": "aws:eu-central-1" },
       "ai": { "binding": "AI" },
       "triggers": { "crons": ["* * * * *"] },

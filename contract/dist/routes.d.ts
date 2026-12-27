@@ -2127,13 +2127,17 @@ export declare const routes: (({
                     schema: z.ZodArray<z.ZodObject<{
                         email: z.ZodEmail;
                         name: z.ZodString;
+                        shopId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         enabled: z.ZodBoolean;
                         role: z.ZodEnum<{
+                            merchant: "merchant";
                             admin: "admin";
                             super_admin: "super_admin";
                             reviewer: "reviewer";
+                            support: "support";
                         }>;
                         claimed: z.ZodBoolean;
+                        subjectIsSelf: z.ZodOptional<z.ZodBoolean>;
                     }, z.core.$strict>>;
                 };
             };
@@ -2166,9 +2170,13 @@ export declare const routes: (({
                         email: z.ZodEmail;
                         name: z.ZodString;
                         role: z.ZodEnum<{
+                            merchant: "merchant";
                             admin: "admin";
+                            super_admin: "super_admin";
                             reviewer: "reviewer";
+                            support: "support";
                         }>;
+                        shopId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         enabled: z.ZodBoolean;
                     }, z.core.$strict>;
                 };
@@ -2214,9 +2222,13 @@ export declare const routes: (({
                         email: z.ZodEmail;
                         name: z.ZodString;
                         role: z.ZodEnum<{
+                            merchant: "merchant";
                             admin: "admin";
+                            super_admin: "super_admin";
                             reviewer: "reviewer";
+                            support: "support";
                         }>;
+                        shopId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         enabled: z.ZodBoolean;
                     }, z.core.$strict>;
                 };
@@ -2267,11 +2279,13 @@ export declare const routes: (({
                         }, z.core.$strip>>;
                         operator: z.ZodObject<{
                             name: z.ZodString;
-                            role: z.ZodUnion<readonly [z.ZodEnum<{
+                            role: z.ZodEnum<{
+                                merchant: "merchant";
                                 admin: "admin";
                                 super_admin: "super_admin";
                                 reviewer: "reviewer";
-                            }>, z.ZodLiteral<"merchant">]>;
+                                support: "support";
+                            }>;
                             shopId: z.ZodOptional<z.ZodString>;
                         }, z.core.$strip>;
                         shops: z.ZodArray<z.ZodObject<{
@@ -4023,6 +4037,260 @@ export declare const routes: (({
     };
 } & {
     getRoutingPath(): "/api/v1/users/:userId/follow";
+}) | ({
+    method: "get";
+    path: "/api/v1/me/chats";
+    request: {
+        query: z.ZodObject<{
+            listen: z.ZodOptional<z.ZodLiteral<"1">>;
+            id: z.ZodOptional<z.ZodUUID>;
+            before: z.ZodOptional<z.ZodUUID>;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ticket: z.ZodOptional<z.ZodUUID>;
+                        threads: z.ZodArray<z.ZodObject<{
+                            id: z.ZodUUID;
+                            shopId: z.ZodString;
+                            shop: z.ZodString;
+                            customer: z.ZodString;
+                            avatar: z.ZodNullable<z.ZodString>;
+                            preview: z.ZodString;
+                            updated: z.ZodString;
+                            unread: z.ZodNumber;
+                        }, z.core.$strip>>;
+                        lines: z.ZodArray<z.ZodObject<{
+                            id: z.ZodUUID;
+                            staff: z.ZodBoolean;
+                            text: z.ZodString;
+                            product: z.ZodNullable<z.ZodObject<{
+                                name: z.ZodString;
+                                category: z.ZodString;
+                                summary: z.ZodString;
+                                id: z.ZodString;
+                                cover: z.ZodNullable<z.ZodURL>;
+                                priceMinor: z.ZodNumber;
+                                currency: z.ZodEnum<{
+                                    CNY: "CNY";
+                                    USD: "USD";
+                                    THB: "THB";
+                                    HKD: "HKD";
+                                    EUR: "EUR";
+                                    SGD: "SGD";
+                                    MYR: "MYR";
+                                }>;
+                            }, z.core.$strip>>;
+                            created: z.ZodString;
+                        }, z.core.$strip>>;
+                        more: z.ZodBoolean;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/me/chats";
+}) | ({
+    method: "post";
+    path: "/api/v1/me/chats";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodDiscriminatedUnion<[z.ZodObject<{
+                        type: z.ZodLiteral<"open">;
+                        shopId: z.ZodString;
+                    }, z.core.$strict>, z.ZodObject<{
+                        type: z.ZodLiteral<"read">;
+                        id: z.ZodUUID;
+                        through: z.ZodUUID;
+                    }, z.core.$strict>, z.ZodObject<{
+                        type: z.ZodLiteral<"text">;
+                        id: z.ZodUUID;
+                        key: z.ZodUUID;
+                        text: z.ZodString;
+                    }, z.core.$strict>, z.ZodObject<{
+                        type: z.ZodLiteral<"product">;
+                        id: z.ZodUUID;
+                        key: z.ZodUUID;
+                        productId: z.ZodString;
+                    }, z.core.$strict>], "type">;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        id: z.ZodUUID;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/me/chats";
+}) | ({
+    method: "get";
+    path: "/api/v1/admin/chats";
+    request: {
+        query: z.ZodObject<{
+            listen: z.ZodOptional<z.ZodLiteral<"1">>;
+            id: z.ZodOptional<z.ZodUUID>;
+            before: z.ZodOptional<z.ZodUUID>;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ticket: z.ZodOptional<z.ZodUUID>;
+                        threads: z.ZodArray<z.ZodObject<{
+                            id: z.ZodUUID;
+                            shopId: z.ZodString;
+                            shop: z.ZodString;
+                            customer: z.ZodString;
+                            avatar: z.ZodNullable<z.ZodString>;
+                            preview: z.ZodString;
+                            updated: z.ZodString;
+                            unread: z.ZodNumber;
+                        }, z.core.$strip>>;
+                        lines: z.ZodArray<z.ZodObject<{
+                            id: z.ZodUUID;
+                            staff: z.ZodBoolean;
+                            text: z.ZodString;
+                            product: z.ZodNullable<z.ZodObject<{
+                                name: z.ZodString;
+                                category: z.ZodString;
+                                summary: z.ZodString;
+                                id: z.ZodString;
+                                cover: z.ZodNullable<z.ZodURL>;
+                                priceMinor: z.ZodNumber;
+                                currency: z.ZodEnum<{
+                                    CNY: "CNY";
+                                    USD: "USD";
+                                    THB: "THB";
+                                    HKD: "HKD";
+                                    EUR: "EUR";
+                                    SGD: "SGD";
+                                    MYR: "MYR";
+                                }>;
+                            }, z.core.$strip>>;
+                            created: z.ZodString;
+                        }, z.core.$strip>>;
+                        more: z.ZodBoolean;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/chats";
+}) | ({
+    method: "post";
+    path: "/api/v1/admin/chats";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodDiscriminatedUnion<[z.ZodObject<{
+                        type: z.ZodLiteral<"open">;
+                        shopId: z.ZodString;
+                    }, z.core.$strict>, z.ZodObject<{
+                        type: z.ZodLiteral<"read">;
+                        id: z.ZodUUID;
+                        through: z.ZodUUID;
+                    }, z.core.$strict>, z.ZodObject<{
+                        type: z.ZodLiteral<"text">;
+                        id: z.ZodUUID;
+                        key: z.ZodUUID;
+                        text: z.ZodString;
+                    }, z.core.$strict>, z.ZodObject<{
+                        type: z.ZodLiteral<"product">;
+                        id: z.ZodUUID;
+                        key: z.ZodUUID;
+                        productId: z.ZodString;
+                    }, z.core.$strict>], "type">;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        id: z.ZodUUID;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/chats";
 }) | ({
     method: "get";
     path: "/api/v1/me/messages/unread-count";
