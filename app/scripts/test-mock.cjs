@@ -7,8 +7,26 @@ const { mockRequest } = require("../dist-api/src/api/mock");
 async function test() {
   const {
     blocks,
+    scrollIntent,
     gap,
   } = require("../dist-api/src/screens/Home/helpers/layout");
+  let bar = { hidden: false, anchor: 0, focused: false };
+  const move = (y, max = 800, h = 48) => {
+    bar = { ...bar, ...scrollIntent(bar, y, max, h) };
+    return bar.hidden;
+  };
+  assert.equal(move(47), false);
+  assert.equal(move(48), true);
+  assert.equal(move(820), true);
+  assert.equal(move(800), true);
+  assert.equal(move(736, 736), true);
+  assert.equal(move(709, 736), true);
+  assert.equal(move(708, 736), false);
+  assert.equal(move(-10), false);
+  assert.equal(move(50, 50, 56), false);
+  assert.equal(move(59, 120, 56), true);
+  bar.focused = true;
+  assert.equal(move(100), false);
   const cards = Array.from({ length: 17 }, (_, i) => ({ id: String(i) }));
   const heights = new Map(
     cards.map(({ id }, i) => [id, i % 3 === 0 ? 282 : 261]),

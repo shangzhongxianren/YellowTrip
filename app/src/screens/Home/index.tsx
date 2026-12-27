@@ -267,14 +267,56 @@ export default function Home() {
                 ]}
               />
             </View>
+          </View>
+          <View style={{ flex: 1, overflow: "hidden" }}>
+            {channels.map(({ id }, i) => {
+              if (Math.abs(i - index) > 1) return null;
+              const active = i === index;
+              return (
+                <ChannelPage
+                  key={id}
+                  position={position}
+                  page={i}
+                  active={active}
+                >
+                  {id === "following" && !signedIn ? (
+                    <View style={{ paddingTop: bar.height }}>
+                      <ListEnd label="登录后查看关注动态" />
+                    </View>
+                  ) : (
+                    <Feed
+                      searchHeight={bar.height}
+                      swipe={swipe}
+                      tab={id}
+                      query={active ? query : ""}
+                      category={active ? category : undefined}
+                      setCategory={setCategory}
+                      switchChannel={switchChannel}
+                      onScroll={active ? bar.onScroll : undefined}
+                      scroll={active && bottom === 0 ? scroll : undefined}
+                    />
+                  )}
+                </ChannelPage>
+              );
+            })}
             <View
-              style={{ overflow: "hidden" }}
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                overflow: "hidden",
+              }}
+              pointerEvents={bar.hidden ? "none" : "box-none"}
               accessibilityElementsHidden={bar.hidden}
               importantForAccessibility={
                 bar.hidden ? "no-hide-descendants" : "auto"
               }
             >
-              <Animated.View style={bar.style} onLayout={bar.measure}>
+              <Animated.View
+                style={[{ backgroundColor: c.card }, bar.style]}
+                onLayout={bar.measure}
+              >
                 <View
                   className="mx-3 my-1 flex-row items-center rounded-full pl-4"
                   style={{ borderWidth: 2, borderColor: yellow, minHeight: 40 }}
@@ -315,35 +357,6 @@ export default function Home() {
                 </View>
               </Animated.View>
             </View>
-          </View>
-          <View style={{ flex: 1, overflow: "hidden" }}>
-            {channels.map(({ id }, i) => {
-              if (Math.abs(i - index) > 1) return null;
-              const active = i === index;
-              return (
-                <ChannelPage
-                  key={id}
-                  position={position}
-                  page={i}
-                  active={active}
-                >
-                  {id === "following" && !signedIn ? (
-                    <ListEnd label="登录后查看关注动态" />
-                  ) : (
-                    <Feed
-                      swipe={swipe}
-                      tab={id}
-                      query={active ? query : ""}
-                      category={active ? category : undefined}
-                      setCategory={setCategory}
-                      switchChannel={switchChannel}
-                      onScroll={active ? bar.onScroll : undefined}
-                      scroll={active && bottom === 0 ? scroll : undefined}
-                    />
-                  )}
-                </ChannelPage>
-              );
-            })}
           </View>
         </View>
       </GestureDetector>
@@ -408,6 +421,7 @@ function ChannelPage({
 }
 
 function Feed({
+  searchHeight,
   swipe,
   tab,
   query,
@@ -417,6 +431,7 @@ function Feed({
   scroll,
   onScroll,
 }: {
+  searchHeight: number;
   swipe: ReturnType<typeof Gesture.Pan>;
   tab: string;
   query: string;
@@ -484,13 +499,16 @@ function Feed({
   const failure = feed.isError || home.isError || regions.isError;
   if (regions.data && !regions.data.items.length)
     return (
-      <View className="p-8">
+      <View style={{ marginTop: searchHeight }} className="p-8">
         <Label>当前语言暂无开放地区</Label>
       </View>
     );
   if (tab === "nearby" && !point)
     return (
-      <View className="items-center justify-center gap-4 p-8">
+      <View
+        style={{ marginTop: searchHeight }}
+        className="items-center justify-center gap-4 p-8"
+      >
         {status === "loading" ? (
           <>
             <Spinner />
@@ -534,28 +552,32 @@ function Feed({
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
-        tab === "city" &&
-        !query &&
-        home.data &&
-        regions.data?.items.some((r) => r.id === city) ? (
-          <Menu
-            key={city}
-            parent={swipe}
-            items={home.data.shortcuts}
-            active={category}
-            onSelect={({ target }) =>
-              target.kind === "channel"
-                ? switchChannel(target.targetId)
-                : setCategory(
-                    category === target.targetId ? undefined : target.targetId,
-                  )
-            }
-          />
-        ) : query ? (
-          <Label bold style={{ padding: 12 }}>
-            “{query}” 相关结果
-          </Label>
-        ) : null
+        <View style={{ paddingTop: searchHeight }}>
+          {tab === "city" &&
+          !query &&
+          home.data &&
+          regions.data?.items.some((r) => r.id === city) ? (
+            <Menu
+              key={city}
+              parent={swipe}
+              items={home.data.shortcuts}
+              active={category}
+              onSelect={({ target }) =>
+                target.kind === "channel"
+                  ? switchChannel(target.targetId)
+                  : setCategory(
+                      category === target.targetId
+                        ? undefined
+                        : target.targetId,
+                    )
+              }
+            />
+          ) : query ? (
+            <Label bold style={{ padding: 12 }}>
+              “{query}” 相关结果
+            </Label>
+          ) : null}
+        </View>
       }
       renderItem={({ item }) => (
         <View
@@ -596,41 +618,47 @@ function Feed({
           void feed.fetchNextPage();
       }}
       ListFooterComponent={
-        failure ? (
-          <Button
-            label="重新加载"
-            variant="secondary"
-            onPress={() => {
-              void home.refetch();
-              void regions.refetch();
-              void (feed.isFetchNextPageError
-                ? feed.fetchNextPage()
-                : feed.refetch());
-            }}
-          />
-        ) : feed.isPending || feed.isFetchingNextPage ? (
+        feed.isPending && !failure ? (
           <FeedSkeleton
             single={single}
-            rows={
-              feed.isPending ? Math.max(1, Math.ceil(height / rowHeight)) : 1
-            }
-          />
-        ) : !rows.length ? (
-          <ListEnd
-            label={
-              tab === "following"
-                ? "关注作者后在这里查看动态"
-                : "没有匹配的内容"
-            }
-          />
-        ) : feed.hasNextPage ? (
-          <Button
-            label="加载更多"
-            variant="text"
-            onPress={() => feed.fetchNextPage()}
+            rows={Math.max(1, Math.ceil(height / rowHeight))}
           />
         ) : (
-          <ListEnd />
+          <View style={{ height: 72, justifyContent: "center" }}>
+            {failure ? (
+              <Button
+                label="重新加载"
+                variant="secondary"
+                onPress={() => {
+                  void home.refetch();
+                  void regions.refetch();
+                  void (feed.isFetchNextPageError
+                    ? feed.fetchNextPage()
+                    : feed.refetch());
+                }}
+              />
+            ) : feed.isFetchingNextPage ? (
+              <View style={{ alignItems: "center" }}>
+                <Spinner />
+              </View>
+            ) : !rows.length ? (
+              <ListEnd
+                label={
+                  tab === "following"
+                    ? "关注作者后在这里查看动态"
+                    : "没有匹配的内容"
+                }
+              />
+            ) : feed.hasNextPage ? (
+              <Button
+                label="加载更多"
+                variant="text"
+                onPress={() => feed.fetchNextPage()}
+              />
+            ) : (
+              <ListEnd />
+            )}
+          </View>
         )
       }
     />

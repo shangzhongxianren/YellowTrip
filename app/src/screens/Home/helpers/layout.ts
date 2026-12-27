@@ -31,3 +31,25 @@ export function blocks(
   }
   return result;
 }
+
+// The search bar overlays a fixed viewport. Clamp both ends so elastic
+// overscroll or a shrinking content range cannot become a direction change.
+export function scrollIntent(
+  state: { hidden: boolean; anchor: number; focused: boolean },
+  offset: number,
+  max: number,
+  height: number,
+) {
+  const y = Math.max(0, Math.min(max, offset));
+  if (y <= 1 || state.focused) return { hidden: false, anchor: y };
+  if (state.hidden) {
+    const anchor = Math.min(max, Math.max(state.anchor, y));
+    return anchor - y >= 28
+      ? { hidden: false, anchor: y }
+      : { hidden: true, anchor };
+  }
+  const anchor = Math.min(state.anchor, y);
+  return y - anchor >= 48 && y >= height && max > height + 1
+    ? { hidden: true, anchor: y }
+    : { hidden: false, anchor };
+}

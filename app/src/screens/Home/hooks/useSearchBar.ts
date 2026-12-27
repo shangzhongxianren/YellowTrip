@@ -11,13 +11,12 @@ import {
   Easing,
 } from "react-native-reanimated";
 
-const HIDE_DISTANCE = 48,
-  SHOW_DISTANCE = 28;
+import { scrollIntent } from "../helpers/layout";
 export function useSearchBar() {
   const [hidden, setHidden] = useState(false);
   const state = useRef({ hidden: false, anchor: 0, focused: false });
-  const height = useSharedValue(0),
-    progress = useSharedValue(0);
+  const [height, setHeight] = useState(48);
+  const progress = useSharedValue(0);
   const change = useCallback(
     (hide: boolean, y: number) => {
       const s = state.current;
@@ -40,30 +39,24 @@ export function useSearchBar() {
         0,
         e.contentSize.height - e.layoutMeasurement.height,
       );
-      const y = Math.min(max, Math.max(0, e.contentOffset.y));
-      if (y <= 1 || s.focused) return change(false, y);
-      // Accumulate travel from the last reversal, ignoring overscroll and bottom layout changes.
-      if (s.hidden) {
-        s.anchor = Math.min(max, Math.max(s.anchor, y));
-        if (s.anchor - y >= SHOW_DISTANCE) change(false, y);
-      } else {
-        s.anchor = Math.min(s.anchor, y);
-        if (y - s.anchor >= HIDE_DISTANCE && max > height.value + 1)
-          change(true, y);
-      }
+      const intent = scrollIntent(s, e.contentOffset.y, max, height);
+      if (intent.hidden !== s.hidden) change(intent.hidden, intent.anchor);
+      else s.anchor = intent.anchor;
     },
     [change, height],
   );
   const style = useAnimatedStyle(() => ({
-    marginTop: -height.value * progress.value,
+    transform: [{ translateY: -height * progress.value }],
   }));
   return {
+    height,
     hidden,
     style,
     onScroll,
     reset,
     measure: (e: LayoutChangeEvent) => {
-      height.value = e.nativeEvent.layout.height;
+      const actual = e.nativeEvent.layout.height;
+      if (actual > 0) setHeight(actual);
     },
     focus: () => {
       state.current.focused = true;
