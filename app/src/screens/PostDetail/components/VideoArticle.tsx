@@ -352,12 +352,7 @@ export function VideoArticle({
                 pointerEvents="none"
                 style={[styles.play, playPosition]}
               >
-                <Play
-                  fill="white"
-                  color="white"
-                  size={30}
-                  style={styles.playIcon}
-                />
+                <Play fill="white" color="white" size={24} />
               </Animated.View>
             ) : null}
           </Pressable>
@@ -708,7 +703,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#0005",
   },
-  playIcon: { transform: [{ translateX: 2 }] },
   fullFollow: {
     width: 21,
     height: 21,
