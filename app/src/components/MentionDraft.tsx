@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   TextInput,
   Text,
@@ -47,14 +47,10 @@ export function useMentionDraft() {
     ...known,
     ...matches.flatMap((q) => (q.data ? [q.data] : [])),
   ]);
-  const mentions = useMemo(
-    () =>
-      Array.from(
-        new Map(
-          parts.flatMap(({ person: p }) => (p ? [[p.id, p] as const] : [])),
-        ).values(),
-      ),
-    [parts],
+  const mentions = Array.from(
+    new Map(
+      parts.flatMap(({ person: p }) => (p ? [[p.id, p] as const] : [])),
+    ).values(),
   );
   function remember(p: Mention) {
     if (

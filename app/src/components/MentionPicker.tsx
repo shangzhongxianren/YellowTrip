@@ -121,7 +121,9 @@ export function MentionPicker({
             );
           }}
           ListEmptyComponent={
-            q.isLoading || (search !== query && !people.length) ? (
+            !uid ? (
+              <Label muted>登录已过期，请重新登录</Label>
+            ) : q.isLoading || (search !== query && !people.length) ? (
               <MentionSkeleton count={8} />
             ) : q.isError ? null : (
               <Label muted>{query ? "没有匹配的用户" : "还没有关注的人"}</Label>

@@ -502,6 +502,16 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     (await call("mentions?q=reaD", undefined, owner.token)).items[0].id,
     session.userId,
   );
+  assert.equal(
+    (
+      await call(
+        "mentions?q=" + encodeURIComponent("阿"),
+        undefined,
+        session.token,
+      )
+    ).items[0].id,
+    owner.userId,
+  );
   const followPath = "users/" + owner.userId + "/follow";
   await call(followPath, { active: true }, session.token, 200, "PUT");
   const publicProfile = await call(people + "?tab=posts");
