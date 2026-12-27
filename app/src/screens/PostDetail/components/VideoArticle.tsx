@@ -252,6 +252,10 @@ export function VideoArticle({
   const viewport = useAnimatedStyle(() => ({
     height: available - sheetHeight * amount.value,
   }));
+  // The video is centered below the top inset as the comment drawer opens.
+  const playPosition = useAnimatedStyle(() => ({
+    transform: [{ translateY: (top * amount.value) / 2 }],
+  }));
   const sheetStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: sheetHeight * (1 - amount.value) }],
   }));
@@ -344,9 +348,17 @@ export function VideoArticle({
             ) : status === "loading" ? (
               <ActivityIndicator color={yellow} />
             ) : paused ? (
-              <View style={styles.play}>
-                <Play fill="white" color="white" size={32} />
-              </View>
+              <Animated.View
+                pointerEvents="none"
+                style={[styles.play, playPosition]}
+              >
+                <Play
+                  fill="white"
+                  color="white"
+                  size={30}
+                  style={styles.playIcon}
+                />
+              </Animated.View>
             ) : null}
           </Pressable>
         )}
@@ -689,11 +701,14 @@ const styles = StyleSheet.create({
     backgroundColor: "#0005",
   },
   play: {
-    padding: 15,
-    paddingLeft: 18,
-    borderRadius: 36,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: "#0005",
   },
+  playIcon: { transform: [{ translateX: 2 }] },
   fullFollow: {
     width: 21,
     height: 21,
