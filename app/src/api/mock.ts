@@ -304,10 +304,22 @@ export async function mockRequest(request: Request): Promise<Response> {
         if (!imageData) return error(404, "NOT_FOUND");
         return response({ threads: [], lines: [], more: false, imageData });
       }
+      const lines = query.id ? rows[0].lines : [];
+      const anchor = query.after
+        ? lines.findIndex((l) => l.id === query.after)
+        : -1;
+      const end = query.before
+        ? lines.findIndex((l) => l.id === query.before)
+        : lines.length;
+      const slice =
+        anchor >= 0
+          ? lines.slice(anchor + 1)
+          : lines.slice(0, Math.max(0, end));
       return response({
         threads: rows.map((r) => r.thread),
-        lines: query.id ? rows[0].lines : [],
-        more: false,
+        lines: anchor >= 0 ? slice.slice(0, 50) : slice.slice(-50),
+        after: anchor >= 0 ? query.after : undefined,
+        more: slice.length > 50,
       });
     }
     const a = S.ChatAction.parse(await request.json());

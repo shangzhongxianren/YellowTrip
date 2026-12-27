@@ -14,9 +14,18 @@ import { watchChats } from "@yellow-trip/contract/schemas";
 import { client, parse, origin } from "./api";
 
 const path = "/api/v1/admin/chats";
-function load(id?: string, before?: string, image?: string) {
+function load(
+  id?: string,
+  before?: string,
+  image?: string,
+  after?: string,
+  signal?: AbortSignal,
+) {
   return parse(
-    client.GET(path, { params: { query: { id, before, image } } }),
+    client.GET(path, {
+      signal,
+      params: { query: { id, before, image, after } },
+    }),
     S.Chats,
   );
 }
@@ -388,11 +397,16 @@ export function Room({ thread }: { thread: S.Conversation }) {
   const history = useRef<HTMLDivElement>(null);
   const q = useQuery({
     queryKey: ["desk-room", id],
-    queryFn: () => load(id),
+    queryFn: ({ signal }) =>
+      S.syncChat(
+        id,
+        () => cache.getQueryData<S.ChatHistory>(["desk-room", id]),
+        (after) => load(id, undefined, undefined, after, signal),
+      ),
     refetchInterval: () => (cache.getQueryData(["desk-live"]) ? 15000 : 2000),
     retry: 1,
   });
-  const [past, setPast] = useState<ReturnType<typeof S.Chats.parse>>();
+
   const lines = q.data?.lines,
     last = lines?.at(-1)?.id;
   const refresh = () =>
@@ -401,27 +415,12 @@ export function Room({ thread }: { thread: S.Conversation }) {
         cache.invalidateQueries({ queryKey: [k] }),
       ),
     );
-  useEffect(() => {
-    if (!lines?.length) return;
-    // Keep the previous tail when new arrivals displace rows from the latest page.
-    setPast((p) =>
-      p
-        ? {
-            ...p,
-            lines: Array.from(
-              new Map([...p.lines, ...lines].map((l) => [l.id, l])).values(),
-            ),
-          }
-        : p,
-    );
-  }, [lines]);
   const older = useMutation({
-    mutationFn: () => load(id, (past?.lines ?? lines)?.[0]?.id),
-    onSuccess: (p) =>
-      setPast((prev) => ({
-        ...p,
-        lines: [...p.lines, ...(prev?.lines ?? lines ?? [])],
-      })),
+    mutationFn: () => load(id, lines?.[0]?.id),
+    onSuccess: (page) =>
+      cache.setQueryData<S.ChatHistory>(["desk-room", id], (old) =>
+        old ? S.prependHistory(old, page) : old,
+      ),
   });
   const send = useMutation({
     mutationFn: post,
@@ -450,7 +449,7 @@ export function Room({ thread }: { thread: S.Conversation }) {
         ref={history}
         className="flex-1 bg-slate-50 overflow-auto p-5 space-y-4"
       >
-        {(past ?? q.data)?.more && (
+        {q.data?.more && (
           <Button
             disabled={older.isPending}
             variant="ghost"
@@ -460,11 +459,7 @@ export function Room({ thread }: { thread: S.Conversation }) {
           </Button>
         )}
         {q.isError && <p>连接中断，正在重试…</p>}
-        {Array.from(
-          new Map(
-            [...(past?.lines ?? []), ...(lines ?? [])].map((l) => [l.id, l]),
-          ).values(),
-        ).map((l) => (
+        {lines?.map((l) => (
           <div
             key={l.id}
             className={

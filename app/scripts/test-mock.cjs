@@ -321,7 +321,78 @@ async function test() {
     key: crypto.randomUUID(),
     jpeg: "/9j/4AACTED/2Q==",
   };
+  const {
+    encodeHistory,
+    decodeHistory,
+  } = require("../dist-api/src/api/chatCache");
+  const stored = encodeHistory(await api.chats(chatId));
+  assert.equal(decodeHistory("oops", chatId), undefined);
+  assert.equal(decodeHistory(stored, crypto.randomUUID()), undefined);
+  const disk = decodeHistory(stored, chatId);
+  assert.equal(disk.lines.length, 2);
   await api.chat(picture);
+  const download = (after) => api.chats(chatId, undefined, undefined, after);
+  const increment = await download(disk.lines.at(-1).id);
+  assert.deepEqual(
+    increment.lines.map((l) => l.id),
+    [picture.key],
+  );
+  const combined = await S.syncChat(chatId, () => disk, download);
+  assert.equal(combined.lines.length, 3);
+  assert.equal(combined.lines.at(-1).hasImage, true);
+  assert.equal((await download(picture.key)).lines.length, 0);
+  assert.equal(
+    (await S.syncChat(chatId, () => combined, download)).lines,
+    combined.lines,
+  );
+  const burst = Array.from({ length: 205 }, (_, i) => ({
+    ...disk.lines[1],
+    id: crypto.randomUUID(),
+    text: String(i),
+  }));
+  const archive = encodeHistory({
+    ...combined,
+    lines: burst,
+    imageData: picture.jpeg,
+    ticket: crypto.randomUUID(),
+  });
+  const recent = decodeHistory(archive, chatId);
+  assert.equal(recent.more, true);
+  assert.equal(recent.lines.length, 200);
+  assert.equal(recent.lines[0].text, "5");
+  assert.equal(recent.imageData, undefined);
+  assert.equal(recent.ticket, undefined);
+  const chunked = await S.syncChat(
+    chatId,
+    () => combined,
+    async (after) => {
+      const start =
+        after === picture.key ? 0 : burst.findIndex((l) => l.id === after) + 1;
+      return {
+        ...combined,
+        after,
+        lines: burst.slice(start, start + 50),
+        more: start + 50 < burst.length,
+      };
+    },
+  );
+  assert.deepEqual(chunked.lines, [...combined.lines, ...burst]);
+  const previous = S.prependHistory(recent, {
+    ...combined,
+    lines: burst.slice(0, 6),
+  });
+  assert.deepEqual(previous.lines, burst);
+  assert.equal(previous.more, false);
+  const lost = await S.syncChat(chatId, () => recent, download);
+  assert.deepEqual(lost.lines, combined.lines);
+  await assert.rejects(
+    S.syncChat(
+      chatId,
+      () => combined,
+      async (after) => ({ ...combined, after, lines: [], more: true }),
+    ),
+    /cursor/,
+  );
   assert.equal((await api.chats(chatId)).lines.at(-1).hasImage, true);
   assert.equal(
     (await api.chats(chatId, undefined, picture.key)).imageData,

@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "./auth/store";
 import { watchChats } from "@yellow-trip/contract/schemas";
 import { api, apiOrigin } from "./api/client";
+import { roomOptions } from "./queries/chat";
 import { resolveChatNotification } from "./api/inbox";
 import { useTripNav } from "./navigation";
 
@@ -92,9 +93,7 @@ export function usePush(setBottom: (tab: number) => void) {
         if (state.index > 0) nav.popToTop();
         void resolveChatNotification(data, (id) =>
           cache.fetchQuery({
-            queryKey: ["chat", session.userId, id],
-            queryFn: () => api.chats(id),
-            staleTime: 0,
+            ...roomOptions(session.userId, id),
             retry: false,
           }),
         ).then((id) => {

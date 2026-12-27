@@ -1948,7 +1948,9 @@ export declare const Metric: z.ZodObject<{
     comments: z.ZodNumber;
 }, z.core.$strip>;
 export { channelPath, watchChats } from "./chat-events";
+export { syncChat, prependHistory } from "./chat-history";
 export declare const ChatQuery: z.ZodObject<{
+    after: z.ZodOptional<z.ZodUUID>;
     image: z.ZodOptional<z.ZodUUID>;
     listen: z.ZodOptional<z.ZodLiteral<"1">>;
     id: z.ZodOptional<z.ZodUUID>;
@@ -2013,6 +2015,7 @@ export declare const ChatLine: z.ZodObject<{
     created: z.ZodString;
 }, z.core.$strip>;
 export declare const Chats: z.ZodObject<{
+    after: z.ZodOptional<z.ZodUUID>;
     imageData: z.ZodOptional<z.ZodString>;
     ticket: z.ZodOptional<z.ZodUUID>;
     threads: z.ZodArray<z.ZodObject<{
@@ -2052,6 +2055,7 @@ export declare const Chats: z.ZodObject<{
     }, z.core.$strip>>;
     more: z.ZodBoolean;
 }, z.core.$strip>;
+export type ChatHistory = z.infer<typeof Chats>;
 export type ChatCommand = z.infer<typeof ChatAction>;
 export type Conversation = z.infer<typeof ChatThread>;
 export declare const ChatResult: z.ZodObject<{

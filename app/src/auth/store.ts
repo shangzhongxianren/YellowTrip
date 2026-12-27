@@ -15,6 +15,19 @@ export const useAuthStore = create<State>(() => ({
 }));
 let pending: ((ok: boolean) => void) | undefined;
 let vault: Awaited<ReturnType<typeof openVault>> | undefined;
+// The native vault is encrypted per environment and cleared on logout/expiry.
+export function chatStorage(uid: string | undefined, room?: string) {
+  if (!uid || !vault || useAuthStore.getState().session?.userId !== uid) return;
+  const storage = vault;
+  const key = "chat.v1:" + uid + ":" + (room ?? "inbox");
+  return {
+    read: () => storage.getString(key),
+    write: (value: string) => {
+      if (useAuthStore.getState().session?.userId === uid)
+        storage.set(key, value);
+    },
+  };
+}
 let expiry: ReturnType<typeof setTimeout> | undefined;
 let nextTouch = 0;
 let renewing: string | undefined;

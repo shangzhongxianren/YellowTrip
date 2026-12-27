@@ -10,6 +10,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { ChevronLeft, ChevronRight, Store, X, Send } from "lucide-react-native";
+import { prependHistory } from "@yellow-trip/contract/schemas";
+import { inboxOptions, roomOptions, persistChat } from "../queries/chat";
 import type * as S from "@yellow-trip/contract/schemas";
 import { api } from "../api/client";
 import { useAuthStore } from "../auth/store";
@@ -23,9 +25,7 @@ export function useThreads(interval: number) {
   const cache = useQueryClient();
   const uid = useAuthStore((s) => s.session?.userId);
   return useQuery({
-    queryKey: ["chats", uid],
-    queryFn: () => api.chats(),
-    enabled: !!uid,
+    ...inboxOptions(uid),
     refetchInterval: () =>
       cache.getQueryData(["chat-live"]) ? 30000 : interval,
     retry: 1,
@@ -300,8 +300,7 @@ function ConversationScreen({
   const [draft, setDraft] = useState(""),
     [sent, setSent] = useState(false);
   const q = useQuery({
-    queryKey: ["chat", uid, id],
-    queryFn: () => api.chats(id),
+    ...roomOptions(uid, id),
     enabled: !!uid && focused,
     refetchInterval: () => (cache.getQueryData(["chat-live"]) ? 15000 : 2000),
     retry: 1,
@@ -309,21 +308,9 @@ function ConversationScreen({
   const thread = q.data?.threads[0],
     lines = q.data?.lines,
     last = lines?.at(-1)?.id;
-  const [past, setPast] = useState<Awaited<ReturnType<typeof api.chats>>>();
   useEffect(() => {
-    if (!lines?.length) return;
-    // Keep the previous tail when new arrivals displace rows from the latest page.
-    setPast((p) =>
-      p
-        ? {
-            ...p,
-            lines: Array.from(
-              new Map([...p.lines, ...lines].map((l) => [l.id, l])).values(),
-            ),
-          }
-        : p,
-    );
-  }, [lines]);
+    if (q.data) persistChat(uid, id, q.data);
+  }, [uid, id, q.data]);
   const [active, setActive] = useState(AppState.currentState === "active");
   useEffect(() => {
     const sub = AppState.addEventListener("change", (s) =>
@@ -332,12 +319,12 @@ function ConversationScreen({
     return () => sub.remove();
   }, []);
   const older = useMutation({
-    mutationFn: () => api.chats(id, (past?.lines ?? lines)?.[0]?.id),
-    onSuccess: (p) =>
-      setPast((prev) => ({
-        ...p,
-        lines: [...p.lines, ...(prev?.lines ?? lines ?? [])],
-      })),
+    mutationFn: () => api.chats(id, lines?.[0]?.id),
+    onSuccess: (page) =>
+      cache.setQueryData<S.ChatHistory>(["chat", uid, id], (old) =>
+        old ? prependHistory(old, page) : old,
+      ),
+    onError: () => Alert.alert("更早消息加载失败", "请稍后重试"),
   });
   const send = useMutation({
     mutationFn: api.chat,
@@ -368,15 +355,6 @@ function ConversationScreen({
     );
     return () => cancelAnimationFrame(handle);
   }, [last]);
-  const all = React.useMemo(
-    () =>
-      Array.from(
-        new Map(
-          [...(past?.lines ?? []), ...(lines ?? [])].map((l) => [l.id, l]),
-        ).values(),
-      ),
-    [lines, past],
-  );
   const disabled = send.isPending || !thread || !uid;
   const { height } = useReanimatedKeyboardAnimation();
   const keyboard = useAnimatedStyle(() => ({
@@ -410,20 +388,25 @@ function ConversationScreen({
       </View>
       {q.isError && (
         <Tap onPress={() => void q.refetch()}>
-          <Label muted>暂时无法获取会话，点击重试</Label>
+          <Label muted>
+            {lines?.length
+              ? "正在显示本地记录，点击重新同步"
+              : "暂时无法获取会话，点击重试"}
+          </Label>
         </Tap>
       )}
       {thread && uid ? (
         <LegendList
           ref={list}
           keyboardShouldPersistTaps="handled"
-          data={all}
+          data={lines ?? []}
+          maintainVisibleContentPosition
           keyExtractor={(l) => l.id}
           estimatedItemSize={78}
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: 14 }}
           ListHeaderComponent={
-            (past ?? q.data)?.more ? (
+            q.data?.more ? (
               <Tap disabled={older.isPending} onPress={() => older.mutate()}>
                 <Label muted style={{ textAlign: "center" }}>
                   查看更早消息
@@ -439,7 +422,7 @@ function ConversationScreen({
           renderItem={({ item: l, index }) => (
             <View style={{ marginBottom: 12 }}>
               {(index === 0 ||
-                Date.parse(l.created) - Date.parse(all[index - 1].created) >
+                Date.parse(l.created) - Date.parse(lines![index - 1].created) >
                   300000) && (
                 <Label
                   size={11}

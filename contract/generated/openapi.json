@@ -12966,6 +12966,15 @@
               "format": "uuid"
             },
             "required": false,
+            "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
             "name": "image",
             "in": "query"
           },
@@ -13007,6 +13016,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "after": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
                     "imageData": {
                       "type": "string"
                     },
@@ -13415,6 +13428,15 @@
               "format": "uuid"
             },
             "required": false,
+            "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": false,
             "name": "image",
             "in": "query"
           },
@@ -13456,6 +13478,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "after": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
                     "imageData": {
                       "type": "string"
                     },

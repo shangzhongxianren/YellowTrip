@@ -5310,6 +5310,7 @@ export interface operations {
     get_me_chats: {
         parameters: {
             query?: {
+                after?: string;
                 image?: string;
                 listen?: "1";
                 id?: string;
@@ -5328,6 +5329,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: uuid */
+                        after?: string;
                         imageData?: string;
                         /** Format: uuid */
                         ticket?: string;
@@ -5460,6 +5463,7 @@ export interface operations {
     get_admin_chats: {
         parameters: {
             query?: {
+                after?: string;
                 image?: string;
                 listen?: "1";
                 id?: string;
@@ -5478,6 +5482,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** Format: uuid */
+                        after?: string;
                         imageData?: string;
                         /** Format: uuid */
                         ticket?: string;

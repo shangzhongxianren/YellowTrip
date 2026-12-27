@@ -9,6 +9,7 @@ import {
   type NavigationContainerRef,
 } from "@react-navigation/native";
 import { useAuthStore } from "./auth/store";
+import { inboxOptions, persistChat } from "./queries/chat";
 import { api } from "./api/client";
 import { nextNotice, type Snapshot, type Notice } from "./api/inbox";
 import { Label, Tap, Avatar } from "./components";
@@ -32,10 +33,10 @@ function Monitor({ nav, uid }: Props & { uid: string }) {
     queryFn: api.unread,
     refetchInterval: 15000,
   });
-  const { data: rooms } = useQuery({
-    queryKey: ["chats", uid],
-    queryFn: () => api.chats(),
-  });
+  const { data: rooms } = useQuery(inboxOptions(uid));
+  useEffect(() => {
+    if (rooms) persistChat(uid, undefined, rooms);
+  }, [rooms, uid]);
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
       show(undefined);

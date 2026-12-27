@@ -214,7 +214,7 @@ dev 环境的 GitHub Actions Secret FCM_SERVICE_ACCOUNT 存放独立测试项目
 
 - 用户端和后台分别通过 `/api/v1/me/chats` 与 `/api/v1/admin/chats` 读写。会话按用户和店铺唯一，用户只能访问自己的会话。客服、管理员和超级管理员共享接待队列，商家按服务端绑定店铺过滤。商家可从人员管理授权或沿用原有 App 用户店铺绑定，保存装修时在事务内复核当前授权。
 - 图片消息传 JPEG 的 Base64 字符串，最多 280 万字符。Worker 为每张图生成独立 AES-GCM 密钥，R2 只保存密文。列表返回 `hasImage` 标识，读取图片时 GET 同时传入会话 `id` 和消息 `image`，服务端按当前会话权限校验后解密。
-- POST 支持 open、text、image、product、read。发送按会话、发件人和请求 UUID 去重。服务端从本店在售商品生成卡片快照。GET 指定 id 时按序号取最近 50 条，before 指向已加载的最早消息。用户和接待方分别确认已读，按 through 截止，接待方共享已读状态。
+- POST 支持 open、text、image、product、read。发送按会话、发件人和请求 UUID 去重。服务端从本店在售商品生成卡片快照。GET 指定 id 时按序号取最近 50 条，before 指向已加载的最早消息。after 指向本地最新消息，仅返回该会话中严格晚于游标的消息，按序号升序每批最多 50 条。响应回传有效 after 时，more 表示还有更新的消息。游标失效时返回最近一页且不回传 after，客户端据此替换旧缓存。用户和接待方分别确认已读，按 through 截止，接待方共享已读状态。
 - Worker 的 CHAT_EVENTS Durable Object 使用一次性凭证，登录后通过 GET 的 listen=1 领取，30 秒有效。客户端通过 `/api/v1/chat-events` 的 WebSocket 子协议提交凭证。只广播刷新信号，正文通过授权 HTTP 接口读取。断线降级轮询，未绑定 Durable Object 的部署可独立使用 HTTP。
 - 回复与推送任务在同一数据库事务写入。配置 FCM_SERVICE_ACCOUNT 后优先在 Worker 后台派发，失败由定时任务重试。仅传会话 ID、消息 ID 和事件类型，不传正文。未配置凭证时仍可使用站内会话。
 

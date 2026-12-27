@@ -67,6 +67,14 @@ function Shell({
     if (Platform.OS !== "web") void SplashScreen.hideAsync().catch(() => {});
     requestAnimationFrame(() => setLaunched(true));
   }, []);
+  const account = useAuthStore((s) => s.session?.userId);
+  useEffect(() => {
+    client.removeQueries({
+      predicate: ({ queryKey: [key, user] }) =>
+        ["chat", "chats", "chat-image"].includes(String(key)) &&
+        user !== account,
+    });
+  }, [account]);
   const restoring = useAuthStore((s) => s.status === "restoring");
   const auth = useAuthStore((s) => s.open);
   const showLaunch =

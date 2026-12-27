@@ -748,7 +748,9 @@ export const Metric = z.object({
   comments: Count,
 });
 export { channelPath, watchChats } from "./chat-events";
+export { syncChat, prependHistory } from "./chat-history";
 export const ChatQuery = z.object({
+  after: z.uuid().optional(),
   image: z.uuid().optional(),
   listen: z.literal("1").optional(),
   id: z.uuid().optional(),
@@ -796,12 +798,14 @@ export const ChatLine = z.object({
   created: z.string(),
 });
 export const Chats = z.object({
+  after: z.uuid().optional(),
   imageData: z.string().optional(),
   ticket: z.uuid().optional(),
   threads: z.array(ChatThread),
   lines: z.array(ChatLine),
   more: z.boolean(),
 });
+export type ChatHistory = z.infer<typeof Chats>;
 export type ChatCommand = z.infer<typeof ChatAction>;
 export type Conversation = z.infer<typeof ChatThread>;
 export const ChatResult = z.object({ id: z.uuid() });

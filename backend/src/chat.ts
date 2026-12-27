@@ -22,7 +22,8 @@ function scope(sql: postgres.Sql, user: string, staff?: Operator) {
 export async function chats(c: Ctx, user: string, staff?: Operator) {
   const q = S.ChatQuery.safeParse(c.req.query());
   if (!q.success) throw invalid();
-  const { id, before, image } = q.data;
+  const { id, before, image, after } = q.data;
+  if (after && (!id || before || image || q.data.listen)) throw invalid();
   if (image) {
     if (!id) throw invalid();
     const [line] = await withDatabase(
@@ -62,26 +63,28 @@ export async function chats(c: Ctx, user: string, staff?: Operator) {
   }
   return withDatabase(dbUrl(c), async (sql) => {
     const threads =
-      await sql`select t.id,t.shop_id "shopId",s.name shop,(select design->>'cover' from trip.storefronts where shop_id=t.shop_id) cover,p.nickname customer,p.avatar_url avatar,t.preview,t.updated,
+      await sql`select ${after ? sql`(select seq from trip.chat_lines where chat=t.id and id=${after}) cursor_seq,` : sql``}t.id,t.shop_id "shopId",s.name shop,(select design->>'cover' from trip.storefronts where shop_id=t.shop_id) cover,p.nickname customer,p.avatar_url avatar,t.preview,t.updated,
  (select count(*)::int from trip.chat_lines l where l.chat=t.id and not l.seen and l.staff<>${!!staff}) unread
  from trip.chats t join trip.shops s on s.id=t.shop_id join trip.profiles p on p.id=t.customer
  where ${scope(sql, user, staff)} ${id ? sql`and t.id=${id}` : sql``} order by t.updated desc,t.id`;
     if (id && !threads.length) throw missing();
+    const seq = threads[0]?.cursor_seq;
+    const forward = seq != null;
     const rows = id
       ? await sql`select id,staff,body as text,product,image_ref is not null as "hasImage",created from trip.chat_lines where chat=${id}
  ${before ? sql`and seq<(select seq from trip.chat_lines where id=${before} and chat=${id})` : sql``}
- order by seq desc limit 51`
+ ${forward ? sql`and seq>${seq} order by seq asc` : sql`order by seq desc`} limit 51`
       : [];
+    const lines = rows.slice(0, 50);
+    if (!forward) lines.reverse();
     return c.json(
       S.Chats.parse({
+        after: forward ? after : undefined,
         threads: threads.map((t) => ({
           ...t,
           updated: t.updated.toISOString(),
         })),
-        lines: rows
-          .slice(0, 50)
-          .reverse()
-          .map((l) => ({ ...l, created: l.created.toISOString() })),
+        lines: lines.map((l) => ({ ...l, created: l.created.toISOString() })),
         more: rows.length > 50,
       }),
     );

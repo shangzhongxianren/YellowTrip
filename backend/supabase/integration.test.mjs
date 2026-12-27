@@ -1507,12 +1507,42 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   await call(chatPath, undefined, reviewer.token);
   await call(desk, { ...replyChat, key: crypto.randomUUID() }, reviewer.token);
+  const anchor = (await call(customer, undefined, owner.token)).lines.at(-1).id;
+  const since = customer + "&after=" + anchor;
+  assert.deepEqual((await call(since, undefined, owner.token)).lines, []);
+  await call(since, undefined, session.token, 404);
+  await call(since + "&before=" + anchor, undefined, owner.token, 400);
+  await call(consult + "?after=" + anchor, undefined, owner.token, 400);
   const pageDb = postgres(env.HYPERDRIVE.connectionString, { max: 1 });
   try {
     await pageDb`insert into trip.chat_lines(chat,sender,staff,body,request_id) select ${cid},${owner.userId},false,i::text,gen_random_uuid() from generate_series(1,55)i`;
   } finally {
     await pageDb.end();
   }
+  const delta = await call(since, undefined, owner.token);
+  assert.equal(delta.after, anchor);
+  assert.equal(delta.more, true);
+  assert.deepEqual(
+    delta.lines.map((l) => l.text),
+    Array.from({ length: 50 }, (_, i) => String(i + 1)),
+  );
+  const delta2 = await call(
+    customer + "&after=" + delta.lines.at(-1).id,
+    undefined,
+    owner.token,
+  );
+  assert.equal(delta2.more, false);
+  assert.deepEqual(
+    delta2.lines.map((l) => l.text),
+    ["51", "52", "53", "54", "55"],
+  );
+  const resetPage = await call(
+    customer + "&after=" + crypto.randomUUID(),
+    undefined,
+    owner.token,
+  );
+  assert.equal(resetPage.after, undefined);
+  assert.equal(resetPage.lines.at(-1).text, "55");
   const latest = await call(customer, undefined, owner.token);
   assert.equal(latest.more, true);
   assert.equal(latest.lines.length, 50);

@@ -4214,6 +4214,7 @@ export declare const routes: (({
     path: "/api/v1/me/chats";
     request: {
         query: z.ZodObject<{
+            after: z.ZodOptional<z.ZodUUID>;
             image: z.ZodOptional<z.ZodUUID>;
             listen: z.ZodOptional<z.ZodLiteral<"1">>;
             id: z.ZodOptional<z.ZodUUID>;
@@ -4225,6 +4226,7 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        after: z.ZodOptional<z.ZodUUID>;
                         imageData: z.ZodOptional<z.ZodString>;
                         ticket: z.ZodOptional<z.ZodUUID>;
                         threads: z.ZodArray<z.ZodObject<{
@@ -4350,6 +4352,7 @@ export declare const routes: (({
     path: "/api/v1/admin/chats";
     request: {
         query: z.ZodObject<{
+            after: z.ZodOptional<z.ZodUUID>;
             image: z.ZodOptional<z.ZodUUID>;
             listen: z.ZodOptional<z.ZodLiteral<"1">>;
             id: z.ZodOptional<z.ZodUUID>;
@@ -4361,6 +4364,7 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        after: z.ZodOptional<z.ZodUUID>;
                         imageData: z.ZodOptional<z.ZodString>;
                         ticket: z.ZodOptional<z.ZodUUID>;
                         threads: z.ZodArray<z.ZodObject<{
