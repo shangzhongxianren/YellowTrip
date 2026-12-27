@@ -125,6 +125,8 @@ exports.PostCard = zod_1.z.object({
     cover: exports.Picture,
     author: exports.Author,
     placeName: zod_1.z.string().nullable(),
+    locationLabel: Name.optional(),
+    outsideNearby: zod_1.z.boolean().optional(),
     distanceM: Count.nullable(),
     promoted: zod_1.z.boolean().optional(),
     impressionId: exports.Id.optional(),
@@ -256,8 +258,9 @@ exports.HomeQuery = zod_1.z.object({
     locale: exports.Language.optional(),
 });
 exports.FeedQuery = exports.Paging.extend({
+    surface: zod_1.z.literal("video").optional(),
     locale: exports.Language.optional(),
-    regionId: exports.Id,
+    regionId: exports.Id.optional(),
     mode: zod_1.z.enum(["following", "city", "nearby", "channel"]),
     categoryId: exports.Id.optional(),
     channelId: exports.Id.optional(),
@@ -658,6 +661,16 @@ exports.ArticleRow = exports.ArticleInput.extend({
     publishedAt: zod_1.z.string().nullable(),
     updatedAt: zod_1.z.string(),
     score: zod_1.z.number(),
+    scoreParts: zod_1.z
+        .object({
+        distance: zod_1.z.number(),
+        quality: zod_1.z.number(),
+        fresh: zod_1.z.number(),
+        interest: zod_1.z.number(),
+        editorial: zod_1.z.number(),
+        paid: zod_1.z.number(),
+    })
+        .optional(),
     likes: Count,
     views: Count,
     author: Name,
@@ -676,6 +689,7 @@ exports.Receipt = exports.Credit.extend({
     createdAt: Name,
 });
 exports.CampaignInput = zod_1.z.object({
+    targetCityId: exports.Id.optional(),
     id: exports.Id,
     postId: exports.Id,
     shopId: exports.Id,
@@ -684,6 +698,7 @@ exports.CampaignInput = zod_1.z.object({
     quantity: Count.positive(),
 });
 exports.Campaign = exports.CampaignInput.extend({
+    unitMinor: Count,
     remaining: Count,
     lockedMinor: Count,
     status: Name,

@@ -220,6 +220,8 @@ export declare const PostCard: z.ZodObject<{
         badge: z.ZodNullable<z.ZodString>;
     }, z.core.$strip>;
     placeName: z.ZodNullable<z.ZodString>;
+    locationLabel: z.ZodOptional<z.ZodString>;
+    outsideNearby: z.ZodOptional<z.ZodBoolean>;
     distanceM: z.ZodNullable<z.ZodNumber>;
     promoted: z.ZodOptional<z.ZodBoolean>;
     impressionId: z.ZodOptional<z.ZodString>;
@@ -285,6 +287,8 @@ export declare const PostDetail: z.ZodObject<{
         badge: z.ZodNullable<z.ZodString>;
     }, z.core.$strip>;
     placeName: z.ZodNullable<z.ZodString>;
+    locationLabel: z.ZodOptional<z.ZodString>;
+    outsideNearby: z.ZodOptional<z.ZodBoolean>;
     distanceM: z.ZodNullable<z.ZodNumber>;
     promoted: z.ZodOptional<z.ZodBoolean>;
     impressionId: z.ZodOptional<z.ZodString>;
@@ -317,6 +321,8 @@ export declare const PostDetail: z.ZodObject<{
             badge: z.ZodNullable<z.ZodString>;
         }, z.core.$strip>;
         placeName: z.ZodNullable<z.ZodString>;
+        locationLabel: z.ZodOptional<z.ZodString>;
+        outsideNearby: z.ZodOptional<z.ZodBoolean>;
         distanceM: z.ZodNullable<z.ZodNumber>;
         promoted: z.ZodOptional<z.ZodBoolean>;
         impressionId: z.ZodOptional<z.ZodString>;
@@ -456,6 +462,8 @@ export declare const Feed: z.ZodObject<{
             badge: z.ZodNullable<z.ZodString>;
         }, z.core.$strip>;
         placeName: z.ZodNullable<z.ZodString>;
+        locationLabel: z.ZodOptional<z.ZodString>;
+        outsideNearby: z.ZodOptional<z.ZodBoolean>;
         distanceM: z.ZodNullable<z.ZodNumber>;
         promoted: z.ZodOptional<z.ZodBoolean>;
         impressionId: z.ZodOptional<z.ZodString>;
@@ -610,8 +618,9 @@ export declare const HomeQuery: z.ZodObject<{
 export declare const FeedQuery: z.ZodObject<{
     cursor: z.ZodOptional<z.ZodString>;
     limit: z.ZodOptional<z.ZodString>;
+    surface: z.ZodOptional<z.ZodLiteral<"video">>;
     locale: z.ZodOptional<z.ZodString>;
-    regionId: z.ZodString;
+    regionId: z.ZodOptional<z.ZodString>;
     mode: z.ZodEnum<{
         city: "city";
         channel: "channel";
@@ -667,6 +676,8 @@ export declare const Search: z.ZodObject<{
                 badge: z.ZodNullable<z.ZodString>;
             }, z.core.$strip>;
             placeName: z.ZodNullable<z.ZodString>;
+            locationLabel: z.ZodOptional<z.ZodString>;
+            outsideNearby: z.ZodOptional<z.ZodBoolean>;
             distanceM: z.ZodNullable<z.ZodNumber>;
             promoted: z.ZodOptional<z.ZodBoolean>;
             impressionId: z.ZodOptional<z.ZodString>;
@@ -1291,6 +1302,8 @@ export declare const ActivityEntry: z.ZodObject<{
             badge: z.ZodNullable<z.ZodString>;
         }, z.core.$strip>;
         placeName: z.ZodNullable<z.ZodString>;
+        locationLabel: z.ZodOptional<z.ZodString>;
+        outsideNearby: z.ZodOptional<z.ZodBoolean>;
         distanceM: z.ZodNullable<z.ZodNumber>;
         promoted: z.ZodOptional<z.ZodBoolean>;
         impressionId: z.ZodOptional<z.ZodString>;
@@ -1369,6 +1382,8 @@ export declare const PersonPage: z.ZodObject<{
                 badge: z.ZodNullable<z.ZodString>;
             }, z.core.$strip>;
             placeName: z.ZodNullable<z.ZodString>;
+            locationLabel: z.ZodOptional<z.ZodString>;
+            outsideNearby: z.ZodOptional<z.ZodBoolean>;
             distanceM: z.ZodNullable<z.ZodNumber>;
             promoted: z.ZodOptional<z.ZodBoolean>;
             impressionId: z.ZodOptional<z.ZodString>;
@@ -1475,6 +1490,8 @@ export declare const StorePage: z.ZodObject<{
                 badge: z.ZodNullable<z.ZodString>;
             }, z.core.$strip>;
             placeName: z.ZodNullable<z.ZodString>;
+            locationLabel: z.ZodOptional<z.ZodString>;
+            outsideNearby: z.ZodOptional<z.ZodBoolean>;
             distanceM: z.ZodNullable<z.ZodNumber>;
             promoted: z.ZodOptional<z.ZodBoolean>;
             impressionId: z.ZodOptional<z.ZodString>;
@@ -1552,6 +1569,8 @@ export declare const StorePage: z.ZodObject<{
             badge: z.ZodNullable<z.ZodString>;
         }, z.core.$strip>;
         placeName: z.ZodNullable<z.ZodString>;
+        locationLabel: z.ZodOptional<z.ZodString>;
+        outsideNearby: z.ZodOptional<z.ZodBoolean>;
         distanceM: z.ZodNullable<z.ZodNumber>;
         promoted: z.ZodOptional<z.ZodBoolean>;
         impressionId: z.ZodOptional<z.ZodString>;
@@ -1886,6 +1905,14 @@ export declare const ArticleRow: z.ZodObject<{
     publishedAt: z.ZodNullable<z.ZodString>;
     updatedAt: z.ZodString;
     score: z.ZodNumber;
+    scoreParts: z.ZodOptional<z.ZodObject<{
+        distance: z.ZodNumber;
+        quality: z.ZodNumber;
+        fresh: z.ZodNumber;
+        interest: z.ZodNumber;
+        editorial: z.ZodNumber;
+        paid: z.ZodNumber;
+    }, z.core.$strip>>;
     likes: z.ZodNumber;
     views: z.ZodNumber;
     author: z.ZodString;
@@ -1908,6 +1935,7 @@ export declare const Receipt: z.ZodObject<{
     createdAt: z.ZodString;
 }, z.core.$strip>;
 export declare const CampaignInput: z.ZodObject<{
+    targetCityId: z.ZodOptional<z.ZodString>;
     id: z.ZodString;
     postId: z.ZodString;
     shopId: z.ZodString;
@@ -1923,6 +1951,7 @@ export declare const CampaignInput: z.ZodObject<{
     quantity: z.ZodNumber;
 }, z.core.$strip>;
 export declare const Campaign: z.ZodObject<{
+    targetCityId: z.ZodOptional<z.ZodString>;
     id: z.ZodString;
     postId: z.ZodString;
     shopId: z.ZodString;
@@ -1936,6 +1965,7 @@ export declare const Campaign: z.ZodObject<{
         impression: "impression";
     }>;
     quantity: z.ZodNumber;
+    unitMinor: z.ZodNumber;
     remaining: z.ZodNumber;
     lockedMinor: z.ZodNumber;
     status: z.ZodString;
@@ -2173,6 +2203,14 @@ export declare const AdminData: z.ZodObject<{
         publishedAt: z.ZodNullable<z.ZodString>;
         updatedAt: z.ZodString;
         score: z.ZodNumber;
+        scoreParts: z.ZodOptional<z.ZodObject<{
+            distance: z.ZodNumber;
+            quality: z.ZodNumber;
+            fresh: z.ZodNumber;
+            interest: z.ZodNumber;
+            editorial: z.ZodNumber;
+            paid: z.ZodNumber;
+        }, z.core.$strip>>;
         likes: z.ZodNumber;
         views: z.ZodNumber;
         author: z.ZodString;
@@ -2196,6 +2234,7 @@ export declare const AdminData: z.ZodObject<{
         createdAt: z.ZodString;
     }, z.core.$strip>>;
     campaigns: z.ZodArray<z.ZodObject<{
+        targetCityId: z.ZodOptional<z.ZodString>;
         id: z.ZodString;
         postId: z.ZodString;
         shopId: z.ZodString;
@@ -2209,6 +2248,7 @@ export declare const AdminData: z.ZodObject<{
             impression: "impression";
         }>;
         quantity: z.ZodNumber;
+        unitMinor: z.ZodNumber;
         remaining: z.ZodNumber;
         lockedMinor: z.ZodNumber;
         status: z.ZodString;

@@ -28,6 +28,7 @@ export default {
     if (!env.HYPERDRIVE) throw Error("Missing database binding");
     await withDatabase(env.HYPERDRIVE.connectionString, async (sql) => {
       await sql`select trip.settle()`;
+      await sql`select trip.refresh_feed_metrics()`;
     });
     await Promise.all([
       processPush(env.HYPERDRIVE.connectionString, env.FCM_SERVICE_ACCOUNT),

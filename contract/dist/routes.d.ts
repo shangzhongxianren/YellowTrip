@@ -928,6 +928,8 @@ export declare const routes: (({
                                     badge: z.ZodNullable<z.ZodString>;
                                 }, z.core.$strip>;
                                 placeName: z.ZodNullable<z.ZodString>;
+                                locationLabel: z.ZodOptional<z.ZodString>;
+                                outsideNearby: z.ZodOptional<z.ZodBoolean>;
                                 distanceM: z.ZodNullable<z.ZodNumber>;
                                 promoted: z.ZodOptional<z.ZodBoolean>;
                                 impressionId: z.ZodOptional<z.ZodString>;
@@ -1139,6 +1141,8 @@ export declare const routes: (({
                                     badge: z.ZodNullable<z.ZodString>;
                                 }, z.core.$strip>;
                                 placeName: z.ZodNullable<z.ZodString>;
+                                locationLabel: z.ZodOptional<z.ZodString>;
+                                outsideNearby: z.ZodOptional<z.ZodBoolean>;
                                 distanceM: z.ZodNullable<z.ZodNumber>;
                                 promoted: z.ZodOptional<z.ZodBoolean>;
                                 impressionId: z.ZodOptional<z.ZodString>;
@@ -1216,6 +1220,8 @@ export declare const routes: (({
                                 badge: z.ZodNullable<z.ZodString>;
                             }, z.core.$strip>;
                             placeName: z.ZodNullable<z.ZodString>;
+                            locationLabel: z.ZodOptional<z.ZodString>;
+                            outsideNearby: z.ZodOptional<z.ZodBoolean>;
                             distanceM: z.ZodNullable<z.ZodNumber>;
                             promoted: z.ZodOptional<z.ZodBoolean>;
                             impressionId: z.ZodOptional<z.ZodString>;
@@ -2464,6 +2470,14 @@ export declare const routes: (({
                             publishedAt: z.ZodNullable<z.ZodString>;
                             updatedAt: z.ZodString;
                             score: z.ZodNumber;
+                            scoreParts: z.ZodOptional<z.ZodObject<{
+                                distance: z.ZodNumber;
+                                quality: z.ZodNumber;
+                                fresh: z.ZodNumber;
+                                interest: z.ZodNumber;
+                                editorial: z.ZodNumber;
+                                paid: z.ZodNumber;
+                            }, z.core.$strip>>;
                             likes: z.ZodNumber;
                             views: z.ZodNumber;
                             author: z.ZodString;
@@ -2487,6 +2501,7 @@ export declare const routes: (({
                             createdAt: z.ZodString;
                         }, z.core.$strip>>;
                         campaigns: z.ZodArray<z.ZodObject<{
+                            targetCityId: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;
                             postId: z.ZodString;
                             shopId: z.ZodString;
@@ -2500,6 +2515,7 @@ export declare const routes: (({
                                 impression: "impression";
                             }>;
                             quantity: z.ZodNumber;
+                            unitMinor: z.ZodNumber;
                             remaining: z.ZodNumber;
                             lockedMinor: z.ZodNumber;
                             status: z.ZodString;
@@ -2769,6 +2785,7 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        targetCityId: z.ZodOptional<z.ZodString>;
                         id: z.ZodString;
                         postId: z.ZodString;
                         shopId: z.ZodString;
@@ -3396,8 +3413,9 @@ export declare const routes: (({
         query: z.ZodObject<{
             cursor: z.ZodOptional<z.ZodString>;
             limit: z.ZodOptional<z.ZodString>;
+            surface: z.ZodOptional<z.ZodLiteral<"video">>;
             locale: z.ZodOptional<z.ZodString>;
-            regionId: z.ZodString;
+            regionId: z.ZodOptional<z.ZodString>;
             mode: z.ZodEnum<{
                 city: "city";
                 channel: "channel";
@@ -3442,6 +3460,8 @@ export declare const routes: (({
                                 badge: z.ZodNullable<z.ZodString>;
                             }, z.core.$strip>;
                             placeName: z.ZodNullable<z.ZodString>;
+                            locationLabel: z.ZodOptional<z.ZodString>;
+                            outsideNearby: z.ZodOptional<z.ZodBoolean>;
                             distanceM: z.ZodNullable<z.ZodNumber>;
                             promoted: z.ZodOptional<z.ZodBoolean>;
                             impressionId: z.ZodOptional<z.ZodString>;
@@ -3524,6 +3544,8 @@ export declare const routes: (({
                                     badge: z.ZodNullable<z.ZodString>;
                                 }, z.core.$strip>;
                                 placeName: z.ZodNullable<z.ZodString>;
+                                locationLabel: z.ZodOptional<z.ZodString>;
+                                outsideNearby: z.ZodOptional<z.ZodBoolean>;
                                 distanceM: z.ZodNullable<z.ZodNumber>;
                                 promoted: z.ZodOptional<z.ZodBoolean>;
                                 impressionId: z.ZodOptional<z.ZodString>;
@@ -3627,6 +3649,8 @@ export declare const routes: (({
                             badge: z.ZodNullable<z.ZodString>;
                         }, z.core.$strip>;
                         placeName: z.ZodNullable<z.ZodString>;
+                        locationLabel: z.ZodOptional<z.ZodString>;
+                        outsideNearby: z.ZodOptional<z.ZodBoolean>;
                         distanceM: z.ZodNullable<z.ZodNumber>;
                         promoted: z.ZodOptional<z.ZodBoolean>;
                         impressionId: z.ZodOptional<z.ZodString>;
@@ -3659,6 +3683,8 @@ export declare const routes: (({
                                 badge: z.ZodNullable<z.ZodString>;
                             }, z.core.$strip>;
                             placeName: z.ZodNullable<z.ZodString>;
+                            locationLabel: z.ZodOptional<z.ZodString>;
+                            outsideNearby: z.ZodOptional<z.ZodBoolean>;
                             distanceM: z.ZodNullable<z.ZodNumber>;
                             promoted: z.ZodOptional<z.ZodBoolean>;
                             impressionId: z.ZodOptional<z.ZodString>;
@@ -4599,6 +4625,8 @@ export declare const routes: (({
                                 badge: z.ZodNullable<z.ZodString>;
                             }, z.core.$strip>;
                             placeName: z.ZodNullable<z.ZodString>;
+                            locationLabel: z.ZodOptional<z.ZodString>;
+                            outsideNearby: z.ZodOptional<z.ZodBoolean>;
                             distanceM: z.ZodNullable<z.ZodNumber>;
                             promoted: z.ZodOptional<z.ZodBoolean>;
                             impressionId: z.ZodOptional<z.ZodString>;

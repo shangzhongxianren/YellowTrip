@@ -72,6 +72,7 @@ export type Post = {
   lat?: number | null;
   lng?: number | null;
   score?: number;
+  scoreParts?: import("@yellow-trip/contract/schemas").AdminSnapshot["articles"][number]["scoreParts"];
   views?: number;
   comments?: number;
   likes?: number;
@@ -331,9 +332,32 @@ export function Article({
                 <b>{live ? "自然推荐" : "未参与"}</b>
               </div>
               <div className="flex justify-between">
-                商户推广<span>未投放</span>
+                商户推广
+                <span>
+                  {p.scoreParts?.paid
+                    ? `目标城市 +${p.scoreParts.paid}`
+                    : live
+                      ? "无有效投放"
+                      : "尚未发布"}
+                </span>
               </div>
-              <small>商户充值后需另行投放，余额不会直接提高文章评分。</small>
+              {p.scoreParts && (
+                <>
+                  <small>
+                    {label(p.regionId)} · 基准分 {p.score?.toFixed(2)}
+                  </small>
+                  <small>
+                    质量 {p.scoreParts.quality.toFixed(2)} · 时效{" "}
+                    {p.scoreParts.fresh.toFixed(2)} · 兴趣{" "}
+                    {p.scoreParts.interest.toFixed(2)} · 运营{" "}
+                    {p.scoreParts.editorial.toFixed(2)}
+                  </small>
+                  <small>
+                    基准地域分为 0，实际按位置加 0–25
+                    分。目标城市不匹配、频控或自然排名已领先时按自然展示。
+                  </small>
+                </>
+              )}
             </Card>
           )}
         </div>

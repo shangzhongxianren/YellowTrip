@@ -9,6 +9,7 @@ export function useFeed(
   search: string,
   categoryId?: string,
   validRegion = true,
+  marketId?: string,
 ) {
   const { config } = useConfig(),
     regionId = useTrip((s) => s.city);
@@ -19,12 +20,13 @@ export function useFeed(
   return useInfiniteQuery({
     queryKey: [
       "feed",
-      regionId,
+      search ? regionId : marketId,
       tab,
       search,
       categoryId,
       config,
-      point,
+      // Match the server's cursor grid while preserving full precision on first load.
+      ...[point?.lat, point?.lng].map((v) => (v ? Number(v).toFixed(2) : null)),
       regionLocale,
       uid,
     ],
@@ -37,7 +39,7 @@ export function useFeed(
       search
         ? api.search(regionId, search, pageParam, point)
         : api.feed({
-            regionId,
+            regionId: marketId,
             mode,
             channelId: mode === "channel" ? tab : undefined,
             categoryId,

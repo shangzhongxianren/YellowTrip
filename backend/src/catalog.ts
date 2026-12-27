@@ -1,3 +1,4 @@
+import { feedScope } from "./feedScope.ts";
 import { uuidParam } from "./database.ts";
 import { variants } from "./languages.ts";
 import type postgres from "postgres";
@@ -55,6 +56,10 @@ type Options = {
   saved?: boolean;
   shop?: string;
   person?: string;
+  feedIds?: string[];
+  feedCity?: string;
+  surface?: "video";
+  feedRegions?: import("./candidates.ts").Market["visible"];
   window?: { limit: number; offset: number };
   activity?: "likes" | "posts" | "comments";
 };
@@ -92,14 +97,14 @@ export async function catalog(sql: postgres.Sql, q: Options) {
   case when i.liked and i.liked_at>now()-interval '30 days' then 3 else 0 end+
   case when i.saved and i.saved_at>now()-interval '30 days' then 5 else 0 end) points
  from trip.interactions i join trip.articles p on p.id=i.post_id left join trip.shops s on s.id=p.shop_id
- where i.user_id=${user} and (i.viewed_at>now()-interval '30 days' or (i.liked and i.liked_at>now()-interval '30 days') or (i.saved and i.saved_at>now()-interval '30 days')) group by 1)
+ where i.user_id=${q.feedIds ? null : user} and (i.viewed_at>now()-interval '30 days' or (i.liked and i.liked_at>now()-interval '30 days') or (i.saved and i.saved_at>now()-interval '30 days')) group by 1)
  select a.*,array_to_json(coalesce(pl.topics,'{}'::text[])) topics,ap.avatar_url,coalesce(pl.official,false) official,pl.channel_id "channelId",pl.category_id "categoryId",coalesce(pl.recommended,true) recommended,pl.author_rating::float8 "authorRating",
  ${q.detailId ? sql`case when a.id=${q.detailId} then (select round(avg(m.score),1)::float8 from trip.item_comments m join trip.profiles u on u.id=m.user_id and u.enabled where m.shop_id=a.shop_id and m.section_id='') end` : sql`null`} rating,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
  to_char(a.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') "publishedAt",
  round(gis.st_distance(a.point,${point}))::int "distanceM",
  (coalesce(h.points,0)+5)::float8/(coalesce((select sum(points) from history),0)+10)::float8 interest,
  coalesce(i.liked,false) liked,coalesce(i.saved,false) saved, (f.user_id is not null or ef.user_id is not null) following
- from trip.catalog a left join trip.profiles ap on ap.id=a.author_id left join trip.editorial_followers ef on a.author_id is null and ef.user_id=${user} left join trip.placements pl on pl.post_id=a.id left join trip.interactions i on i.post_id=a.id and i.user_id=${user}
+ from ${q.feedIds ? sql`trip.feed_cards` : sql`trip.catalog`} a left join trip.profiles ap on ap.id=a.author_id left join trip.editorial_followers ef on a.author_id is null and ef.user_id=${user} left join trip.placements pl on pl.post_id=a.id left join trip.interactions i on i.post_id=a.id and i.user_id=${user}
  left join trip.follows f on f.author_id=a.author_id and f.user_id=${user}
  ${
    q.locale
@@ -113,6 +118,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  }
  left join history h on h.category=coalesce(a.category,'其他')
  where true
+ ${q.feedIds ? sql`and a.id in ${sql(q.feedIds)} ${feedScope(sql, q.user, q.feedCity, channel)} ${q.surface === "video" ? sql`and a.video` : sql``}` : sql``}
  ${q.admin ? sql`` : sql`and a.published_at<=now()`}
  ${q.regionId && q.mode !== "nearby" && q.mode !== "following" ? sql`and a.region_id in (select id from trip.regions where city_id=(select city_id from trip.regions where id=${q.regionId}))` : sql``}
  ${q.mode === "nearby" ? sql`and gis.st_dwithin(a.point,${point},20000)` : sql``}
@@ -124,11 +130,16 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  ${q.categoryId ? sql`and exists(select 1 from trip.shortcuts sc where sc.id=${q.categoryId} and sc.channel_id is null and (pl.category_id=sc.id or (pl.category_id is null and sc.category=a.category)))` : sql``}
  ${topic !== undefined ? sql`and pl.topics @> array[${topic}]::text[]` : q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,array_to_string(pl.topics,' '),a.blocks::text${q.locale ? sql`,tr.content::text` : sql``})),lower(${q.q}))>0` : sql``}
  ${q.activity === "likes" ? sql`order by (select liked_at from trip.interactions l where l.post_id=a.id and l.user_id=${uuidParam(q.person!)}) desc,a.id` : q.person ? sql`order by a.published_at desc,a.id` : q.detailId ? sql`order by (a.id=${q.detailId}) desc,a.valid_likes desc,a.created_at desc,a.id limit 25` : sql`order by a.created_at,a.id`} ${q.window ? sql`limit ${q.window.limit} offset ${q.window.offset}` : sql``}`;
-  if (!q.locale || !rows.length) return rows;
-  const regions = await regionList(sql, { locale: q.locale }, [
-    ...new Set(rows.map((row) => row.region_id)),
-  ]);
-  const visible = new Map(regions.items.map((area) => [area.id, area]));
+  if ((!q.locale && !q.feedRegions) || !rows.length) return rows;
+  const visible =
+    q.feedRegions ??
+    new Map(
+      (
+        await regionList(sql, { locale: q.locale }, [
+          ...new Set(rows.map((row) => row.region_id)),
+        ])
+      ).items.map((area) => [area.id, area]),
+    );
   return rows.filter((row) => {
     const area = visible.get(row.region_id);
     if (!area) return false;
@@ -150,13 +161,15 @@ export async function catalog(sql: postgres.Sql, q: Options) {
   });
 }
 export function adminRow(a: Row) {
+  const ranked = score(a, "global");
   return S.ArticleRow.parse({
     ...a,
     authorAvatarUrl: a.avatar_url,
     regionId: a.region_id,
     googleMapsUrl: a.maps,
     publish: !!a.publishedAt,
-    score: a.publishedAt ? score(a).total / 10000 : 0,
+    score: a.publishedAt ? ranked.total / 10000 : 0,
+    scoreParts: a.publishedAt ? ranked.parts : undefined,
     updatedAt: a.updated_at.toISOString(),
   });
 }

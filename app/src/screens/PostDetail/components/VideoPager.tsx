@@ -22,7 +22,8 @@ export function useVideoQueue(first: Card) {
   const { data } = useQuery({
     queryKey: ["videoQueue", city, regionLocale, uid],
     enabled: !!first.video,
-    queryFn: () => api.feed({ regionId: city, mode: "city", limit: "30" }),
+    queryFn: () =>
+      api.feed({ surface: "video", regionId: city, mode: "city", limit: "30" }),
     staleTime: 60000,
   });
   const videos = [

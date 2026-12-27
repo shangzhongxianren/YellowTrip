@@ -1898,6 +1898,8 @@ export interface operations {
                                     badge: string | null;
                                 };
                                 placeName: string | null;
+                                locationLabel?: string;
+                                outsideNearby?: boolean;
                                 distanceM: number | null;
                                 promoted?: boolean;
                                 impressionId?: string;
@@ -2123,6 +2125,8 @@ export interface operations {
                                     badge: string | null;
                                 };
                                 placeName: string | null;
+                                locationLabel?: string;
+                                outsideNearby?: boolean;
                                 distanceM: number | null;
                                 promoted?: boolean;
                                 impressionId?: string;
@@ -2208,6 +2212,8 @@ export interface operations {
                                 badge: string | null;
                             };
                             placeName: string | null;
+                            locationLabel?: string;
+                            outsideNearby?: boolean;
                             distanceM: number | null;
                             promoted?: boolean;
                             impressionId?: string;
@@ -3543,6 +3549,14 @@ export interface operations {
                             publishedAt: string | null;
                             updatedAt: string;
                             score: number;
+                            scoreParts?: {
+                                distance: number;
+                                quality: number;
+                                fresh: number;
+                                interest: number;
+                                editorial: number;
+                                paid: number;
+                            };
                             likes: number;
                             views: number;
                             author: string;
@@ -3567,6 +3581,7 @@ export interface operations {
                             createdAt: string;
                         }[];
                         campaigns: {
+                            targetCityId?: string;
                             id: string;
                             postId: string;
                             shopId: string;
@@ -3575,6 +3590,7 @@ export interface operations {
                             /** @enum {string} */
                             mode: "time" | "impression";
                             quantity: number;
+                            unitMinor: number;
                             remaining: number;
                             lockedMinor: number;
                             status: string;
@@ -3780,6 +3796,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    targetCityId?: string;
                     id: string;
                     postId: string;
                     shopId: string;
@@ -4426,8 +4443,9 @@ export interface operations {
             query: {
                 cursor?: string;
                 limit?: string;
+                surface?: "video";
                 locale?: string;
-                regionId: string;
+                regionId?: string;
                 mode: "following" | "city" | "nearby" | "channel";
                 categoryId?: string;
                 channelId?: string;
@@ -4478,6 +4496,8 @@ export interface operations {
                                 badge: string | null;
                             };
                             placeName: string | null;
+                            locationLabel?: string;
+                            outsideNearby?: boolean;
                             distanceM: number | null;
                             promoted?: boolean;
                             impressionId?: string;
@@ -4564,6 +4584,8 @@ export interface operations {
                                     badge: string | null;
                                 };
                                 placeName: string | null;
+                                locationLabel?: string;
+                                outsideNearby?: boolean;
                                 distanceM: number | null;
                                 promoted?: boolean;
                                 impressionId?: string;
@@ -4677,6 +4699,8 @@ export interface operations {
                             badge: string | null;
                         };
                         placeName: string | null;
+                        locationLabel?: string;
+                        outsideNearby?: boolean;
                         distanceM: number | null;
                         promoted?: boolean;
                         impressionId?: string;
@@ -4720,6 +4744,8 @@ export interface operations {
                                 badge: string | null;
                             };
                             placeName: string | null;
+                            locationLabel?: string;
+                            outsideNearby?: boolean;
                             distanceM: number | null;
                             promoted?: boolean;
                             impressionId?: string;
@@ -5762,6 +5788,8 @@ export interface operations {
                                 badge: string | null;
                             };
                             placeName: string | null;
+                            locationLabel?: string;
+                            outsideNearby?: boolean;
                             distanceM: number | null;
                             promoted?: boolean;
                             impressionId?: string;

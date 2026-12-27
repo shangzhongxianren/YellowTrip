@@ -74,9 +74,18 @@ export default function Home() {
   React.useEffect(() => {
     const list = regions.data;
     if (!list) return;
+    if (autoCity && list.locatedId)
+      useTrip.getState().rememberCity(list.locatedId);
     const current = list.items.find((x) => x.id === city);
     const next =
-      (autoCity ? list.locatedId : null) ?? current?.id ?? list.items[0]?.id;
+      (autoCity
+        ? (list.locatedId ??
+          (!usePosition.getState().point
+            ? list.items.find((x) => x.id === useTrip.getState().lastCity)?.id
+            : undefined))
+        : null) ??
+      current?.id ??
+      list.items[0]?.id;
     if (next && next !== city) {
       useTrip.setState({ city: next });
       setCategory(undefined);
@@ -84,6 +93,12 @@ export default function Home() {
     }
   }, [regions.data, city, autoCity]);
   const selected = regions.data?.items.find((x) => x.id === city);
+  const lastCity = useTrip((s) => s.lastCity);
+  const point = usePosition((s) => s.point);
+  const marketId = autoCity
+    ? (regions.data?.locatedId ?? (point ? undefined : lastCity))
+    : city;
+  const market = regions.data?.items.find((r) => r.id === marketId);
   const home = useQuery({
     queryKey: ["home", city, config, regionLocale],
     queryFn: () => api.config(city),
@@ -105,7 +120,7 @@ export default function Home() {
     { id: "following", title: "关注" },
     {
       id: "city",
-      title: selected?.city ?? selected?.name ?? "定位",
+      title: market?.city ?? market?.name ?? (regions.data ? "全球" : "定位"),
     },
     { id: "nearby", title: "附近" },
     ...(selected ? (home.data?.channels ?? []) : []),
@@ -301,6 +316,7 @@ export default function Home() {
                     </View>
                   ) : (
                     <Feed
+                      marketId={market?.id}
                       searchHeight={bar.height}
                       swipe={swipe}
                       tab={id}
@@ -479,6 +495,7 @@ function CardMeasures({
 }
 
 function Feed({
+  marketId,
   searchHeight,
   swipe,
   tab,
@@ -489,6 +506,7 @@ function Feed({
   scroll,
   onScroll,
 }: {
+  marketId?: string;
   searchHeight: number;
   swipe: ReturnType<typeof horizontalPager>;
   tab: string;
@@ -520,7 +538,8 @@ function Feed({
     tab,
     query,
     category,
-    !!regions.data?.items.some((r) => r.id === city),
+    !!regions.data && !!scroll,
+    marketId,
   );
   const single = tab === "following" || fontScale > 1.35;
   const rowHeight = single ? width + 125 : (width - 24) / 2 + 100;
@@ -551,12 +570,7 @@ function Feed({
 
   const { point, status, canAsk } = usePosition();
   const failure = feed.isError || home.isError || regions.isError;
-  if (regions.data && !regions.data.items.length)
-    return (
-      <View style={{ marginTop: searchHeight }} className="p-8">
-        <Label>当前语言暂无开放地区</Label>
-      </View>
-    );
+
   if (tab === "nearby" && !point)
     return (
       <View
@@ -638,6 +652,12 @@ function Feed({
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           <View style={{ paddingTop: searchHeight }}>
+            {feed.data?.pages[0]?.items[0]?.outsideNearby && (
+              <View style={{ padding: 14, gap: 5 }}>
+                <Label muted>附近暂无内容</Label>
+                <Label bold>其他地区推荐</Label>
+              </View>
+            )}
             {tab === "city" &&
             !query &&
             home.data &&
@@ -717,21 +737,38 @@ function Feed({
                   onPress={() => {
                     void home.refetch();
                     void regions.refetch();
-                    void (feed.isFetchNextPageError
-                      ? feed.fetchNextPage()
-                      : feed.refetch());
+                    // Start with a fresh cursor if the previous snapshot has expired.
+                    void feed.refetch();
                   }}
                 />
               ) : feed.isFetchingNextPage || measuring ? (
                 <View style={{ alignItems: "center" }}>
                   <Spinner />
                 </View>
+              ) : !rows.length &&
+                !query &&
+                (!["city", "following", "nearby"].includes(tab) || category) ? (
+                <View style={{ alignItems: "center" }}>
+                  <Label muted>该主题暂无内容</Label>
+                  <Button
+                    label="查看全部推荐"
+                    variant="text"
+                    onPress={() => {
+                      setCategory(undefined);
+                      if (tab !== "city") void switchChannel("city");
+                    }}
+                  />
+                </View>
               ) : !rows.length ? (
                 <ListEnd
                   label={
                     tab === "following"
                       ? "关注作者后在这里查看动态"
-                      : "没有匹配的内容"
+                      : tab === "nearby"
+                        ? "附近暂无内容"
+                        : query
+                          ? "没有匹配的内容"
+                          : "暂无公开内容"
                   }
                 />
               ) : feed.hasNextPage ? (
