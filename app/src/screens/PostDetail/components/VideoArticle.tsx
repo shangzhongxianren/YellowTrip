@@ -22,14 +22,14 @@ import Animated, {
 } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import {
-  Maximize,
+  Maximize2,
   ChevronRight,
   Heart,
   MapPin,
   MessageCircle,
   Plus,
   Check,
-  Share2,
+  Forward,
   Star,
   Play,
   X,
@@ -99,22 +99,31 @@ function Action({
   onPress: () => void;
 }) {
   const color = active || "white";
+  const { size, fontScale } = useUI();
+  const countHeight = Math.ceil(size(11) * 1.42 * fontScale);
+  const hasCount = count !== undefined && count > 0;
   return (
     <Tap
-      accessibilityLabel={label}
+      accessibilityLabel={hasCount ? `${label}，${count}` : label}
       accessibilityState={{ selected: !!active }}
       onPress={onPress}
       style={styles.action}
     >
-      <Symbol
-        size={31}
-        strokeWidth={1.8}
-        color={color}
-        fill={Symbol === Share2 ? "none" : color}
-      />
-      <Label bold size={12} color="white" style={styles.shadow}>
-        {count || (label === "查看评论" ? "评论" : label)}
-      </Label>
+      <View style={styles.actionIcon}>
+        <Symbol
+          size={Symbol === Forward ? 28 : 25}
+          strokeWidth={1.85}
+          color={color}
+          fill={active || "none"}
+        />
+      </View>
+      <View style={{ height: countHeight }}>
+        {hasCount && (
+          <Label bold size={11} lines={1} color="white" style={styles.shadow}>
+            {count}
+          </Label>
+        )}
+      </View>
     </Tap>
   );
 }
@@ -341,7 +350,7 @@ export function VideoArticle({
             onPress={enterFullscreen}
             accessibilityLabel="全屏播放"
           >
-            <Maximize size={20} color="white" />
+            <Maximize2 size={21} strokeWidth={1.85} color="white" />
           </Tap>
           <View
             style={{
@@ -402,7 +411,7 @@ export function VideoArticle({
               icon={Star}
               onPress={save}
             />
-            <Action label="转发" icon={Share2} onPress={share} />
+            <Action label="转发" icon={Forward} onPress={share} />
           </View>
           <View
             style={{
@@ -574,7 +583,8 @@ const styles = StyleSheet.create({
     borderRadius: 36,
     backgroundColor: "#0005",
   },
-  action: { alignItems: "center", gap: 3, minWidth: 48 },
+  action: { alignItems: "center", gap: 2, minWidth: 48, minHeight: 44 },
+  actionIcon: { height: 28, alignItems: "center", justifyContent: "center" },
   avatar: { borderRadius: 30, borderWidth: 2, borderColor: "white" },
   follow: {
     position: "absolute",
