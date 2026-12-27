@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { View, TextInput, Alert, Switch, Keyboard } from "react-native";
+import { View, Alert, Switch, Keyboard } from "react-native";
 import { useCommentImages } from "../hooks/useCommentImages";
-import { MentionPicker, type Mention } from "../components/MentionPicker";
+import { MentionInput, useMentionDraft } from "../components/MentionDraft";
+import { MentionPicker } from "../components/MentionPicker";
 import { Image } from "expo-image";
 import { Camera, Star, X } from "lucide-react-native";
 import { ScrollView } from "react-native";
@@ -30,9 +31,9 @@ export function WriteReview({
     paddingBottom: Math.max(bottom, -height.value),
   }));
   const [score, rate] = useState(0),
-    [content, write] = useState(""),
-    [anonymous, hide] = useState(false),
-    [mentions, setMentions] = useState<Mention[]>([]);
+    [anonymous, hide] = useState(false);
+  const draft = useMentionDraft();
+  const { text: content, mentions } = draft;
   const { photos, select, progress, pick, uploadAll } = useCommentImages();
   const cache = useQueryClient();
 
@@ -143,7 +144,8 @@ export function WriteReview({
               gap: 12,
             }}
           >
-            <TextInput
+            <MentionInput
+              draft={draft}
               accessibilityLabel="评价内容"
               editable={!send.isPending}
               style={{
@@ -161,11 +163,9 @@ export function WriteReview({
                   : "环境怎么样？服务满意吗？有什么值得推荐？"
               }
               placeholderTextColor={c.sub}
-              value={content}
-              onChangeText={write}
               maxLength={1000}
             />
-            <MentionPicker value={mentions} change={setMentions} />
+            <MentionPicker draft={draft} />
             <Label muted size={11} style={{ textAlign: "right" }}>
               {content.length} / 1000
             </Label>
@@ -242,7 +242,9 @@ export function WriteReview({
       </ScrollView>
       <View style={{ padding: 12, backgroundColor: c.card }}>
         <Tap
-          disabled={!score || !content.trim() || send.isPending}
+          disabled={
+            !score || !content.trim() || send.isPending || draft.resolving
+          }
           onPress={async () => {
             Keyboard.dismiss();
             if ((await guard()) && navigation.isFocused()) send.mutate();

@@ -116,6 +116,11 @@ export const api = {
       }),
       S.PersonPage,
     ),
+  mentions: (q: string, cursor?: string) =>
+    parse(
+      client.GET("/api/v1/mentions", { params: { query: { q, cursor } } }),
+      S.Connections,
+    ),
   connections: (userId: string, tab: "fans" | "following", cursor?: string) =>
     parse(
       client.GET("/api/v1/people/{userId}/connections", {

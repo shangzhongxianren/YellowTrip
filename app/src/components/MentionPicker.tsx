@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { FlatList, View, ScrollView } from "react-native";
-import { AtSign, X } from "lucide-react-native";
+import { FlatList, View } from "react-native";
+import { AtSign } from "lucide-react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useAuthStore } from "../auth/store";
 import { api } from "../api/client";
@@ -34,35 +34,46 @@ function MentionSkeleton({ count }: { count: number }) {
   );
 }
 
-export type Mention = { id: string; nickname: string };
+import type { Draft } from "./MentionDraft";
 export function MentionPicker({
-  value,
-  change,
-  open: controlled,
-  toggle,
+  draft,
   leading,
   trailing,
 }: {
-  value: Mention[];
-  change: (v: Mention[]) => void;
-  open?: boolean;
+  draft: Draft;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
-  toggle?: (v: boolean) => void;
 }) {
   const { c } = useUI(),
-    uid = useAuthStore((s) => s.session?.userId),
-    [shown, set] = useState(false);
-  const open = controlled ?? shown,
-    show = toggle ?? set;
+    uid = useAuthStore((s) => s.session?.userId);
+  const { open, query, mentions: value } = draft;
+  const [search, setSearch] = useState("");
+  React.useEffect(() => {
+    if (!open || !query) {
+      setSearch("");
+      return;
+    }
+    const timer = setTimeout(() => setSearch(query), 180);
+    return () => clearTimeout(timer);
+  }, [query, open]);
   const q = useInfiniteQuery({
-    queryKey: ["connections", uid, "following", "mention"],
-    enabled: open && !!uid,
+    queryKey: ["connections", uid, "following", "mention", search],
+    enabled: open && !!uid && search === query,
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => api.connections(uid!, "following", pageParam),
+    queryFn: ({ pageParam }) =>
+      search
+        ? api.mentions(search, pageParam)
+        : api.connections(uid!, "following", pageParam),
     getNextPageParam: (p) => p.nextCursor ?? undefined,
   });
-  const people = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const people = (q.data?.pages.flatMap((p) => p.items) ?? []).filter((p) =>
+    p.nickname.toLowerCase().includes(query.toLowerCase()),
+  );
+  const match = people.find((p) => p.nickname === query);
+  React.useEffect(() => {
+    if (open && match && !draft.mentions.some((p) => p.id === match.id))
+      draft.remember(match);
+  }, [match, open, draft]);
   return (
     <View>
       {open && (
@@ -91,14 +102,7 @@ export function MentionPicker({
                 accessibilityLabel={"提到" + p.nickname}
                 disabled={!selected && value.length >= 10}
                 style={{ width: avatarSize, alignItems: "center", gap: 4 }}
-                onPress={() => {
-                  change(
-                    selected
-                      ? value.filter((v) => v.id !== p.id)
-                      : [...value, { id: p.id, nickname: p.nickname }],
-                  );
-                  show(false);
-                }}
+                onPress={() => draft.pick(p)}
               >
                 <Portrait
                   uri={p.avatarUrl}
@@ -117,10 +121,10 @@ export function MentionPicker({
             );
           }}
           ListEmptyComponent={
-            q.isLoading ? (
+            q.isLoading || (search !== query && !people.length) ? (
               <MentionSkeleton count={8} />
             ) : q.isError ? null : (
-              <Label muted>还没有关注的人</Label>
+              <Label muted>{query ? "没有匹配的用户" : "还没有关注的人"}</Label>
             )
           }
           ListFooterComponent={
@@ -142,44 +146,18 @@ export function MentionPicker({
         {leading}
         <Tap
           accessibilityLabel="提到关注的人"
-          onPress={() => show(!open)}
+          onPress={draft.toggle}
           className="flex-row items-center gap-1"
           style={{ minHeight: 40, paddingHorizontal: 8 }}
         >
           <AtSign size={21} color={open ? c.gold : c.ink} />
-          {!toggle && (
+          {!leading && (
             <Label muted size={13}>
-              关注的人
+              提到用户
             </Label>
           )}
         </Tap>
-        <ScrollView
-          style={{ flex: 1 }}
-          horizontal
-          keyboardShouldPersistTaps="always"
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 6 }}
-        >
-          {value.map((v) => (
-            <Tap
-              key={v.id}
-              accessibilityLabel={"移除提及" + v.nickname}
-              className="flex-row items-center gap-1 rounded-full px-2 py-1"
-              style={{ backgroundColor: c.soft, maxWidth: 152 }}
-              onPress={() => change(value.filter((x) => x.id !== v.id))}
-            >
-              <Label
-                lines={1}
-                size={13}
-                color={c.gold}
-                style={{ flexShrink: 1 }}
-              >
-                @{v.nickname}
-              </Label>
-              <X size={12} color={c.sub} />
-            </Tap>
-          ))}
-        </ScrollView>
+        <View style={{ flex: 1 }} />
         {trailing}
       </View>
     </View>

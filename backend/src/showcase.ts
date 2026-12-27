@@ -302,7 +302,13 @@ for (const path of [shopPath, itemPath]) {
       );
       await canReview(sql, uid);
       await sql.begin(async (tx) => {
-        const mentions = await commentMedia(tx, uid, images, mentionIds);
+        const mentions = await commentMedia(
+          tx,
+          uid,
+          images,
+          mentionIds,
+          content,
+        );
         await tx`insert into trip.item_comments(shop_id,section_id,item_id,user_id,content,score,images,anonymous,mentions)
  values(${shopId},${sectionId},${itemId},${uid},${content},${score ?? null},array(select jsonb_array_elements_text(${JSON.stringify(images)}::text::jsonb)),${anonymous},${JSON.stringify(mentions)}::text::jsonb)`;
         if (!anonymous) await notifyMentions(tx, uid, mentionIds, content);
@@ -379,6 +385,21 @@ const links = (
  union all select f.user_id,null::uuid from trip.editorial_followers f join trip.profiles u on u.id=f.user_id and u.enabled`;
 const authorMatch = (sql: postgres.Sql, id: string) =>
   id === "editorial" ? sql`author is null` : sql`author=${uuidParam(id)}`;
+showcase.get(route("/api/v1/mentions"), async (c) => {
+  await actor(c);
+  const { q, offset, limit } = read(c, S.MentionQuery);
+  const rows = await withDatabase(
+    dbUrl(c),
+    (sql) => sql`
+    select p.id::text id,p.nickname,p.avatar_url "avatarUrl",null "cityName",
+      case when a.enabled and a.role in ('super_admin','admin') then '官方' end badge
+    from trip.profiles p left join trip.staff_access a on a.user_id=p.id
+    where p.enabled and strpos(lower(p.nickname),lower(${q.q}))>0
+    order by (lower(p.nickname)=lower(${q.q})) desc, strpos(lower(p.nickname),lower(${q.q})),p.nickname,p.id
+    limit ${limit + 1} offset ${offset}`,
+  );
+  return c.json(S.Connections.parse(page(rows, offset, limit)));
+});
 showcase.get(route("/api/v1/people/{userId}/connections"), async (c) => {
   const id = c.req.param("userId")!;
   const { q, offset, limit } = read(c, S.ConnectionQuery);

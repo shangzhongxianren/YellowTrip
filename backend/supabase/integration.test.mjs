@@ -463,6 +463,18 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     ).count,
     1,
   );
+  assert.equal(
+    (
+      await call(
+        "admin/profile",
+        { nickname: " rEaDeR ", avatarUrl: null },
+        owner.token,
+        409,
+        "PUT",
+      )
+    ).code,
+    "NICKNAME_TAKEN",
+  );
   const editProfile = { nickname: "阿旅", avatarUrl: photo.url };
   await call(
     "admin/profile",
@@ -485,6 +497,11 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.equal(adminPost.authorAvatarUrl, photo.url);
   assert.equal(adminPost.author, editProfile.nickname);
   const people = "people/" + owner.userId;
+  await call("mentions?q=Read", undefined, null, 401);
+  assert.equal(
+    (await call("mentions?q=reaD", undefined, owner.token)).items[0].id,
+    session.userId,
+  );
   const followPath = "users/" + owner.userId + "/follow";
   await call(followPath, { active: true }, session.token, 200, "PUT");
   const publicProfile = await call(people + "?tab=posts");
@@ -858,6 +875,22 @@ test("email registration, Google sign-in, admin isolation and publishing", async
       "rich-reply",
     );
   await reply(rich, 400);
+  const direct = await call(
+    "posts/integration/comments",
+    { content: "@阿旅 早上好", mentionIds: [owner.userId] },
+    session.token,
+    200,
+    "POST",
+    "non-follow",
+  );
+  assert.equal(direct.comment.mentions[0].id, owner.userId);
+  await call(
+    "comments/" + direct.comment.id,
+    undefined,
+    session.token,
+    200,
+    "DELETE",
+  );
   await call(followPath, { active: true }, session.token, 200, "PUT");
   await reply({ ...rich, images: [...photos, photos[0]] }, 400);
   await reply({ ...rich, images: [photos[0], photos[0]] }, 400);

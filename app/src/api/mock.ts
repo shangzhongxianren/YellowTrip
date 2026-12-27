@@ -38,7 +38,7 @@ let unread = 3;
 function mentioned(ids?: string[]) {
   return writers
     .map(author)
-    .filter((p) => ids?.includes(p.id) && following.has(p.nickname))
+    .filter((p) => ids?.includes(p.id))
     .map(({ id, nickname }) => ({ id, nickname }));
 }
 const date = (i: number) =>
@@ -307,6 +307,17 @@ export async function mockRequest(request: Request): Promise<Response> {
     return response({ ok: true });
   }
   if (method === "GET") {
+    if (resource === "mentions")
+      return response(
+        page(
+          writers
+            .map(author)
+            .filter((p) =>
+              p.nickname.toLowerCase().includes(query.q.toLowerCase()),
+            ),
+          query,
+        ),
+      );
     if (resource === "people") {
       const records = posts.map(card),
         reviews = records.flatMap((post) =>

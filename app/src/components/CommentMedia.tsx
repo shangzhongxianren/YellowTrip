@@ -1,16 +1,43 @@
 import React, { useState } from "react";
-import { View, Modal } from "react-native";
+import { Text, View, Modal } from "react-native";
 import { Image } from "expo-image";
 import { X, ChevronRight, ChevronLeft } from "lucide-react-native";
 import { useUI } from "../hooks/useUI";
 import { useTripNav } from "../navigation";
 import { Tap, Label, Photo } from "./index";
 import type { Reply } from "@yellow-trip/contract/schemas";
+import { mentionParts } from "./mentionText";
+import { mentionBlue } from "./MentionDraft";
+export function MentionText({
+  item,
+}: {
+  item: Pick<Reply, "content" | "mentions">;
+}) {
+  const nav = useTripNav();
+  return (
+    <>
+      {mentionParts(item.content, item.mentions ?? []).map(
+        ({ text, person }, i) =>
+          person ? (
+            <Text
+              key={i}
+              style={{ color: mentionBlue }}
+              onPress={() => nav.push("Person", { userId: person.id })}
+            >
+              {text}
+            </Text>
+          ) : (
+            text
+          ),
+      )}
+    </>
+  );
+}
 export function CommentMedia({
   item,
   reply = false,
 }: {
-  item: Pick<Reply, "images" | "mentions">;
+  item: Pick<Reply, "images" | "mentions" | "content">;
   reply?: boolean;
 }) {
   const nav = useTripNav(),
@@ -18,16 +45,20 @@ export function CommentMedia({
     [index, show] = useState(-1),
     images = item.images ?? [],
     side = Math.floor((width - (reply ? 124 : 88)) / 3);
+  const inline = mentionParts(item.content, item.mentions ?? []);
+  const legacy = item.mentions?.filter(
+    (person) => !inline.some((part) => part.person?.id === person.id),
+  );
   return (
     <>
-      {!!item.mentions?.length && (
+      {!!legacy?.length && (
         <View className="flex-row gap-2 flex-wrap">
-          {item.mentions.map((person) => (
+          {legacy.map((person) => (
             <Tap
               key={person.id}
               onPress={() => nav.push("Person", { userId: person.id })}
             >
-              <Label size={14} bold color={c.gold}>
+              <Label size={14} bold color={mentionBlue}>
                 @{person.nickname}
               </Label>
             </Tap>

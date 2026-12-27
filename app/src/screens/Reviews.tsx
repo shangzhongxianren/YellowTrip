@@ -9,7 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import React from "react";
 import { View, Alert } from "react-native";
-import { CommentMedia } from "../components/CommentMedia";
+import { CommentMedia, MentionText } from "../components/CommentMedia";
 import {
   Star,
   Bookmark,
@@ -313,7 +313,9 @@ export function ReviewCard({ item }: { item: S.Review }) {
             </Label>
           </View>
         )}
-        <Label variant="review">{item.content}</Label>
+        <Label variant="review">
+          <MentionText item={item} />
+        </Label>
         <CommentMedia item={item} />
       </View>
     </View>

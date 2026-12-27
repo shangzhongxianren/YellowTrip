@@ -1003,6 +1003,49 @@ export declare const routes: (({
     getRoutingPath(): "/api/v1/people/:userId";
 }) | ({
     method: "get";
+    path: "/api/v1/mentions";
+    request: {
+        query: z.ZodObject<{
+            cursor: z.ZodOptional<z.ZodString>;
+            limit: z.ZodOptional<z.ZodString>;
+            q: z.ZodString;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        items: z.ZodArray<z.ZodObject<{
+                            id: z.ZodString;
+                            nickname: z.ZodString;
+                            avatarUrl: z.ZodNullable<z.ZodURL>;
+                            cityName: z.ZodNullable<z.ZodString>;
+                            badge: z.ZodNullable<z.ZodString>;
+                        }, z.core.$strip>>;
+                        nextCursor: z.ZodNullable<z.ZodString>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/mentions";
+}) | ({
+    method: "get";
     path: "/api/v1/people/{userId}/connections";
     request: {
         params: z.ZodObject<{

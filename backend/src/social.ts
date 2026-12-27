@@ -98,6 +98,7 @@ export async function commentMedia(
   uid: string,
   images: string[] = [],
   ids: string[] = [],
+  content = "",
 ) {
   if (images.length) {
     const valid =
@@ -109,14 +110,16 @@ export async function commentMedia(
       throw invalid();
   }
   if (!ids.length) return [];
-  const followed =
-    await sql`select p.id::text id,p.nickname from trip.follows f join trip.profiles p on p.id=f.author_id and p.enabled where f.user_id=${uid} and p.id::text in ${sql(ids)}
+  const matched = await sql`select p.id::text id,p.nickname from trip.profiles p
+    where p.enabled and p.id::text in ${sql(ids)} and (
+      exists(select 1 from trip.follows f where f.user_id=${uid} and f.author_id=p.id)
+      or strpos(${content}::text,'@'||p.nickname)>0)
  union all select 'editorial','Yellow Trip' from trip.editorial_followers where user_id=${uid} and 'editorial' in ${sql(ids)}`;
-  if (followed.length !== ids.length || new Set(ids).size !== ids.length)
+  if (matched.length !== ids.length || new Set(ids).size !== ids.length)
     throw invalid();
   return ids.map((id) => ({
     id,
-    nickname: followed.find((p) => p.id === id)!.nickname as string,
+    nickname: matched.find((p) => p.id === id)!.nickname as string,
   }));
 }
 export async function notifyMentions(
@@ -126,7 +129,9 @@ export async function notifyMentions(
   content: string,
   skip?: string,
 ) {
-  const recipients = ids.filter((id) => id !== skip && id !== "editorial");
+  const recipients = ids.filter(
+    (id) => id !== skip && id !== uid && id !== "editorial",
+  );
   if (recipients.length)
     await sql`insert into trip.messages(recipient,sender,body) select p.id,${uid},${"在评论中提到了你 · " + content} from trip.profiles p where p.id::text in ${sql(recipients)}`;
 }
@@ -230,7 +235,13 @@ social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
         : [];
       if (data.replyToId && !parent) throw missing();
       const { images = [], mentionIds = [] } = data;
-      const mentions = await commentMedia(tx, uid, images, mentionIds);
+      const mentions = await commentMedia(
+        tx,
+        uid,
+        images,
+        mentionIds,
+        data.content,
+      );
       const photos = tx`array(select jsonb_array_elements_text(${JSON.stringify(images)}::text::jsonb))`;
       const [saved] =
         await tx`insert into trip.comments(post_id,user_id,content,root_id,reply_to,request_key,images,mentions)

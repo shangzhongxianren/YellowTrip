@@ -271,7 +271,7 @@ auth.post(route("/api/v1/auth/register"), async (c) => {
         await tx`delete from trip.tickets where id::text=${ticket} and user_id=${id} and token_hash=${hash} and expires_at>now() returning id`;
       if (!consumed.length) throw badTicket();
       const saved =
-        await tx`insert into trip.profiles(id,nickname,avatar) values(${id},${session.nickname},${avatar}) on conflict do nothing returning id`;
+        await tx`insert into trip.profiles(id,nickname,avatar) values(${id},${session.nickname},${avatar}) on conflict (id) do nothing returning id`;
       if (!saved.length) throw badTicket();
     }),
   );

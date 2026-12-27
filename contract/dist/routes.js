@@ -148,6 +148,12 @@ exports.routes = [
     }),
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/mentions",
+        request: { query: s.MentionQuery },
+        responses: ok(s.Connections),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/people/{userId}/connections",
         request: { params: zod_openapi_1.z.object({ userId: s.Id }), query: s.ConnectionQuery },
         responses: ok(s.Connections),

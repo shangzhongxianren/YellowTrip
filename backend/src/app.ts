@@ -35,6 +35,14 @@ export function createApp(probe = checkPool) {
       clearRegions(c.env);
   });
   app.onError((error, c) => {
+    if (
+      "code" in error &&
+      error.code === "23505" &&
+      "constraint_name" in error &&
+      error.constraint_name === "profiles_nickname_unique"
+    ) {
+      error = new ApiFailure(409, "NICKNAME_TAKEN");
+    }
     const requestId = crypto.randomUUID();
     if (!(error instanceof ApiFailure)) {
       const code = "code" in error ? String(error.code) : "";

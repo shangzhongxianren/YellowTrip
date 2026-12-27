@@ -1,10 +1,14 @@
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import { Image } from "expo-image";
 import { ImagePlus, Plus, X } from "lucide-react-native";
 import { useCommentImages } from "../../../hooks/useCommentImages";
 import { MAX_REVIEW_IMAGES } from "@yellow-trip/contract/schemas";
-import { MentionPicker, type Mention } from "../../../components/MentionPicker";
-import { View, ScrollView, TextInput, Keyboard } from "react-native";
+import {
+  MentionInput,
+  useMentionDraft,
+} from "../../../components/MentionDraft";
+import { MentionPicker } from "../../../components/MentionPicker";
+import { View, ScrollView, Keyboard } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMutation } from "@tanstack/react-query";
@@ -25,9 +29,8 @@ export function Composer({
 }) {
   const { c, width, size, height } = useUI(),
     insets = useSafeAreaInsets();
-  const [text, setText] = useState("");
-  const [mentions, change] = useState<Mention[]>([]),
-    [open, show] = useState(false);
+  const draft = useMentionDraft();
+  const { text, open, mentions } = draft;
   const { photos, select, pick, uploadAll, progress } = useCommentImages();
   const hasContent = !!text.trim() || photos.length > 0;
   const key = useRef(""),
@@ -53,7 +56,7 @@ export function Composer({
   });
   React.useEffect(() => {
     key.current = "";
-  }, [photos, mentions]);
+  }, [photos, text]);
   function submit() {
     if (!hasContent || lock.current) return;
     lock.current = true;
@@ -82,22 +85,13 @@ export function Composer({
           />
         </View>
         <View className="rounded-2xl" style={{ backgroundColor: c.soft }}>
-          <TextInput
+          <MentionInput
+            draft={draft}
             accessibilityLabel="评论内容"
             autoFocus
             multiline
             maxLength={1000}
             editable={!mutation.isPending}
-            value={text}
-            onChangeText={(v) => {
-              key.current = "";
-              if (v.endsWith("@") && v === text + "@") {
-                show(true);
-                return;
-              }
-              setText(v);
-              mutation.reset();
-            }}
             placeholder="有什么想法，展开说说"
             placeholderTextColor={c.sub}
             style={{
@@ -163,10 +157,7 @@ export function Composer({
         </View>
         <View pointerEvents={mutation.isPending ? "none" : "auto"}>
           <MentionPicker
-            value={mentions}
-            change={change}
-            open={open}
-            toggle={show}
+            draft={draft}
             leading={
               <Tap
                 accessibilityLabel="添加图片"
@@ -181,7 +172,7 @@ export function Composer({
               <Button
                 size="sm"
                 label={mutation.isError ? "重试" : "发送"}
-                disabled={!hasContent}
+                disabled={!hasContent || draft.resolving}
                 loading={mutation.isPending}
                 onPress={submit}
               />
@@ -206,7 +197,7 @@ export function Composer({
                 }
                 onPress={() => {
                   key.current = "";
-                  setText((t) => t + emoji);
+                  draft.insert(emoji);
                   mutation.reset();
                 }}
                 style={{ padding: 5 }}
@@ -218,7 +209,7 @@ export function Composer({
         )}
         <Label muted size={11}>
           {mutation.isError
-            ? "未发送，请检查图片及关注状态后重试"
+            ? "未发送，请检查图片和提到的用户后重试"
             : progress
               ? "上传图片 " + progress + "/" + photos.length
               : "图片 " + photos.length + "/6   ·   " + text.length + "/1000"}

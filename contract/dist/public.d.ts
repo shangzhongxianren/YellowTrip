@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mentions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_mentions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/people/{userId}/connections": {
         parameters: {
             query?: never;
@@ -1827,6 +1843,53 @@ export interface operations {
                         likes: number;
                         comments: number;
                         isFollowing: boolean;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    get_mentions: {
+        parameters: {
+            query: {
+                cursor?: string;
+                limit?: string;
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            nickname: string;
+                            /** Format: uri */
+                            avatarUrl: string | null;
+                            cityName: string | null;
+                            badge: string | null;
+                        }[];
+                        nextCursor: string | null;
                     };
                 };
             };

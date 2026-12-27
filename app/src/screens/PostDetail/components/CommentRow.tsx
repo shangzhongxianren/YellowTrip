@@ -1,4 +1,4 @@
-import { CommentMedia } from "../../../components/CommentMedia";
+import { CommentMedia, MentionText } from "../../../components/CommentMedia";
 import { updateComment } from "../hooks/commentCache";
 import { guard, useAuthStore } from "../../../auth/store";
 import React from "react";
@@ -144,7 +144,11 @@ export function CommentRow({
           {item.replyTo && item.replyTo.commentId !== item.rootId
             ? "回复 " + item.replyTo.nickname + "："
             : ""}
-          {item.images?.length && item.content === "[图片]" ? "" : item.content}
+          {item.images?.length && item.content === "[图片]" ? (
+            ""
+          ) : (
+            <MentionText item={item} />
+          )}
         </Label>
         <CommentMedia item={item} reply={!!item.rootId} />
         <View className="flex-row items-center flex-wrap">

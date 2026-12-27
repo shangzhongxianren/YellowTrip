@@ -56,6 +56,12 @@ export async function mockAuth(path: string, body: unknown) {
   const { ticket, nickname, avatar } = S.Registration.parse(body);
   const item = tickets.get(ticket);
   if (!item || item.expires <= now) return fail("注册已超时，请返回重新验证");
+  if (
+    [...accounts.values()].some(
+      (account) => account.nickname.toLowerCase() === nickname.toLowerCase(),
+    )
+  )
+    return fail("该昵称已被使用，请换一个");
   tickets.delete(ticket);
   const profile = { nickname, avatar, userId: "user" + now };
   accounts.set(item.address, profile);

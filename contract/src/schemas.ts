@@ -483,6 +483,9 @@ export const PersonPage = Page(ActivityEntry).extend({
   comments: Count,
   isFollowing: z.boolean(),
 });
+export const MentionQuery = Paging.extend({
+  q: z.string().trim().min(1).max(20),
+});
 export const ConnectionQuery = Paging.extend({
   tab: z.enum(["fans", "following"]),
 });
@@ -857,6 +860,10 @@ export const errors = {
   ],
   GOOGLE: ["Google sign-in failed. Try again.", "Google 登录失败，请重试"],
   EMAIL_ONLY: ["Only email verification is supported.", "目前仅支持邮箱验证码"],
+  NICKNAME_TAKEN: [
+    "This nickname is taken. Choose another.",
+    "该昵称已被使用，请换一个",
+  ],
   NICKNAME: ["Enter a nickname.", "请输入昵称"],
   COORDINATES: ["Provide both latitude and longitude.", "请同时填写经纬度"],
   MAP_URL: ["Invalid Google Maps URL.", "Google 地图链接无效"],

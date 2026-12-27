@@ -112,6 +112,12 @@ export const routes = [
   }),
   createRoute({
     method: "get",
+    path: "/api/v1/mentions",
+    request: { query: s.MentionQuery },
+    responses: ok(s.Connections),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/people/{userId}/connections",
     request: { params: z.object({ userId: s.Id }), query: s.ConnectionQuery },
     responses: ok(s.Connections),

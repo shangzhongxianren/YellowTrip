@@ -6,6 +6,21 @@ const doc = require("../../contract/generated/openapi.json");
 const { mockRequest } = require("../dist-api/src/api/mock");
 async function test() {
   const {
+    mentionParts,
+    mentionAt,
+    completedNames,
+  } = require("../dist-api/src/components/mentionText");
+  const real = { id: "p", nickname: "小黄" };
+  assert.deepEqual(completedNames("给 @小黄 你好，@小黄，@旅行！m@abc.com "), [
+    "小黄",
+    "旅行",
+  ]);
+  assert.equal(mentionAt("你好@小", 4).query, "小");
+  assert.equal(mentionAt("@小黄 你好", 6), undefined);
+  assert.equal(mentionParts("@小黄 你好", [real])[0].person.id, "p");
+  assert.equal(mentionParts("@小黄瓜", [real])[0].person, undefined);
+  assert.equal(mentionParts("@路人", [])[0].person, undefined);
+  const {
     selectVideo,
   } = require("../dist-api/src/screens/PostDetail/hooks/videoSource");
   const { windowStart, tick } = require("../dist-api/src/monitoring/frames");
