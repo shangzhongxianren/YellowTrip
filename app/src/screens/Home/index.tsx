@@ -5,9 +5,16 @@ import { usePush } from "../../usePush";
 import { homeRoot } from "../../navigation";
 import React, { useState, useRef } from "react";
 import { locate, usePosition, useForegroundLocation } from "../../location";
-import { View, TextInput, Keyboard, Linking } from "react-native";
+import {
+  View,
+  TextInput,
+  Keyboard,
+  Linking,
+  ScrollView,
+  Platform,
+} from "react-native";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
-import { GestureDetector } from "react-native-gesture-handler";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -120,6 +127,7 @@ export default function Home() {
 
   const position = useSharedValue(index);
   const start = useSharedValue(index);
+  const vertical = useSharedValue(false);
   const reduced = useReducedMotion();
   const motion = useChannelMotion(position, index, reduced);
   const bar = useSearchBar();
@@ -156,9 +164,16 @@ export default function Home() {
       if (event.allTouches[0]?.y < navHeight) manager.fail();
     })
     .onStart(() => {
+      vertical.value = false;
       start.value = position.value;
     })
-    .onUpdate(({ translationX }) => {
+    .onUpdate(({ translationX, translationY }) => {
+      if (vertical.value) return;
+      if (Math.abs(translationY) > Math.max(12, Math.abs(translationX))) {
+        vertical.value = true;
+        position.value = index;
+        return;
+      }
       const lower = Math.max(0, index - 1),
         upper = Math.min(last, index + 1);
       position.value = Math.max(
@@ -167,6 +182,7 @@ export default function Home() {
       );
     })
     .onEnd(({ velocityX }, success) => {
+      if (vertical.value) return;
       if (!success) {
         position.value = withTiming(index, { duration: 150 });
         return;
@@ -486,6 +502,12 @@ function Feed({
   const { width, height, fontScale } = useUI(),
     city = useTrip((s) => s.city),
     config = useConfig((s) => s.config);
+  // Keep Android's native ScrollView in the touch stream even if a drag
+  // initially qualifies as a channel swipe and then turns vertical.
+  const nativeScroll = React.useMemo(
+    () => Gesture.Native().simultaneousWithExternalGesture(swipe),
+    [swipe],
+  );
   const regions = useRegions();
   const home = useQuery({
     queryKey: ["home", city, config, regionLocale],
@@ -591,6 +613,15 @@ function Feed({
       <LegendList
         style={{ flex: 1 }}
         ref={scroll}
+        renderScrollComponent={
+          Platform.OS === "android"
+            ? (props) => (
+                <GestureDetector gesture={nativeScroll}>
+                  <ScrollView {...props} />
+                </GestureDetector>
+              )
+            : undefined
+        }
         maintainVisibleContentPosition={false}
         extraData={rows}
         getFixedItemSize={single ? undefined : (item) => item.height}
