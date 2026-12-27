@@ -507,6 +507,7 @@ export async function mockRequest(request: Request): Promise<Response> {
       return response({
         items: cities.map((name, i) => ({ id: String(i), name })),
       });
+    if (path === "home/launch-ad") return response({ ad: null });
     if (path === "home/config")
       return response({
         regionId: query.regionId,

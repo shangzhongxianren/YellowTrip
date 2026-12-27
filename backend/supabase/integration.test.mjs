@@ -405,6 +405,40 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     detail.related.length > 0 && detail.related.every((x) => x.id !== draft.id),
   );
   assert.match(detail.googleMapsUrl, /google\.com\/maps/);
+  const adPath = "admin/launch-ad",
+    publicAd = "home/launch-ad";
+  assert.equal((await call(publicAd)).ad, null);
+  const imageAd = {
+    mediaUrl: photo.url,
+    shopId: "coffee",
+    kind: "image",
+    enabled: true,
+    seconds: 5,
+  };
+  await call(adPath, imageAd, session.token, 403, "PUT");
+  await call(adPath, undefined, session.token, 403);
+  for (const bad of [
+    { seconds: 0 },
+    { seconds: 16 },
+    { seconds: 2.5 },
+    { shopId: "missing" },
+    { kind: "video" },
+    { mediaUrl: "https://test.example.org/x.jpg" },
+  ])
+    await call(adPath, { ...imageAd, ...bad }, owner.token, 400, "PUT");
+  await call(adPath, imageAd, owner.token, 200, "PUT");
+  assert.deepEqual((await call(publicAd)).ad, imageAd);
+  const clipAd = {
+    ...imageAd,
+    kind: "video",
+    mediaUrl: video.url,
+    seconds: 10,
+  };
+  await call(adPath, clipAd, owner.token, 200, "PUT");
+  assert.deepEqual((await call(publicAd)).ad, clipAd);
+  await call(adPath, { ...clipAd, enabled: false }, owner.token, 200, "PUT");
+  assert.equal((await call(publicAd)).ad, null);
+  assert.equal((await call(adPath, undefined, owner.token)).ad.enabled, false);
   const navPath = "admin/navigation";
   const section = {
     kind: "channel",

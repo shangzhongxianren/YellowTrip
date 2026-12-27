@@ -8,7 +8,7 @@ import {
   type Bindings,
   type Ctx,
 } from "./http.ts";
-import { readNavigation } from "./navigation.ts";
+import { launchPlacement, readNavigation } from "./navigation.ts";
 import { regionList } from "./places.ts";
 import { actor } from "./auth.ts";
 import { withDatabase, uuidParam } from "./database.ts";
@@ -55,6 +55,9 @@ feed.get(route("/api/v1/regions"), async (c) => {
   }
   return c.json(page);
 });
+feed.get(route("/api/v1/home/launch-ad"), async (c) =>
+  c.json(await withDatabase(dbUrl(c), (sql) => launchPlacement(sql, true))),
+);
 feed.get(route("/api/v1/home/config"), async (c) => {
   const { regionId, locale } = query(c, S.HomeQuery);
   const { channels, shortcuts } = await withDatabase(dbUrl(c), async (sql) => {

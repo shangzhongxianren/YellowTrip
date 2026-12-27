@@ -85,6 +85,29 @@ export declare const NavigationKey: z.ZodObject<{
     }>;
     id: z.ZodString;
 }, z.core.$strip>;
+export declare const LaunchAd: z.ZodObject<{
+    enabled: z.ZodBoolean;
+    kind: z.ZodEnum<{
+        image: "image";
+        video: "video";
+    }>;
+    mediaUrl: z.ZodURL;
+    shopId: z.ZodString;
+    seconds: z.ZodNumber;
+}, z.core.$strip>;
+export type SplashAd = z.infer<typeof LaunchAd>;
+export declare const LaunchPlacement: z.ZodObject<{
+    ad: z.ZodNullable<z.ZodObject<{
+        enabled: z.ZodBoolean;
+        kind: z.ZodEnum<{
+            image: "image";
+            video: "video";
+        }>;
+        mediaUrl: z.ZodURL;
+        shopId: z.ZodString;
+        seconds: z.ZodNumber;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
 export declare const Navigation: z.ZodObject<{
     channels: z.ZodArray<z.ZodObject<{
         id: z.ZodString;

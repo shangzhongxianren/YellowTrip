@@ -17,6 +17,32 @@ function handle(error: unknown): never {
     throw conflict();
   throw error;
 }
+export async function launchPlacement(sql: postgres.Sql, publicOnly: boolean) {
+  const [ad] =
+    await sql`select a.enabled,a.media_url "mediaUrl",a.shop_id "shopId",a.seconds,
+ case when m.duration_ms is null then 'image' else 'video' end kind
+ from trip.launch_ad a join trip.shops s on s.id=a.shop_id join trip.media m on m.url=a.media_url
+ where ${publicOnly ? sql`a.enabled and s.active` : sql`true`}`;
+  return S.LaunchPlacement.parse({ ad: ad ?? null });
+}
+const adPath = route("/api/v1/admin/launch-ad");
+navigation.get(adPath, async (c) =>
+  c.json(await withDatabase(dbUrl(c), (sql) => launchPlacement(sql, false))),
+);
+navigation.put(adPath, async (c) => {
+  const ad = await body(c, S.LaunchAd);
+  await withDatabase(dbUrl(c), async (sql) => {
+    const rows =
+      await sql`insert into trip.launch_ad(enabled,media_url,shop_id,seconds)
+ select ${ad.enabled},m.url,s.id,${ad.seconds} from trip.media m cross join trip.shops s
+ where m.url=${ad.mediaUrl} and m.shop_id is null and (m.duration_ms is not null)=${ad.kind === "video"}
+ and s.id=${ad.shopId} and (s.active or not ${ad.enabled})
+ on conflict(slot) do update set enabled=excluded.enabled,media_url=excluded.media_url,shop_id=excluded.shop_id,seconds=excluded.seconds
+ returning slot`;
+    if (!rows.length) throw new ApiFailure(400, "INVALID_INPUT");
+  });
+  return c.json({ ad });
+});
 export async function readNavigation(sql: postgres.Sql) {
   const [{ channels, shortcuts }] = await sql`select
  coalesce((select jsonb_agg(c order by position,title,id) from (select id,title,position from trip.channels) c),'[]') channels,

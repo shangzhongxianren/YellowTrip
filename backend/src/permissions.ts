@@ -8,6 +8,8 @@ const endpoints = new Map<string, Resource>([
   ["GET /api/v1/admin/store", "Store"],
   ["PUT /api/v1/admin/store", "Store"],
   ["POST /api/v1/admin/translate-product", "Store"],
+  ["GET /api/v1/admin/launch-ad", "Navigation"],
+  ["PUT /api/v1/admin/launch-ad", "Navigation"],
   ["GET /api/v1/admin/navigation", "Navigation"],
   ["PUT /api/v1/admin/navigation", "Navigation"],
   ["DELETE /api/v1/admin/navigation", "Navigation"],

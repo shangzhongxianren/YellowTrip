@@ -17,6 +17,7 @@ import { create } from "zustand";
 import {
   Languages,
   ShieldCheck,
+  GalleryVertical,
   LayoutDashboard,
   FileText,
   Users,
@@ -51,6 +52,7 @@ import {
   loadAdmin,
 } from "./api";
 import { Login } from "./Login";
+import { LaunchAdPage } from "./LaunchAdPage";
 import { NavigationPage } from "./NavigationPage";
 import { PanelsTopLeft, LayoutGrid } from "lucide-react";
 import { LanguagesPage } from "./Languages";
@@ -74,6 +76,7 @@ const pages = [
   "金刚区",
   "店铺装修",
   "在线咨询",
+  "开屏广告",
 ];
 const icons = [
   LayoutDashboard,
@@ -89,6 +92,7 @@ const icons = [
   LayoutGrid,
   Store,
   MessageCircle,
+  GalleryVertical,
 ];
 const paths = [
   "/overview",
@@ -104,6 +108,7 @@ const paths = [
   "/shortcuts",
   "/stores",
   "/chats",
+  "/launch-ad",
 ] as const;
 const pageResources: Record<(typeof paths)[number], Resource> = {
   "/overview": "Dashboard",
@@ -119,6 +124,7 @@ const pageResources: Record<(typeof paths)[number], Resource> = {
   "/shortcuts": "Navigation",
   "/stores": "Store",
   "/chats": "Chat",
+  "/launch-ad": "Navigation",
 };
 const root = createRootRoute({
   component: App,
@@ -273,7 +279,7 @@ function Console({
     data?.operator.shopId,
   );
   const unread = desk.data?.threads.reduce((n, t) => n + t.unread, 0) ?? 0;
-  const visible = [0, 12, 1, 2, 9, 10, 6, 11, 5, 3, 7, 4, 8].filter((i) =>
+  const visible = [0, 12, 1, 2, 9, 10, 13, 6, 11, 5, 3, 7, 4, 8].filter((i) =>
     ability.can(i === 2 ? "write" : "read", pageResources[paths[i]]),
   );
   useLayoutEffect(() => {
@@ -535,6 +541,8 @@ function Console({
               back={() => navigate(1)}
               publish={canWrite ? () => save(current, true) : undefined}
             />
+          ) : page === 13 ? (
+            <LaunchAdPage shops={data.shops} />
           ) : page === 11 ? (
             <StorePage id={shopId} />
           ) : page === 9 || page === 10 ? (

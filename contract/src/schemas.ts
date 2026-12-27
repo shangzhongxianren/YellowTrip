@@ -50,6 +50,15 @@ export const NavigationKey = z.object({
   kind: z.enum(["channel", "shortcut"]),
   id: Id,
 });
+export const LaunchAd = z.object({
+  enabled: z.boolean(),
+  kind: z.enum(["image", "video"]),
+  mediaUrl: url,
+  shopId: Id,
+  seconds: z.number().int().min(1).max(15),
+});
+export type SplashAd = z.infer<typeof LaunchAd>;
+export const LaunchPlacement = z.object({ ad: LaunchAd.nullable() });
 export const Navigation = z.object({
   channels: z.array(Section),
   shortcuts: z.array(Shortcut),

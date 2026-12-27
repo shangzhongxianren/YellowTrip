@@ -46,11 +46,17 @@ client.use({
       unauthorized?.();
   },
   onRequest({ request }) {
-    if (token && !/\/auth\/(code|verify|register|google)/.test(request.url))
+    if (
+      token &&
+      !request.url.endsWith("/home/launch-ad") &&
+      !/\/auth\/(code|verify|register|google)/.test(request.url)
+    )
       request.headers.set("Authorization", "Bearer " + token);
   },
 });
 export const api = {
+  launchAd: (signal: AbortSignal) =>
+    parse(client.GET("/api/v1/home/launch-ad", { signal }), S.LaunchPlacement),
   chatTicket: async () =>
     process.env.EXPO_PUBLIC_MOCK_API === "1"
       ? undefined

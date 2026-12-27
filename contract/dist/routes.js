@@ -175,6 +175,22 @@ exports.routes = [
     }),
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/home/launch-ad",
+        responses: ok(s.LaunchPlacement),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/admin/launch-ad",
+        responses: ok(s.LaunchPlacement),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/admin/launch-ad",
+        request: { body: { ...json(s.LaunchAd), required: true } },
+        responses: ok(s.LaunchPlacement),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/admin/navigation",
         responses: ok(s.Navigation),
     }),

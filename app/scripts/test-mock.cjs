@@ -109,6 +109,9 @@ async function test() {
   assert.equal((await api.verify(mail.challengeId, "123456")).userId, "demo");
   const { items: regions } = await api.regions();
   const regionId = regions[0].id;
+  assert.deepEqual(await api.launchAd(new AbortController().signal), {
+    ad: null,
+  });
   const config = await api.config(regionId);
   assert.equal(config.shortcuts.length, 10);
   const q = { regionId, mode: "city", limit: "4" };

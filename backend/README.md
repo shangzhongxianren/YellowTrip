@@ -217,3 +217,7 @@ dev 环境的 GitHub Actions Secret FCM_SERVICE_ACCOUNT 存放独立测试项目
 - POST 支持 open、text、image、product、read。发送按会话、发件人和请求 UUID 去重。服务端从本店在售商品生成卡片快照。GET 指定 id 时按序号取最近 50 条，before 指向已加载的最早消息。用户和接待方分别确认已读，按 through 截止，接待方共享已读状态。
 - Worker 的 CHAT_EVENTS Durable Object 使用一次性凭证，登录后通过 GET 的 listen=1 领取，30 秒有效。客户端通过 `/api/v1/chat-events` 的 WebSocket 子协议提交凭证。只广播刷新信号，正文通过授权 HTTP 接口读取。断线降级轮询，未绑定 Durable Object 的部署可独立使用 HTTP。
 - 回复与推送任务在同一数据库事务写入。配置 FCM_SERVICE_ACCOUNT 后优先在 Worker 后台派发，失败由定时任务重试。仅传会话 ID、消息 ID 和事件类型，不传正文。未配置凭证时仍可使用站内会话。
+
+## 开屏广告
+
+`GET /api/v1/home/launch-ad` 仅返回启用且商家有效的单个广告位，否则返回 `{ "ad": null }`。`GET` 和 `PUT /api/v1/admin/launch-ad` 使用 Navigation 权限，保存时校验平台媒体记录、素材类型和商家，时长限定 1–15 秒。MP4 复用文章首帧和现有 R2 转码流程。

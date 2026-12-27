@@ -30,6 +30,7 @@ import { useUI } from "./hooks/useUI";
 import type { Routes } from "./navigation";
 import Auth from "./screens/Auth";
 import { touchLogin, useAuthStore } from "./auth/store";
+import { AdScreen, useLaunchAd } from "./screens/Launch/AdScreen";
 import Launch from "./screens/Launch";
 import Home from "./screens/Home";
 import { SlidePage } from "./components/SlidePage";
@@ -61,7 +62,7 @@ function Shell({
 }) {
   const { width, c, dark } = useUI();
   const [launched, setLaunched] = useState(false),
-    [ready, setReady] = useState(false);
+    [updated, setUpdated] = useState(false);
   const layout = useCallback(() => {
     if (Platform.OS !== "web") void SplashScreen.hideAsync().catch(() => {});
     requestAnimationFrame(() => setLaunched(true));
@@ -89,8 +90,11 @@ function Shell({
   const [navigationReady, setNavigationReady] = useState(false);
   useEffect(() => {
     if (!navigationReady) return;
-    return startLaunchUpdate(syncUpdates, setStatus, () => setReady(true));
+    return startLaunchUpdate(syncUpdates, setStatus, () => setUpdated(true));
   }, [navigationReady]);
+  const placement = useLaunchAd(updated, showLaunch || auth);
+  const ready = updated && placement.settled;
+
   useEffect(() => {
     if (ready) releaseLaunchOverlay();
   }, [ready]);
@@ -109,7 +113,11 @@ function Shell({
         hidden={video && !auth}
         translucent
         backgroundColor="transparent"
-        barStyle={dark || (video && !auth) ? "light-content" : "dark-content"}
+        barStyle={
+          dark || (ready && placement.ad) || (video && !auth)
+            ? "light-content"
+            : "dark-content"
+        }
       />
       {launched && !restoring && !showLaunch && (
         <SafeAreaView
@@ -123,6 +131,7 @@ function Shell({
             ref={nav}
             onStateChange={() => {
               const active = nav.getCurrentRoute();
+              if (active && active.name !== "Home") placement.close();
               setVideo(
                 active?.name === "PostDetail" && !!active.params.post.video,
               );
@@ -231,6 +240,18 @@ function Shell({
         <Page name="Auth">
           <Auth />
         </Page>
+      )}
+      {placement.ad && (
+        <AdScreen
+          ad={placement.ad}
+          visible={ready}
+          loaded={placement.loaded}
+          close={placement.close}
+          open={(shopId) => {
+            if (nav.isReady() && nav.getCurrentRoute()?.name === "Home")
+              nav.navigate("Shop", { shopId });
+          }}
+        />
       )}
       {!ready && <Launch onLayout={layout} status={status} />}
     </View>

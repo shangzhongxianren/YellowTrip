@@ -1,0 +1,243 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, ImagePlus, Save, Smartphone } from "lucide-react";
+import {
+  LaunchPlacement,
+  LaunchAd,
+  type SplashAd,
+  type AdminSnapshot,
+} from "@yellow-trip/contract/schemas";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { client, parse, uploadMedia } from "./api";
+import { readFile } from "./readFile";
+
+const path = "/api/v1/admin/launch-ad";
+const empty: SplashAd = {
+  mediaUrl: "",
+  shopId: "",
+  kind: "image",
+  enabled: false,
+  seconds: 5,
+};
+export function LaunchAdPage({ shops }: { shops: AdminSnapshot["shops"] }) {
+  const cache = useQueryClient();
+  const query = useQuery({
+    queryKey: [path],
+    queryFn: () => parse(client.GET(path), LaunchPlacement),
+  });
+  const [draft, set] = useState<SplashAd>();
+  const ad = draft ?? query.data?.ad ?? empty;
+  const shop = shops.find((s) => s.id === ad.shopId);
+  const save = useMutation({
+    mutationFn: (body: SplashAd) =>
+      parse(client.PUT(path, { body: LaunchAd.parse(body) }), LaunchPlacement),
+    onSuccess: (result) => {
+      cache.setQueryData([path], result);
+      set(undefined);
+    },
+  });
+  function change(patch: Partial<SplashAd>) {
+    save.reset();
+    set({ ...ad, ...patch });
+  }
+  const upload = useMutation({
+    mutationFn: async (file: File) => {
+      const video = file.type === "video/mp4";
+      if (
+        !video &&
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type)
+      )
+        throw Error("请选择 JPG、PNG、WebP 或 MP4");
+      if (file.size > (video ? 50 : 5) * 1024 * 1024)
+        throw Error(video ? "视频不能超过 50 MB" : "图片不能超过 5 MB");
+      const block = await readFile(file);
+      URL.revokeObjectURL(block.value);
+      return uploadMedia(file, block.poster);
+    },
+    onSuccess: (media) =>
+      change({
+        mediaUrl: media.url,
+        kind: media.durationMs ? "video" : "image",
+      }),
+  });
+  if (query.isPending)
+    return (
+      <Card className="p-6">
+        <Skeleton className="h-8 w-32" />
+        <Skeleton className="h-64" />
+      </Card>
+    );
+  if (!query.data)
+    return <Button onClick={() => void query.refetch()}>加载失败，重试</Button>;
+  const busy = save.isPending || upload.isPending;
+  const valid = LaunchAd.safeParse(ad).success && (!ad.enabled || shop?.active);
+  return (
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <Card className="p-6 gap-6 self-start">
+        <div className="flex items-center gap-3">
+          <h1 className="font-bold text-xl">开屏广告</h1>
+          <span className="text-xs px-2 py-1 rounded-full bg-muted">
+            {query.data.ad?.enabled ? "已启用" : "未启用"}
+          </span>
+        </div>
+        <fieldset disabled={busy} className="grid gap-6">
+          <label className="flex items-center justify-between gap-4">
+            <span>
+              启用开屏广告
+              <small className="block mt-1 text-muted-foreground">
+                用户冷启动 App 时展示，点击广告进入商家详情。
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              className="size-5 accent-yellow-400"
+              checked={ad.enabled}
+              onChange={(e) => change({ enabled: e.target.checked })}
+            />
+          </label>
+          <label className="grid gap-2">
+            广告素材
+            <span className="relative grid gap-2 justify-items-center text-sm p-7 rounded-xl border border-dashed bg-stone-50 hover:bg-amber-50 focus-within:ring-2 ring-yellow-400">
+              <ImagePlus size={24} />
+              {upload.isPending
+                ? "上传中…"
+                : ad.mediaUrl
+                  ? "替换图片或视频"
+                  : "上传图片或视频"}
+              <span className="text-xs text-muted-foreground text-center">
+                建议 9∶16 竖版 · JPG、PNG、WebP ≤ 5 MB · MP4 ≤ 50 MB
+              </span>
+              <input
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,video/mp4"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) upload.mutate(file);
+                }}
+              />
+            </span>
+          </label>
+          {upload.error && (
+            <p role="alert" className="text-red-600 text-sm">
+              {upload.error.message}
+            </p>
+          )}
+          <label className="grid gap-2">
+            跳转商家
+            <select
+              className="border rounded-lg bg-background text-sm h-10 px-3 min-w-0 w-full"
+              value={ad.shopId}
+              onChange={(e) => change({ shopId: e.target.value })}
+            >
+              <option value="">选择商家</option>
+              {shops
+                .filter((s) => s.active || s.id === ad.shopId)
+                .map((s) => (
+                  <option key={s.id} value={s.id} disabled={!s.active}>
+                    {s.name} · {s.address || s.id}
+                    {!s.active ? "（已停用）" : ""}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="grid gap-2">
+            展示时长（秒）
+            <Input
+              className="max-w-36"
+              type="number"
+              min={1}
+              max={15}
+              step={1}
+              value={ad.seconds || ""}
+              onChange={(e) => change({ seconds: Number(e.target.value) })}
+            />
+            <small
+              className={
+                ad.seconds < 1 ||
+                ad.seconds > 15 ||
+                !Number.isInteger(ad.seconds)
+                  ? "text-red-600"
+                  : "text-muted-foreground"
+              }
+            >
+              可设置 1–15 秒，视频静音循环，到时自动关闭，可随时跳过。
+            </small>
+          </label>
+        </fieldset>
+        <div className="flex items-center gap-3 border-t pt-5">
+          <Button
+            disabled={!valid || busy || !draft}
+            onClick={() => save.mutate(ad)}
+          >
+            <Save size={16} />
+            {save.isPending ? "保存中…" : "保存设置"}
+          </Button>
+          {draft && (
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => {
+                set(undefined);
+                upload.reset();
+                save.reset();
+              }}
+            >
+              取消修改
+            </Button>
+          )}
+          <small role="status">
+            {save.isSuccess ? "已保存" : save.error?.message}
+          </small>
+        </div>
+      </Card>
+      <Card className="p-6 gap-4">
+        <h2 className="flex gap-2 items-center font-semibold">
+          <Smartphone size={17} />
+          开屏预览
+        </h2>
+        <div className="relative aspect-[9/16] w-full max-w-[285px] mx-auto rounded-[30px] overflow-hidden bg-stone-100 grid place-items-center">
+          {!ad.mediaUrl ? (
+            <span className="text-muted-foreground text-sm">
+              上传素材后预览
+            </span>
+          ) : ad.kind === "video" ? (
+            <video
+              key={ad.mediaUrl}
+              src={ad.mediaUrl}
+              muted
+              playsInline
+              autoPlay
+              loop
+              className="absolute size-full object-cover"
+            />
+          ) : (
+            <img
+              className="absolute size-full object-cover"
+              alt="开屏广告"
+              src={ad.mediaUrl}
+            />
+          )}
+          <div className="absolute inset-x-4 top-5 flex items-center justify-between text-xs text-white">
+            <span className="bg-black/50 px-2 py-1 rounded">广告</span>
+            <span className="bg-black/50 px-3 py-1 rounded-full">
+              跳过 {ad.seconds} s
+            </span>
+          </div>
+          <div className="absolute bottom-6 inset-x-6 bg-white/95 px-4 py-3 rounded-full text-sm font-semibold flex items-center justify-between">
+            进入店铺
+            <ArrowRight size={16} />
+          </div>
+        </div>
+        <small className="text-center text-muted-foreground">
+          {shop?.name ?? "尚未选择商家"}
+        </small>
+      </Card>
+    </div>
+  );
+}

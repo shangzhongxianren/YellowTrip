@@ -140,6 +140,22 @@ export const routes = [
 
   createRoute({
     method: "get",
+    path: "/api/v1/home/launch-ad",
+    responses: ok(s.LaunchPlacement),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/admin/launch-ad",
+    responses: ok(s.LaunchPlacement),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/launch-ad",
+    request: { body: { ...json(s.LaunchAd), required: true } },
+    responses: ok(s.LaunchPlacement),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/admin/navigation",
     responses: ok(s.Navigation),
   }),
