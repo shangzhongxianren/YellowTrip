@@ -1,21 +1,53 @@
 import React, { useState } from "react";
-import { View, ScrollView } from "react-native";
+import { FlatList, View, ScrollView } from "react-native";
 import { AtSign, X } from "lucide-react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useAuthStore } from "../auth/store";
 import { api } from "../api/client";
 import { useUI } from "../hooks/useUI";
 import { Tap, Label, Portrait } from "./index";
+import { Skeleton } from "./Skeleton";
+
+const avatarSize = 40;
+function MentionSkeleton({ count }: { count: number }) {
+  return (
+    <View style={{ flexDirection: "row", gap: 16 }}>
+      {Array.from({ length: count }, (_, index) => (
+        <View key={index} style={{ alignItems: "center", gap: 4 }}>
+          <Skeleton
+            immediate
+            style={{
+              width: avatarSize,
+              height: avatarSize,
+              borderRadius: avatarSize / 2,
+            }}
+          />
+          <View style={{ height: 16, justifyContent: "center" }}>
+            <Skeleton
+              immediate
+              style={{ height: 9, width: index % 2 ? 34 : 26 }}
+            />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export type Mention = { id: string; nickname: string };
 export function MentionPicker({
   value,
   change,
   open: controlled,
   toggle,
+  leading,
+  trailing,
 }: {
   value: Mention[];
   change: (v: Mention[]) => void;
   open?: boolean;
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
   toggle?: (v: boolean) => void;
 }) {
   const { c } = useUI(),
@@ -34,24 +66,31 @@ export function MentionPicker({
   return (
     <View>
       {open && (
-        <ScrollView
+        <FlatList
+          testID="mention-people"
           horizontal
+          style={{ flexGrow: 0 }}
+          data={people}
+          keyExtractor={(p) => p.id}
+          onEndReachedThreshold={0.35}
+          onEndReached={() => {
+            if (q.hasNextPage && !q.isFetching && !q.isFetchNextPageError)
+              void q.fetchNextPage({ cancelRefetch: false });
+          }}
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="always"
           contentContainerStyle={{
             alignItems: "center",
-            gap: 8,
+            gap: 16,
             paddingVertical: 6,
           }}
-        >
-          {people.map((p) => {
+          renderItem={({ item: p }) => {
             const selected = value.some((v) => v.id === p.id);
             return (
               <Tap
-                key={p.id}
                 accessibilityLabel={"提到" + p.nickname}
                 disabled={!selected && value.length >= 10}
-                style={{ width: 60, alignItems: "center", gap: 4 }}
+                style={{ width: avatarSize, alignItems: "center", gap: 4 }}
                 onPress={() => {
                   change(
                     selected
@@ -61,33 +100,46 @@ export function MentionPicker({
                   show(false);
                 }}
               >
-                <Portrait uri={p.avatarUrl} name={p.nickname} size={40} />
-                <Label size={11} lines={1} color={selected ? c.gold : c.ink}>
+                <Portrait
+                  uri={p.avatarUrl}
+                  name={p.nickname}
+                  size={avatarSize}
+                />
+                <Label
+                  size={11}
+                  style={{ maxWidth: avatarSize }}
+                  lines={1}
+                  color={selected ? c.gold : c.ink}
+                >
                   {p.nickname}
                 </Label>
               </Tap>
             );
-          })}
-          {q.isError ? (
-            <Tap
-              onPress={() =>
-                q.isFetchNextPageError ? q.fetchNextPage() : q.refetch()
-              }
-            >
-              <Label>加载失败，重试</Label>
-            </Tap>
-          ) : q.isFetching ? (
-            <Label muted>加载中…</Label>
-          ) : !people.length ? (
-            <Label muted>还没有关注的人</Label>
-          ) : q.hasNextPage ? (
-            <Tap onPress={() => q.fetchNextPage()}>
-              <Label muted>更多</Label>
-            </Tap>
-          ) : null}
-        </ScrollView>
+          }}
+          ListEmptyComponent={
+            q.isLoading ? (
+              <MentionSkeleton count={8} />
+            ) : q.isError ? null : (
+              <Label muted>还没有关注的人</Label>
+            )
+          }
+          ListFooterComponent={
+            q.isFetchingNextPage ? (
+              <MentionSkeleton count={2} />
+            ) : q.isLoadingError || q.isFetchNextPageError ? (
+              <Tap
+                onPress={() =>
+                  q.isFetchNextPageError ? q.fetchNextPage() : q.refetch()
+                }
+              >
+                <Label>加载失败，重试</Label>
+              </Tap>
+            ) : null
+          }
+        />
       )}
-      <View className="flex-row items-center">
+      <View className="flex-row items-center gap-1">
+        {leading}
         <Tap
           accessibilityLabel="提到关注的人"
           onPress={() => show(!open)}
@@ -102,6 +154,7 @@ export function MentionPicker({
           )}
         </Tap>
         <ScrollView
+          style={{ flex: 1 }}
           horizontal
           keyboardShouldPersistTaps="always"
           showsHorizontalScrollIndicator={false}
@@ -127,6 +180,7 @@ export function MentionPicker({
             </Tap>
           ))}
         </ScrollView>
+        {trailing}
       </View>
     </View>
   );

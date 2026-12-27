@@ -161,32 +161,31 @@ export function Composer({
             </ScrollView>
           )}
         </View>
-        <View
-          className="flex-row items-end gap-1"
-          pointerEvents={mutation.isPending ? "none" : "auto"}
-        >
-          <Tap
-            accessibilityLabel="添加图片"
-            onPress={pick}
-            disabled={photos.length >= MAX_REVIEW_IMAGES}
-            style={{ padding: 9 }}
-          >
-            <ImagePlus color={c.ink} size={22} />
-          </Tap>
-          <View className="flex-1">
-            <MentionPicker
-              value={mentions}
-              change={change}
-              open={open}
-              toggle={show}
-            />
-          </View>
-          <Button
-            size="sm"
-            label={mutation.isError ? "重试" : "发送"}
-            disabled={!hasContent}
-            loading={mutation.isPending}
-            onPress={submit}
+        <View pointerEvents={mutation.isPending ? "none" : "auto"}>
+          <MentionPicker
+            value={mentions}
+            change={change}
+            open={open}
+            toggle={show}
+            leading={
+              <Tap
+                accessibilityLabel="添加图片"
+                onPress={pick}
+                disabled={photos.length >= MAX_REVIEW_IMAGES}
+                style={{ padding: 9 }}
+              >
+                <ImagePlus color={c.ink} size={22} />
+              </Tap>
+            }
+            trailing={
+              <Button
+                size="sm"
+                label={mutation.isError ? "重试" : "发送"}
+                disabled={!hasContent}
+                loading={mutation.isPending}
+                onPress={submit}
+              />
+            }
           />
         </View>
         {!open && height >= 650 && (
