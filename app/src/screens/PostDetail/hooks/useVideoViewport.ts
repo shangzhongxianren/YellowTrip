@@ -9,6 +9,10 @@ import {
 // LegendList's viewport excludes the fixed author bar and comment composer.
 // Layout offsets are local to the header, which starts at content offset zero.
 export function useVideoViewport(focused: boolean) {
+  const [muted, setMuted] = useState(true);
+  useEffect(() => {
+    if (!focused) setMuted(true);
+  }, [focused]);
   const [near, setNear] = useState<string[]>([]);
   const [active, setActive] = useState<string>();
   const [foreground, setForeground] = useState(
@@ -79,6 +83,8 @@ export function useVideoViewport(focused: boolean) {
   }, []);
   return {
     ...events,
+    muted,
+    setMuted,
     near: focused && foreground ? near : [],
     active: focused && foreground ? active : undefined,
     height,

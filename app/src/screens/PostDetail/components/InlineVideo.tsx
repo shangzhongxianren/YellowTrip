@@ -11,7 +11,6 @@ import { FullscreenVideo } from "./FullscreenVideo";
 import type { Detail } from "@yellow-trip/contract/schemas";
 import Svg, { Path } from "react-native-svg";
 
-import { useTrip } from "../../../store";
 import type { VideoViewport } from "../hooks/useVideoViewport";
 
 export function InlineVideo({
@@ -27,8 +26,7 @@ export function InlineVideo({
   ratio: number;
   videos: VideoViewport;
 }) {
-  const muted = useTrip((s) => s.videoMuted);
-  const setMuted = useTrip((s) => s.setVideoMuted);
+  const { muted, setMuted } = videos;
   const { player, firstFrame, load } = useClip(
     url,
     "PostDetail",
