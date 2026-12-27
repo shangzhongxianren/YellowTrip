@@ -12,13 +12,12 @@ import { updateComment, type Threads } from "./commentCache";
 import { Composer } from "../components/Composer";
 import { postKey } from "../../../queries/useReaction";
 
-export function useComments(id: string, uid?: string, enabled = true) {
+export function useComments(id: string, uid?: string) {
   const cache = useQueryClient(),
     portal = usePortal();
   const [cursors, setCursors] = useState<Record<string, string[]>>({});
   const [sort, setSort] = useState<"hot" | "latest">("hot");
   const roots = useInfiniteQuery({
-    enabled,
     queryKey: ["comments", id, sort, uid],
     queryFn: ({ pageParam }) => api.comments(id, sort, pageParam),
     initialPageParam: undefined as string | undefined,
@@ -28,9 +27,7 @@ export function useComments(id: string, uid?: string, enabled = true) {
         ? previous
         : undefined,
   });
-  const parents = enabled
-    ? (roots.data?.pages.flatMap((page) => page.items) ?? [])
-    : [];
+  const parents = roots.data?.pages.flatMap((page) => page.items) ?? [];
   const requests = parents
     .filter((root) => root.replyCount > 0)
     .flatMap((root) =>

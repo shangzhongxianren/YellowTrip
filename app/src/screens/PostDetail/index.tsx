@@ -117,8 +117,7 @@ function Detail(
   }, [id, focused, p?.viewId]);
   const [fullscreen, setFullscreen] = React.useState(false);
   const [drawerVisible, setDrawerVisible] = React.useState(false);
-  const [opened, setOpened] = React.useState(false);
-  const comments = useComments(id, uid, opened || !(p?.video ?? post.video)),
+  const comments = useComments(id, uid),
     list = useRef<LegendListRef>(null);
   const follow = useMutation({
     mutationFn: () => api.follow(author.id, !p?.viewer.isFollowing),
@@ -316,7 +315,6 @@ function Detail(
                       playback={playback}
                       available={viewport}
                       revealPlayer={revealPlayer}
-                      onOpenComments={() => setOpened(true)}
                       post={p}
                       clip={clip}
                       focused={focused}

@@ -81,7 +81,6 @@ type Props = {
   save: () => void;
   sort: string;
   changeSort: () => void;
-  onOpenComments: () => void;
   compose: () => void;
   children: React.ReactNode;
 };
@@ -176,7 +175,6 @@ export function VideoArticle({
   save,
   sort,
   changeSort,
-  onOpenComments,
   compose,
   children,
 }: Props) {
@@ -258,7 +256,6 @@ export function VideoArticle({
     transform: [{ translateY: sheetHeight * (1 - amount.value) }],
   }));
   function open() {
-    onOpenComments();
     setVisible(true);
     amount.value = withTiming(1, { duration: 260 });
   }
