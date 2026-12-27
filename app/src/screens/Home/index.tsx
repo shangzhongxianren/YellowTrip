@@ -34,11 +34,11 @@ import {
 import { RegionPicker } from "./components/RegionPicker";
 import { Menu } from "./components/Menu";
 import { BottomTabs, Secondary } from "./components/BottomTabs";
-import PostCard from "./components/PostCard";
+import PostCard, { CardTitle, cardFooterHeight } from "./components/PostCard";
 import { useFeed } from "./hooks/useFeed";
 import { useSearchBar } from "./hooks/useSearchBar";
 import { useChannelMotion, ChannelTitle } from "./components/ChannelTitle";
-import { blocks, blockSize, gap } from "./helpers/layout";
+import { measuredFeed, blockSize, gap } from "./helpers/layout";
 
 function useRegions() {
   const point = usePosition((s) => s.point);
@@ -420,6 +420,48 @@ function ChannelPage({
   );
 }
 
+// Measure only text and fixed-size placeholders, never a second image or
+// interactive card. Publish the whole page together, regardless of event order.
+function CardMeasures({
+  titles,
+  width,
+  onReady,
+}: {
+  titles: string[];
+  width: number;
+  onReady: (values: Map<string, number>) => void;
+}) {
+  const values = useRef(new Map<string, number>());
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ position: "absolute", top: 0, left: gap, width, opacity: 0 }}
+    >
+      {titles.map((title) => (
+        <View
+          key={title}
+          style={{
+            position: "absolute",
+            width,
+            paddingTop: width,
+            paddingBottom: cardFooterHeight,
+          }}
+          onLayout={(e) => {
+            const h = e.nativeEvent.layout.height;
+            if (h <= 0 || values.current.has(title)) return;
+            values.current.set(title, h);
+            if (values.current.size === titles.length) onReady(values.current);
+          }}
+        >
+          <CardTitle title={title} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function Feed({
   searchHeight,
   swipe,
@@ -474,26 +516,16 @@ function Feed({
     key: layoutKey,
     heights: new Map<string, number>(),
   }));
-  const recordHeight = (id: string, height: number) => {
-    if (height <= 0) return;
-    setMeasured((old) => {
-      const current = old.key === layoutKey ? old.heights : undefined;
-      const previous = current?.get(id);
-      // Android rounds layout coordinates to physical pixels.
-      if (previous !== undefined && Math.abs(previous - height) < 1) return old;
-      return { key: layoutKey, heights: new Map(current).set(id, height) };
-    });
-  };
-  const rows = React.useMemo(
+  const { rows, missing } = React.useMemo(
     () =>
-      blocks(
+      measuredFeed(
         feed.data?.pages.flatMap((p) => p.items) ?? [],
-        single,
         measured.key === layoutKey ? measured.heights : new Map(),
-        rowHeight - gap,
+        single,
       ),
-    [feed.data, single, measured, layoutKey, rowHeight],
+    [feed.data, measured, layoutKey, single],
   );
+  const measuring = missing.length > 0;
 
   const { point, status, canAsk } = usePosition();
   const failure = feed.isError || home.isError || regions.isError;
@@ -539,128 +571,151 @@ function Feed({
       </View>
     );
   return (
-    <LegendList
-      style={{ flex: 1 }}
-      ref={scroll}
-      onScroll={onScroll}
-      scrollEventThrottle={16}
-      testID={scroll ? "feed" : undefined}
-      key={layoutKey}
-      data={rows}
-      keyExtractor={(x) => x.key}
-      estimatedItemSize={single ? rowHeight : (rowHeight * blockSize) / 2}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={
-        <View style={{ paddingTop: searchHeight }}>
-          {tab === "city" &&
-          !query &&
-          home.data &&
-          regions.data?.items.some((r) => r.id === city) ? (
-            <Menu
-              key={city}
-              parent={swipe}
-              items={home.data.shortcuts}
-              active={category}
-              onSelect={({ target }) =>
-                target.kind === "channel"
-                  ? switchChannel(target.targetId)
-                  : setCategory(
-                      category === target.targetId
-                        ? undefined
-                        : target.targetId,
-                    )
-              }
-            />
-          ) : query ? (
-            <Label bold style={{ padding: 12 }}>
-              “{query}” 相关结果
-            </Label>
-          ) : null}
-        </View>
-      }
-      renderItem={({ item }) => (
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "flex-start",
-            gap,
-            paddingHorizontal: gap,
-            paddingTop: gap,
+    <>
+      {measuring && (
+        <CardMeasures
+          key={JSON.stringify([layoutKey, missing])}
+          titles={missing}
+          width={(width - 3 * gap) / 2}
+          onReady={(values) => {
+            setMeasured((old) => ({
+              key: layoutKey,
+              heights: new Map([
+                ...(old.key === layoutKey ? old.heights : []),
+                ...values,
+              ]),
+            }));
           }}
-        >
-          {item.columns.map((column, index) => (
-            <View
-              key={index === 0 ? "left" : "right"}
-              style={{ flex: 1, gap, marginTop: column.top }}
-            >
-              {column.posts.map((post) => (
-                <View
-                  key={post.id}
-                  onLayout={
-                    single
-                      ? undefined
-                      : ({ nativeEvent: { layout } }) => {
-                          recordHeight(post.id, layout.height);
-                        }
-                  }
-                >
-                  <PostCard visible={!!scroll} post={post} single={single} />
-                </View>
-              ))}
-            </View>
-          ))}
-        </View>
+        />
       )}
-      onEndReachedThreshold={0.35}
-      onEndReached={() => {
-        if (scroll && feed.hasNextPage && !feed.isFetching && !feed.isError)
-          void feed.fetchNextPage();
-      }}
-      ListFooterComponent={
-        feed.isPending && !failure ? (
-          <FeedSkeleton
-            single={single}
-            rows={Math.max(1, Math.ceil(height / rowHeight))}
-          />
-        ) : (
-          <View style={{ height: 72, justifyContent: "center" }}>
-            {failure ? (
-              <Button
-                label="重新加载"
-                variant="secondary"
-                onPress={() => {
-                  void home.refetch();
-                  void regions.refetch();
-                  void (feed.isFetchNextPageError
-                    ? feed.fetchNextPage()
-                    : feed.refetch());
-                }}
-              />
-            ) : feed.isFetchingNextPage ? (
-              <View style={{ alignItems: "center" }}>
-                <Spinner />
-              </View>
-            ) : !rows.length ? (
-              <ListEnd
-                label={
-                  tab === "following"
-                    ? "关注作者后在这里查看动态"
-                    : "没有匹配的内容"
+      <LegendList
+        style={{ flex: 1 }}
+        ref={scroll}
+        maintainVisibleContentPosition={false}
+        extraData={rows}
+        getFixedItemSize={single ? undefined : (item) => item.height}
+        overScrollMode="never"
+        bounces={false}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        testID={scroll ? "feed" : undefined}
+        key={layoutKey}
+        data={rows}
+        keyExtractor={(x) => x.key}
+        estimatedItemSize={single ? rowHeight : (rowHeight * blockSize) / 2}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
+          <View style={{ paddingTop: searchHeight }}>
+            {tab === "city" &&
+            !query &&
+            home.data &&
+            regions.data?.items.some((r) => r.id === city) ? (
+              <Menu
+                key={city}
+                parent={swipe}
+                items={home.data.shortcuts}
+                active={category}
+                onSelect={({ target }) =>
+                  target.kind === "channel"
+                    ? switchChannel(target.targetId)
+                    : setCategory(
+                        category === target.targetId
+                          ? undefined
+                          : target.targetId,
+                      )
                 }
               />
-            ) : feed.hasNextPage ? (
-              <Button
-                label="加载更多"
-                variant="text"
-                onPress={() => feed.fetchNextPage()}
-              />
-            ) : (
-              <ListEnd />
-            )}
+            ) : query ? (
+              <Label bold style={{ padding: 12 }}>
+                “{query}” 相关结果
+              </Label>
+            ) : null}
           </View>
-        )
-      }
-    />
+        }
+        renderItem={({ item }) => (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "flex-start",
+              gap,
+              paddingHorizontal: gap,
+              paddingTop: gap,
+            }}
+          >
+            {item.columns.map((column, index) => (
+              <View
+                key={index === 0 ? "left" : "right"}
+                style={{ flex: 1, gap, marginTop: column.top }}
+              >
+                {column.posts.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    visible={!!scroll}
+                    post={post}
+                    single={single}
+                  />
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
+        onEndReachedThreshold={0.35}
+        onEndReached={() => {
+          if (
+            scroll &&
+            !measuring &&
+            feed.hasNextPage &&
+            !feed.isFetching &&
+            !feed.isError
+          )
+            void feed.fetchNextPage();
+        }}
+        ListFooterComponent={
+          (feed.isPending || (measuring && !rows.length)) && !failure ? (
+            <FeedSkeleton
+              single={single}
+              rows={Math.max(1, Math.ceil(height / rowHeight))}
+            />
+          ) : (
+            <View style={{ height: 72, justifyContent: "center" }}>
+              {failure ? (
+                <Button
+                  label="重新加载"
+                  variant="secondary"
+                  onPress={() => {
+                    void home.refetch();
+                    void regions.refetch();
+                    void (feed.isFetchNextPageError
+                      ? feed.fetchNextPage()
+                      : feed.refetch());
+                  }}
+                />
+              ) : feed.isFetchingNextPage || measuring ? (
+                <View style={{ alignItems: "center" }}>
+                  <Spinner />
+                </View>
+              ) : !rows.length ? (
+                <ListEnd
+                  label={
+                    tab === "following"
+                      ? "关注作者后在这里查看动态"
+                      : "没有匹配的内容"
+                  }
+                />
+              ) : feed.hasNextPage ? (
+                <Button
+                  label="加载更多"
+                  variant="text"
+                  onPress={() => feed.fetchNextPage()}
+                />
+              ) : (
+                <ListEnd />
+              )}
+            </View>
+          )
+        }
+      />
+    </>
   );
 }

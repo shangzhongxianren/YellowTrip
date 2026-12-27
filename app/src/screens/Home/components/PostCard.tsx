@@ -17,6 +17,18 @@ import { useUI } from "../../../hooks/useUI";
 import { useLike, optimisticLike } from "../../../queries/useReaction";
 import { coverKey, sourceViews, useOpenPost } from "../../../navigation";
 import type { Card } from "@yellow-trip/contract/schemas";
+export function CardTitle({ title }: { title: string }) {
+  return (
+    <Label
+      variant="card"
+      lines={2}
+      style={{ marginHorizontal: 9, marginTop: 6 }}
+    >
+      {title}
+    </Label>
+  );
+}
+export const cardFooterHeight = 44;
 export default React.memo(PostCard);
 function PostCard({
   post: p,
@@ -138,15 +150,12 @@ function PostCard({
             </View>
           )}
         </View>
-        <Label
-          variant="card"
-          lines={2}
-          style={{ marginHorizontal: 9, marginTop: 6 }}
-        >
-          {p.title}
-        </Label>
+        <CardTitle title={p.title} />
       </Tap>
-      <View className="flex-row gap-1 items-center px-2">
+      <View
+        className="flex-row gap-1 items-center px-2"
+        style={{ minHeight: cardFooterHeight }}
+      >
         <Tap
           className="flex-row gap-1 items-center flex-1"
           onPress={() => nav.push("Person", { userId: p.author.id })}

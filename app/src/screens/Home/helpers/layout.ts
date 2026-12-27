@@ -3,7 +3,27 @@ import type { Card } from "@yellow-trip/contract/schemas";
 export const gap = 8;
 export const blockSize = 4;
 type Column = { top: number; posts: Card[] };
-type Block = { key: string; columns: Column[] };
+type Block = { key: string; columns: Column[]; height: number };
+
+// A partial set of native measurements must never place later cards
+// with guessed heights. Only append the contiguous, measured prefix.
+export function measuredFeed(
+  posts: Card[],
+  heights: ReadonlyMap<string, number>,
+  single: boolean,
+) {
+  const missing = single
+    ? []
+    : [
+        ...new Set(
+          posts.filter((p) => !heights.has(p.title)).map((p) => p.title),
+        ),
+      ];
+  const end = missing.length
+    ? posts.findIndex((p) => !heights.has(p.title))
+    : posts.length;
+  return { missing, rows: blocks(posts.slice(0, end), single, heights) };
+}
 
 // Each virtual block starts at the previous block's tallest edge.
 // Carry the shorter column's remaining space across pagination boundaries.
@@ -11,7 +31,6 @@ export function blocks(
   posts: Card[],
   single: boolean,
   heights: ReadonlyMap<string, number>,
-  estimate: number,
 ) {
   const result: Block[] = [];
   const bottoms = single ? [0] : [0, 0];
@@ -25,9 +44,13 @@ export function blocks(
     for (const post of posts.slice(i, i + size)) {
       const column = !single && bottoms[1] < bottoms[0] ? 1 : 0;
       columns[column].posts.push(post);
-      bottoms[column] += (heights.get(post.id) ?? estimate) + gap;
+      bottoms[column] += (heights.get(post.title) ?? 0) + gap;
     }
-    result.push({ key: posts[i].id, columns });
+    result.push({
+      key: posts[i].id,
+      columns,
+      height: Math.max(...bottoms) - edge,
+    });
   }
   return result;
 }

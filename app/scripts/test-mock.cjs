@@ -6,7 +6,7 @@ const doc = require("../../contract/generated/openapi.json");
 const { mockRequest } = require("../dist-api/src/api/mock");
 async function test() {
   const {
-    blocks,
+    measuredFeed,
     scrollIntent,
     gap,
   } = require("../dist-api/src/screens/Home/helpers/layout");
@@ -27,13 +27,16 @@ async function test() {
   assert.equal(move(59, 120, 56), true);
   bar.focused = true;
   assert.equal(move(100), false);
-  const cards = Array.from({ length: 17 }, (_, i) => ({ id: String(i) }));
+  const cards = Array.from({ length: 17 }, (_, i) => ({
+    id: String(i),
+    title: String(i),
+  }));
   const heights = new Map(
     cards.map(({ id }, i) => [id, i % 3 === 0 ? 282 : 261]),
   );
   const bottoms = [0, 0];
   const placed = [];
-  for (const block of blocks(cards, false, heights, 270)) {
+  for (const block of measuredFeed(cards, heights, false).rows) {
     const edge = Math.max(...bottoms);
     block.columns.forEach(({ top, posts }, i) => {
       assert.equal(edge + top, bottoms[i]);
@@ -48,7 +51,34 @@ async function test() {
     placed.sort((a, b) => a.y - b.y).map((p) => p.id),
     cards.map((p) => p.id),
   );
-  assert.equal(blocks(cards, true, heights, 270).length, cards.length);
+  assert.equal(measuredFeed(cards, heights, true).rows.length, cards.length);
+  {
+    const first = measuredFeed(cards.slice(0, 4), heights, false).rows;
+    const partial = new Map([...heights].slice(0, 4));
+    partial.set("6", 261);
+    const pending = measuredFeed(cards, partial, false);
+    assert.deepEqual(pending.rows, first);
+    assert.ok(pending.missing.includes("4"));
+    assert.equal(measuredFeed(cards, new Map(), false).rows.length, 0);
+    const full = measuredFeed(cards, heights, false).rows;
+    assert.deepEqual(full.slice(0, 1), first);
+    assert.equal(
+      full.reduce((sum, b) => sum + b.height, 0),
+      Math.max(...bottoms),
+    );
+    assert.deepEqual(
+      measuredFeed(cards, new Map([...heights].reverse()), false).rows,
+      full,
+    );
+    assert.equal(
+      measuredFeed(
+        [cards[0], { id: "duplicate-title", title: "0" }],
+        new Map(),
+        false,
+      ).missing.length,
+      1,
+    );
+  }
   assert.equal(regionLocale, "zh-Hans");
   const {
     mentionParts,
