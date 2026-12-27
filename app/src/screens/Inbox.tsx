@@ -1,12 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {
-  View,
-  Alert,
-  Platform,
-  AppState,
-  Linking,
-  BackHandler,
-} from "react-native";
+import { View, Alert, Platform, AppState, Linking } from "react-native";
 import Constants from "expo-constants";
 import {
   ChevronLeft,
@@ -28,7 +21,9 @@ import { useIsFocused } from "@react-navigation/native";
 import type { InboxCategory } from "@yellow-trip/contract/schemas";
 import { api } from "../api/client";
 import { useUI } from "../hooks/useUI";
-import { useTripNav } from "../navigation";
+import type { StackScreenProps } from "@react-navigation/stack";
+import { useAuthStore } from "../auth/store";
+import { useTripNav, type Routes } from "../navigation";
 import { Tap, Label, Avatar } from "../components";
 import { Skeleton } from "../components/Skeleton";
 import { useBodyPaint } from "../monitoring/Page";
@@ -116,8 +111,19 @@ function EnableNotifications() {
   );
 }
 
-export function Inbox({ uid }: { uid: string }) {
-  const [group, choose] = useState<InboxCategory>();
+export function MessageGroup({
+  navigation,
+  route,
+}: StackScreenProps<Routes, "MessageGroup">) {
+  const uid = useAuthStore((s) => s.session?.userId);
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!uid && focused && navigation.canGoBack()) navigation.goBack();
+  }, [uid, focused, navigation]);
+  return uid ? <Inbox key={uid} uid={uid} group={route.params.group} /> : null;
+}
+
+export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
   const { c } = useUI(),
     nav = useTripNav(),
     cache = useQueryClient(),
@@ -128,7 +134,7 @@ export function Inbox({ uid }: { uid: string }) {
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => api.messages(group, pageParam),
     getNextPageParam: (p) => p.nextCursor,
-    enabled: !!group,
+    enabled: !!group && focused,
     refetchInterval: 30000,
   });
   const read = useMutation({
@@ -140,15 +146,10 @@ export function Inbox({ uid }: { uid: string }) {
     },
     onError: () => Alert.alert("标记已读失败，请重试"),
   });
-  useBodyPaint("Messages", counts.dataUpdatedAt);
-  useEffect(() => {
-    if (!group || !focused) return;
-    const back = BackHandler.addEventListener("hardwareBackPress", () => {
-      choose(undefined);
-      return true;
-    });
-    return () => back.remove();
-  }, [group, focused]);
+  useBodyPaint(
+    group ? "MessageGroup" : "Messages",
+    group ? messages.dataUpdatedAt : counts.dataUpdatedAt,
+  );
   const unread = group ? counts.data?.[group] : counts.data?.unreadCount;
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
@@ -163,7 +164,7 @@ export function Inbox({ uid }: { uid: string }) {
         {group && (
           <Tap
             accessibilityLabel="返回消息"
-            onPress={() => choose(undefined)}
+            onPress={() => nav.goBack()}
             style={{ position: "absolute", left: 6, padding: 10 }}
           >
             <ChevronLeft color={c.ink} size={22} />
@@ -196,7 +197,7 @@ export function Inbox({ uid }: { uid: string }) {
                 {groups.map(({ key, name, Icon, color, bg }) => (
                   <Tap
                     key={key}
-                    onPress={() => choose(key)}
+                    onPress={() => nav.navigate("MessageGroup", { group: key })}
                     style={{ flex: 1, alignItems: "center", gap: 9 }}
                   >
                     <View

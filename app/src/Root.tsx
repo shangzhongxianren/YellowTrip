@@ -37,6 +37,7 @@ import { SlidePage } from "./components/SlidePage";
 import { Person } from "./screens/Profile";
 import { StoreFavorites } from "./screens/Reviews";
 import { WriteReview } from "./screens/WriteReview";
+import { MessageGroup } from "./screens/Inbox";
 import { Chat } from "./screens/Chat";
 import { Topic, Connections, Shop, Product, Block } from "./screens/Showcase";
 import PostDetail from "./screens/PostDetail";
@@ -226,6 +227,7 @@ function Shell({
                   name="StoreFavorites"
                   component={StoreFavorites}
                 />
+                <Stack.Screen name="MessageGroup" component={MessageGroup} />
                 <Stack.Screen name="Chat" component={Chat} />
                 <Stack.Screen name="Shop" component={Shop} />
                 <Stack.Screen name="Block" component={Block} />

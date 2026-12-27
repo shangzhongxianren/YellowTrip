@@ -7,7 +7,11 @@ import { createRef } from "react";
 import { View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { StackNavigationProp } from "@react-navigation/stack";
-import type { Card, ReviewTarget } from "@yellow-trip/contract/schemas";
+import type {
+  Card,
+  InboxCategory,
+  ReviewTarget,
+} from "@yellow-trip/contract/schemas";
 export type Frame = { x: number; y: number; width: number; height: number };
 export type Routes = {
   Home: undefined;
@@ -16,6 +20,7 @@ export type Routes = {
   Connections: { userId: string; tab: "fans" | "following" };
   StoreFavorites: undefined;
   WriteReview: { target: ReviewTarget; name: string };
+  MessageGroup: { group: InboxCategory };
   Chat: { id: string; productId?: string };
   Shop: { shopId: string };
   Block: { shopId: string; sectionId: string; itemId: string };
