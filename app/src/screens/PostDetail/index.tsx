@@ -1,5 +1,6 @@
 import { useBodyPaint } from "../../monitoring/Page";
 import { businessError } from "@yellow-trip/contract/schemas";
+import { SlidePage } from "../../components/SlidePage";
 import React, { useRef } from "react";
 import { ChevronLeft } from "lucide-react-native";
 import { View, StyleSheet, Share, Platform, Alert } from "react-native";
@@ -43,7 +44,12 @@ import { VideoPager, useVideoQueue } from "./components/VideoPager";
 type ScreenProps = StackScreenProps<Routes, "PostDetail">;
 export default function PostDetail(props: ScreenProps) {
   const queue = useVideoQueue(props.route.params.post);
-  return <Detail key={queue.current.id} {...props} queue={queue} />;
+  const detail = <Detail key={queue.current.id} {...props} queue={queue} />;
+  return props.route.params.transition === "slide" ? (
+    <SlidePage>{detail}</SlidePage>
+  ) : (
+    detail
+  );
 }
 function Detail(
   props: ScreenProps & { queue: ReturnType<typeof useVideoQueue> },
@@ -210,6 +216,7 @@ function Detail(
               openRelated={(item) =>
                 props.navigation.push("PostDetail", {
                   post: item,
+                  transition: "slide",
                   origin: { width: 0, height: 0, x: 0, y: 0 },
                   sourceKey: "related:" + item.id,
                 })

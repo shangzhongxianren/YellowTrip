@@ -26,6 +26,7 @@ export type Routes = {
   Block: { shopId: string; sectionId: string; itemId: string };
   Product: { shopId: string; productId: string };
   PostDetail: {
+    transition?: "slide";
     openComments?: boolean;
     post: Card;
     origin: Frame;

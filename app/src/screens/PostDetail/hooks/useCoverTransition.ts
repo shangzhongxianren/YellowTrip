@@ -21,6 +21,8 @@ export function useCoverTransition(
   paged: boolean,
 ) {
   const { origin } = route.params;
+  // SlidePage owns both directions for recommendations, including video paging.
+  const slide = route.params.transition === "slide";
   const { width, height } = useUI();
   const [viewport, measureViewport] = React.useState(height);
   const aspect = post.cover.width / post.cover.height;
@@ -35,7 +37,7 @@ export function useCoverTransition(
   // Card positions are relative to Home below the inset. Only video draws edge to edge.
   const originOffset = video ? safeTop : 0;
   const [entered, setEntered] = React.useState(
-    !video || reduced || paged || !origin.width || !origin.height,
+    slide || !video || reduced || paged || !origin.width || !origin.height,
   );
   const posterOpacity = useSharedValue(video ? 1 : 0);
   const revealPlayer = React.useCallback(() => {
@@ -43,10 +45,10 @@ export function useCoverTransition(
       posterOpacity.value = withTiming(0, { duration: reduced ? 0 : 90 });
   }, [posterOpacity, reduced]);
   const moving = useSharedValue(
-    !paged && !reduced && origin.width > 0 && origin.height > 0,
+    !slide && !paged && !reduced && origin.width > 0 && origin.height > 0,
   );
   const frame = useSharedValue(origin),
-    progress = useSharedValue(video && paged ? 1 : 0);
+    progress = useSharedValue(slide || (video && paged) ? 1 : 0);
   const exiting = React.useRef(false),
     allow = React.useRef(false);
   const sheet = useAnimatedStyle(() => ({
@@ -97,6 +99,7 @@ export function useCoverTransition(
     };
   });
   React.useEffect(() => {
+    if (slide) return;
     const raf = requestAnimationFrame(() => {
       if (exiting.current) return;
       progress.value = withTiming(
@@ -116,71 +119,79 @@ export function useCoverTransition(
       );
     });
     return () => cancelAnimationFrame(raf);
-  }, [progress, moving, video]);
+  }, [progress, moving, video, slide]);
   React.useEffect(
     () =>
-      navigation.addListener("beforeRemove", (e) => {
-        if (allow.current) return;
-        e.preventDefault();
-        if (exiting.current) return;
-        exiting.current = true;
-        const finish = () => {
-          allow.current = true;
-          navigation.dispatch(e.data.action);
-        };
-        const key = route.params.sourceKey,
-          node =
-            post.id === route.params.post.id ? sourceViews.get(key) : undefined;
-        let started = false;
-        const play = (valid: boolean) => {
-          if (started) return;
-          started = true;
-          posterOpacity.value = 0;
-          moving.value = valid;
-          progress.value = withTiming(
-            0,
-            { duration: valid ? 265 : 150, easing: Easing.out(Easing.quad) },
-            (done) => {
-              if (done) runOnJS(finish)();
-            },
-          );
-        };
-        if (!node || reduced) {
-          play(false);
-          return;
-        }
-        const timeout = setTimeout(() => play(false), 120);
-        measureCard(
-          node,
-          ({ x, y, width: w, height: h }) => {
-            clearTimeout(timeout);
-            if (started) return;
-            if (
-              !w ||
-              !h ||
-              sourceViews.get(key) !== node ||
-              y + h <= 0 ||
-              y >= Dimensions.get("window").height
-            ) {
+      slide
+        ? undefined
+        : navigation.addListener("beforeRemove", (e) => {
+            if (allow.current) return;
+            e.preventDefault();
+            if (exiting.current) return;
+            exiting.current = true;
+            const finish = () => {
+              allow.current = true;
+              navigation.dispatch(e.data.action);
+            };
+            const key = route.params.sourceKey,
+              node =
+                post.id === route.params.post.id
+                  ? sourceViews.get(key)
+                  : undefined;
+            let started = false;
+            const play = (valid: boolean) => {
+              if (started) return;
+              started = true;
+              posterOpacity.value = 0;
+              moving.value = valid;
+              progress.value = withTiming(
+                0,
+                {
+                  duration: valid ? 265 : 150,
+                  easing: Easing.out(Easing.quad),
+                },
+                (done) => {
+                  if (done) runOnJS(finish)();
+                },
+              );
+            };
+            if (!node || reduced) {
               play(false);
               return;
             }
-            frame.value = {
-              x,
-              y,
-              width: w,
-              height: h,
-            };
-            play(true);
-          },
-          () => {
-            clearTimeout(timeout);
-            play(false);
-          },
-        );
-      }),
+            const timeout = setTimeout(() => play(false), 120);
+            measureCard(
+              node,
+              ({ x, y, width: w, height: h }) => {
+                clearTimeout(timeout);
+                if (started) return;
+                if (
+                  !w ||
+                  !h ||
+                  sourceViews.get(key) !== node ||
+                  y + h <= 0 ||
+                  y >= Dimensions.get("window").height
+                ) {
+                  play(false);
+                  return;
+                }
+                frame.value = {
+                  x,
+                  y,
+                  width: w,
+                  height: h,
+                };
+                play(true);
+              },
+              () => {
+                clearTimeout(timeout);
+                play(false);
+              },
+            );
+          }),
     [
       navigation,
+      slide,
       post,
       width,
       reduced,
