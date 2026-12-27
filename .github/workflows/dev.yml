@@ -120,7 +120,8 @@ jobs:
       HAS_REVOPUSH_ACCESS: ${{ secrets.REVOPUSH_ACCESS_KEY != '' }}
       HAS_IOS_SIGNING: ${{ secrets.IOS_P12_BASE64 != '' && secrets.IOS_P12_PASSWORD != '' && secrets.IOS_PROFILE_BASE64 != '' }}
       APP_IDENTIFIER: ${{ vars.APP_IDENTIFIER || 'com.yellowtrip.app' }}
-      EXPO_PUBLIC_APP_ENV: test
+      EXPO_PUBLIC_APP_ENV: ${{ vars.EXPO_PUBLIC_APP_ENV || 'test' }}
+      EXPO_PUBLIC_BUILD_SHA: ${{ github.sha }}
       EXPO_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN || vars.SENTRY_DSN }}
       REVOPUSH_APP: ${{ vars[matrix.target == 'ios' && 'REVOPUSH_IOS_APP' || 'REVOPUSH_ANDROID_APP'] }}
       REVOPUSH_DEPLOYMENT_KEY: ${{ secrets[matrix.target == 'ios' && 'REVOPUSH_IOS_STAGING_KEY' || 'REVOPUSH_ANDROID_STAGING_KEY'] }}
@@ -134,6 +135,10 @@ jobs:
       - uses: pnpm/action-setup@v4
       - name: Configure native SDK
         run: |
+          if [[ "$EXPO_PUBLIC_APP_ENV" != test ]]; then
+            echo "::error::The dev workflow only accepts the test environment."
+            exit 1
+          fi
           if [[ "$PLATFORM" == android ]]; then
             echo "REVOPUSH_ANDROID_KEY=${REVOPUSH_DEPLOYMENT_KEY:?}" >> "$GITHUB_ENV"
           else

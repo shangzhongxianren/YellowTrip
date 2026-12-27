@@ -12,6 +12,7 @@
   "include": [
     "src/api/**/*.ts",
     "src/monitoring/frames.ts",
+    "src/monitoring/environment.ts",
     "src/screens/PostDetail/hooks/videoSource.ts"
   ]
 }

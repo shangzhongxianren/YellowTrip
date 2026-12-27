@@ -9,6 +9,14 @@ async function test() {
     selectVideo,
   } = require("../dist-api/src/screens/PostDetail/hooks/videoSource");
   const { windowStart, tick } = require("../dist-api/src/monitoring/frames");
+  const {
+    monitoringEnvironment,
+  } = require("../dist-api/src/monitoring/environment");
+  assert.equal(monitoringEnvironment("test", false), "test");
+  assert.equal(monitoringEnvironment("production", false), "production");
+  assert.equal(monitoringEnvironment("production", true), undefined);
+  for (const env of [undefined, "", "prod", "staging"])
+    assert.equal(monitoringEnvironment(env, false), undefined);
   const base = "https://media-dev.mewpupu.com/sample";
   for (const tier of ["wifi", "mobile"])
     assert.equal(

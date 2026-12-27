@@ -8,7 +8,7 @@
 
 initial 从挂载到双帧回调估算首次绘制。responseBody 从 React Query 写入数据到主体提交后的双帧回调计时，命中旧数据记作 cachedBody。图片下载另计，视频记录 videoFirstFrame 和从点按开始的 tapToFirstFrame。
 
-页面渲染失败后点击重试，刷新对应查询并重新挂载，不重放写操作。原生崩溃只能采集，无法通过 React 边界恢复。GitHub dev 环境设置 SENTRY_DSN 后由 CI 注入 EXPO_PUBLIC_SENTRY_DSN，未配置时不向外发送。测试包可用 adb logcat -s ReactNativeJS 查看 TripPerf。发布前需核对原生错误和 JS 堆栈，按 APK 与 OTA 版本留存匹配的符号及源码映射。模拟器操作后在仓库根运行 `node app/scripts/frames.cjs Home Video Shop Product`，按当前进程汇总每个窗口，指定页面缺样或任一窗口未达标都以非零状态退出。视频处理见[转码方案](../backend/VIDEO.md)。
+页面渲染失败后点击重试，刷新对应查询并重新挂载，不重放写操作。原生崩溃只能采集，无法通过 React 边界恢复。App 的错误和性能数据进入 [Sentry yellow-trip](https://seasplayoffical.sentry.io/projects/yellow-trip/)，按 environment 筛选。GitHub 环境 dev 使用 test，production 使用 production。两者分别配置 SENTRY_DSN 与 EXPO_PUBLIC_APP_ENV，CI 把公开上报地址映射到 EXPO_PUBLIC_SENTRY_DSN，把 github.sha 映射到 EXPO_PUBLIC_BUILD_SHA 作为 build_commit 标签，便于定位 OTA。dev 发布只接受 test。生产工作流尚未启用。缺少 DSN、环境名无效或调试模式意外指定 production 时禁用上报。不要把管理令牌写入 EXPO_PUBLIC_*。测试包可用 adb logcat -s ReactNativeJS 查看 TripPerf。发布前需核对原生错误和 JS 堆栈，按 APK 与 OTA 版本留存匹配的符号及源码映射。模拟器操作后在仓库根运行 `node app/scripts/frames.cjs Home Video Shop Product`，按当前进程汇总每个窗口，指定页面缺样或任一窗口未达标都以非零状态退出。视频处理见[转码方案](../backend/VIDEO.md)。
 
 ## 移动端 UI 开发规范
 

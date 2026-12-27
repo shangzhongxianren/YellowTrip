@@ -1,6 +1,11 @@
 import * as Sentry from "@sentry/react-native";
-const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
-const test = process.env.EXPO_PUBLIC_APP_ENV === "test" || __DEV__;
+import { monitoringEnvironment } from "./environment";
+const environment = monitoringEnvironment(
+  process.env.EXPO_PUBLIC_APP_ENV,
+  __DEV__,
+);
+const dsn = environment && process.env.EXPO_PUBLIC_SENTRY_DSN?.trim();
+const test = environment === "test" || __DEV__;
 let videoTap: { id: string; start: number } | undefined;
 export function markVideoTap(id: string) {
   videoTap = { id, start: Date.now() };
@@ -15,7 +20,7 @@ let current = "Launch";
 if (dsn)
   Sentry.init({
     dsn,
-    environment: process.env.EXPO_PUBLIC_APP_ENV,
+    environment,
     enableNative: true,
     enableNativeCrashHandling: true,
     enableNativeFramesTracking: true,
@@ -47,6 +52,8 @@ if (dsn)
       return event;
     },
   });
+if (dsn && process.env.EXPO_PUBLIC_BUILD_SHA)
+  Sentry.setTag("build_commit", process.env.EXPO_PUBLIC_BUILD_SHA);
 export const monitored = (App: React.ComponentType<Record<string, unknown>>) =>
   dsn ? Sentry.wrap(App) : App;
 export function focus(page: string) {
