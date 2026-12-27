@@ -7,6 +7,8 @@ import {
 import { usePortal } from "react-native-promise-portal";
 import type { Reply } from "@yellow-trip/contract/schemas";
 import { api } from "../../../api/client";
+import { useAuthStore } from "../../../auth/store";
+import { updateComment, type Threads } from "./commentCache";
 import { Composer } from "../components/Composer";
 import { postKey } from "../../../queries/useReaction";
 
@@ -21,6 +23,10 @@ export function useComments(id: string, uid?: string, enabled = true) {
     queryFn: ({ pageParam }) => api.comments(id, sort, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (p) => p.nextCursor ?? undefined,
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === id && query.queryKey[3] === uid
+        ? previous
+        : undefined,
   });
   const parents = enabled
     ? (roots.data?.pages.flatMap((page) => page.items) ?? [])
@@ -65,19 +71,19 @@ export function useComments(id: string, uid?: string, enabled = true) {
     }
     const last = group[group.length - 1];
     const next = last.data?.nextCursor;
-    if (last.isLoading || last.isError || next || extra.length) {
+    if (last.isLoading || last.isLoadingError || next || extra.length) {
       rows.push({
         kind: "footer",
         id: "more:" + root.id,
-        loading: last.isFetching,
-        error: last.isError,
+        loading: last.isLoading,
+        error: last.isLoadingError,
         more: !!next,
         collapse: extra.length
           ? () => setCursors((old) => ({ ...old, [root.id]: [] }))
           : undefined,
         load: () => {
           if (last.isFetching) return;
-          if (last.isError) {
+          if (last.isLoadingError) {
             void last.refetch();
             return;
           }
@@ -103,10 +109,45 @@ export function useComments(id: string, uid?: string, enabled = true) {
       .catch(() => null);
     if (!result) return;
     const root = result.comment.rootId;
-    if (!root) setSort("latest");
+    const user = useAuthStore.getState().session?.userId;
+    if (!user) return;
+    if (root) {
+      const key = ["replies", id, root, undefined, user];
+      cache.setQueryData<Awaited<ReturnType<typeof api.replies>>>(
+        key,
+        (old) => ({
+          items: [
+            result.comment,
+            ...(old?.items ?? []).filter((row) => row.id !== result.comment.id),
+          ],
+          nextCursor: old?.nextCursor ?? null,
+        }),
+      );
+      updateComment(cache, user, id, null, root, (old) => ({
+        ...old,
+        replyCount: result.rootReplyCount ?? old.replyCount + 1,
+      }));
+    } else {
+      const key = ["comments", id, "latest", user];
+      cache.setQueryData<Threads>(key, (data) => {
+        if (!data) return;
+        const [first, ...rest] = data.pages;
+        if (!first || first.items.some((row) => row.id === result.comment.id))
+          return data;
+        return {
+          ...data,
+          pages: [
+            { ...first, items: [result.comment, ...first.items] },
+            ...rest,
+          ],
+        };
+      });
+      setSort("latest");
+    }
     await Promise.all([
-      cache.invalidateQueries({ queryKey: ["comments", id] }),
-      cache.invalidateQueries({ queryKey: ["replies", id] }),
+      cache.invalidateQueries({
+        queryKey: root ? ["replies", id, root] : ["comments", id],
+      }),
       cache.invalidateQueries({ queryKey: postKey(id) }),
       cache.invalidateQueries({ queryKey: ["person"] }),
       cache.invalidateQueries({ queryKey: ["shop"] }),

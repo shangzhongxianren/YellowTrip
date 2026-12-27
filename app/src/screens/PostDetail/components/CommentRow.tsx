@@ -1,5 +1,6 @@
 import { CommentMedia } from "../../../components/CommentMedia";
-import { guard } from "../../../auth/store";
+import { updateComment } from "../hooks/commentCache";
+import { guard, useAuthStore } from "../../../auth/store";
 import React from "react";
 import { View } from "react-native";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -21,12 +22,20 @@ export function CommentRow({
   const cache = useQueryClient(),
     { c } = useUI();
   const like = useMutation({
-    mutationFn: () => api.likeComment(item.id, !item.viewer.liked),
-    onSuccess: () =>
-      cache.invalidateQueries({
-        queryKey: [item.rootId ? "replies" : "comments", item.postId],
-      }),
+    mutationFn: ({ active }: { active: boolean; uid: string }) =>
+      api.likeComment(item.id, active),
+    onSuccess: ({ active, count }, { uid }) =>
+      updateComment(cache, uid, item.postId, item.rootId, item.id, (old) => ({
+        ...old,
+        likeCount: count,
+        viewer: { ...old.viewer, liked: active },
+      })),
   });
+  const liked = like.isPending ? like.variables.active : item.viewer.liked;
+  const count = Math.max(
+    0,
+    item.likeCount + Number(liked) - Number(item.viewer.liked),
+  );
   return (
     <View
       className="flex-row gap-2 pr-4 pt-1"
@@ -58,12 +67,14 @@ export function CommentRow({
           <IconButton
             icon="heart"
             size="sm"
-            selected={item.viewer.liked}
-            caption={String(item.likeCount)}
+            selected={liked}
+            caption={String(count)}
             accessibilityLabel={"点赞评论" + item.id}
-            loading={like.isPending}
+            disabled={like.isPending}
             onPress={async () => {
-              if (await guard()) like.mutate();
+              if (!(await guard())) return;
+              const uid = useAuthStore.getState().session?.userId;
+              if (uid) like.mutate({ active: !item.viewer.liked, uid });
             }}
           />
         </View>

@@ -228,7 +228,7 @@ export default function PostDetail(
           void query.fetchNextPage();
       }}
       ListFooterComponent={
-        !p ? null : query.isError ? (
+        !p ? null : query.isLoadingError || query.isFetchNextPageError ? (
           <Button
             label="重新加载评论"
             onPress={() =>
@@ -237,7 +237,7 @@ export default function PostDetail(
                 : query.refetch()
             }
           />
-        ) : query.isFetching ? (
+        ) : query.isLoading || query.isFetchingNextPage ? (
           <CommentSkeleton />
         ) : !comments.rows.length ? (
           <ListEnd label="还没有评论，来聊聊你的体验吧" />
