@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   AppState,
+  useWindowDimensions,
   BackHandler,
   ScrollView,
   StyleSheet,
@@ -70,6 +71,8 @@ type Props = {
   clip: Extract<Detail["media"][number], { kind: "video" }>;
   focused: boolean;
   uid?: string;
+  fullscreen: boolean;
+  setFullscreen: (value: boolean) => void;
   visible: boolean;
   setVisible: (visible: boolean) => void;
   share: () => void;
@@ -166,6 +169,8 @@ export function VideoArticle({
   clip,
   focused,
   uid,
+  fullscreen,
+  setFullscreen,
   visible,
   setVisible,
   share,
@@ -186,10 +191,13 @@ export function VideoArticle({
     [foreground, setForeground] = useState(AppState.currentState === "active");
 
   const authOpen = useAuthStore((s) => s.open);
-  const [fullscreen, setFullscreen] = useState(false);
+  const window = useWindowDimensions();
+  const progress = useSharedValue(0);
+  const inPlace = Math.abs(window.width - width) < 1;
+  const pendingComments = React.useRef(false);
   useEffect(() => {
     if (authOpen || !focused) setFullscreen(false);
-  }, [authOpen, focused]);
+  }, [authOpen, focused, setFullscreen]);
   const currentPlayer = React.useRef<typeof player | null>(null);
   React.useLayoutEffect(() => {
     currentPlayer.current = player;
@@ -230,12 +238,19 @@ export function VideoArticle({
       ? Math.max(1, available / fitHeight, width / (available * aspect))
       : 1;
   const endScale = Math.min(1, (available - sheetHeight - top) / fitHeight);
-  const playerStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: ((top - sheetHeight) * amount.value) / 2 },
-      { scale: startScale + (endScale - startScale) * amount.value },
-    ],
-  }));
+  const rotate = aspect > 1 && available > width;
+  const fullScale = rotate ? Math.min(available / width, width / fitHeight) : 1;
+  const playerStyle = useAnimatedStyle(() => {
+    const t = inPlace && fullscreen ? progress.value : 0;
+    const scale = startScale + (endScale - startScale) * amount.value;
+    return {
+      transform: [
+        { translateY: ((top - sheetHeight) * amount.value) / 2 },
+        { rotate: (rotate ? t * 90 : 0) + "deg" },
+        { scale: scale + (fullScale - scale) * t },
+      ],
+    };
+  });
   const viewport = useAnimatedStyle(() => ({
     height: available - sheetHeight * amount.value,
   }));
@@ -288,9 +303,12 @@ export function VideoArticle({
       <Animated.View style={[viewport, { overflow: "hidden" }]}>
         <Animated.View
           pointerEvents="none"
-          style={[{ height: available, width }, playerStyle]}
+          style={[
+            { height: fitHeight, width, top: (available - fitHeight) / 2 },
+            playerStyle,
+          ]}
         >
-          {!fullscreen && (
+          {(inPlace || !fullscreen) && (
             <VideoView
               player={player}
               onFirstFrameRender={() => {
@@ -306,32 +324,34 @@ export function VideoArticle({
             />
           )}
         </Animated.View>
-        <Pressable
-          accessibilityLabel={paused ? "播放视频" : "暂停视频"}
-          style={[StyleSheet.absoluteFill, styles.center]}
-          onPress={() => pause(!paused)}
-        >
-          {status === "error" ? (
-            <Button
-              label="重试播放"
-              onPress={() => {
-                pause(false);
-                void player
-                  .replaceAsync(clip.url)
-                  .then(() => {
-                    if (currentPlayer.current === player) player.play();
-                  })
-                  .catch(() => pause(true));
-              }}
-            />
-          ) : status === "loading" ? (
-            <ActivityIndicator color={yellow} />
-          ) : paused ? (
-            <View style={styles.play}>
-              <Play fill="white" color="white" size={32} />
-            </View>
-          ) : null}
-        </Pressable>
+        {!fullscreen && (
+          <Pressable
+            accessibilityLabel={paused ? "播放视频" : "暂停视频"}
+            style={[StyleSheet.absoluteFill, styles.center]}
+            onPress={() => pause(!paused)}
+          >
+            {status === "error" ? (
+              <Button
+                label="重试播放"
+                onPress={() => {
+                  pause(false);
+                  void player
+                    .replaceAsync(clip.url)
+                    .then(() => {
+                      if (currentPlayer.current === player) player.play();
+                    })
+                    .catch(() => pause(true));
+                }}
+              />
+            ) : status === "loading" ? (
+              <ActivityIndicator color={yellow} />
+            ) : paused ? (
+              <View style={styles.play}>
+                <Play fill="white" color="white" size={32} />
+              </View>
+            ) : null}
+          </Pressable>
+        )}
       </Animated.View>
       {fullscreen && (
         <FullscreenVideo
@@ -340,7 +360,15 @@ export function VideoArticle({
           post={post}
           pause={pause}
           paused={paused}
-          exit={() => setFullscreen(false)}
+          progress={progress}
+          inPlace={inPlace}
+          exit={() => {
+            setFullscreen(false);
+            if (pendingComments.current) {
+              pendingComments.current = false;
+              open();
+            }
+          }}
           follow={
             uid !== author.id && (
               <Tap
@@ -363,7 +391,7 @@ export function VideoArticle({
           share={
             <Action horizontal label="转发" icon="share" onPress={share} />
           }
-          actions={
+          actions={(close) => (
             <>
               <Action
                 horizontal
@@ -379,8 +407,8 @@ export function VideoArticle({
                 icon="comment"
                 count={post.commentCount}
                 onPress={() => {
-                  setFullscreen(false);
-                  open();
+                  pendingComments.current = true;
+                  close();
                 }}
               />
               <Action
@@ -392,7 +420,7 @@ export function VideoArticle({
                 onPress={save}
               />
             </>
-          }
+          )}
         />
       )}
       {!visible && !fullscreen && (
@@ -421,7 +449,11 @@ export function VideoArticle({
               styles.round,
               { position: "absolute", right: 12, top: top + 8 },
             ]}
-            onPress={() => setFullscreen(true)}
+            onPress={() => {
+              progress.value = 0;
+              pendingComments.current = false;
+              setFullscreen(true);
+            }}
             accessibilityLabel="全屏播放"
           >
             <Maximize2 size={21} strokeWidth={1.85} color="white" />

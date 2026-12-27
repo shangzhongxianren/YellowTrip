@@ -50,7 +50,13 @@ const client = new QueryClient({
 });
 if (Platform.OS !== "web")
   void SplashScreen.preventAutoHideAsync().catch(() => {});
-function Shell() {
+function Shell({
+  video,
+  setVideo,
+}: {
+  video: boolean;
+  setVideo: (video: boolean) => void;
+}) {
   const { width, c, dark } = useUI();
   const [launched, setLaunched] = useState(false),
     [ready, setReady] = useState(false);
@@ -71,7 +77,7 @@ function Shell() {
       return downloadStatus(Number(percent), 100);
   });
   const nav = useNavigationContainerRef<Routes>();
-  const [video, setVideo] = useState(false);
+
   const [navigationReady, setNavigationReady] = useState(false);
   useEffect(() => {
     if (!navigationReady) return;
@@ -91,6 +97,7 @@ function Shell() {
       }}
     >
       <StatusBar
+        hidden={video && !auth}
         translucent
         backgroundColor="transparent"
         barStyle={dark || (video && !auth) ? "light-content" : "dark-content"}
@@ -219,6 +226,8 @@ function Shell() {
   );
 }
 export default function Root() {
+  const [video, setVideo] = useState(false);
+  const auth = useAuthStore((s) => s.open);
   const { c } = useUI();
   return (
     <GestureHandlerRootView
@@ -235,8 +244,8 @@ export default function Root() {
         >
           <QueryClientProvider client={client}>
             <PortalProvider>
-              <VideoWindowHost>
-                <Shell />
+              <VideoWindowHost hideStatus={video && !auth}>
+                <Shell video={video} setVideo={setVideo} />
               </VideoWindowHost>
               <PreviewAdmin />
             </PortalProvider>

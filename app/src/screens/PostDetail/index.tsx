@@ -92,6 +92,7 @@ export default function PostDetail(
       clearTimeout(timer);
     };
   }, [id, focused, p?.viewId]);
+  const [fullscreen, setFullscreen] = React.useState(false);
   const [drawerVisible, setDrawerVisible] = React.useState(false);
   const [opened, setOpened] = React.useState(false);
   const comments = useComments(id, uid, opened || !(p?.video ?? post.video)),
@@ -289,6 +290,8 @@ export default function PostDetail(
                     clip={clip}
                     focused={focused}
                     uid={uid}
+                    fullscreen={fullscreen}
+                    setFullscreen={setFullscreen}
                     visible={drawerVisible}
                     setVisible={setDrawerVisible}
                     share={share}
@@ -322,7 +325,7 @@ export default function PostDetail(
               }
             </PrepareVideo>
           </Animated.View>
-          {!drawerVisible && (
+          {!drawerVisible && !fullscreen && (
             <Tap
               accessibilityLabel="返回"
               onPress={back}

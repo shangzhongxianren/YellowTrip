@@ -2,7 +2,15 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { VideoWindow } from "../../../components/VideoWindow";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  withTiming,
+  useAnimatedStyle,
+  Easing,
+  runOnJS,
+  type SharedValue,
+} from "react-native-reanimated";
 import { VideoView, type VideoPlayer } from "expo-video";
 import {
   ChevronLeft,
@@ -26,7 +34,10 @@ type Props = {
   paused: boolean;
   pause: (value: boolean) => void;
   exit: () => void;
-  actions?: React.ReactNode;
+  progress: SharedValue<number>;
+  inPlace?: boolean;
+  origin?: { x: number; y: number; width: number; height: number };
+  actions?: (close: () => void) => React.ReactNode;
   follow?: React.ReactNode;
   share?: React.ReactNode;
   muted?: boolean;
@@ -39,7 +50,10 @@ export function FullscreenVideo({
   post,
   paused,
   pause,
-  exit,
+  exit: finish,
+  progress,
+  inPlace,
+  origin,
   actions,
   follow,
   share,
@@ -56,6 +70,51 @@ export function FullscreenVideo({
   const height = rotate ? bounds.width : bounds.height;
   const mediaWidth = Math.min(width, height * aspect);
   const mediaHeight = mediaWidth / aspect;
+  const closing = useRef(false);
+  useEffect(() => {
+    if (!closing.current)
+      progress.value = withTiming(1, {
+        duration: 340,
+        easing: Easing.inOut(Easing.cubic),
+      });
+  }, [progress]);
+  const exit = () => {
+    if (closing.current) return;
+    closing.current = true;
+    progress.value = withTiming(
+      0,
+      { duration: 290, easing: Easing.inOut(Easing.cubic) },
+      (done) => {
+        if (done) runOnJS(finish)();
+      },
+    );
+  };
+  const backdrop = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const controls = useAnimatedStyle(() => ({
+    opacity: Math.max(0, (progress.value - 0.62) / 0.38),
+  }));
+  const media = useAnimatedStyle(() => {
+    const remaining = 1 - progress.value;
+    const scale = origin
+      ? Math.min(origin.width / mediaWidth, origin.height / mediaHeight)
+      : 0.7;
+    return {
+      transform: [
+        {
+          translateX: origin
+            ? (origin.x + (origin.width - bounds.width) / 2) * remaining
+            : 0,
+        },
+        {
+          translateY: origin
+            ? (origin.y + (origin.height - bounds.height) / 2) * remaining
+            : 0,
+        },
+        { rotate: (rotate ? 90 * progress.value : 0) + "deg" },
+        { scale: 1 + (scale - 1) * remaining },
+      ],
+    };
+  });
   const insets = useSafeAreaInsets();
   const gutter = Math.max(
     16,
@@ -102,28 +161,47 @@ export function FullscreenVideo({
             );
         }}
       >
+        {!inPlace && (
+          <>
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                { backgroundColor: "#060608" },
+                backdrop,
+              ]}
+            />
+            <Animated.View
+              style={[
+                {
+                  position: "absolute",
+                  width: mediaWidth,
+                  height: mediaHeight,
+                },
+                media,
+              ]}
+            >
+              <VideoView
+                player={player}
+                nativeControls={false}
+                surfaceType="textureView"
+                contentFit="contain"
+                style={{ width: "100%", height: "100%" }}
+              />
+            </Animated.View>
+          </>
+        )}
         {/* The player fills the entire window. Insets belong only to the controls. */}
-        <View
+        <Animated.View
           testID="fullscreen-video"
-          style={{
-            width,
-            height,
-            transform: [{ rotate: rotate ? "90deg" : "0deg" }],
-          }}
+          style={[
+            controls,
+            {
+              width,
+              height,
+              transform: [{ rotate: rotate ? "90deg" : "0deg" }],
+            },
+          ]}
         >
-          <VideoView
-            player={player}
-            nativeControls={false}
-            surfaceType="textureView"
-            contentFit="contain"
-            style={{
-              position: "absolute",
-              width: mediaWidth,
-              height: mediaHeight,
-              left: (width - mediaWidth) / 2,
-              top: (height - mediaHeight) / 2,
-            }}
-          />
           <Pressable
             accessibilityLabel={shown ? "隐藏全屏控件" : "显示全屏控件"}
             style={StyleSheet.absoluteFill}
@@ -246,7 +324,7 @@ export function FullscreenVideo({
                       />
                     </View>
                     <View style={styles.row}>
-                      {actions}
+                      {actions?.(exit)}
                       <View style={{ flex: 1 }} />
                       <Tap
                         accessibilityLabel="播放倍速"
@@ -339,7 +417,7 @@ export function FullscreenVideo({
               </View>
             </Animated.View>
           )}
-        </View>
+        </Animated.View>
       </View>
     </VideoWindow>
   );
@@ -347,7 +425,7 @@ export function FullscreenVideo({
 const styles = StyleSheet.create({
   root: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#060608",
+
     alignItems: "center",
     justifyContent: "center",
   },

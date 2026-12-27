@@ -19,7 +19,10 @@ import { Screen, ScreenContainer } from "react-native-screens";
 // instead, outside the phone-width shell and any scroll clipping.
 const Host = createContext<((node: React.ReactNode) => void) | null>(null);
 
-export function VideoWindowHost({ children }: React.PropsWithChildren) {
+export function VideoWindowHost({
+  children,
+  hideStatus,
+}: React.PropsWithChildren<{ hideStatus: boolean }>) {
   const [layer, setLayer] = useState<React.ReactNode>(null);
   if (Platform.OS !== "android") return <>{children}</>;
   return (
@@ -30,7 +33,7 @@ export function VideoWindowHost({ children }: React.PropsWithChildren) {
           activityState={2}
           style={StyleSheet.absoluteFill}
           navigationBarHidden={!!layer}
-          statusBarHidden={!!layer}
+          statusBarHidden={hideStatus || !!layer}
         >
           <View
             style={{ flex: 1 }}
@@ -66,6 +69,7 @@ export function VideoWindow({
   if (host) return null;
   return (
     <Modal
+      transparent
       visible
       animationType="none"
       supportedOrientations={["portrait", "landscape"]}

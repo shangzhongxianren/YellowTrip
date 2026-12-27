@@ -1,3 +1,4 @@
+import { useSharedValue } from "react-native-reanimated";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useClip } from "../hooks/useClip";
@@ -42,7 +43,15 @@ export function InlineVideo({
   });
   const dimensions = videoTrack?.size;
   const [paused, pause] = useState(false);
-  const [full, setFull] = useState(false);
+  const progress = useSharedValue(0);
+  const source = useRef<View>(null);
+  const [origin, setOrigin] = useState<{
+    width: number;
+    height: number;
+    x: number;
+    y: number;
+  }>();
+  const full = !!origin;
   const [shown, setShown] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const active = videos.active === id;
@@ -64,6 +73,8 @@ export function InlineVideo({
   }
   return (
     <View
+      ref={source}
+      collapsable={false}
       onLayout={(event) => measure(id, event)}
       style={{
         width: "100%",
@@ -88,7 +99,9 @@ export function InlineVideo({
           post={post}
           paused={paused}
           pause={pause}
-          exit={() => setFull(false)}
+          progress={progress}
+          origin={origin}
+          exit={() => setOrigin(undefined)}
           muted={muted}
           toggleMute={() => setMuted(!muted)}
         />
@@ -162,7 +175,11 @@ export function InlineVideo({
               style={styles.button}
               onPress={() => {
                 pause(false);
-                setFull(true);
+                source.current?.measureInWindow((x, y, width, height) => {
+                  if (!width || !height) return;
+                  progress.value = 0;
+                  setOrigin({ x, y, width, height });
+                });
               }}
             >
               <Svg
