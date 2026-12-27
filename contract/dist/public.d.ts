@@ -1731,6 +1731,7 @@ export interface operations {
                                     mediaCount: number;
                                     /** Format: uri */
                                     videoUrl?: string;
+                                    durationMs?: number;
                                 };
                                 channelId?: string;
                                 id: string;
@@ -1908,6 +1909,7 @@ export interface operations {
                                     mediaCount: number;
                                     /** Format: uri */
                                     videoUrl?: string;
+                                    durationMs?: number;
                                 };
                                 channelId?: string;
                                 id: string;
@@ -1992,6 +1994,7 @@ export interface operations {
                                 mediaCount: number;
                                 /** Format: uri */
                                 videoUrl?: string;
+                                durationMs?: number;
                             };
                             channelId?: string;
                             id: string;
@@ -4073,6 +4076,7 @@ export interface operations {
                                 mediaCount: number;
                                 /** Format: uri */
                                 videoUrl?: string;
+                                durationMs?: number;
                             };
                             channelId?: string;
                             id: string;
@@ -4158,6 +4162,7 @@ export interface operations {
                                     mediaCount: number;
                                     /** Format: uri */
                                     videoUrl?: string;
+                                    durationMs?: number;
                                 };
                                 channelId?: string;
                                 id: string;
@@ -4270,6 +4275,7 @@ export interface operations {
                             mediaCount: number;
                             /** Format: uri */
                             videoUrl?: string;
+                            durationMs?: number;
                         };
                         channelId?: string;
                         id: string;
@@ -4312,6 +4318,7 @@ export interface operations {
                                 mediaCount: number;
                                 /** Format: uri */
                                 videoUrl?: string;
+                                durationMs?: number;
                             };
                             channelId?: string;
                             id: string;
@@ -4898,6 +4905,7 @@ export interface operations {
                                 mediaCount: number;
                                 /** Format: uri */
                                 videoUrl?: string;
+                                durationMs?: number;
                             };
                             channelId?: string;
                             id: string;

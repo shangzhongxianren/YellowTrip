@@ -105,6 +105,7 @@ export const PostCard = z.object({
       intro: z.string().max(512),
       mediaCount: Count,
       videoUrl: url.optional(),
+      durationMs: Count.positive().optional(),
     })
     .optional(),
   channelId: Id.optional(),

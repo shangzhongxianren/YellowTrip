@@ -177,6 +177,7 @@ export declare const PostCard: z.ZodObject<{
         intro: z.ZodString;
         mediaCount: z.ZodNumber;
         videoUrl: z.ZodOptional<z.ZodURL>;
+        durationMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strip>>;
     channelId: z.ZodOptional<z.ZodString>;
     id: z.ZodString;
@@ -241,6 +242,7 @@ export declare const PostDetail: z.ZodObject<{
         intro: z.ZodString;
         mediaCount: z.ZodNumber;
         videoUrl: z.ZodOptional<z.ZodURL>;
+        durationMs: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strip>>;
     channelId: z.ZodOptional<z.ZodString>;
     id: z.ZodString;
@@ -272,6 +274,7 @@ export declare const PostDetail: z.ZodObject<{
             intro: z.ZodString;
             mediaCount: z.ZodNumber;
             videoUrl: z.ZodOptional<z.ZodURL>;
+            durationMs: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strip>>;
         channelId: z.ZodOptional<z.ZodString>;
         id: z.ZodString;
@@ -410,6 +413,7 @@ export declare const Feed: z.ZodObject<{
             intro: z.ZodString;
             mediaCount: z.ZodNumber;
             videoUrl: z.ZodOptional<z.ZodURL>;
+            durationMs: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strip>>;
         channelId: z.ZodOptional<z.ZodString>;
         id: z.ZodString;
@@ -590,6 +594,7 @@ export declare const Search: z.ZodObject<{
                 intro: z.ZodString;
                 mediaCount: z.ZodNumber;
                 videoUrl: z.ZodOptional<z.ZodURL>;
+                durationMs: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strip>>;
             channelId: z.ZodOptional<z.ZodString>;
             id: z.ZodString;
@@ -1154,6 +1159,7 @@ export declare const ActivityEntry: z.ZodObject<{
             intro: z.ZodString;
             mediaCount: z.ZodNumber;
             videoUrl: z.ZodOptional<z.ZodURL>;
+            durationMs: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strip>>;
         channelId: z.ZodOptional<z.ZodString>;
         id: z.ZodString;
@@ -1231,6 +1237,7 @@ export declare const PersonPage: z.ZodObject<{
                 intro: z.ZodString;
                 mediaCount: z.ZodNumber;
                 videoUrl: z.ZodOptional<z.ZodURL>;
+                durationMs: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strip>>;
             channelId: z.ZodOptional<z.ZodString>;
             id: z.ZodString;
@@ -1331,6 +1338,7 @@ export declare const StorePage: z.ZodObject<{
                 intro: z.ZodString;
                 mediaCount: z.ZodNumber;
                 videoUrl: z.ZodOptional<z.ZodURL>;
+                durationMs: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strip>>;
             channelId: z.ZodOptional<z.ZodString>;
             id: z.ZodString;
@@ -1407,6 +1415,7 @@ export declare const StorePage: z.ZodObject<{
             intro: z.ZodString;
             mediaCount: z.ZodNumber;
             videoUrl: z.ZodOptional<z.ZodURL>;
+            durationMs: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strip>>;
         channelId: z.ZodOptional<z.ZodString>;
         id: z.ZodString;

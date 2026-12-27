@@ -207,6 +207,7 @@ function media(a: Row) {
   };
 }
 export function card(a: Row) {
+  const clip = a.video && a.blocks.find((block) => block.type === "video");
   const firstText = a.blocks.findIndex((b) => b.type === "text");
   const intro =
     firstText < 0
@@ -216,9 +217,7 @@ export function card(a: Row) {
     video: a.video,
     preview: {
       intro,
-      ...(a.video
-        ? { videoUrl: a.blocks.find((b) => b.type === "video")?.value }
-        : {}),
+      ...(clip ? { videoUrl: clip.value, durationMs: clip.durationMs } : {}),
       mediaCount:
         firstText > 0
           ? firstText

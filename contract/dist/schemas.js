@@ -108,6 +108,7 @@ exports.PostCard = zod_1.z.object({
         intro: zod_1.z.string().max(512),
         mediaCount: Count,
         videoUrl: url.optional(),
+        durationMs: Count.positive().optional(),
     })
         .optional(),
     channelId: exports.Id.optional(),

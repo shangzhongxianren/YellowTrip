@@ -208,6 +208,8 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.deepEqual(shortFilm.cover, shortFilm.media[0].poster);
   assert.equal(shortFilm.cover.width / shortFilm.cover.height, 16 / 9);
   assert.equal(shortFilm.preview.videoUrl, shortFilm.media[0].url);
+  assert.equal(shortFilm.preview.durationMs, 24000);
+  assert.equal(preview.preview.durationMs, undefined);
   assert.equal(preview.preview.videoUrl, undefined);
   assert.equal(shortFilm.media[0].kind, "video");
   assert.equal(shortFilm.merchant.id, "coffee");

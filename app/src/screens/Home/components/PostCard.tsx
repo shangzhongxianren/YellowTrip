@@ -1,7 +1,7 @@
 import { useTripNav } from "../../../navigation";
 import { guard } from "../../../auth/store";
 import React from "react";
-import { Play } from "lucide-react-native";
+import { clock } from "../../../videoTime";
 import { api } from "../../../api/client";
 import { useFocusEffect } from "@react-navigation/native";
 import { View, Dimensions, AppState } from "react-native";
@@ -109,13 +109,19 @@ function PostCard({
           }}
         >
           <Photo uri={p.cover.url} />
-          {p.video && (
+          {p.video && p.preview?.durationMs != null && (
             <View
               pointerEvents="none"
-              className="absolute top-2 right-2 rounded-full p-1.5"
+              className="absolute top-2 right-2 rounded-md px-1.5 py-0.5"
               style={{ backgroundColor: "#0008" }}
             >
-              <Play size={13} fill="white" color="white" />
+              <Label
+                size={11}
+                color="#fff"
+                style={{ fontWeight: "600", fontVariant: ["tabular-nums"] }}
+              >
+                {clock(p.preview.durationMs / 1000)}
+              </Label>
             </View>
           )}
           {p.placeName && (
