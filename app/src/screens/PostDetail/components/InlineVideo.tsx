@@ -26,10 +26,12 @@ function clock(seconds: number) {
 }
 
 export function Timeline({
+  compact = false,
   player,
   hold,
   reset,
 }: {
+  compact?: boolean;
   player: VideoPlayer;
   hold: () => void;
   reset: () => void;
@@ -89,9 +91,11 @@ export function Timeline({
       scheduleOnRN(setTime, seconds);
     }
   }
-  const pan = Gesture.Pan()
-    .activeOffsetX([-3, 3])
-    .failOffsetY([-8, 8])
+  const pan = (
+    compact
+      ? Gesture.Pan().minDistance(0)
+      : Gesture.Pan().activeOffsetX([-3, 3]).failOffsetY([-8, 8])
+  )
     .onBegin((e) => {
       emphasis.value = withTiming(1, { duration: 100 });
       scheduleOnRN(start);
@@ -112,32 +116,46 @@ export function Timeline({
         scheduleOnRN(finish, progress.value);
       }
     });
-  const track = useAnimatedStyle(() => ({ height: 3 + 4 * emphasis.value }));
+  const track = useAnimatedStyle(() => ({
+    height: (compact ? 2 : 3) + 4 * emphasis.value,
+  }));
   const fill = useAnimatedStyle(() => ({
     width: width.value * progress.value,
   }));
   const thumb = useAnimatedStyle(() => ({
     transform: [
       { translateX: width.value * progress.value },
-      { scale: 0.55 + 0.45 * emphasis.value },
+      { scale: compact ? emphasis.value : 0.55 + 0.45 * emphasis.value },
     ],
   }));
   const bubble = useAnimatedStyle(() => ({
     opacity: emphasis.value,
     transform: [
-      { translateX: width.value * progress.value },
+      {
+        translateX: compact
+          ? Math.min(
+              width.value - 14,
+              Math.max(14, width.value * progress.value),
+            )
+          : width.value * progress.value,
+      },
       { translateY: 6 * (1 - emphasis.value) },
     ],
   }));
   const elapsed = useAnimatedStyle(() => ({ opacity: 1 - emphasis.value }));
   return (
     <View style={styles.timeline}>
-      <Animated.View style={elapsed}>
-        <Label size={11} color="white" style={styles.time}>
-          {clock(time)}
-        </Label>
-      </Animated.View>
-      <GestureDetector gesture={Gesture.Race(pan, tap)} touchAction="pan-y">
+      {!compact && (
+        <Animated.View style={elapsed}>
+          <Label size={11} color="white" style={styles.time}>
+            {clock(time)}
+          </Label>
+        </Animated.View>
+      )}
+      <GestureDetector
+        gesture={compact ? pan : Gesture.Race(pan, tap)}
+        touchAction="pan-y"
+      >
         <View
           accessibilityRole="adjustable"
           accessibilityLabel="播放进度"
@@ -171,9 +189,11 @@ export function Timeline({
           </Animated.View>
         </View>
       </GestureDetector>
-      <Label size={11} color="#FFFFFFDD" style={styles.time}>
-        {clock(duration)}
-      </Label>
+      {!compact && (
+        <Label size={11} color="#FFFFFFDD" style={styles.time}>
+          {clock(duration)}
+        </Label>
+      )}
     </View>
   );
 }

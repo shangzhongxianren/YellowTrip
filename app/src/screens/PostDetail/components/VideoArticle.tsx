@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   AppState,
   BackHandler,
   ScrollView,
@@ -21,7 +22,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import {
-  ChevronLeft,
+  Maximize,
   ChevronRight,
   Heart,
   MapPin,
@@ -32,14 +33,12 @@ import {
   Star,
   Play,
   X,
-  Volume2,
-  VolumeX,
 } from "lucide-react-native";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import type { Detail } from "@yellow-trip/contract/schemas";
 import { useTripNav } from "../../../navigation";
 import { useAuthStore } from "../../../auth/store";
-import { useTrip } from "../../../store";
+
 import { useUI } from "../../../hooks/useUI";
 import { Label, Portrait, Tap, Button, yellow } from "../../../components";
 import { Timeline } from "./InlineVideo";
@@ -60,7 +59,7 @@ export function PrepareVideo({
     (p) => {
       p.timeUpdateEventInterval = 0.25;
       p.loop = true;
-      p.muted = useTrip.getState().videoMuted;
+      p.muted = false;
     },
     !!url,
   );
@@ -74,7 +73,8 @@ type Props = {
   clip: Extract<Detail["media"][number], { kind: "video" }>;
   focused: boolean;
   uid?: string;
-  back: () => void;
+  visible: boolean;
+  setVisible: (visible: boolean) => void;
   share: () => void;
   follow: () => void;
   like: () => void;
@@ -94,7 +94,7 @@ function Action({
 }: {
   label: string;
   icon: typeof Heart;
-  count: number;
+  count?: number;
   active?: string;
   onPress: () => void;
 }) {
@@ -106,7 +106,12 @@ function Action({
       onPress={onPress}
       style={styles.action}
     >
-      <Symbol size={31} strokeWidth={1.8} color={color} fill={color} />
+      <Symbol
+        size={31}
+        strokeWidth={1.8}
+        color={color}
+        fill={Symbol === Share2 ? "none" : color}
+      />
       <Label bold size={12} color="white" style={styles.shadow}>
         {count || (label === "查看评论" ? "评论" : label)}
       </Label>
@@ -122,7 +127,8 @@ export function VideoArticle({
   clip,
   focused,
   uid,
-  back,
+  visible,
+  setVisible,
   share,
   follow,
   like,
@@ -138,12 +144,21 @@ export function VideoArticle({
     nav = useTripNav();
   const [paused, pause] = useState(false),
     [expanded, expand] = useState(false),
-    [visible, setVisible] = useState(false),
     [foreground, setForeground] = useState(AppState.currentState === "active");
 
   const authOpen = useAuthStore((s) => s.open);
-  const muted = useTrip((s) => s.videoMuted),
-    setMuted = useTrip((s) => s.setVideoMuted);
+  const view = React.useRef<VideoView>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  async function enterFullscreen() {
+    if (!view.current || fullscreen) return;
+    setFullscreen(true);
+    try {
+      await view.current.enterFullscreen();
+    } catch {
+      setFullscreen(false);
+      if (currentPlayer.current === player) Alert.alert("暂时无法全屏播放");
+    }
+  }
   const currentPlayer = React.useRef<typeof player | null>(null);
   React.useLayoutEffect(() => {
     currentPlayer.current = player;
@@ -164,12 +179,11 @@ export function VideoArticle({
     return () => sub.remove();
   }, []);
   useEffect(() => {
-    player.muted = muted;
-  }, [player, muted]);
-  useEffect(() => {
+    // Android opens a separate activity that manages its own background state.
+    if (fullscreen) return;
     if (focused && foreground && !paused && !authOpen) player.play();
     else player.pause();
-  }, [player, focused, foreground, paused, authOpen]);
+  }, [player, focused, foreground, paused, authOpen, fullscreen]);
   const amount = useSharedValue(0);
   const sheetHeight = Math.round(available * 0.62);
   // Keep the native video surface at a constant size during the sheet gesture.
@@ -208,7 +222,7 @@ export function VideoArticle({
     amount.value = withTiming(0, { duration: 210 }, (done) => {
       if (done) runOnJS(setVisible)(false);
     });
-  }, [amount]);
+  }, [amount, setVisible]);
   useEffect(() => {
     if (!focused || !visible) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -248,6 +262,16 @@ export function VideoArticle({
           style={[{ height: available, width }, playerStyle]}
         >
           <VideoView
+            ref={view}
+            fullscreenOptions={{
+              enable: true,
+              orientation: aspect > 1 ? "landscape" : "portrait",
+            }}
+            onFullscreenExit={() => {
+              if (currentPlayer.current !== player) return;
+              pause(!player.playing);
+              setFullscreen(false);
+            }}
             player={player}
             onFirstFrameRender={() => {
               if (currentPlayer.current !== player) return;
@@ -309,40 +333,22 @@ export function VideoArticle({
               <Rect width="100%" height="100%" fill="url(#shade)" />
             </Svg>
           </View>
-          <View
-            className="absolute left-3 right-3 flex-row gap-2"
-            style={{ top: top + 8 }}
-            pointerEvents="box-none"
+          <Tap
+            style={[
+              styles.round,
+              { position: "absolute", right: 12, top: top + 8 },
+            ]}
+            onPress={enterFullscreen}
+            accessibilityLabel="全屏播放"
           >
-            <Tap style={styles.round} onPress={back} accessibilityLabel="返回">
-              <ChevronLeft color="white" />
-            </Tap>
-            <View pointerEvents="none" className="flex-1" />
-            <Tap
-              style={styles.round}
-              accessibilityLabel={muted ? "解除静音" : "静音"}
-              onPress={() => setMuted(!muted)}
-            >
-              {muted ? (
-                <VolumeX size={19} color="white" />
-              ) : (
-                <Volume2 size={19} color="white" />
-              )}
-            </Tap>
-            <Tap
-              style={styles.round}
-              onPress={share}
-              accessibilityLabel="分享文章"
-            >
-              <Share2 size={19} color="white" />
-            </Tap>
-          </View>
+            <Maximize size={20} color="white" />
+          </Tap>
           <View
             style={{
               position: "absolute",
-              bottom: bottom + 60,
+              bottom: bottom + 40,
               right: 8,
-              gap: 16,
+              gap: 13,
               alignItems: "center",
             }}
           >
@@ -396,13 +402,14 @@ export function VideoArticle({
               icon={Star}
               onPress={save}
             />
+            <Action label="转发" icon={Share2} onPress={share} />
           </View>
           <View
             style={{
               position: "absolute",
               left: 16,
               right: 74,
-              bottom: bottom + 65,
+              bottom: bottom + 44,
               gap: 8,
             }}
           >
@@ -467,22 +474,11 @@ export function VideoArticle({
               position: "absolute",
               left: 15,
               right: 15,
-              bottom: bottom + 8,
+              bottom,
               height: 44,
             }}
           >
-            {paused ? (
-              <Timeline player={player} hold={noop} reset={noop} />
-            ) : (
-              <Tap
-                accessibilityLabel="打开评论"
-                onPress={open}
-                style={styles.prompt}
-              >
-                <Label color="#FFFFFFBA">说点什么…</Label>
-                <MessageCircle color="white" size={17} />
-              </Tap>
-            )}
+            <Timeline compact player={player} hold={noop} reset={noop} />
           </View>
         </>
       )}
@@ -551,6 +547,14 @@ export function VideoArticle({
 }
 const styles = StyleSheet.create({
   center: { alignItems: "center", justifyContent: "center" },
+  prompt: {
+    height: 43,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   shadow: {
     textShadowColor: "#0009",
     textShadowRadius: 5,
@@ -599,14 +603,5 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
     overflow: "hidden",
-  },
-  prompt: {
-    height: 43,
-    backgroundColor: "#FFFFFF20",
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
   },
 });

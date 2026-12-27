@@ -1,6 +1,7 @@
 import { useBodyPaint } from "../../monitoring/Page";
 import { businessError } from "@yellow-trip/contract/schemas";
 import React, { useRef } from "react";
+import { ChevronLeft } from "lucide-react-native";
 import { View, StyleSheet, Share, Platform, Alert } from "react-native";
 import { usePosition } from "../../location";
 import { useIsFocused } from "@react-navigation/native";
@@ -91,6 +92,7 @@ export default function PostDetail(
       clearTimeout(timer);
     };
   }, [id, focused, p?.viewId]);
+  const [drawerVisible, setDrawerVisible] = React.useState(false);
   const [opened, setOpened] = React.useState(false);
   const comments = useComments(id, uid, opened || !(p?.video ?? post.video)),
     list = useRef<LegendListRef>(null);
@@ -287,7 +289,8 @@ export default function PostDetail(
                     clip={clip}
                     focused={focused}
                     uid={uid}
-                    back={back}
+                    visible={drawerVisible}
+                    setVisible={setDrawerVisible}
                     share={share}
                     follow={async () => {
                       if (!follow.isPending && (await guard())) follow.mutate();
@@ -308,14 +311,6 @@ export default function PostDetail(
                   </VideoArticle>
                 ) : (
                   <View className="flex-1 items-center justify-center">
-                    <Tap
-                      className="absolute left-3 p-2"
-                      style={{ top: insets.top + 12 }}
-                      accessibilityLabel="返回"
-                      onPress={back}
-                    >
-                      <Icon name="back" color="white" />
-                    </Tap>
                     {detail.isError || (p && !clip) ? (
                       <Button
                         label="重新加载视频"
@@ -327,6 +322,25 @@ export default function PostDetail(
               }
             </PrepareVideo>
           </Animated.View>
+          {!drawerVisible && (
+            <Tap
+              accessibilityLabel="返回"
+              onPress={back}
+              style={{
+                position: "absolute",
+                left: 12,
+                top: insets.top + 8,
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                backgroundColor: "#0005",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <ChevronLeft color="white" size={24} />
+            </Tap>
+          )}
         </Animated.View>
         {transitionCover}
       </View>
