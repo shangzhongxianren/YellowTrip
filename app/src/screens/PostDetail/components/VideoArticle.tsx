@@ -251,6 +251,9 @@ export function VideoArticle({
       ],
     };
   });
+  const portraitControls = useAnimatedStyle(() => ({
+    opacity: fullscreen ? Math.max(0, 1 - progress.value * 6) : 1,
+  }));
   const viewport = useAnimatedStyle(() => ({
     height: available - sheetHeight * amount.value,
   }));
@@ -303,6 +306,7 @@ export function VideoArticle({
       <Animated.View style={[viewport, { overflow: "hidden" }]}>
         <Animated.View
           pointerEvents="none"
+          collapsable={false}
           style={[
             { height: fitHeight, width, top: (available - fitHeight) / 2 },
             playerStyle,
@@ -423,8 +427,15 @@ export function VideoArticle({
           )}
         />
       )}
-      {!visible && !fullscreen && (
-        <>
+      {!visible && (
+        <Animated.View
+          style={[StyleSheet.absoluteFill, portraitControls]}
+          pointerEvents={fullscreen ? "none" : "box-none"}
+          accessibilityElementsHidden={fullscreen}
+          importantForAccessibility={
+            fullscreen ? "no-hide-descendants" : "auto"
+          }
+        >
           <View
             pointerEvents="none"
             style={{
@@ -595,7 +606,7 @@ export function VideoArticle({
           >
             <Timeline compact player={player} hold={noop} reset={noop} />
           </View>
-        </>
+        </Animated.View>
       )}
       {visible && (
         <Animated.View

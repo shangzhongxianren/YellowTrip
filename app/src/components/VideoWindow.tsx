@@ -35,7 +35,9 @@ export function VideoWindowHost({
           navigationBarHidden={!!layer}
           statusBarHidden={hideStatus || !!layer}
         >
+          {/* Keep the TextureView attached when accessibility changes on exit. */}
           <View
+            collapsable={false}
             style={{ flex: 1 }}
             importantForAccessibility={layer ? "no-hide-descendants" : "auto"}
           >

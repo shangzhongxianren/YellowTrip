@@ -4,8 +4,7 @@ import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { VideoWindow } from "../../../components/VideoWindow";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
-  FadeIn,
-  FadeOut,
+  useSharedValue,
   withTiming,
   useAnimatedStyle,
   Easing,
@@ -90,8 +89,9 @@ export function FullscreenVideo({
     );
   };
   const backdrop = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const visibility = useSharedValue(1);
   const controls = useAnimatedStyle(() => ({
-    opacity: Math.max(0, (progress.value - 0.62) / 0.38),
+    opacity: visibility.value * Math.max(0, (progress.value - 0.86) / 0.14),
   }));
   const media = useAnimatedStyle(() => {
     const remaining = 1 - progress.value;
@@ -125,6 +125,9 @@ export function FullscreenVideo({
   const top = rotate ? 14 : Math.max(14, insets.top);
   const bottom = rotate ? 8 : Math.max(8, insets.bottom);
   const [shown, show] = useState(true);
+  useEffect(() => {
+    visibility.value = withTiming(shown ? 1 : 0, { duration: 150 });
+  }, [shown, visibility]);
   const [locked, lock] = useState(false);
   const [speedMenu, menu] = useState(false);
   const [speed, setSpeed] = useState(player.playbackRate);
@@ -190,67 +193,55 @@ export function FullscreenVideo({
             </Animated.View>
           </>
         )}
-        {/* The player fills the entire window. Insets belong only to the controls. */}
-        <Animated.View
-          testID="fullscreen-video"
-          style={[
-            controls,
-            {
-              width,
-              height,
-              transform: [{ rotate: rotate ? "90deg" : "0deg" }],
-            },
-          ]}
-        >
-          <Pressable
-            accessibilityLabel={shown ? "隐藏全屏控件" : "显示全屏控件"}
-            style={StyleSheet.absoluteFill}
-            onPress={toggle}
-          />
-          {shown && (
-            <Animated.View
-              entering={FadeIn.duration(140)}
-              exiting={FadeOut.duration(160)}
+        {/* Draw in window coordinates so Android never clips a rotated SVG. */}
+        <Animated.View style={[StyleSheet.absoluteFill, controls]}>
+          {!locked && (
+            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              <Svg width={bounds.width} height={bounds.height}>
+                <Defs>
+                  <LinearGradient
+                    id="controls"
+                    x1={rotate ? "100%" : "0%"}
+                    y1="0"
+                    x2="0"
+                    y2={rotate ? "0%" : "100%"}
+                  >
+                    <Stop offset="0" stopColor="#000" stopOpacity={0.65} />
+                    <Stop offset="0.33" stopColor="#000" stopOpacity={0} />
+                    <Stop offset="0.61" stopColor="#000" stopOpacity={0} />
+                    <Stop offset="1" stopColor="#000" stopOpacity={0.78} />
+                  </LinearGradient>
+                </Defs>
+                <Rect width="100%" height="100%" fill="url(#controls)" />
+              </Svg>
+            </View>
+          )}
+          <View
+            testID="fullscreen-video"
+            style={[
+              {
+                position: "absolute",
+                left: (bounds.width - width) / 2,
+                top: (bounds.height - height) / 2,
+                width,
+                height,
+                transform: [{ rotate: rotate ? "90deg" : "0deg" }],
+              },
+            ]}
+          >
+            <Pressable
+              accessibilityLabel={shown ? "隐藏全屏控件" : "显示全屏控件"}
               style={StyleSheet.absoluteFill}
-              pointerEvents="box-none"
+              onPress={toggle}
+            />
+            <View
+              style={StyleSheet.absoluteFill}
+              pointerEvents={shown ? "box-none" : "none"}
+              accessibilityElementsHidden={!shown}
+              importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
             >
               {!locked && (
                 <>
-                  <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-                    <Svg width="100%" height="100%">
-                      <Defs>
-                        <LinearGradient
-                          id="controls"
-                          x1="0"
-                          y1="0"
-                          x2="0"
-                          y2="1"
-                        >
-                          <Stop
-                            offset="0"
-                            stopColor="#000"
-                            stopOpacity={0.65}
-                          />
-                          <Stop
-                            offset="0.33"
-                            stopColor="#000"
-                            stopOpacity={0}
-                          />
-                          <Stop
-                            offset="0.61"
-                            stopColor="#000"
-                            stopOpacity={0}
-                          />
-                          <Stop
-                            offset="1"
-                            stopColor="#000"
-                            stopOpacity={0.78}
-                          />
-                        </LinearGradient>
-                      </Defs>
-                      <Rect width="100%" height="100%" fill="url(#controls)" />
-                    </Svg>
-                  </View>
                   <View
                     style={[
                       styles.header,
@@ -415,8 +406,8 @@ export function FullscreenVideo({
                   </Tap>
                 )}
               </View>
-            </Animated.View>
-          )}
+            </View>
+          </View>
         </Animated.View>
       </View>
     </VideoWindow>
