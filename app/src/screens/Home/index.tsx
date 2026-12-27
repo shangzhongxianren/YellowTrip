@@ -77,7 +77,7 @@ export default function Home() {
   }, [regions.data, city, autoCity]);
   const selected = regions.data?.items.find((x) => x.id === city);
   const home = useQuery({
-    queryKey: ["home", city, config],
+    queryKey: ["home", city, config, regionLocale],
     queryFn: () => api.config(city),
     // Prefetch public configuration while validating the stored city.
     // Do not expose it or request a ranked feed until the region is valid.
@@ -431,7 +431,7 @@ function Feed({
     config = useConfig((s) => s.config);
   const regions = useRegions();
   const home = useQuery({
-    queryKey: ["home", city, config],
+    queryKey: ["home", city, config, regionLocale],
     queryFn: () => api.config(city),
     enabled: !!regions.data?.items.some((r) => r.id === city),
     staleTime: 60000,

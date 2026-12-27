@@ -1,10 +1,11 @@
 process.env.EXPO_PUBLIC_MOCK_API = "1";
 const assert = require("node:assert/strict");
-const { api, setToken } = require("../dist-api/src/api/client");
+const { api, setToken, regionLocale } = require("../dist-api/src/api/client");
 const S = require("@yellow-trip/contract/schemas");
 const doc = require("../../contract/generated/openapi.json");
 const { mockRequest } = require("../dist-api/src/api/mock");
 async function test() {
+  assert.equal(regionLocale, "zh-Hans");
   const {
     mentionParts,
     mentionAt,

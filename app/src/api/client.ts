@@ -4,9 +4,8 @@ import * as S from "@yellow-trip/contract/schemas";
 import { mockRequest } from "./mock";
 
 declare const process: { env: Record<string, string | undefined> };
-export const regionLocale =
-  S.Language.safeParse(Intl.DateTimeFormat().resolvedOptions().locale).data ??
-  "zh";
+// Match the active UI catalog. The device's date locale may differ from the app language.
+export const regionLocale = "zh-Hans";
 const client = createClient<paths>({
   baseUrl:
     process.env.EXPO_PUBLIC_API_ORIGIN ||

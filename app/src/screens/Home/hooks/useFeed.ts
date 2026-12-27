@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { usePosition } from "../../../location";
 import { useAuthStore } from "../../../auth/store";
-import { api } from "../../../api/client";
+import { api, regionLocale } from "../../../api/client";
 import { useConfig } from "../../../../config";
 import { useTrip } from "../../../store";
 export function useFeed(
@@ -17,7 +17,17 @@ export function useFeed(
   const mode =
     tab === "city" || tab === "following" || tab === "nearby" ? tab : "channel";
   return useInfiniteQuery({
-    queryKey: ["feed", regionId, tab, search, categoryId, config, point, uid],
+    queryKey: [
+      "feed",
+      regionId,
+      tab,
+      search,
+      categoryId,
+      config,
+      point,
+      regionLocale,
+      uid,
+    ],
     enabled:
       validRegion &&
       (mode !== "nearby" || !!point) &&
