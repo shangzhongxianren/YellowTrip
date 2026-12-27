@@ -1241,20 +1241,45 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.ok(remaining.every((row) => row.replyTo.commentId === thread.id));
   const child = await call(
     "posts/integration/comments",
-    { content: "keep me", replyToId: remaining[0].id },
+    { content: "nested in removed thread", replyToId: remaining[0].id },
     owner.token,
     200,
     "POST",
-    "surviving-child",
+    "thread-child",
   );
-  await removeComment(thread.id, session.token);
-  const promoted = (await call("posts/integration/comments")).items;
-  assert.equal(promoted.length, 3);
-  assert.ok(promoted.every((row) => !row.rootId && !row.replyTo));
+  const removeThread = (id, token, status = 200) =>
+    call("comments/" + id + "/thread", undefined, token, status, "DELETE");
+  await removeThread(thread.id, undefined, 401);
+  await removeThread(thread.id, owner.token, 404);
+  await removeThread(child.comment.id, owner.token, 404);
+  const separate = await call(
+    "posts/integration/comments",
+    { content: "separate thread" },
+    owner.token,
+    200,
+    "POST",
+    "separate-root",
+  );
+  for (const row of [thread, child.comment])
+    await call(
+      "comments/" + row.id + "/like",
+      { active: true },
+      session.token,
+      200,
+      "PUT",
+    );
+  await removeThread(thread.id, session.token);
+  await removeThread(thread.id, session.token, 404);
+  assert.deepEqual(
+    (await call("posts/integration/comments")).items.map((row) => row.id),
+    [separate.comment.id],
+  );
   assert.equal(
-    promoted.find((row) => row.id === remaining[0].id).topReplies[0].id,
-    child.comment.id,
+    (await call("comments/" + thread.id + "/replies")).items.length,
+    0,
   );
+  await removeComment(child.comment.id, owner.token, 404);
+  await removeComment(separate.comment.id, owner.token);
   await call(
     brew,
     { ...review, anonymous: false, mentionIds: rich.mentionIds },

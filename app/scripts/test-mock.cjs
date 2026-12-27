@@ -445,15 +445,21 @@ async function test() {
   assert.equal(await resolveChatNotification(tap, api.chats), undefined);
   await assert.rejects(api.chats(chatId), /NOT_FOUND/);
   await assert.rejects(api.chats(chatId, undefined, picture.key), /NOT_FOUND/);
-  const child = await api.send("8", "保留回复", "keep-child", own.comment.id);
-  await assert.rejects(api.deleteComment(own.comment.id), /NOT_FOUND/);
+  const child = await api.send(
+    "8",
+    "其他人的回复",
+    "thread-child",
+    own.comment.id,
+  );
+  await assert.rejects(api.deleteThread(own.comment.id), /NOT_FOUND/);
+  await assert.rejects(api.deleteThread(child.comment.id), /NOT_FOUND/);
+  await api.send("8", "嵌套的回复", "grandchild", child.comment.id);
   setToken("mock-demo");
-  await api.deleteComment(own.comment.id);
+  await api.deleteThread(own.comment.id);
   const kept = (await api.comments("8", "latest")).items;
-  assert.equal(kept.length, 1);
-  assert.equal(kept[0].id, child.comment.id);
-  assert.equal(kept[0].rootId, null);
-  assert.equal((await api.detail("8")).commentCount, 1);
+  assert.equal(kept.length, 0);
+  assert.equal((await api.replies(own.comment.id)).items.length, 0);
+  assert.equal((await api.detail("8")).commentCount, 0);
   setToken(undefined);
   const missing = await mockRequest(
     new Request("https://mock.yellowtrip.example/api/v1/posts/999"),

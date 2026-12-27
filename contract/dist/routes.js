@@ -473,6 +473,12 @@ exports.routes = [
     })),
     (0, zod_openapi_1.createRoute)({
         method: "delete",
+        path: "/api/v1/comments/{commentId}/thread",
+        request: { params: zod_openapi_1.z.object({ commentId: s.Id }) },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "delete",
         path: "/api/v1/comments/{commentId}",
         request: { params: zod_openapi_1.z.object({ commentId: s.Id }) },
         responses: ok(s.Success),

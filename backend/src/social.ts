@@ -342,6 +342,16 @@ social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
   });
   return c.json(result);
 });
+social.delete(route("/api/v1/comments/{commentId}/thread"), async (c) => {
+  const uid = (await actor(c)).userId;
+  const id = uuidParam(c.req.param("commentId")!);
+  const [result] = await withDatabase(
+    dbUrl(c),
+    (sql) => sql`select trip.delete_own_thread(${id},${uid}) as ok`,
+  );
+  if (!result.ok) throw missing();
+  return c.json({ ok: true });
+});
 social.delete(route("/api/v1/comments/{commentId}"), async (c) => {
   const uid = (await actor(c)).userId;
   const id = uuidParam(c.req.param("commentId")!);

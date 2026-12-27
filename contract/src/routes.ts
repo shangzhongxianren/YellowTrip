@@ -441,6 +441,12 @@ export const routes = [
   ),
   createRoute({
     method: "delete",
+    path: "/api/v1/comments/{commentId}/thread",
+    request: { params: z.object({ commentId: s.Id }) },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "delete",
     path: "/api/v1/comments/{commentId}",
     request: { params: z.object({ commentId: s.Id }) },
     responses: ok(s.Success),

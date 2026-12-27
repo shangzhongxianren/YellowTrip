@@ -1,5 +1,5 @@
 import { CommentMedia, MentionText } from "../../../components/CommentMedia";
-import { updateComment } from "../hooks/commentCache";
+import { updateComment, type Threads } from "../hooks/commentCache";
 import { guard, useAuthStore } from "../../../auth/store";
 import React from "react";
 import { Alert, Platform, View } from "react-native";
@@ -25,14 +25,33 @@ export function CommentRow({
     { c } = useUI();
   const mine = useAuthStore((s) => s.session?.userId === item.author.id);
   const remove = useMutation({
-    mutationFn: (comment: Reply) => api.deleteComment(comment.id),
+    mutationFn: (comment: Reply) =>
+      comment.rootId
+        ? api.deleteComment(comment.id)
+        : api.deleteThread(comment.id),
     onSuccess: async (_, comment) => {
       const id = comment.postId;
+      if (!comment.rootId) {
+        await cache.cancelQueries({ queryKey: ["comments", id] });
+        cache.setQueriesData<Threads>(
+          { queryKey: ["comments", id] },
+          (data) =>
+            data && {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                items: page.items.filter((row) => row.id !== comment.id),
+              })),
+            },
+        );
+        cache.removeQueries({ queryKey: ["replies", id, comment.id] });
+      }
       await Promise.all([
         cache.invalidateQueries({ queryKey: ["comments", id] }),
-        cache.invalidateQueries({
-          queryKey: ["replies", id, comment.rootId ?? comment.id],
-        }),
+        comment.rootId &&
+          cache.invalidateQueries({
+            queryKey: ["replies", id, comment.rootId],
+          }),
         cache.invalidateQueries({ queryKey: postKey(id) }),
         cache.invalidateQueries({ queryKey: ["person"] }),
         cache.invalidateQueries({ queryKey: ["shop"] }),
@@ -47,9 +66,9 @@ export function CommentRow({
   const kind = item.rootId ? "回复" : "评论";
   function confirmDelete() {
     const title = "删除这条" + kind + "？";
-    const message = item.replyCount
-      ? "删除后无法恢复。已有回复会保留，直接回复将成为独立评论。"
-      : "删除后无法恢复。";
+    const message = item.rootId
+      ? "仅删除这条回复，删除后无法恢复。"
+      : "这条评论及下方所有回复（包括他人的回复）都会被删除，且无法恢复。";
     const submit = () => {
       if (useAuthStore.getState().session?.userId === item.author.id)
         remove.mutate(item);
@@ -62,7 +81,11 @@ export function CommentRow({
         message,
         [
           { text: "取消", style: "cancel" },
-          { text: "删除", style: "destructive", onPress: submit },
+          {
+            text: item.rootId ? "删除" : "删除整楼",
+            style: "destructive",
+            onPress: submit,
+          },
         ],
         { cancelable: true },
       );

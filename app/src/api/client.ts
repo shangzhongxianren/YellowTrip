@@ -375,6 +375,13 @@ export const api = {
       }),
       S.Reaction,
     ),
+  deleteThread: (commentId: string) =>
+    parse(
+      client.DELETE("/api/v1/comments/{commentId}/thread", {
+        params: { path: { commentId } },
+      }),
+      S.Success,
+    ),
   deleteComment: (commentId: string) =>
     parse(
       client.DELETE("/api/v1/comments/{commentId}", {

@@ -382,13 +382,25 @@ export async function mockRequest(request: Request): Promise<Response> {
     }
     return response({ id: a.id });
   }
-  if (method === "DELETE" && resource === "comments" && !action) {
+  if (
+    method === "DELETE" &&
+    resource === "comments" &&
+    (!action || action === "thread")
+  ) {
     if (!viewerId) return error(401, "UNAUTHORIZED");
     const rows = threads.get(id.split("_")[0]);
     const target = rows?.find(
       (row) => row.id === id && row.author.id === viewerId,
     );
     if (!rows || !target) return error(404, "NOT_FOUND");
+    if (action === "thread") {
+      if (target.rootId) return error(404, "NOT_FOUND");
+      threads.set(
+        target.postId,
+        rows.filter((row) => row.id !== id && row.rootId !== id),
+      );
+      return response({ ok: true });
+    }
     rows.splice(rows.indexOf(target), 1);
     const parent = rows.find((row) => row.id === target.rootId);
     if (parent) parent.replyCount--;
