@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   AppState,
   BackHandler,
   ScrollView,
@@ -38,7 +37,8 @@ import { useAuthStore } from "../../../auth/store";
 
 import { useUI } from "../../../hooks/useUI";
 import { Label, Portrait, Tap, Button, yellow } from "../../../components";
-import { Timeline } from "./InlineVideo";
+import { Timeline } from "./Timeline";
+import { FullscreenVideo } from "./FullscreenVideo";
 
 type Playback = ReturnType<typeof useClip>;
 // Prepare the stream concurrently with the detail request on a confirmed tap.
@@ -93,12 +93,14 @@ const actionPaths = {
     "M15.6 4.7q0-1.8 1.4-.6l9 8.3q1.1 1.1 0 2.2l-9 8.3q-1.4 1.2-1.4-.6v-3.9C9 17.6 5 19 2.6 22.7q-1.1 1.5-1-.4C2 14 6.5 8.9 15.6 8.5Z",
 };
 function Action({
+  horizontal = false,
   label,
   icon,
   count,
   active,
   onPress,
 }: {
+  horizontal?: boolean;
   label: string;
   icon: keyof typeof actionPaths;
   count?: number;
@@ -114,10 +116,14 @@ function Action({
       accessibilityLabel={hasCount ? `${label}，${count}` : label}
       accessibilityState={{ selected: !!active }}
       onPress={onPress}
-      style={styles.action}
+      style={horizontal ? styles.horizontal : styles.action}
     >
       <View style={styles.actionIcon}>
-        <Svg width={28} height={28} viewBox="0 0 28 28">
+        <Svg
+          width={horizontal ? 21 : 28}
+          height={horizontal ? 21 : 28}
+          viewBox="0 0 28 28"
+        >
           <Path
             d={actionPaths[icon]}
             fill="#000"
@@ -128,7 +134,12 @@ function Action({
           <Path d={actionPaths[icon]} fill={color} fillRule="evenodd" />
         </Svg>
       </View>
-      <View style={{ height: countHeight }}>
+      <View
+        style={{
+          height: countHeight,
+          minWidth: horizontal && hasCount ? 8 : 0,
+        }}
+      >
         {hasCount && (
           <Label
             size={11}
@@ -175,18 +186,10 @@ export function VideoArticle({
     [foreground, setForeground] = useState(AppState.currentState === "active");
 
   const authOpen = useAuthStore((s) => s.open);
-  const view = React.useRef<VideoView>(null);
   const [fullscreen, setFullscreen] = useState(false);
-  async function enterFullscreen() {
-    if (!view.current || fullscreen) return;
-    setFullscreen(true);
-    try {
-      await view.current.enterFullscreen();
-    } catch {
-      setFullscreen(false);
-      if (currentPlayer.current === player) Alert.alert("暂时无法全屏播放");
-    }
-  }
+  useEffect(() => {
+    if (authOpen || !focused) setFullscreen(false);
+  }, [authOpen, focused]);
   const currentPlayer = React.useRef<typeof player | null>(null);
   React.useLayoutEffect(() => {
     currentPlayer.current = player;
@@ -207,11 +210,9 @@ export function VideoArticle({
     return () => sub.remove();
   }, []);
   useEffect(() => {
-    // Android opens a separate activity that manages its own background state.
-    if (fullscreen) return;
     if (focused && foreground && !paused && !authOpen) player.play();
     else player.pause();
-  }, [player, focused, foreground, paused, authOpen, fullscreen]);
+  }, [player, focused, foreground, paused, authOpen]);
   const amount = useSharedValue(0);
   const sheetHeight = Math.round(available * 0.62);
   // Keep the native video surface at a constant size during the sheet gesture.
@@ -289,29 +290,21 @@ export function VideoArticle({
           pointerEvents="none"
           style={[{ height: available, width }, playerStyle]}
         >
-          <VideoView
-            ref={view}
-            fullscreenOptions={{
-              enable: true,
-              orientation: aspect > 1 ? "landscape" : "portrait",
-            }}
-            onFullscreenExit={() => {
-              if (currentPlayer.current !== player) return;
-              pause(!player.playing);
-              setFullscreen(false);
-            }}
-            player={player}
-            onFirstFrameRender={() => {
-              if (currentPlayer.current !== player) return;
-              onFirstFrame();
-              finishVideoTap(post.id);
-              revealPlayer();
-            }}
-            nativeControls={false}
-            surfaceType="textureView"
-            contentFit="contain"
-            style={{ width: "100%", height: "100%" }}
-          />
+          {!fullscreen && (
+            <VideoView
+              player={player}
+              onFirstFrameRender={() => {
+                if (currentPlayer.current !== player) return;
+                onFirstFrame();
+                finishVideoTap(post.id);
+                revealPlayer();
+              }}
+              nativeControls={false}
+              surfaceType="textureView"
+              contentFit="contain"
+              style={{ width: "100%", height: "100%" }}
+            />
+          )}
         </Animated.View>
         <Pressable
           accessibilityLabel={paused ? "播放视频" : "暂停视频"}
@@ -340,7 +333,69 @@ export function VideoArticle({
           ) : null}
         </Pressable>
       </Animated.View>
-      {!visible && (
+      {fullscreen && (
+        <FullscreenVideo
+          player={player}
+          aspect={aspect}
+          post={post}
+          pause={pause}
+          paused={paused}
+          exit={() => setFullscreen(false)}
+          follow={
+            uid !== author.id && (
+              <Tap
+                accessibilityLabel={viewer.isFollowing ? "取消关注" : "关注"}
+                hitSlop={8}
+                style={[
+                  styles.fullFollow,
+                  { backgroundColor: viewer.isFollowing ? "white" : yellow },
+                ]}
+                onPress={follow}
+              >
+                {viewer.isFollowing ? (
+                  <Check size={13} color="black" />
+                ) : (
+                  <Plus size={14} color="black" />
+                )}
+              </Tap>
+            )
+          }
+          share={
+            <Action horizontal label="转发" icon="share" onPress={share} />
+          }
+          actions={
+            <>
+              <Action
+                horizontal
+                label="点赞"
+                icon="heart"
+                active={viewer.liked ? "#FF405C" : undefined}
+                count={post.likeCount}
+                onPress={like}
+              />
+              <Action
+                horizontal
+                label="查看评论"
+                icon="comment"
+                count={post.commentCount}
+                onPress={() => {
+                  setFullscreen(false);
+                  open();
+                }}
+              />
+              <Action
+                horizontal
+                label="收藏"
+                icon="star"
+                count={post.saveCount}
+                active={viewer.saved ? yellow : undefined}
+                onPress={save}
+              />
+            </>
+          }
+        />
+      )}
+      {!visible && !fullscreen && (
         <>
           <View
             pointerEvents="none"
@@ -366,7 +421,7 @@ export function VideoArticle({
               styles.round,
               { position: "absolute", right: 12, top: top + 8 },
             ]}
-            onPress={enterFullscreen}
+            onPress={() => setFullscreen(true)}
             accessibilityLabel="全屏播放"
           >
             <Maximize2 size={21} strokeWidth={1.85} color="white" />
@@ -601,6 +656,21 @@ const styles = StyleSheet.create({
     paddingLeft: 18,
     borderRadius: 36,
     backgroundColor: "#0005",
+  },
+  fullFollow: {
+    width: 21,
+    height: 21,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  horizontal: {
+    minWidth: 40,
+    minHeight: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 4,
   },
   action: { alignItems: "center", gap: 2, minWidth: 48, minHeight: 44 },
   actionIcon: { height: 28, alignItems: "center", justifyContent: "center" },

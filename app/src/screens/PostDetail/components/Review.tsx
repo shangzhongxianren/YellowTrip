@@ -231,6 +231,7 @@ export function Review({
                 </Label>
               ) : block.type === "video" ? (
                 <InlineVideo
+                  post={p}
                   key={i + block.value}
                   id={String(i)}
                   url={block.value}
