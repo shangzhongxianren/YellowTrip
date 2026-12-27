@@ -5101,6 +5101,7 @@ export interface operations {
                         /** Format: uuid */
                         ticket?: string;
                         threads: {
+                            cover?: string | null;
                             /** Format: uuid */
                             id: string;
                             shopId: string;
@@ -5250,6 +5251,7 @@ export interface operations {
                         /** Format: uuid */
                         ticket?: string;
                         threads: {
+                            cover?: string | null;
                             /** Format: uuid */
                             id: string;
                             shopId: string;
@@ -5391,6 +5393,15 @@ export interface operations {
                 content: {
                     "application/json": {
                         unreadCount: number;
+                        likes?: number;
+                        comments?: number;
+                        fans?: number;
+                        latestComment?: {
+                            id: string;
+                            postId: string;
+                            created: string;
+                            reply: boolean;
+                        };
                     };
                 };
             };
@@ -5492,6 +5503,7 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: string;
+                group?: "likes" | "comments" | "fans";
             };
             header?: never;
             path?: never;
@@ -5507,6 +5519,9 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            /** @enum {string} */
+                            group?: "likes" | "comments" | "fans";
+                            created?: string;
                             id: string;
                             text: string;
                             author: {
@@ -5588,7 +5603,10 @@ export interface operations {
     };
     put_me_messages_read_all: {
         parameters: {
-            query?: never;
+            query?: {
+                group?: "likes" | "comments" | "fans";
+                messageId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5603,6 +5621,15 @@ export interface operations {
                 content: {
                     "application/json": {
                         unreadCount: number;
+                        likes?: number;
+                        comments?: number;
+                        fans?: number;
+                        latestComment?: {
+                            id: string;
+                            postId: string;
+                            created: string;
+                            reply: boolean;
+                        };
                     };
                 };
             };

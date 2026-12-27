@@ -889,9 +889,9 @@ export declare const routes: (({
             limit: z.ZodOptional<z.ZodString>;
             locale: z.ZodOptional<z.ZodString>;
             tab: z.ZodEnum<{
-                posts: "posts";
                 likes: "likes";
                 comments: "comments";
+                posts: "posts";
             }>;
         }, z.core.$strip>;
     };
@@ -4056,6 +4056,7 @@ export declare const routes: (({
                         imageData: z.ZodOptional<z.ZodString>;
                         ticket: z.ZodOptional<z.ZodUUID>;
                         threads: z.ZodArray<z.ZodObject<{
+                            cover: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                             id: z.ZodUUID;
                             shopId: z.ZodString;
                             shop: z.ZodString;
@@ -4191,6 +4192,7 @@ export declare const routes: (({
                         imageData: z.ZodOptional<z.ZodString>;
                         ticket: z.ZodOptional<z.ZodUUID>;
                         threads: z.ZodArray<z.ZodObject<{
+                            cover: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                             id: z.ZodUUID;
                             shopId: z.ZodString;
                             shop: z.ZodString;
@@ -4316,6 +4318,15 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         unreadCount: z.ZodNumber;
+                        likes: z.ZodOptional<z.ZodNumber>;
+                        comments: z.ZodOptional<z.ZodNumber>;
+                        fans: z.ZodOptional<z.ZodNumber>;
+                        latestComment: z.ZodOptional<z.ZodObject<{
+                            id: z.ZodString;
+                            postId: z.ZodString;
+                            created: z.ZodString;
+                            reply: z.ZodBoolean;
+                        }, z.core.$strip>>;
                     }, z.core.$strip>;
                 };
             };
@@ -4414,6 +4425,11 @@ export declare const routes: (({
         query: z.ZodObject<{
             cursor: z.ZodOptional<z.ZodString>;
             limit: z.ZodOptional<z.ZodString>;
+            group: z.ZodOptional<z.ZodEnum<{
+                likes: "likes";
+                comments: "comments";
+                fans: "fans";
+            }>>;
         }, z.core.$strip>;
     };
     responses: {
@@ -4422,6 +4438,12 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            group: z.ZodOptional<z.ZodEnum<{
+                                likes: "likes";
+                                comments: "comments";
+                                fans: "fans";
+                            }>>;
+                            created: z.ZodOptional<z.ZodString>;
                             id: z.ZodString;
                             text: z.ZodString;
                             author: z.ZodObject<{
@@ -4508,12 +4530,31 @@ export declare const routes: (({
 }) | ({
     method: "put";
     path: "/api/v1/me/messages/read-all";
+    request: {
+        query: z.ZodObject<{
+            group: z.ZodOptional<z.ZodEnum<{
+                likes: "likes";
+                comments: "comments";
+                fans: "fans";
+            }>>;
+            messageId: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>;
+    };
     responses: {
         200: {
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
                         unreadCount: z.ZodNumber;
+                        likes: z.ZodOptional<z.ZodNumber>;
+                        comments: z.ZodOptional<z.ZodNumber>;
+                        fans: z.ZodOptional<z.ZodNumber>;
+                        latestComment: z.ZodOptional<z.ZodObject<{
+                            id: z.ZodString;
+                            postId: z.ZodString;
+                            created: z.ZodString;
+                            reply: z.ZodBoolean;
+                        }, z.core.$strip>>;
                     }, z.core.$strip>;
                 };
             };

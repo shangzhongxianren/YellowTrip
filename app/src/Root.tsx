@@ -25,6 +25,7 @@ import { PortalProvider } from "react-native-promise-portal";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import * as SplashScreen from "expo-splash-screen";
 import { VideoWindowHost } from "./components/VideoWindow";
+import { ForegroundMessages } from "./ForegroundMessages";
 import { useUI } from "./hooks/useUI";
 import type { Routes } from "./navigation";
 import Auth from "./screens/Auth";
@@ -216,6 +217,7 @@ function Shell({
               />
             </Stack.Navigator>
           </NavigationContainer>
+          {navigationReady && !auth && <ForegroundMessages nav={nav} />}
         </SafeAreaView>
       )}
       {auth && (

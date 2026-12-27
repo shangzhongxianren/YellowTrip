@@ -1,22 +1,15 @@
-import { Threads, useThreads } from "../../Chat";
+import { Inbox } from "../../Inbox";
+import { useThreads } from "../../Chat";
 import { useBodyPaint } from "../../../monitoring/Page";
 import { useTripNav } from "../../../navigation";
 import { guard, useAuthStore, logout } from "../../../auth/store";
 import React from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTrip, type Theme } from "../../../store";
 import PostCard from "./PostCard";
-import {
-  Avatar,
-  Button,
-  Icon,
-  Label,
-  Tap,
-  red,
-  yellow,
-} from "../../../components";
+import { Button, Icon, Label, Tap, red, yellow } from "../../../components";
 import { unreadTotal } from "../../../api/inbox";
 import { api } from "../../../api/client";
 import { useUI } from "../../../hooks/useUI";
@@ -36,7 +29,6 @@ export function BottomTabs({
     queryKey: ["unread", session?.userId],
     queryFn: api.unread,
     enabled: !!session,
-    refetchInterval: 60000,
   });
   const threads = useThreads(15000);
   const count = session
@@ -104,12 +96,6 @@ export function Secondary({ tab }: { tab: number }) {
   const { theme, setTheme } = useTrip(),
     cache = useQueryClient();
   const session = useAuthStore((s) => s.session);
-  const { data } = useQuery({
-    queryKey: ["unread", session?.userId],
-    queryFn: api.unread,
-    enabled: !!session,
-  });
-  const [reading, setReading] = React.useState(false);
   const option = (mode: Theme, label: string) => (
     <Button
       size="sm"
@@ -123,84 +109,9 @@ export function Secondary({ tab }: { tab: number }) {
     queryFn: api.saved,
     enabled: !!session && tab === 2,
   });
-  const messages = useQuery({
-    queryKey: ["messages", session?.userId],
-    queryFn: api.messages,
-    refetchInterval: 30000,
-    enabled: !!session && tab === 1,
-  });
-  useBodyPaint(
-    tab === 1 ? "Messages" : "Mine",
-    tab === 1 ? messages.dataUpdatedAt : saved.dataUpdatedAt,
-  );
+  useBodyPaint("Mine", saved.dataUpdatedAt, tab === 2);
   if (tab === 1)
-    return (
-      <LegendList
-        style={{ flex: 1 }}
-        keyExtractor={(m) => m.id}
-        data={session ? (messages.data?.items ?? []) : []}
-        estimatedItemSize={70}
-        ListHeaderComponent={
-          <>
-            {session && <Threads />}
-            <View className="p-4 flex-row justify-between items-center">
-              <Label size={22} bold>
-                互动消息
-              </Label>
-              {data?.unreadCount ? (
-                <Button
-                  label="全部已读"
-                  loading={reading}
-                  variant="secondary"
-                  onPress={async () => {
-                    setReading(true);
-                    try {
-                      cache.setQueryData(
-                        ["unread", session?.userId],
-                        await api.read(),
-                      );
-                      await messages.refetch();
-                    } finally {
-                      setReading(false);
-                    }
-                  }}
-                />
-              ) : (
-                <Label muted>没有未读消息</Label>
-              )}
-            </View>
-          </>
-        }
-        renderItem={({ item }) => (
-          <Tap
-            disabled={!item.postId}
-            onPress={async () => {
-              if (!item.postId) return;
-              try {
-                const post = await api.detail(item.postId);
-                if (nav.isFocused())
-                  nav.push("PostDetail", {
-                    post,
-                    sourceKey: "message:" + item.id,
-                    origin: { width: 0, height: 0, x: 0, y: 0 },
-                  });
-              } catch {
-                Alert.alert("暂时无法打开文章");
-              }
-            }}
-            className="flex-row items-center p-4 gap-2"
-          >
-            <Avatar uri={item.author.avatarUrl} size={34} />
-            <Label style={{ flex: 1 }}>
-              {item.author.nickname} {item.text}
-            </Label>
-            {item.unread && (
-              <View className="bg-red-500 w-2 h-2 rounded-full" />
-            )}
-          </Tap>
-        )}
-      />
-    );
+    return session ? <Inbox key={session.userId} uid={session.userId} /> : null;
   return (
     <LegendList
       style={{ flex: 1 }}

@@ -12636,6 +12636,12 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "id": {
                             "type": "string",
                             "format": "uuid"
@@ -13079,6 +13085,12 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "id": {
                             "type": "string",
                             "format": "uuid"
@@ -13473,6 +13485,43 @@
                     "unreadCount": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "likes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "comments": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fans": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "latestComment": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "postId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "created": {
+                          "type": "string"
+                        },
+                        "reply": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "postId",
+                        "created",
+                        "reply"
+                      ]
                     }
                   },
                   "required": [
@@ -13804,6 +13853,19 @@
             "required": false,
             "name": "limit",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "likes",
+                "comments",
+                "fans"
+              ]
+            },
+            "required": false,
+            "name": "group",
+            "in": "query"
           }
         ],
         "responses": {
@@ -13819,6 +13881,17 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "group": {
+                            "type": "string",
+                            "enum": [
+                              "likes",
+                              "comments",
+                              "fans"
+                            ]
+                          },
+                          "created": {
+                            "type": "string"
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -14033,6 +14106,30 @@
     "/api/v1/me/messages/read-all": {
       "put": {
         "operationId": "put_me_messages_read_all",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "likes",
+                "comments",
+                "fans"
+              ]
+            },
+            "required": false,
+            "name": "group",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "required": false,
+            "name": "messageId",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "JSON",
@@ -14044,6 +14141,43 @@
                     "unreadCount": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "likes": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "comments": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fans": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "latestComment": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "postId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "created": {
+                          "type": "string"
+                        },
+                        "reply": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "postId",
+                        "created",
+                        "reply"
+                      ]
                     }
                   },
                   "required": [

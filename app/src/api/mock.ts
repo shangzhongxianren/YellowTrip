@@ -34,7 +34,14 @@ const user = (p: Post) => author(p.author, writers.indexOf(p.author));
 const liked = new Set<string>(),
   saved = new Set<string>(),
   following = new Set(["海边阿屿", "橙子汽水"]);
-let unread = 3;
+const groups = ["comments", "likes", "fans"] as const;
+const unseen = new Set<string>(groups);
+function totals() {
+  return {
+    unreadCount: unseen.size,
+    ...Object.fromEntries(groups.map((g) => [g, Number(unseen.has(g))])),
+  };
+}
 function mentioned(ids?: string[]) {
   return writers
     .map(author)
@@ -54,7 +61,7 @@ export function resetViewer() {
   following.clear();
   following.add("海边阿屿");
   following.add("橙子汽水");
-  unread = 3;
+  groups.forEach((g) => unseen.add(g));
   threads.clear();
   sent.clear();
 }
@@ -554,8 +561,7 @@ export async function mockRequest(request: Request): Promise<Response> {
           : page(list, query),
       );
     }
-    if (path === "me/messages/unread-count")
-      return response({ unreadCount: unread });
+    if (path === "me/messages/unread-count") return response(totals());
     if (path === "me/saved")
       return response(
         page(posts.filter((p) => saved.has(String(p.id))).map(card), query),
@@ -563,12 +569,15 @@ export async function mockRequest(request: Request): Promise<Response> {
     if (path === "me/messages")
       return response(
         page(
-          ["回复了你的评论", "赞了你的动态", "关注了你"].map((text, i) => ({
-            id: String(i),
-            text,
-            author: user(posts[i]),
-            unread: unread > i,
-          })),
+          ["回复了你的评论", "赞了你的动态", "关注了你"]
+            .map((text, i) => ({
+              id: String(i),
+              text,
+              author: user(posts[i]),
+              group: groups[i],
+              unread: unseen.has(groups[i]),
+            }))
+            .filter((m) => !query.group || query.group === m.group),
           query,
         ),
       );
@@ -610,8 +619,10 @@ export async function mockRequest(request: Request): Promise<Response> {
       return response({ ok: true });
     }
     if (path === "me/messages/read-all") {
-      unread = 0;
-      return response({ unreadCount: 0 });
+      if (query.messageId) unseen.delete(groups[Number(query.messageId)]);
+      else if (query.group) unseen.delete(query.group);
+      else unseen.clear();
+      return response(totals());
     }
     const { active } = S.Toggle.parse(await request.json());
     if (resource === "posts" && post) {

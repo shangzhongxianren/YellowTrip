@@ -734,8 +734,30 @@ export declare const Relation: z.ZodObject<{
     isFollowing: z.ZodBoolean;
     isBlocked: z.ZodBoolean;
 }, z.core.$strip>;
+export declare const InboxGroup: z.ZodEnum<{
+    likes: "likes";
+    comments: "comments";
+    fans: "fans";
+}>;
+export type InboxCategory = z.infer<typeof InboxGroup>;
+export declare const InboxFilter: z.ZodObject<{
+    group: z.ZodOptional<z.ZodEnum<{
+        likes: "likes";
+        comments: "comments";
+        fans: "fans";
+    }>>;
+}, z.core.$strip>;
 export declare const Unread: z.ZodObject<{
     unreadCount: z.ZodNumber;
+    likes: z.ZodOptional<z.ZodNumber>;
+    comments: z.ZodOptional<z.ZodNumber>;
+    fans: z.ZodOptional<z.ZodNumber>;
+    latestComment: z.ZodOptional<z.ZodObject<{
+        id: z.ZodString;
+        postId: z.ZodString;
+        created: z.ZodString;
+        reply: z.ZodBoolean;
+    }, z.core.$strip>>;
 }, z.core.$strip>;
 export declare const PushDevice: z.ZodObject<{
     token: z.ZodString;
@@ -749,6 +771,12 @@ export declare const Interaction: z.ZodEnum<{
 }>;
 export declare const Messages: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
+        group: z.ZodOptional<z.ZodEnum<{
+            likes: "likes";
+            comments: "comments";
+            fans: "fans";
+        }>>;
+        created: z.ZodOptional<z.ZodString>;
         id: z.ZodString;
         text: z.ZodString;
         author: z.ZodObject<{
@@ -1271,9 +1299,9 @@ export declare const PeopleQuery: z.ZodObject<{
     limit: z.ZodOptional<z.ZodString>;
     locale: z.ZodOptional<z.ZodString>;
     tab: z.ZodEnum<{
-        posts: "posts";
         likes: "likes";
         comments: "comments";
+        posts: "posts";
     }>;
 }, z.core.$strip>;
 export declare const PersonPage: z.ZodObject<{
@@ -1910,6 +1938,7 @@ export declare const ChatAction: z.ZodDiscriminatedUnion<[z.ZodObject<{
     productId: z.ZodString;
 }, z.core.$strict>], "type">;
 export declare const ChatThread: z.ZodObject<{
+    cover: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     id: z.ZodUUID;
     shopId: z.ZodString;
     shop: z.ZodString;
@@ -1947,6 +1976,7 @@ export declare const Chats: z.ZodObject<{
     imageData: z.ZodOptional<z.ZodString>;
     ticket: z.ZodOptional<z.ZodUUID>;
     threads: z.ZodArray<z.ZodObject<{
+        cover: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         id: z.ZodUUID;
         shopId: z.ZodString;
         shop: z.ZodString;

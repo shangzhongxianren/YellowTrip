@@ -300,7 +300,18 @@ export const Relation = z.object({
   isFollowing: z.boolean(),
   isBlocked: z.boolean(),
 });
-export const Unread = z.object({ unreadCount: Count });
+export const InboxGroup = z.enum(["likes", "comments", "fans"]);
+export type InboxCategory = z.infer<typeof InboxGroup>;
+export const InboxFilter = z.object({ group: InboxGroup.optional() });
+export const Unread = z.object({
+  unreadCount: Count,
+  likes: Count.optional(),
+  comments: Count.optional(),
+  fans: Count.optional(),
+  latestComment: z
+    .object({ id: Id, postId: Id, created: z.string(), reply: z.boolean() })
+    .optional(),
+});
 export const PushDevice = z.object({
   token: z
     .string()
@@ -317,6 +328,8 @@ export const Interaction = z.enum([
 ]);
 export const Messages = Page(
   z.object({
+    group: InboxGroup.optional(),
+    created: z.string().optional(),
     id: Id,
     text: Name,
     author: Author,
@@ -749,6 +762,7 @@ export const ChatAction = z.discriminatedUnion("type", [
   }),
 ]);
 export const ChatThread = z.object({
+  cover: z.string().nullish(),
   id: z.uuid(),
   shopId: Id,
   shop: z.string(),

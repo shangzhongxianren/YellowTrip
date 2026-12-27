@@ -119,6 +119,29 @@ function Detail(
   const [drawerVisible, setDrawerVisible] = React.useState(false);
   const comments = useComments(id, uid),
     list = useRef<LegendListRef>(null);
+  const openedFromMessage = useRef(false);
+  React.useEffect(() => {
+    if (
+      !props.route.params.openComments ||
+      openedFromMessage.current ||
+      !entered ||
+      !focused ||
+      !p ||
+      id !== props.route.params.post.id
+    )
+      return;
+    if (p.video) {
+      openedFromMessage.current = true;
+      setDrawerVisible(true);
+      return;
+    }
+    if (!comments.rows.length) return;
+    const frame = requestAnimationFrame(() => {
+      openedFromMessage.current = true;
+      void list.current?.scrollToIndex({ index: 0, animated: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [props.route.params, entered, focused, p, id, comments.rows.length]);
   const follow = useMutation({
     mutationFn: () => api.follow(author.id, !p?.viewer.isFollowing),
     onSuccess: () =>

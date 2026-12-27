@@ -62,7 +62,7 @@ export async function chats(c: Ctx, user: string, staff?: Operator) {
   }
   return withDatabase(dbUrl(c), async (sql) => {
     const threads =
-      await sql`select t.id,t.shop_id "shopId",s.name shop,p.nickname customer,p.avatar_url avatar,t.preview,t.updated,
+      await sql`select t.id,t.shop_id "shopId",s.name shop,(select design->>'cover' from trip.storefronts where shop_id=t.shop_id) cover,p.nickname customer,p.avatar_url avatar,t.preview,t.updated,
  (select count(*)::int from trip.chat_lines l where l.chat=t.id and not l.seen and l.staff<>${!!staff}) unread
  from trip.chats t join trip.shops s on s.id=t.shop_id join trip.profiles p on p.id=t.customer
  where ${scope(sql, user, staff)} ${id ? sql`and t.id=${id}` : sql``} order by t.updated desc,t.id`;

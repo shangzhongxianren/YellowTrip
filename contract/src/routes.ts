@@ -474,7 +474,7 @@ export const routes = [
   createRoute({
     method: "get",
     path: "/api/v1/me/messages",
-    request: { query: s.Paging },
+    request: { query: s.Paging.extend(s.InboxFilter.shape) },
     responses: ok(s.Messages),
   }),
   createRoute({
@@ -486,6 +486,7 @@ export const routes = [
   createRoute({
     method: "put",
     path: "/api/v1/me/messages/read-all",
+    request: { query: s.InboxFilter.extend({ messageId: s.Id.optional() }) },
     responses: ok(s.Unread),
   }),
 ];

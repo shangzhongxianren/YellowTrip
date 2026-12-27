@@ -389,9 +389,11 @@ export const api = {
       }),
       S.Feed,
     ),
-  messages: () =>
+  messages: (group?: S.InboxCategory, cursor?: string) =>
     parse(
-      client.GET("/api/v1/me/messages", { params: { query: { limit: "50" } } }),
+      client.GET("/api/v1/me/messages", {
+        params: { query: { limit: "50", group, cursor } },
+      }),
       S.Messages,
     ),
   pushDevice: (token: string, expiresAt: number) =>
@@ -399,5 +401,11 @@ export const api = {
       client.PUT("/api/v1/me/push-device", { body: { token, expiresAt } }),
       S.Success,
     ),
-  read: () => parse(client.PUT("/api/v1/me/messages/read-all"), S.Unread),
+  read: (group?: S.InboxCategory, messageId?: string) =>
+    parse(
+      client.PUT("/api/v1/me/messages/read-all", {
+        params: { query: { group, messageId } },
+      }),
+      S.Unread,
+    ),
 };

@@ -20,7 +20,12 @@ export type Routes = {
   Shop: { shopId: string };
   Block: { shopId: string; sectionId: string; itemId: string };
   Product: { shopId: string; productId: string };
-  PostDetail: { post: Card; origin: Frame; sourceKey: string };
+  PostDetail: {
+    openComments?: boolean;
+    post: Card;
+    origin: Frame;
+    sourceKey: string;
+  };
 };
 // The home and detail screens share the same safe-area origin.
 export const useTripNav = () => useNavigation<StackNavigationProp<Routes>>();

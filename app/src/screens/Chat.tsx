@@ -31,82 +31,144 @@ export function useThreads(interval: number) {
     retry: 1,
   });
 }
-export function Threads() {
+export function messageTime(value: string) {
+  const date = new Date(value),
+    today = new Date();
+  if (date.toDateString() === today.toDateString())
+    return [date.getHours(), date.getMinutes()]
+      .map((n) => String(n).padStart(2, "0"))
+      .join(":");
+  today.setDate(today.getDate() - 1);
+  return date.toDateString() === today.toDateString()
+    ? "昨天"
+    : date.getMonth() + 1 + "/" + date.getDate();
+}
+export function Badge({ count }: { count: number }) {
+  return count > 0 ? (
+    <View
+      style={{
+        borderRadius: 12,
+        minWidth: 18,
+        height: 18,
+        paddingHorizontal: 4,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: red,
+      }}
+    >
+      <Label size={11} color="white" bold>
+        {count > 99 ? "99+" : count}
+      </Label>
+    </View>
+  ) : null;
+}
+export function Threads({ header }: { header: React.ReactElement }) {
   const nav = useTripNav(),
     { c } = useUI(),
     q = useThreads(4000);
-  if (q.isPending)
-    return (
-      <View style={{ padding: 16 }}>
-        <Skeleton style={{ height: 48 }} />
-      </View>
-    );
-  if (q.isError && !q.data)
-    return (
-      <Tap onPress={() => void q.refetch()}>
-        <Label>会话加载失败，点击重试</Label>
-      </Tap>
-    );
   return (
-    <View style={{ backgroundColor: c.card }}>
-      {q.data?.threads.map((t) => (
+    <LegendList
+      style={{ flex: 1, backgroundColor: c.card }}
+      ListHeaderComponent={header}
+      data={q.data?.threads ?? []}
+      estimatedItemSize={72}
+      keyExtractor={(t) => t.id}
+      ListEmptyComponent={
+        q.isPending ? (
+          <View style={{ padding: 16, gap: 16 }}>
+            {[0, 1, 2].map((i) => (
+              <View
+                key={i}
+                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+              >
+                <Skeleton style={{ width: 46, height: 46, borderRadius: 23 }} />
+                <View style={{ flex: 1, gap: 7 }}>
+                  <Skeleton style={{ width: "40%", height: 14 }} />
+                  <Skeleton style={{ width: "80%", height: 11 }} />
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : q.isError ? (
+          <Tap onPress={() => void q.refetch()}>
+            <Label>会话加载失败，点击重试</Label>
+          </Tap>
+        ) : (
+          <Label muted style={{ textAlign: "center", padding: 30 }}>
+            暂无商家会话
+          </Label>
+        )
+      }
+      renderItem={({ item: t }) => (
         <Tap
           key={t.id}
           onPress={() => nav.push("Chat", { id: t.id })}
           style={{
             flexDirection: "row",
             alignItems: "center",
-            padding: 14,
-            gap: 12,
-            borderBottomWidth: 1,
-            borderColor: c.line,
+            paddingHorizontal: 16,
+            paddingVertical: 13,
+            gap: 13,
           }}
         >
-          <View
-            style={{
-              backgroundColor: yellow,
-              width: 44,
-              height: 44,
-              borderRadius: 16,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Store size={21} color="#201A0C" />
+          <View>
+            <View
+              style={{
+                height: 46,
+                width: 46,
+                borderRadius: 23,
+                overflow: "hidden",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: "#FFF2CC",
+              }}
+            >
+              {t.cover ? (
+                <Photo uri={t.cover} />
+              ) : (
+                <Label bold size={19} color="#906012">
+                  {t.shop.slice(0, 1)}
+                </Label>
+              )}
+            </View>
+            <View
+              style={{
+                position: "absolute",
+                bottom: -1,
+                right: -2,
+                backgroundColor: "#478DEF",
+                borderWidth: 1.5,
+                borderColor: c.card,
+                borderRadius: 10,
+                padding: 3,
+              }}
+            >
+              <Store color="white" size={10} />
+            </View>
           </View>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Label lines={1} bold size={16}>
-              {t.shop}
-            </Label>
-            <Label muted lines={1}>
-              {t.preview || "继续咨询"}
-            </Label>
-          </View>
-          <View style={{ alignItems: "flex-end", gap: 4 }}>
-            <Label muted size={11}>
-              {new Date(t.updated).toLocaleDateString("zh-CN", {
-                month: "numeric",
-                day: "numeric",
-              })}
-            </Label>
-            {t.unread > 0 && (
-              <Label
-                size={12}
-                bold
-                color="white"
-                style={{
-                  backgroundColor: red,
-                  borderRadius: 12,
-                  paddingHorizontal: 6,
-                }}
-              >
-                {t.unread}
+          <View style={{ flex: 1, gap: 4 }}>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+            >
+              <Label size={16} bold lines={1} style={{ flex: 1 }}>
+                {t.shop}
               </Label>
-            )}
+              <Label muted size={12}>
+                {messageTime(t.updated)}
+              </Label>
+            </View>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+            >
+              <Label muted lines={1} style={{ flex: 1 }}>
+                {t.preview || "继续咨询"}
+              </Label>
+              <Badge count={t.unread} />
+            </View>
           </View>
         </Tap>
-      ))}
-    </View>
+      )}
+    />
   );
 }
 type Goods = S.Store["products"][number];

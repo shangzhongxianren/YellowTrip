@@ -970,6 +970,31 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   });
   await processPush(env.HYPERDRIVE.connectionString, testAccount);
   assert.equal(deliveries.find((m) => m.data.kind === "chat").data.chatId, cid);
+  const counts = await call("me/messages/unread-count", undefined, owner.token);
+  assert.ok(counts.likes > 0 && counts.comments > 0);
+  assert.equal(counts.latestComment.postId, "integration");
+  const likes = await call("me/messages?group=likes", undefined, owner.token);
+  assert.ok(
+    likes.items.length && likes.items.every((m) => m.group === "likes"),
+  );
+  const afterOne = await call(
+    "me/messages/read-all?messageId=" + likes.items[0].id,
+    {},
+    owner.token,
+    200,
+    "PUT",
+  );
+  assert.equal(afterOne.likes, counts.likes - 1);
+  assert.equal(afterOne.comments, counts.comments);
+  const afterLikes = await call(
+    "me/messages/read-all?group=likes",
+    {},
+    owner.token,
+    200,
+    "PUT",
+  );
+  assert.equal(afterLikes.likes, 0);
+  assert.equal(afterLikes.comments, counts.comments);
   const receivedChat = await call(customer, undefined, owner.token);
   await call(
     consult,

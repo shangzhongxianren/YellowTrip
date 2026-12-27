@@ -1,3 +1,4 @@
+import { channel } from "./chatEvents.ts";
 import { chats, command } from "./chat.ts";
 import { Hono } from "hono";
 import type postgres from "postgres";
@@ -263,6 +264,7 @@ social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
     data = await body(c, S.NewComment);
   const key = S.Id.safeParse(c.req.header("Idempotency-Key"));
   if (!key.success) throw invalid();
+  let recipient: string | undefined;
   const result = await withDatabase(dbUrl(c), async (sql) => {
     const row = await sql.begin(async (tx) => {
       const [profile] =
@@ -295,6 +297,7 @@ social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
         return duplicate;
       }
       const to = parent?.user_id ?? post.author_id;
+      if (to && to !== uid) recipient = to;
       await notifyMentions(tx, uid, mentionIds, data.content, to);
       await notify(
         tx,
@@ -309,6 +312,21 @@ social.post(route("/api/v1/posts/{postId}/comments"), async (c) => {
       );
       return saved;
     });
+    if (recipient && c.env.CHAT_EVENTS) {
+      const signal = channel(c.env.CHAT_EVENTS)
+        .fetch(
+          new Request("https://events/notify", {
+            method: "POST",
+            body: JSON.stringify(["u:" + recipient]),
+          }),
+        )
+        .catch(() => undefined);
+      try {
+        c.executionCtx.waitUntil(signal);
+      } catch {
+        await signal;
+      }
+    }
     const [comment] = await comments(sql, uid, {
       id: row.id,
       limit: 1,
@@ -383,13 +401,41 @@ social.get(route("/api/v1/me/chats"), async (c) =>
 social.post(route("/api/v1/me/chats"), async (c) =>
   command(c, (await actor(c)).userId),
 );
+function inboxFilter(c: Ctx) {
+  const parsed = S.InboxFilter.safeParse(c.req.query());
+  if (!parsed.success) throw invalid();
+  return parsed.data.group ?? null;
+}
+// Historical follows and mentions predate the interaction kind column.
+const inboxCategory = (sql: postgres.Sql) =>
+  sql`case when m.kind in ('post_like','comment_like') then 'likes' when m.kind is null and m.body='关注了你' then 'fans' else 'comments' end`;
+async function inboxCounts(sql: postgres.Sql, user: string) {
+  const rows =
+    await sql`select distinct on (category) category,n,id,created_at,kind,post_id from (select m.id,m.created_at,m.kind,m.post_id, ${inboxCategory(sql)} category,count(*) over(partition by ${inboxCategory(sql)})::int n from trip.messages m where recipient=${user} and chat_line is null and not seen) grouped order by category,created_at desc,id desc`;
+  const counts = { likes: 0, comments: 0, fans: 0 };
+  for (const r of rows) counts[r.category as S.InboxCategory] = r.n;
+  const latest = rows.find((r) => r.category === "comments");
+  return S.Unread.parse({
+    unreadCount: counts.likes + counts.comments + counts.fans,
+    ...counts,
+    latestComment: latest?.post_id
+      ? {
+          id: latest.id,
+          postId: latest.post_id,
+          created: latest.created_at.toISOString(),
+          reply: latest.kind === "comment_reply",
+        }
+      : undefined,
+  });
+}
 social.get(route("/api/v1/me/messages"), async (c) => {
+  const group = inboxFilter(c);
   const user = (await actor(c)).userId,
     { limit, offset } = paging(c);
   const rows = await withDatabase(
     dbUrl(c),
     async (sql) =>
-      sql`select m.*,p.nickname from trip.messages m join trip.profiles p on m.sender=p.id where recipient=${user} and chat_line is null order by m.created_at desc limit ${limit + 1} offset ${offset}`,
+      sql`select m.*,p.nickname,p.avatar_url,${inboxCategory(sql)} category from trip.messages m join trip.profiles p on m.sender=p.id where recipient=${user} and chat_line is null ${group ? sql`and ${inboxCategory(sql)}=${group}` : sql``} order by m.created_at desc,m.id desc limit ${limit + 1} offset ${offset}`,
   );
   return c.json(
     S.Messages.parse(
@@ -400,7 +446,9 @@ social.get(route("/api/v1/me/messages"), async (c) => {
           kind: r.kind ?? undefined,
           postId: r.post_id ?? undefined,
           commentId: r.comment_id ?? undefined,
-          author: author(r.sender, r.nickname),
+          author: { ...author(r.sender, r.nickname), avatarUrl: r.avatar_url },
+          group: r.category,
+          created: r.created_at.toISOString(),
           unread: !r.seen,
         })),
         offset,
@@ -411,19 +459,17 @@ social.get(route("/api/v1/me/messages"), async (c) => {
 });
 social.get(route("/api/v1/me/messages/unread-count"), async (c) => {
   const user = (await actor(c)).userId;
-  const [row] = await withDatabase(
-    dbUrl(c),
-    async (sql) =>
-      sql`select count(*)::int n from trip.messages where recipient=${user} and chat_line is null and not seen`,
-  );
-  return c.json({ unreadCount: row.n });
+  return c.json(await withDatabase(dbUrl(c), (sql) => inboxCounts(sql, user)));
 });
 social.put(route("/api/v1/me/messages/read-all"), async (c) => {
-  const user = (await actor(c)).userId;
-  await withDatabase(
-    dbUrl(c),
-    async (sql) =>
-      sql`update trip.messages set seen=true where recipient=${user} and chat_line is null and not seen`,
+  const user = (await actor(c)).userId,
+    group = inboxFilter(c);
+  const messageId = c.req.query("messageId");
+  if (messageId !== undefined && !uuidParam(messageId)) throw invalid();
+  return c.json(
+    await withDatabase(dbUrl(c), async (sql) => {
+      await sql`update trip.messages m set seen=true where recipient=${user} ${messageId ? sql`and m.id=${messageId}` : sql``} and chat_line is null and not seen ${group ? sql`and ${inboxCategory(sql)}=${group}` : sql``}`;
+      return inboxCounts(sql, user);
+    }),
   );
-  return c.json({ unreadCount: 0 });
 });

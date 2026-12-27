@@ -24,7 +24,7 @@ export function usePush(setBottom: (tab: number) => void) {
       void cache.invalidateQueries({ queryKey: ["unread"] });
     };
     const listen = () =>
-      watchChats(apiOrigin, api.chatTicket, sync, (b) => {
+      watchChats(apiOrigin, api.chatTicket, refresh, (b) => {
         cache.setQueryData(["chat-live"], b);
         if (!b) sync();
       });
@@ -56,8 +56,8 @@ export function usePush(setBottom: (tab: number) => void) {
       if (!live) return;
       notifications.setNotificationHandler({
         handleNotification: async () => ({
-          shouldShowBanner: live,
-          shouldShowList: live,
+          shouldShowBanner: live && AppState.currentState === "background",
+          shouldShowList: live && AppState.currentState === "background",
           shouldPlaySound: false,
           shouldSetBadge: false,
         }),
@@ -66,7 +66,13 @@ export function usePush(setBottom: (tab: number) => void) {
       const open = (
         event: import("expo-notifications").NotificationResponse,
       ) => {
-        const data = event.notification.request.content.data;
+        const { content, trigger } = event.notification.request;
+        const data = {
+          ...(trigger && "remoteMessage" in trigger
+            ? trigger.remoteMessage?.data
+            : {}),
+          ...content.data,
+        };
         const message = data?.messageId;
         if (!live || typeof message !== "string" || message === lastHandled)
           return;
@@ -110,7 +116,7 @@ export function usePush(setBottom: (tab: number) => void) {
         () => tapped.remove(),
       );
       const last = notifications.getLastNotificationResponse();
-      if (last?.notification.request.content.data?.messageId) open(last);
+      if (last) open(last);
       await notifications.setNotificationChannelAsync("interactions", {
         name: "互动消息",
         importance: notifications.AndroidImportance.DEFAULT,

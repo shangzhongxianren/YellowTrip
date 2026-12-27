@@ -222,6 +222,8 @@ async function test() {
     ),
   );
   assert.equal((await api.unread()).unreadCount, 3);
+  assert.equal((await api.messages("likes")).items.length, 1);
+  assert.equal((await api.read("likes")).comments, 1);
   await api.read();
   assert((await api.messages()).items.every((m) => !m.unread));
   assert.equal((await api.unread()).unreadCount, 0);
@@ -252,6 +254,7 @@ async function test() {
   const {
     resolveChatNotification,
     unreadTotal,
+    nextNotice,
   } = require("../dist-api/src/api/inbox");
   const inbox = (await api.chats()).threads;
   assert.equal(
@@ -262,6 +265,35 @@ async function test() {
     9,
   );
   assert.equal(unreadTotal(0, inbox), 0);
+  const room = {
+    ...inbox[0],
+    unread: 1,
+    updated: new Date(2000).toISOString(),
+  };
+  const priorInbox = { rooms: inbox, counts: { comments: 0 } },
+    fresh = { rooms: [room] };
+  assert.equal(nextNotice({}, fresh, undefined, 0), undefined);
+  assert.equal(nextNotice(priorInbox, fresh, undefined, 0).chat, room.id);
+  assert.equal(nextNotice(priorInbox, fresh, room.id, 0), undefined);
+  assert.equal(nextNotice(fresh, fresh, undefined, 0), undefined);
+  assert.equal(nextNotice(priorInbox, fresh, undefined, 3000), undefined);
+  assert.equal(
+    nextNotice(priorInbox, { counts: { likes: 1, comments: 0 } }, undefined, 0),
+    undefined,
+  );
+  const commentAlert = {
+    counts: {
+      comments: 1,
+      latestComment: {
+        id: "r",
+        postId: "p",
+        created: room.updated,
+        reply: true,
+      },
+    },
+  };
+  assert.equal(nextNotice(priorInbox, commentAlert, undefined, 0).post, "p");
+  assert.equal(nextNotice(commentAlert, commentAlert, undefined, 0), undefined);
   const picture = {
     type: "image",
     id: chatId,
