@@ -1,3 +1,4 @@
+import { FullscreenIcon } from "./FullscreenIcon";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { VideoWindow } from "../../../components/VideoWindow";
@@ -20,7 +21,6 @@ import {
   Play,
   Volume2,
   VolumeX,
-  Minimize2,
 } from "lucide-react-native";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import type { Detail } from "@yellow-trip/contract/schemas";
@@ -340,7 +340,7 @@ export function FullscreenVideo({
                         onPress={exit}
                         style={styles.button}
                       >
-                        <Minimize2 size={20} color="white" />
+                        <FullscreenIcon size={20} restore />
                       </Tap>
                     </View>
                   </View>

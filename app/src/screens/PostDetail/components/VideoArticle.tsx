@@ -1,3 +1,4 @@
+import { FullscreenIcon } from "./FullscreenIcon";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -22,7 +23,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import {
-  Maximize2,
   ChevronRight,
   MapPin,
   MessageCircle,
@@ -456,7 +456,7 @@ export function VideoArticle({
             }}
             accessibilityLabel="全屏播放"
           >
-            <Maximize2 size={21} strokeWidth={1.85} color="white" />
+            <FullscreenIcon size={21} />
           </Tap>
           <View
             style={{

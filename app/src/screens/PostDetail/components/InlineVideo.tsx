@@ -1,4 +1,5 @@
 import { useSharedValue } from "react-native-reanimated";
+import { FullscreenIcon } from "./FullscreenIcon";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useClip } from "../hooks/useClip";
@@ -182,18 +183,7 @@ export function InlineVideo({
                 });
               }}
             >
-              <Svg
-                width={18}
-                height={18}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="white"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <Path d="M14 4h6v6M20 4l-7 7M4 14v6h6M4 20l7-7" />
-              </Svg>
+              <FullscreenIcon size={18} />
             </Pressable>
           </>
         )}
