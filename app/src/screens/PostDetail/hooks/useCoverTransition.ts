@@ -28,6 +28,15 @@ export function useCoverTransition(
     : width;
   const top = post.video ? (viewport - targetHeight) / 2 : header;
   const reduced = useReducedMotion();
+  const video = post.video;
+  const [entered, setEntered] = React.useState(
+    !video || reduced || !origin.width || !origin.height,
+  );
+  const posterOpacity = useSharedValue(video ? 1 : 0);
+  const revealPlayer = React.useCallback(() => {
+    if (!exiting.current)
+      posterOpacity.value = withTiming(0, { duration: reduced ? 0 : 90 });
+  }, [posterOpacity, reduced]);
   const moving = useSharedValue(
     !reduced && origin.width > 0 && origin.height > 0,
   );
@@ -46,7 +55,7 @@ export function useCoverTransition(
   }));
   // Keep the image at its decoded size. Scale the clip and compensate the image aspect ratio.
   const photo = useAnimatedStyle(() => {
-    const k = 1 - progress.value,
+    const k = !moving.value && video ? 0 : 1 - progress.value,
       r = frame.value;
     const w = width + (r.width - width) * k,
       h = targetHeight + (r.height - targetHeight) * k;
@@ -59,12 +68,12 @@ export function useCoverTransition(
     };
   });
   const cover = useAnimatedStyle(() => {
-    const t = progress.value,
+    const t = !moving.value && video ? 1 : progress.value,
       r = frame.value;
     return {
       position: "absolute",
       overflow: "hidden",
-      opacity: moving.value ? 1 : 0,
+      opacity: moving.value ? 1 : posterOpacity.value,
       width,
       height: targetHeight,
       top,
@@ -85,17 +94,20 @@ export function useCoverTransition(
         1,
         {
           duration: 260,
-          easing: post.video
+          easing: video
             ? Easing.bezier(0.2, 0.75, 0.25, 1)
             : Easing.inOut(Easing.cubic),
         },
         (done) => {
-          if (done) moving.value = false;
+          if (done) {
+            moving.value = false;
+            if (video) runOnJS(setEntered)(true);
+          }
         },
       );
     });
     return () => cancelAnimationFrame(raf);
-  }, [progress, moving, post.video]);
+  }, [progress, moving, video]);
   React.useEffect(
     () =>
       navigation.addListener("beforeRemove", (e) => {
@@ -113,6 +125,7 @@ export function useCoverTransition(
         const play = (valid: boolean) => {
           if (started) return;
           started = true;
+          posterOpacity.value = 0;
           moving.value = valid;
           progress.value = withTiming(
             0,
@@ -164,12 +177,14 @@ export function useCoverTransition(
       progress,
       frame,
       moving,
+      posterOpacity,
       route.params.sourceKey,
     ],
   );
   return {
     measureViewport,
-    targetHeight,
+    entered,
+    revealPlayer,
     mediaStyle,
     sheet,
     cover,

@@ -47,7 +47,8 @@ export default function PostDetail(
     insets = useSafeAreaInsets();
   const {
     measureViewport,
-    targetHeight,
+    entered,
+    revealPlayer,
     mediaStyle,
     sheet,
     cover,
@@ -242,6 +243,13 @@ export default function PostDetail(
       }
     />
   );
+  React.useEffect(() => {
+    if (
+      isVideo &&
+      (detail.isError || (p && !p.media.some((m) => m.kind === "video")))
+    )
+      revealPlayer();
+  }, [detail.isError, p, isVideo, revealPlayer]);
   const transitionCover = (
     <Animated.View pointerEvents="none" style={cover}>
       <Animated.View
@@ -268,9 +276,10 @@ export default function PostDetail(
               }
             >
               {(playback) =>
-                p && clip ? (
+                entered && p && clip ? (
                   <VideoArticle
                     playback={playback}
+                    revealPlayer={revealPlayer}
                     onOpenComments={() => setOpened(true)}
                     post={p}
                     clip={clip}
@@ -297,15 +306,6 @@ export default function PostDetail(
                   </VideoArticle>
                 ) : (
                   <View className="flex-1 items-center justify-center">
-                    <View
-                      style={{
-                        width,
-                        height: targetHeight,
-                        position: "absolute",
-                      }}
-                    >
-                      <Photo uri={post.cover.url} />
-                    </View>
                     <Tap
                       className="absolute left-3 p-2"
                       style={{ top: insets.top + 12 }}
@@ -314,7 +314,7 @@ export default function PostDetail(
                     >
                       <Icon name="back" color="white" />
                     </Tap>
-                    {detail.isError || p ? (
+                    {detail.isError || (p && !clip) ? (
                       <Button
                         label="重新加载视频"
                         onPress={() => detail.refetch()}

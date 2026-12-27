@@ -41,14 +41,7 @@ import { useTripNav } from "../../../navigation";
 import { useAuthStore } from "../../../auth/store";
 import { useTrip } from "../../../store";
 import { useUI } from "../../../hooks/useUI";
-import {
-  Photo,
-  Label,
-  Portrait,
-  Tap,
-  Button,
-  yellow,
-} from "../../../components";
+import { Label, Portrait, Tap, Button, yellow } from "../../../components";
 import { Timeline } from "./InlineVideo";
 
 type Playback = ReturnType<typeof useClip>;
@@ -74,6 +67,7 @@ export function PrepareVideo({
 }
 type Props = {
   playback: Playback;
+  revealPlayer: () => void;
   post: Detail;
   clip: Extract<Detail["media"][number], { kind: "video" }>;
   focused: boolean;
@@ -119,6 +113,7 @@ function Action({
 }
 const noop = () => {};
 export function VideoArticle({
+  revealPlayer,
   playback: { player, firstFrame: onFirstFrame },
   post,
   clip,
@@ -142,7 +137,7 @@ export function VideoArticle({
     [expanded, expand] = useState(false),
     [visible, setVisible] = useState(false),
     [foreground, setForeground] = useState(AppState.currentState === "active");
-  const [firstFrame, paint] = useState(false);
+
   const [available, measure] = useState(height);
   const authOpen = useAuthStore((s) => s.open);
   const muted = useTrip((s) => s.videoMuted),
@@ -150,6 +145,9 @@ export function VideoArticle({
   const { status } = useEvent(player, "statusChange", {
     status: player.status,
   });
+  useEffect(() => {
+    if (status === "error") revealPlayer();
+  }, [status, revealPlayer]);
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) =>
       setForeground(state === "active"),
@@ -249,7 +247,7 @@ export function VideoArticle({
             onFirstFrameRender={() => {
               onFirstFrame();
               finishVideoTap(post.id);
-              paint(true);
+              revealPlayer();
             }}
             nativeControls={false}
             surfaceType="textureView"
@@ -257,16 +255,6 @@ export function VideoArticle({
             style={{ width: "100%", height: "100%" }}
           />
         </Animated.View>
-        {!firstFrame && status !== "error" && (
-          <View
-            pointerEvents="none"
-            style={[StyleSheet.absoluteFill, styles.center]}
-          >
-            <View style={{ width, height: aspect < 1 ? available : fitHeight }}>
-              <Photo uri={post.cover.url} />
-            </View>
-          </View>
-        )}
         <Pressable
           accessibilityLabel={paused ? "播放视频" : "暂停视频"}
           style={[StyleSheet.absoluteFill, styles.center]}
