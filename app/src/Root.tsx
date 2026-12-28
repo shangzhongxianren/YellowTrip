@@ -212,7 +212,9 @@ function Shell({
                           : undefined)
                     }
                   >
-                    <SlidePage>
+                    <SlidePage
+                      vertical={route.name === "Shop" && route.params?.fromMap}
+                    >
                       <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
                         {children}
                       </SafeAreaView>

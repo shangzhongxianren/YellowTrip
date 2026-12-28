@@ -660,6 +660,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/map/shops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_map_shops"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/regions": {
         parameters: {
             query?: never;
@@ -4363,6 +4379,58 @@ export interface operations {
                         userId: string;
                         token: string;
                         expiresAt: number;
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    get_map_shops: {
+        parameters: {
+            query: {
+                regionId: string;
+                lat?: string;
+                lng?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        browserKey?: string;
+                        items: {
+                            id: string;
+                            name: string;
+                            category: string;
+                            address: string;
+                            lat: number;
+                            lng: number;
+                            distanceM: number | null;
+                            rating: number | null;
+                            reviews: number;
+                            hours: string;
+                            images: string[];
+                        }[];
                     };
                 };
             };

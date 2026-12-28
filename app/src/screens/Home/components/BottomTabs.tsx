@@ -11,7 +11,7 @@ import { unreadTotal } from "../../../api/inbox";
 import { api } from "../../../api/client";
 import { useUI } from "../../../hooks/useUI";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-const tabs = ["首页", "消息", "我的"] as const;
+const tabs = ["首页", "地图", "消息", "我的"] as const;
 export function BottomTabs({
   active,
   onChange,
@@ -46,44 +46,47 @@ export function BottomTabs({
         horizontal
         scrollEnabled={false}
         data={tabs.slice()}
-        estimatedItemSize={width / 3}
+        estimatedItemSize={width / tabs.length}
         keyExtractor={(x) => x}
         extraData={{ active, count }}
-        renderItem={({ item, index: i }) => (
-          <Tap
-            accessibilityState={{ selected: i === active }}
-            onPress={() => onChange(i)}
-            className="items-center justify-center"
-            style={{ width: width / 3, height: h }}
-          >
-            <View>
-              <Icon
-                name={(["home", "message", "user"] as const)[i]}
-                size={23}
-                color={i === active ? c.ink : c.sub}
-                fill={i === active ? yellow : "none"}
-              />
-              {i === 1 && count > 0 && (
-                <View
-                  className="absolute rounded-full px-1 items-center"
-                  style={{
-                    backgroundColor: red,
-                    minWidth: 17,
-                    top: -5,
-                    left: 16,
-                  }}
-                >
-                  <Label size={11} color="white" bold>
-                    {count > 99 ? "99+" : count}
-                  </Label>
-                </View>
-              )}
-            </View>
-            <Label bold={i === active} muted={i !== active} size={12}>
-              {item}
-            </Label>
-          </Tap>
-        )}
+        renderItem={({ item, index }) => {
+          const i = [0, 3, 1, 2][index];
+          return (
+            <Tap
+              accessibilityState={{ selected: i === active }}
+              onPress={() => onChange(i)}
+              className="items-center justify-center"
+              style={{ width: width / tabs.length, height: h }}
+            >
+              <View>
+                <Icon
+                  name={(["home", "message", "user", "pin"] as const)[i]}
+                  size={23}
+                  color={i === active ? c.ink : c.sub}
+                  fill={i === active ? yellow : "none"}
+                />
+                {i === 1 && count > 0 && (
+                  <View
+                    className="absolute rounded-full px-1 items-center"
+                    style={{
+                      backgroundColor: red,
+                      minWidth: 17,
+                      top: -5,
+                      left: 16,
+                    }}
+                  >
+                    <Label size={11} color="white" bold>
+                      {count > 99 ? "99+" : count}
+                    </Label>
+                  </View>
+                )}
+              </View>
+              <Label bold={i === active} muted={i !== active} size={12}>
+                {item}
+              </Label>
+            </Tap>
+          );
+        }}
       />
     </View>
   );

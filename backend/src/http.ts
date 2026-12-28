@@ -13,6 +13,7 @@ export type Bindings = {
       choices?: { message: { content: string } }[];
     }>;
   };
+  PUBLIC_GOOGLE_MAPS_JS_KEY?: string;
   MEDIA_CDN?: string;
   MEDIA?: {
     get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;

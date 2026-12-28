@@ -3308,6 +3308,55 @@ export declare const routes: (({
     getRoutingPath(): "/api/v1/auth/register";
 }) | ({
     method: "get";
+    path: "/api/v1/map/shops";
+    request: {
+        query: z.ZodObject<{
+            regionId: z.ZodString;
+            lat: z.ZodOptional<z.ZodString>;
+            lng: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        browserKey: z.ZodOptional<z.ZodString>;
+                        items: z.ZodArray<z.ZodObject<{
+                            id: z.ZodString;
+                            name: z.ZodString;
+                            category: z.ZodString;
+                            address: z.ZodString;
+                            lat: z.ZodNumber;
+                            lng: z.ZodNumber;
+                            distanceM: z.ZodNullable<z.ZodNumber>;
+                            rating: z.ZodNullable<z.ZodNumber>;
+                            reviews: z.ZodNumber;
+                            hours: z.ZodString;
+                            images: z.ZodArray<z.ZodURL>;
+                        }, z.core.$strip>>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/map/shops";
+}) | ({
+    method: "get";
     path: "/api/v1/regions";
     request: {
         query: z.ZodObject<{

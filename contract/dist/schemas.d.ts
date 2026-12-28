@@ -615,6 +615,41 @@ export declare const HomeQuery: z.ZodObject<{
     regionId: z.ZodString;
     locale: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
+export declare const MapQuery: z.ZodObject<{
+    regionId: z.ZodString;
+    lat: z.ZodOptional<z.ZodString>;
+    lng: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export declare const MapShop: z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    category: z.ZodString;
+    address: z.ZodString;
+    lat: z.ZodNumber;
+    lng: z.ZodNumber;
+    distanceM: z.ZodNullable<z.ZodNumber>;
+    rating: z.ZodNullable<z.ZodNumber>;
+    reviews: z.ZodNumber;
+    hours: z.ZodString;
+    images: z.ZodArray<z.ZodURL>;
+}, z.core.$strip>;
+export type MapItem = z.infer<typeof MapShop>;
+export declare const MapPage: z.ZodObject<{
+    browserKey: z.ZodOptional<z.ZodString>;
+    items: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        name: z.ZodString;
+        category: z.ZodString;
+        address: z.ZodString;
+        lat: z.ZodNumber;
+        lng: z.ZodNumber;
+        distanceM: z.ZodNullable<z.ZodNumber>;
+        rating: z.ZodNullable<z.ZodNumber>;
+        reviews: z.ZodNumber;
+        hours: z.ZodString;
+        images: z.ZodArray<z.ZodURL>;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
 export declare const FeedQuery: z.ZodObject<{
     cursor: z.ZodOptional<z.ZodString>;
     limit: z.ZodOptional<z.ZodString>;

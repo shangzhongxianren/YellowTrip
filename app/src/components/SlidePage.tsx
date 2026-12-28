@@ -12,9 +12,15 @@ import { useTripNav } from "../navigation";
 import { useUI } from "../hooks/useUI";
 
 // Keep the previous card mounted until the reverse transition finishes.
-export function SlidePage({ children }: { children: React.ReactNode }) {
+export function SlidePage({
+  children,
+  vertical = false,
+}: {
+  children: React.ReactNode;
+  vertical?: boolean;
+}) {
   const nav = useTripNav(),
-    { width, c } = useUI(),
+    { width, height, c } = useUI(),
     reduced = useReducedMotion();
   const progress = useSharedValue(reduced ? 1 : 0);
   const leaving = React.useRef(false),
@@ -47,7 +53,9 @@ export function SlidePage({ children }: { children: React.ReactNode }) {
     });
   }, [nav, progress, reduced]);
   const page = useAnimatedStyle(() => ({
-    transform: [{ translateX: (1 - progress.value) * width }],
+    transform: vertical
+      ? [{ translateY: (1 - progress.value) * height }]
+      : [{ translateX: (1 - progress.value) * width }],
   }));
   const shade = useAnimatedStyle(() => ({ opacity: 0.12 * progress.value }));
   return (

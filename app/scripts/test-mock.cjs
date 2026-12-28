@@ -5,6 +5,24 @@ const S = require("@yellow-trip/contract/schemas");
 const doc = require("../../contract/generated/openapi.json");
 const { mockRequest } = require("../dist-api/src/api/mock");
 async function test() {
+  const nearby = await api.mapShops("0", { lat: "22.540", lng: "113.930" });
+  assert.ok(nearby.items.length > 1);
+  assert.equal(
+    new Set(nearby.items.map((x) => x.id)).size,
+    nearby.items.length,
+  );
+  assert.ok(
+    nearby.items.every(
+      (x, i, a) =>
+        x.distanceM !== null && (!i || x.distanceM >= a[i - 1].distanceM),
+    ),
+  );
+  assert.equal((await api.shop(nearby.items[0].id)).name, nearby.items[0].name);
+  assert.ok((await api.mapShops("0")).items.every((x) => x.distanceM === null));
+  assert.ok(!S.MapQuery.safeParse({ regionId: "sz", lat: "10" }).success);
+  assert.ok(
+    !S.MapQuery.safeParse({ regionId: "sz", lat: "91", lng: "0" }).success,
+  );
   const {
     measuredFeed,
     scrollIntent,

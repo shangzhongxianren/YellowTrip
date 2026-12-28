@@ -263,6 +263,34 @@ export const HomeQuery = z.object({
   regionId: Id,
   locale: Language.optional(),
 });
+export const MapQuery = z
+  .object({
+    regionId: Id,
+    lat: coord(90),
+    lng: coord(180),
+  })
+  .refine((q) => !!q.lat === !!q.lng);
+export const MapShop = z.object({
+  id: Id,
+  name: Name,
+  category: Name,
+  address: z.string(),
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+  distanceM: Count.nullable(),
+  rating: z.number().min(0).max(5).nullable(),
+  reviews: Count,
+  hours: z.string(),
+  images: z.array(url).max(3),
+});
+export type MapItem = z.infer<typeof MapShop>;
+export const MapPage = z.object({
+  browserKey: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{20,160}$/)
+    .optional(),
+  items: z.array(MapShop).max(60),
+});
 export const FeedQuery = Paging.extend({
   surface: z.literal("video").optional(),
   locale: Language.optional(),

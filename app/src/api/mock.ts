@@ -527,6 +527,35 @@ export async function mockRequest(request: Request): Promise<Response> {
         nextCursor: null,
       });
     }
+    if (path === "map/shops") {
+      const origin = {
+        lat: Number(query.lat ?? 22.54),
+        lng: Number(query.lng ?? 113.93),
+      };
+      return response({
+        items: posts.slice(0, 12).map((p, i) => {
+          const m = detail(p).merchant!;
+          const angle = i * 2.4,
+            radius = 0.004 * (i + 1);
+          return {
+            id: m.id,
+            name: m.name,
+            category: m.category,
+            address: m.address,
+            rating: m.rating,
+            lat: origin.lat + Math.cos(angle) * radius,
+            lng: origin.lng + Math.sin(angle) * radius,
+            distanceM: query.lat ? Math.round(radius * 111000) : null,
+            reviews: itemMessages.get(m.id + "::")?.length ?? 0,
+            hours: "10:00 – 21:00",
+            images: [...new Set([m.image.url, ...p.gallery.map(url)])].slice(
+              0,
+              3,
+            ),
+          };
+        }),
+      });
+    }
     if (path === "regions")
       return response({
         items: cities.map((name, i) => ({ id: String(i), name })),

@@ -376,6 +376,12 @@ export const routes = [
   }),
   createRoute({
     method: "get",
+    path: "/api/v1/map/shops",
+    request: { query: s.MapQuery },
+    responses: ok(s.MapPage),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/regions",
     request: { query: s.Coordinates },
     responses: ok(s.Regions),

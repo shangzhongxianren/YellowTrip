@@ -264,6 +264,13 @@ export const api = {
       }),
       S.Session,
     ),
+  mapShops: (regionId: string, point?: { lat: string; lng: string }) =>
+    parse(
+      client.GET("/api/v1/map/shops", {
+        params: { query: { regionId, ...point } },
+      }),
+      S.MapPage,
+    ),
   regions: (point?: { lat: string; lng: string }) =>
     parse(
       client.GET("/api/v1/regions", {

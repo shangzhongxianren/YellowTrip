@@ -16,7 +16,12 @@ html = html
   )
   .replace(
     /<script src=[^>]*><\/script>/,
-    () => "<script>" + js.replaceAll("</script", "<\\/script") + "</script>",
+    () =>
+      "<script>" +
+      js
+        .replaceAll("<script>", "\\x3cscript>")
+        .replaceAll("</script", "<\\/script") +
+      "</script>",
   );
 fs.mkdirSync("design", { recursive: true });
 fs.writeFileSync("design/Yellow-Trip.html", html);

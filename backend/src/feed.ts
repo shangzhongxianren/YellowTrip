@@ -14,6 +14,7 @@ import { actor } from "./auth.ts";
 import { withDatabase, uuidParam } from "./database.ts";
 import { catalog, card, detail } from "./catalog.ts";
 import { score } from "./rank.ts";
+import { feedScope } from "./feedScope.ts";
 import { rankedFeed } from "./rankedFeed.ts";
 export const feed = new Hono<{ Bindings: Bindings }>();
 export const userId = async (c: Ctx) =>
@@ -35,6 +36,55 @@ const publicRegions = new WeakMap<
 export function clearRegions(env: Bindings) {
   publicRegions.delete(env);
 }
+feed.get(route("/api/v1/map/shops"), async (c) => {
+  const q = query(c, S.MapQuery);
+  const user = await userId(c);
+  c.header("Cache-Control", "private, no-store");
+  return c.json(
+    await withDatabase(dbUrl(c), async (sql) => {
+      const [region] =
+        await sql`select city_id from trip.regions where id=${q.regionId}`;
+      if (!region) throw invalid();
+      const point = q.lat
+        ? sql`gis.st_setsrid(gis.st_makepoint(${Number(q.lng)}::float8,${Number(q.lat)}::float8),4326)::gis.geography`
+        : sql`null::gis.geography`;
+      // A venue can appear in many posts. Use the latest visible geotag in range.
+      const rows = await sql`
+  with pins as (
+   select distinct on (s.id) s.id,s.name,s.category,s.address,a.lat,a.lng,a.id post,
+    round(gis.st_distance(a.point,${point}))::int "distanceM"
+   from trip.articles a join trip.shops s on s.id=a.shop_id and s.active
+   join trip.regions r on r.id=a.region_id
+   left join trip.profiles p on p.id=a.author_id
+   left join trip.placements pl on pl.post_id=a.id
+   where a.published_at<=now() and coalesce(p.enabled,true) and a.point is not null
+   ${feedScope(sql, user, region.city_id)}
+   ${q.lat ? sql`and gis.st_dwithin(a.point,${point},20000)` : sql`and r.city_id=${region.city_id}`}
+   order by s.id,a.published_at desc,a.id
+  ), nearest as (select * from pins order by "distanceM",id limit 60)
+  select n.*,coalesce(d.design->>'hours','') hours,d.design->>'cover' cover,
+   (select jsonb_agg(img->>'value') from jsonb_array_elements(a.blocks) img where img->>'type'='image') photos,
+   stats.rating,stats.reviews
+  from nearest n join trip.articles a on a.id=n.post
+  left join trip.storefronts d on d.shop_id=n.id
+  cross join lateral (select round(avg(m.score),1)::float8 rating,count(*)::int reviews
+   from trip.item_comments m join trip.profiles u on u.id=m.user_id and u.enabled
+   where m.shop_id=n.id and m.section_id='') stats
+  order by n."distanceM",stats.rating desc nulls last,n.id`;
+      return S.MapPage.parse({
+        browserKey: c.env.PUBLIC_GOOGLE_MAPS_JS_KEY || undefined,
+        items: rows.map((row) => ({
+          ...row,
+          images: [...new Set([row.cover, ...(row.photos ?? [])])]
+            .filter(
+              (url) => typeof url === "string" && url.startsWith("https://"),
+            )
+            .slice(0, 3),
+        })),
+      });
+    }),
+  );
+});
 feed.get(route("/api/v1/regions"), async (c) => {
   const q = query(c, S.Coordinates);
   const connection = dbUrl(c);

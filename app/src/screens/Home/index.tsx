@@ -40,6 +40,7 @@ import {
 } from "../../components";
 import { RegionPicker } from "./components/RegionPicker";
 import { Menu } from "./components/Menu";
+import { NearbyMap } from "../NearbyMap";
 import { BottomTabs, Secondary } from "./components/BottomTabs";
 import PostCard, { CardTitle, cardFooterHeight } from "./components/PostCard";
 import { horizontalPager } from "./helpers/pager";
@@ -112,7 +113,7 @@ export default function Home() {
   React.useEffect(() => {
     if (!signedIn) {
       if (tab === "following") setTab("city");
-      if (bottom !== 0) setBottom(0);
+      if (bottom === 1 || bottom === 2) setBottom(0);
     }
   }, [signedIn, tab, bottom]);
   const scroll = useRef<LegendListRef>(null);
@@ -405,7 +406,12 @@ export default function Home() {
           }}
         />
       )}
-      {bottom !== 0 && (
+      {bottom === 3 && (
+        <Page name="Map">
+          <NearbyMap regionId={city} city={selected?.city ?? selected?.name} />
+        </Page>
+      )}
+      {(bottom === 1 || bottom === 2) && (
         <View className="flex-1">
           <Page name={bottom === 1 ? "Messages" : "Mine"}>
             <Secondary tab={bottom} onMessages={() => setBottom(1)} />
@@ -416,7 +422,9 @@ export default function Home() {
       <BottomTabs
         active={bottom}
         onChange={async (i) => {
-          if (i !== 0 && !(await guard())) return;
+          if ((i === 1 || i === 2) && !(await guard())) return;
+          if (i === 3 && !point && usePosition.getState().status === "idle")
+            void locate(true);
           if (i === 0 && bottom === 0)
             void scroll.current?.scrollToOffset({ offset: 0 });
           setBottom(i);

@@ -279,6 +279,23 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const preview = S.PostDetail.parse(await call("posts/r2-preview"));
   assert.equal(preview.preview.mediaCount, 6);
   assert.equal(preview.video, false);
+  const pins = S.MapPage.parse(
+    await call("map/shops?regionId=sz&lat=22.545&lng=113.923"),
+  ).items;
+  assert.equal(pins.filter((x) => x.id === "coffee").length, 1);
+  assert.equal(pins.find((x) => x.id === "coffee").distanceM, 0);
+  assert.ok(
+    pins.every(
+      (x, i) =>
+        x.distanceM !== null &&
+        x.distanceM <= 20000 &&
+        (!i || pins[i - 1].distanceM <= x.distanceM),
+    ),
+  );
+  assert.ok(!pins.some((x) => x.id === "sea"));
+  const cityPins = S.MapPage.parse(await call("map/shops?regionId=sz")).items;
+  assert.ok(cityPins.some((x) => x.id === "coffee"));
+  assert.ok(cityPins.every((x) => x.distanceM === null));
   const shortFilm = S.PostDetail.parse(await call("posts/coffee-video"));
   assert.equal(shortFilm.video, true);
   assert.match(shortFilm.cover.url, /\/sample\.v1\.poster\.jpg$/);

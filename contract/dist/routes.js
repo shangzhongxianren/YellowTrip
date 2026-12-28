@@ -411,6 +411,12 @@ exports.routes = [
     }),
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/map/shops",
+        request: { query: s.MapQuery },
+        responses: ok(s.MapPage),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/regions",
         request: { query: s.Coordinates },
         responses: ok(s.Regions),
