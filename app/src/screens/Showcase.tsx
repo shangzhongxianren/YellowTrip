@@ -1,3 +1,4 @@
+import { useVisit } from "../history";
 import { useBodyPaint } from "../monitoring/Page";
 import {
   Favorite,
@@ -933,6 +934,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
   const q = useInfiniteQuery(shopOptions(shopId, uid));
   useBodyPaint("Shop", q.dataUpdatedAt);
   const d = q.data?.pages[0];
+  useVisit(d);
   const { rows, groups, positions } = React.useMemo(() => {
     const grouped = new Map<string, ProductRow["p"][]>();
     for (const p of d?.products ?? []) {
@@ -1061,6 +1063,7 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
   });
   useBodyPaint("Product", q.dataUpdatedAt);
   const p = q.data;
+  useVisit(q.isPlaceholderData ? undefined : p);
   if (!p) return <Wait error={q.error} retry={q.refetch} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>

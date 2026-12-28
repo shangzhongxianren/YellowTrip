@@ -43,9 +43,9 @@ export function useLike(id: string) {
         { queryKey: ["feed"], predicate: (q) => q.queryKey.at(-1) === uid },
         (old) => old && { ...old, pages: old.pages.map(updatePage) },
       );
-      cache.setQueriesData<Page>(
-        { queryKey: ["saved"] },
-        (old) => old && updatePage(old),
+      cache.setQueriesData<InfiniteData<Page>>(
+        { queryKey: ["saved", uid] },
+        (old) => old && { ...old, pages: old.pages.map(updatePage) },
       );
       for (const key of ["person", "shop"])
         void cache.invalidateQueries({ queryKey: [key] });

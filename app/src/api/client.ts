@@ -414,10 +414,10 @@ export const api = {
       S.Relation,
     ),
   unread: () => parse(client.GET("/api/v1/me/messages/unread-count"), S.Unread),
-  saved: () =>
+  saved: (cursor?: string) =>
     parse(
       client.GET("/api/v1/me/saved", {
-        params: { query: { limit: "50", locale: regionLocale } },
+        params: { query: { cursor, limit: "50", locale: regionLocale } },
       }),
       S.Feed,
     ),

@@ -1,3 +1,4 @@
+import { useVisit } from "../../history";
 import { useBodyPaint } from "../../monitoring/Page";
 import { businessError } from "@yellow-trip/contract/schemas";
 import { SlidePage } from "../../components/SlidePage";
@@ -84,6 +85,9 @@ function Detail(
         : undefined,
   });
   useBodyPaint(post.video ? "Video" : "PostDetail", detail.dataUpdatedAt);
+  useVisit(
+    detail.isSuccess && !detail.isPlaceholderData && focused ? post : undefined,
+  );
   const like = useLike(id);
   const save = useSave(id);
   const p = React.useMemo(() => {

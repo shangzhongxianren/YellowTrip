@@ -1,3 +1,7 @@
+import { Image } from "expo-image";
+import { getCurrentVideoCacheSize, clearVideoCacheAsync } from "expo-video";
+import NetInfo from "@react-native-community/netinfo";
+import { confirmClear, useHistory, usePaused } from "../history";
 import React, { useState } from "react";
 import {
   View,
@@ -8,6 +12,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  Linking,
+  Share,
 } from "react-native";
 import { ChevronLeft, ChevronRight, Check } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,7 +21,7 @@ import type { StackScreenProps } from "@react-navigation/stack";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import * as Picker from "expo-image-picker";
 import type { AccountSettings } from "@yellow-trip/contract/schemas";
-import { api } from "../api/client";
+import { api, apiOrigin } from "../api/client";
 import { guard, logout, updateNickname, useAuthStore } from "../auth/store";
 import { useUI } from "../hooks/useUI";
 import { uploadImage } from "../hooks/useCommentImages";
@@ -28,6 +34,13 @@ const titles = {
   profile: "个人资料",
   notifications: "消息通知设置",
   general: "通用",
+  account: "账号与安全",
+  privacy: "隐私管理",
+  storage: "存储空间",
+  network: "诊断网络",
+  info: "个人信息收集清单",
+  services: "第三方信息数据共享",
+  feedback: "意见反馈",
 };
 function Group({ children }: { children: React.ReactNode }) {
   const { c } = useUI();
@@ -47,18 +60,20 @@ function Row({
   name,
   onPress,
   children,
+  hint,
   divider = false,
 }: {
   name: string;
   onPress?: () => void;
   children?: React.ReactNode;
+  hint?: string;
   divider?: boolean;
 }) {
   const { c } = useUI();
   const line = (
     <View
       style={{
-        minHeight: 54,
+        minHeight: 49,
         paddingVertical: 10,
         flexDirection: "row",
         alignItems: "center",
@@ -67,9 +82,14 @@ function Row({
         borderColor: c.line,
       }}
     >
-      <Label size={16} style={{ flex: 1 }}>
-        {name}
-      </Label>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Label size={15}>{name}</Label>
+        {hint && (
+          <Label size={12} muted>
+            {hint}
+          </Label>
+        )}
+      </View>
       {children}
       {onPress && !children && <ChevronRight size={17} color={c.sub} />}
     </View>
@@ -80,6 +100,182 @@ function Row({
     </Tap>
   ) : (
     line
+  );
+}
+function Privacy({ uid }: { uid: string }) {
+  const [paused, pause] = usePaused(uid);
+  const visits = useHistory(uid);
+  return (
+    <>
+      <Group>
+        <Row
+          name="记录最近浏览"
+          hint="按账号保存在本机，最多保留 200 条。关闭后保留已有记录。"
+        >
+          <Switch
+            accessibilityLabel="记录最近浏览"
+            value={!paused}
+            onValueChange={(v) => pause(!v)}
+          />
+        </Row>
+        <Row
+          divider
+          name="清空最近浏览"
+          hint={visits.length + " 条记录"}
+          onPress={() => confirmClear(uid)}
+        />
+      </Group>
+      {Platform.OS !== "web" && (
+        <Group>
+          <Row
+            name="系统权限管理"
+            hint="管理定位、通知和相册等权限"
+            onPress={() =>
+              void Linking.openSettings().catch(() =>
+                Alert.alert("请在系统设置中管理权限"),
+              )
+            }
+          />
+        </Group>
+      )}
+    </>
+  );
+}
+function Storage() {
+  const [bytes, setBytes] = useState(() =>
+    Platform.OS === "web" ? null : getCurrentVideoCacheSize(),
+  );
+  const clean = useMutation({
+    mutationFn: async (video: boolean) => {
+      if (video) {
+        await clearVideoCacheAsync();
+        setBytes(getCurrentVideoCacheSize());
+      } else {
+        const ok = await Promise.all([
+          Image.clearMemoryCache(),
+          Image.clearDiskCache(),
+        ]);
+        if (!ok.every(Boolean)) throw Error();
+      }
+    },
+    onSuccess: () => Alert.alert("缓存已清理"),
+    onError: (_, video) =>
+      Alert.alert(
+        "清理失败",
+        video ? "请关闭视频播放页面后重试" : "当前设备暂时无法清理图片缓存",
+      ),
+  });
+  return (
+    <>
+      <Group>
+        <Row
+          name="清理图片缓存"
+          onPress={clean.isPending ? undefined : () => clean.mutate(false)}
+        />
+        {bytes !== null && (
+          <Row
+            divider
+            name="清理视频缓存"
+            hint={(bytes / 1048576).toFixed(1) + " MB"}
+            onPress={clean.isPending ? undefined : () => clean.mutate(true)}
+          />
+        )}
+      </Group>
+      <Label muted>清理后将按需重新下载，不影响收藏和浏览记录。</Label>
+      {clean.isPending && <Spinner />}
+    </>
+  );
+}
+function Network() {
+  const q = useQuery({
+    queryKey: ["diagnose"],
+    retry: false,
+    gcTime: 0,
+    queryFn: async ({ signal }) => {
+      const net = await NetInfo.fetch();
+      if (net.isConnected === false)
+        throw Error("网络未连接，请检查 Wi-Fi 或移动数据");
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      signal.addEventListener("abort", abort);
+      const timer = setTimeout(abort, 8000);
+      try {
+        const start = Date.now();
+        const res = await fetch(apiOrigin + "/health", {
+          signal: controller.signal,
+          headers: { "Cache-Control": "no-cache" },
+        });
+        if (!res.ok || !(await res.json()).ok) throw Error();
+        return { type: net.type, ms: Date.now() - start };
+      } catch {
+        throw Error("暂时无法连接服务，请切换网络后重试");
+      } finally {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", abort);
+      }
+    },
+  });
+  return (
+    <>
+      <Group>
+        {q.isFetching ? (
+          <Row name="正在检测网络">
+            <Spinner />
+          </Row>
+        ) : q.data && !q.error ? (
+          <>
+            <Row name="连接方式">
+              <Label>{q.data.type.toUpperCase()}</Label>
+            </Row>
+            <Row divider name="服务连接正常">
+              <Label>{q.data.ms} ms</Label>
+            </Row>
+          </>
+        ) : (
+          <Row name={q.error?.message ?? "检测失败"} />
+        )}
+      </Group>
+      <Button
+        label="重新诊断"
+        disabled={q.isFetching}
+        onPress={() => void q.refetch()}
+      />
+    </>
+  );
+}
+function Feedback() {
+  const [value, set] = useState("");
+  const { c } = useUI();
+  return (
+    <>
+      <Group>
+        <TextInput
+          multiline
+          maxLength={500}
+          placeholder="请描述遇到的问题或建议"
+          placeholderTextColor={c.sub}
+          value={value}
+          onChangeText={set}
+          style={{
+            minHeight: 150,
+            textAlignVertical: "top",
+            color: c.ink,
+            fontSize: 16,
+            paddingVertical: 15,
+          }}
+        />
+      </Group>
+      <Label muted>通过系统分享选择接收人，请勿填写密码或验证码。</Label>
+      <Button
+        label="分享反馈"
+        disabled={!value.trim()}
+        onPress={() =>
+          void Share.share({
+            message: "Yellow Trip 意见反馈\n" + value.trim(),
+          }).catch(() => Alert.alert("暂时无法打开分享"))
+        }
+      />
+    </>
   );
 }
 function General() {
@@ -262,7 +458,17 @@ export function Settings({
   const { c, dark } = useUI(),
     insets = useSafeAreaInsets(),
     cache = useQueryClient();
-  const uid = useAuthStore((s) => s.session?.userId);
+  const session = useAuthStore((s) => s.session);
+  const uid = session?.userId;
+  const { large, setLarge } = useTrip();
+  const link = (key: keyof typeof titles, divider = false) => (
+    <Row name={titles[key]} divider={divider} onPress={() => void open(key)} />
+  );
+  const exit = () =>
+    Alert.alert("确认退出登录？", "下次使用账号功能时需要重新登录。", [
+      { text: "取消" },
+      { text: "退出登录", style: "destructive", onPress: signOut },
+    ]);
   async function open(next: keyof typeof titles) {
     if (next === "general" || (await guard()))
       navigation.push("Settings", { section: next });
@@ -292,7 +498,7 @@ export function Settings({
       style={{ flex: 1, backgroundColor: dark ? c.page : "#F6F6F6" }}
     >
       <View
-        style={{ height: 54, justifyContent: "center", alignItems: "center" }}
+        style={{ height: 48, justifyContent: "center", alignItems: "center" }}
       >
         <Tap
           accessibilityLabel="返回"
@@ -317,18 +523,34 @@ export function Settings({
         {!section ? (
           <>
             <Group>
-              <Row name={titles.profile} onPress={() => void open("profile")} />
+              {link("profile")}
+              {link("account", true)}
             </Group>
             <Group>
-              <Row
-                name={titles.notifications}
-                onPress={() => void open("notifications")}
-              />
-              <Row
-                divider
-                name={titles.general}
-                onPress={() => void open("general")}
-              />
+              {link("notifications")}
+              {link("privacy", true)}
+              {link("general", true)}
+            </Group>
+            <Group>
+              <Row name="长辈版" hint="放大主要文字，看得更清楚">
+                <Label muted size={13}>
+                  {large ? "已开启" : "未开启"}
+                </Label>
+                <Switch
+                  accessibilityLabel="长辈版"
+                  value={large}
+                  onValueChange={setLarge}
+                />
+              </Row>
+            </Group>
+            <Group>
+              {Platform.OS !== "web" && link("storage")}
+              {link("network", Platform.OS !== "web")}
+            </Group>
+            <Group>
+              {link("info")}
+              {link("services", true)}
+              {Platform.OS !== "web" && link("feedback", true)}
             </Group>
             <Group>
               <Tap
@@ -337,7 +559,7 @@ export function Settings({
                   alignItems: "center",
                   justifyContent: "center",
                 }}
-                onPress={uid ? signOut : () => void guard()}
+                onPress={uid ? exit : () => void guard()}
               >
                 <Label size={16} color={uid ? "#E95336" : c.ink}>
                   {uid ? "退出登录" : "登录 / 注册"}
@@ -347,6 +569,61 @@ export function Settings({
           </>
         ) : section === "general" ? (
           <General />
+        ) : section === "account" && session ? (
+          <Group>
+            <Row name="当前账号" hint={session.nickname} />
+            <Row name="用户 ID" divider hint={session.userId} />
+            <Row
+              name="本次登录有效期至"
+              divider
+              hint={new Date(session.expiresAt).toLocaleString()}
+            />
+            <Row name="退出当前账号" divider onPress={exit} />
+          </Group>
+        ) : section === "privacy" && uid ? (
+          <Privacy uid={uid} />
+        ) : section === "storage" ? (
+          <Storage />
+        ) : section === "network" ? (
+          <Network />
+        ) : section === "feedback" ? (
+          <Feedback />
+        ) : section === "info" ? (
+          <Group>
+            <Row
+              name="账号资料"
+              hint="登录标识、昵称和头像用于登录和展示个人主页。"
+            />
+            <Row
+              divider
+              name="位置"
+              hint="获得定位权限后，使用位置推荐附近内容并估算距离。"
+            />
+            <Row
+              divider
+              name="互动与浏览"
+              hint="收藏、点赞、评论及消息用于互动和同步。最近浏览列表保存在本机，可在隐私管理中清空。"
+            />
+            <Row
+              divider
+              name="图片"
+              hint="选择的照片用于头像、评论和消息等功能。"
+            />
+          </Group>
+        ) : section === "services" ? (
+          <Group>
+            <Row name="Sentry" hint="启用监控时，用于上报错误和性能信息。" />
+            <Row
+              divider
+              name="Firebase Cloud Messaging"
+              hint="用于消息推送，涉及设备推送标识。"
+            />
+            <Row
+              divider
+              name="Revopush"
+              hint="使用应用版本及更新状态检查和下载热更新。"
+            />
+          </Group>
         ) : uid ? (
           <AccountPanel key={uid} uid={uid} profile={section === "profile"} />
         ) : (

@@ -8,6 +8,8 @@ const city =
   preferences.getString("lastCity") ??
   "sz";
 export const useTrip = create<{
+  large: boolean;
+  setLarge: (large: boolean) => void;
   theme: Theme;
   city: string;
   recent: string[];
@@ -18,6 +20,11 @@ export const useTrip = create<{
   setTheme: (theme: Theme) => void;
   setCity: (city: string) => void;
 }>((set, get) => ({
+  large: preferences.getBoolean("large") ?? false,
+  setLarge: (large) => {
+    preferences.set("large", large);
+    set({ large });
+  },
   theme: mode === "light" || mode === "dark" ? mode : "system",
   city: String(city),
   lastCity:

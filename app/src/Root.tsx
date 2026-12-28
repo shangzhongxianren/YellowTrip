@@ -35,7 +35,7 @@ import Launch from "./screens/Launch";
 import Home from "./screens/Home";
 import { SlidePage } from "./components/SlidePage";
 import { Person } from "./screens/Profile";
-import { StoreFavorites } from "./screens/Reviews";
+import { StoreFavorites } from "./screens/Library";
 import { WriteReview } from "./screens/WriteReview";
 import { Settings } from "./screens/Settings";
 import { MessageGroup } from "./screens/Inbox";

@@ -1,3 +1,4 @@
+import { useTrip } from "../store";
 import React from "react";
 import {
   View,
@@ -40,7 +41,9 @@ export function Label({
 }) {
   const { c, dark, size: adapt } = useUI();
   const preset = variant && typography[variant];
-  const fontSize = adapt(preset?.[0] ?? size);
+  const large = useTrip((s) => s.large);
+  const scale = large ? 1.2 : 1;
+  const fontSize = adapt((preset?.[0] ?? size) * scale);
   const secondary =
     variant === "lead" || variant === "excerpt" || variant === "summary";
   const ink = secondary ? (dark ? "#DFE1E6" : "#383B42") : c.ink;
@@ -50,7 +53,9 @@ export function Label({
       style={[
         {
           fontSize,
-          lineHeight: preset ? adapt(preset[1]) : Math.round(fontSize * 1.42),
+          lineHeight: preset
+            ? adapt(preset[1] * scale)
+            : Math.round(fontSize * 1.42),
           fontWeight: bold ? "700" : (preset?.[2] ?? "400"),
           letterSpacing: preset?.[3],
           fontVariant: variant === "price" ? ["tabular-nums"] : undefined,

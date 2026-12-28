@@ -95,7 +95,7 @@ const keys: Record<string, string[]> = {
   Shop: ["shop", "reviews"],
   Product: ["product", "reviews"],
   Block: ["shop", "reviews"],
-  StoreFavorites: ["store-favorites"],
+  StoreFavorites: ["store-favorites", "saved"],
   WriteReview: ["reviews"],
   PostDetail: ["post", "comments", "replies"],
   Video: ["post", "comments", "replies"],

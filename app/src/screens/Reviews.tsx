@@ -1,4 +1,3 @@
-import { useBodyPaint } from "../monitoring/Page";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -10,28 +9,20 @@ import Animated, {
 import React from "react";
 import { View, Alert } from "react-native";
 import { CommentMedia, MentionText } from "../components/CommentMedia";
-import {
-  Star,
-  Bookmark,
-  ChevronRight,
-  ChevronLeft,
-  Headset,
-  PenLine,
-} from "lucide-react-native";
+import { Star, Bookmark, Headset, PenLine } from "lucide-react-native";
 import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { LegendList } from "@legendapp/list/react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type * as S from "@yellow-trip/contract/schemas";
 import { useUI } from "../hooks/useUI";
 import { useTripNav } from "../navigation";
 import { guard, useAuthStore } from "../auth/store";
-import { reviewOptions, useOpenProduct } from "../queries/store";
+import { reviewOptions } from "../queries/store";
 import { api } from "../api/client";
-import { Tap, Label, Avatar, Photo, yellow } from "../components";
+import { Tap, Label, Avatar, yellow } from "../components";
 import { Skeleton } from "../components/Skeleton";
 const accent = "#F0B500";
 export function useReviews(target: S.ReviewTarget) {
@@ -353,87 +344,6 @@ export function ReviewCard({ item }: { item: S.Review }) {
         </Label>
         <CommentMedia item={item} />
       </View>
-    </View>
-  );
-}
-export function StoreFavorites() {
-  const openProduct = useOpenProduct();
-  const nav = useTripNav(),
-    { c } = useUI(),
-    uid = useAuthStore((s) => s.session?.userId);
-  const q = useInfiniteQuery({
-    queryKey: ["store-favorites", uid],
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => api.favorites(pageParam),
-    getNextPageParam: (p) => p.nextCursor,
-    enabled: !!uid,
-  });
-  useBodyPaint("StoreFavorites", q.dataUpdatedAt);
-  return (
-    <View style={{ flex: 1, backgroundColor: c.card }}>
-      <View className="flex-row items-center p-4 gap-3">
-        <Tap
-          hitSlop={10}
-          accessibilityLabel="返回"
-          onPress={() => nav.goBack()}
-        >
-          <ChevronLeft color={c.ink} />
-        </Tap>
-        <Label bold size={18}>
-          收藏的商家与商品
-        </Label>
-      </View>
-      <LegendList
-        data={q.data?.pages.flatMap((p) => p.items) ?? []}
-        keyExtractor={(i) => i.shopId + ":" + i.productId}
-        estimatedItemSize={96}
-        onEndReached={() => {
-          if (q.hasNextPage && !q.isFetching && !q.isError)
-            void q.fetchNextPage();
-        }}
-        renderItem={({ item: i }) => (
-          <Tap
-            onPress={() =>
-              i.productId
-                ? openProduct(i.shopId, i.productId)
-                : nav.push("Shop", { shopId: i.shopId })
-            }
-            className="flex-row gap-3 items-center p-4"
-          >
-            <View
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: 12,
-                overflow: "hidden",
-                backgroundColor: c.soft,
-              }}
-            >
-              {i.cover && <Photo uri={i.cover} />}
-            </View>
-            <View className="flex-1 gap-1">
-              <Label bold>{i.name}</Label>
-              <Label muted size={12}>
-                {i.productId ? "商品 · " + i.shopName : "商家"}
-              </Label>
-            </View>
-            <ChevronRight color={c.sub} size={18} />
-          </Tap>
-        )}
-        ListFooterComponent={
-          q.isError ? (
-            <Tap onPress={() => void q.refetch()} className="p-5">
-              <Label>加载失败，点击重试</Label>
-            </Tap>
-          ) : q.isFetching ? (
-            <Skeleton immediate style={{ height: 68, margin: 16 }} />
-          ) : !q.data?.pages[0].items.length ? (
-            <Label muted style={{ textAlign: "center", marginTop: 70 }}>
-              还没有收藏的商家或商品
-            </Label>
-          ) : null
-        }
-      />
     </View>
   );
 }

@@ -15,11 +15,25 @@ import type {
 export type Frame = { x: number; y: number; width: number; height: number };
 export type Routes = {
   Home: undefined;
-  Settings: { section: "profile" | "notifications" | "general" } | undefined;
+  Settings:
+    | {
+        section:
+          | "profile"
+          | "notifications"
+          | "general"
+          | "account"
+          | "privacy"
+          | "storage"
+          | "network"
+          | "info"
+          | "services"
+          | "feedback";
+      }
+    | undefined;
   Topic: { topic: string; regionId: string };
   Person: { userId: string };
   Connections: { userId: string; tab: "fans" | "following" };
-  StoreFavorites: undefined;
+  StoreFavorites: { history: true } | undefined;
   WriteReview: { target: ReviewTarget; name: string };
   MessageGroup: { group: InboxCategory };
   Chat: { id: string; productId?: string };
