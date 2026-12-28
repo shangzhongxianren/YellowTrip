@@ -1,15 +1,12 @@
 import { Inbox } from "../../Inbox";
 import { useThreads } from "../../Chat";
-import { useBodyPaint } from "../../../monitoring/Page";
-import { useTripNav } from "../../../navigation";
-import { guard, useAuthStore, logout } from "../../../auth/store";
+import { Mine } from "../../Mine";
+import { useAuthStore } from "../../../auth/store";
 import React from "react";
 import { View } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTrip, type Theme } from "../../../store";
-import PostCard from "./PostCard";
-import { Button, Icon, Label, Tap, red, yellow } from "../../../components";
+import { useQuery } from "@tanstack/react-query";
+import { Icon, Label, Tap, red, yellow } from "../../../components";
 import { unreadTotal } from "../../../api/inbox";
 import { api } from "../../../api/client";
 import { useUI } from "../../../hooks/useUI";
@@ -91,105 +88,17 @@ export function BottomTabs({
     </View>
   );
 }
-export function Secondary({ tab }: { tab: number }) {
-  const nav = useTripNav();
-  const { theme, setTheme } = useTrip(),
-    cache = useQueryClient();
+export function Secondary({
+  tab,
+  onMessages,
+}: {
+  tab: number;
+  onMessages: () => void;
+}) {
   const session = useAuthStore((s) => s.session);
-  const option = (mode: Theme, label: string) => (
-    <Button
-      size="sm"
-      label={label}
-      onPress={() => setTheme(mode)}
-      variant={theme === mode ? "primary" : "secondary"}
-    />
-  );
-  const saved = useQuery({
-    queryKey: ["saved"],
-    queryFn: api.saved,
-    enabled: !!session && tab === 2,
-  });
-  useBodyPaint("Mine", saved.dataUpdatedAt, tab === 2);
-  if (tab === 1)
-    return session ? <Inbox key={session.userId} uid={session.userId} /> : null;
+  if (!session) return null;
+  if (tab === 1) return <Inbox key={session.userId} uid={session.userId} />;
   return (
-    <LegendList
-      style={{ flex: 1 }}
-      keyExtractor={(p) => p.id}
-      data={session ? (saved.data?.items ?? []) : []}
-      estimatedItemSize={430}
-      ListHeaderComponent={
-        <View className="p-5 gap-4">
-          <Label size={22} bold>
-            我的
-          </Label>
-          {session ? (
-            <View className="flex-row items-center justify-between">
-              <Tap
-                onPress={() => nav.push("Person", { userId: session.userId })}
-              >
-                <Label bold>{session.nickname} ›</Label>
-                <Label muted size={12}>
-                  查看个人主页
-                </Label>
-              </Tap>
-              <Button
-                label="退出登录"
-                variant="secondary"
-                onPress={() => {
-                  logout();
-                  cache.removeQueries({
-                    predicate: (q) =>
-                      [
-                        "chat-image",
-                        "chat",
-                        "chats",
-                        "unread",
-                        "messages",
-                        "saved",
-                      ].includes(String(q.queryKey[0])),
-                  });
-                  void cache.resetQueries();
-                }}
-              />
-            </View>
-          ) : (
-            <Button label="登录 / 注册" onPress={() => void guard()} />
-          )}
-          <Label muted>外观</Label>
-          <View className="flex-row flex-wrap gap-2">
-            {option("system", "跟随系统")}
-            {option("light", "浅色")}
-            {option("dark", "深色")}
-          </View>
-          <Tap
-            onPress={async () => {
-              if (await guard()) nav.push("StoreFavorites");
-            }}
-            className="flex-row justify-between items-center py-3"
-          >
-            <Label bold size={16}>
-              收藏的商家与商品
-            </Label>
-            <Label muted>查看 ›</Label>
-          </Tap>
-          <Tap onPress={() => void guard()}>
-            <Label size={18} bold>
-              收藏的文章
-            </Label>
-          </Tap>
-        </View>
-      }
-      ListEmptyComponent={
-        <Label muted style={{ textAlign: "center" }}>
-          收藏的文章会显示在这里
-        </Label>
-      }
-      renderItem={({ item }) => (
-        <View className="px-4 pb-3">
-          <PostCard post={item} single />
-        </View>
-      )}
-    />
+    <Mine key={session.userId} session={session} onMessages={onMessages} />
   );
 }

@@ -123,11 +123,18 @@ function useRead() {
       origin: { x: 0, y: 0, width: 0, height: 0 },
     });
 }
-export function Tile({ post }: { post: S.Card }) {
+export function Tile({
+  post,
+  location = false,
+}: {
+  post: S.Card;
+  location?: boolean;
+}) {
   const open = useRead();
   const { c } = useUI();
   return (
     <Tap
+      accessibilityLabel={location ? (post.placeName ?? post.title) : undefined}
       onPress={() => open(post)}
       style={{
         margin: 4,
@@ -139,6 +146,17 @@ export function Tile({ post }: { post: S.Card }) {
     >
       <View style={{ aspectRatio: 0.86 }}>
         <Photo uri={post.cover.url} ratio={1 / 0.86} />
+        {location && post.placeName && (
+          <View
+            className="absolute bottom-2 left-2 rounded-full px-2 py-1 flex-row items-center gap-1"
+            style={{ backgroundColor: "#12121299", maxWidth: "55%" }}
+          >
+            <Icon name="pin" size={12} color="white" />
+            <Label size={11} lines={1} color="white" style={{ flexShrink: 1 }}>
+              {post.placeName}
+            </Label>
+          </View>
+        )}
         <View
           className="absolute bottom-2 right-2 rounded-full px-2 py-1 flex-row items-center gap-1"
           style={{ backgroundColor: "#12121299" }}
@@ -146,7 +164,7 @@ export function Tile({ post }: { post: S.Card }) {
           <Icon
             name="heart"
             size={13}
-            color="white"
+            color={post.viewer.liked ? "none" : "white"}
             fill={post.viewer.liked ? "#F0444B" : "none"}
           />
           <Label size={12} color="white">

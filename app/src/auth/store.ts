@@ -96,7 +96,15 @@ async function restore() {
     const id = vault.getString("active");
     if (id) {
       const session = Session.parse(JSON.parse(vault.getString(id) ?? "null"));
-      if (session.userId === id && session.expiresAt > Date.now()) {
+      // Older preview builds stored mock sessions in the shared test vault.
+      const matchesBackend =
+        session.token.startsWith("mock-") ===
+        (process.env.EXPO_PUBLIC_MOCK_API === "1");
+      if (
+        matchesBackend &&
+        session.userId === id &&
+        session.expiresAt > Date.now()
+      ) {
         activate(session);
         useAuthStore.setState({ session, status: "signedIn" });
         touchLogin(true);
@@ -136,6 +144,13 @@ export function closeAuth(session?: AuthSession) {
     session,
   });
   resolve?.(!!session);
+}
+export function updateNickname(userId: string, nickname: string) {
+  const current = useAuthStore.getState().session;
+  if (current?.userId !== userId) return;
+  const session = { ...current, nickname };
+  vault?.set(userId, JSON.stringify(session));
+  useAuthStore.setState({ session });
 }
 export function logout() {
   const current = useAuthStore.getState().session;

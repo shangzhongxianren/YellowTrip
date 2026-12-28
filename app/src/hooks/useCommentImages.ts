@@ -4,7 +4,7 @@ import * as Picker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { MAX_REVIEW_IMAGES } from "@yellow-trip/contract/schemas";
 import { api } from "../api/client";
-async function upload(asset: Picker.ImagePickerAsset) {
+export async function uploadImage(asset: Picker.ImagePickerAsset) {
   const ctx = ImageManipulator.manipulate(asset.uri);
   if (Math.max(asset.width, asset.height) > 1600)
     ctx.resize(asset.width > asset.height ? { width: 1600 } : { height: 1600 });
@@ -63,7 +63,7 @@ export function useCommentImages() {
       const images: string[] = [];
       for (const asset of photos) {
         setProgress(images.length + 1);
-        const url = sent.current.get(asset.uri) ?? (await upload(asset));
+        const url = sent.current.get(asset.uri) ?? (await uploadImage(asset));
         sent.current.set(asset.uri, url);
         images.push(url);
       }

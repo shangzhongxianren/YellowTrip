@@ -112,7 +112,7 @@ export default function Home() {
   React.useEffect(() => {
     if (!signedIn) {
       if (tab === "following") setTab("city");
-      if (bottom === 1) setBottom(0);
+      if (bottom !== 0) setBottom(0);
     }
   }, [signedIn, tab, bottom]);
   const scroll = useRef<LegendListRef>(null);
@@ -408,7 +408,7 @@ export default function Home() {
       {bottom !== 0 && (
         <View className="flex-1">
           <Page name={bottom === 1 ? "Messages" : "Mine"}>
-            <Secondary tab={bottom} />
+            <Secondary tab={bottom} onMessages={() => setBottom(1)} />
           </Page>
         </View>
       )}
@@ -416,7 +416,7 @@ export default function Home() {
       <BottomTabs
         active={bottom}
         onChange={async (i) => {
-          if (i === 1 && !(await guard())) return;
+          if (i !== 0 && !(await guard())) return;
           if (i === 0 && bottom === 0)
             void scroll.current?.scrollToOffset({ offset: 0 });
           setBottom(i);

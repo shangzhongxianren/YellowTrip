@@ -903,6 +903,11 @@ export declare const EditProfile: z.ZodObject<{
     nickname: z.ZodString;
     avatarUrl: z.ZodNullable<z.ZodURL>;
 }, z.core.$strict>;
+export declare const AccountSettings: z.ZodObject<{
+    nickname: z.ZodString;
+    avatarUrl: z.ZodNullable<z.ZodURL>;
+    commentNotifications: z.ZodBoolean;
+}, z.core.$strict>;
 export declare const ProductCopy: z.ZodObject<{
     name: z.ZodString;
     category: z.ZodString;

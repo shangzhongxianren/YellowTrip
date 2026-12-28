@@ -489,6 +489,23 @@ export const routes = [
   }),
   createRoute({
     method: "get",
+    path: "/api/v1/me/settings",
+    responses: ok(s.AccountSettings),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/me/profile",
+    request: { body: { ...json(s.EditProfile), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/me/comment-notifications",
+    request: { body: { ...json(s.Toggle), required: true } },
+    responses: ok(s.Success),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/me/messages/unread-count",
     responses: ok(s.Unread),
   }),

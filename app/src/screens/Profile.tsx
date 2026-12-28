@@ -39,7 +39,7 @@ const tabs = ["posts", "likes", "comments"] as const;
 type Tab = (typeof tabs)[number];
 const navHeight = 54,
   tabHeight = 48;
-function Placeholder({ comments }: { comments: boolean }) {
+export function Placeholder({ comments }: { comments: boolean }) {
   const { c } = useUI(),
     alpha = useSharedValue(1),
     reduced = useReducedMotion();
@@ -134,7 +134,7 @@ function Placeholder({ comments }: { comments: boolean }) {
     </Animated.View>
   );
 }
-function useActivity(id: string, tab: Tab, enabled = true) {
+export function useActivity(id: string, tab: Tab, enabled = true) {
   const uid = useAuthStore((s) => s.session?.userId);
   return useInfiniteQuery({
     queryKey: ["person", id, uid, regionLocale, tab],

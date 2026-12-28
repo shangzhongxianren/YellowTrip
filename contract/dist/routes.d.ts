@@ -4547,6 +4547,122 @@ export declare const routes: (({
     getRoutingPath(): "/api/v1/admin/chats";
 }) | ({
     method: "get";
+    path: "/api/v1/me/settings";
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        nickname: z.ZodString;
+                        avatarUrl: z.ZodNullable<z.ZodURL>;
+                        commentNotifications: z.ZodBoolean;
+                    }, z.core.$strict>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/me/settings";
+}) | ({
+    method: "put";
+    path: "/api/v1/me/profile";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        nickname: z.ZodString;
+                        avatarUrl: z.ZodNullable<z.ZodURL>;
+                    }, z.core.$strict>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/me/profile";
+}) | ({
+    method: "put";
+    path: "/api/v1/me/comment-notifications";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        active: z.ZodBoolean;
+                    }, z.core.$strict>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/me/comment-notifications";
+}) | ({
+    method: "get";
     path: "/api/v1/me/messages/unread-count";
     responses: {
         200: {

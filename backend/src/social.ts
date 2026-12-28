@@ -18,6 +18,42 @@ import { catalog, card } from "./catalog.ts";
 const missing = () => new ApiFailure(404, "NOT_FOUND");
 const invalid = () => new ApiFailure(400, "INVALID_INPUT");
 export const social = new Hono<{ Bindings: Bindings }>();
+social.get(route("/api/v1/me/settings"), async (c) => {
+  const uid = (await actor(c)).userId;
+  const [settings] = await withDatabase(
+    dbUrl(c),
+    (sql) =>
+      sql`select nickname,avatar_url "avatarUrl",comment_notifications "commentNotifications" from trip.profiles where id=${uid} and enabled`,
+  );
+  if (!settings) throw missing();
+  return c.json(S.AccountSettings.parse(settings));
+});
+social.put(route("/api/v1/me/profile"), async (c) => {
+  const uid = (await actor(c)).userId;
+  const { nickname, avatarUrl } = await body(c, S.EditProfile);
+  const updated = await withDatabase(
+    dbUrl(c),
+    (
+      sql,
+    ) => sql`update trip.profiles set nickname=${nickname},avatar_url=${avatarUrl}
+ where id=${uid} and enabled and (avatar_url is not distinct from ${avatarUrl}::text or ${avatarUrl}::text is null or exists(
+ select 1 from trip.media where operator=${uid} and url=${avatarUrl} and duration_ms is null and shop_id is null)) returning id`,
+  );
+  if (!updated.length) throw invalid();
+  return c.json({ ok: true });
+});
+social.put(route("/api/v1/me/comment-notifications"), async (c) => {
+  const uid = (await actor(c)).userId;
+  const { active } = await body(c, S.Toggle);
+  await withDatabase(dbUrl(c), (sql) =>
+    sql.begin(async (tx) => {
+      await tx`update trip.profiles set comment_notifications=${active} where id=${uid}`;
+      if (!active)
+        await tx`delete from trip.push_jobs j using trip.messages m where j.message_id=m.id and m.recipient=${uid} and m.kind in ('post_comment','comment_reply')`;
+    }),
+  );
+  return c.json({ ok: true });
+});
 social.put(route("/api/v1/me/push-device"), async (c) => {
   const user = (await actor(c)).userId;
   const { token, expiresAt } = await body(c, S.PushDevice);
@@ -46,7 +82,7 @@ async function notify(
   if (!to || sender === to) return;
   await sql`with added as (
  insert into trip.messages(recipient,sender,kind,post_id,comment_id,body)
- select id,${sender},${kind},${post},${comment ?? null},${text} from trip.profiles where id=${to} and enabled returning id,recipient)
+ select id,${sender},${kind},${post},${comment ?? null},${text} from trip.profiles where id=${to} and enabled and (comment_notifications or ${kind}::text not in ('post_comment','comment_reply')) returning id,recipient)
  insert into trip.push_jobs(message_id,device_id) select a.id,d.id from added a join trip.push_devices d on d.owner_id=a.recipient and d.expires_at>now()`;
 }
 for (const action of ["like", "save"] as const) {
@@ -176,7 +212,7 @@ export async function notifyMentions(
     (id) => id !== skip && id !== uid && id !== "editorial",
   );
   if (recipients.length)
-    await sql`insert into trip.messages(recipient,sender,body) select p.id,${uid},${"在评论中提到了你 · " + content} from trip.profiles p where p.id::text in ${sql(recipients)}`;
+    await sql`insert into trip.messages(recipient,sender,body) select p.id,${uid},${"在评论中提到了你 · " + content} from trip.profiles p where p.enabled and p.comment_notifications and p.id::text in ${sql(recipients)}`;
 }
 export async function comments(
   sql: postgres.Sql,

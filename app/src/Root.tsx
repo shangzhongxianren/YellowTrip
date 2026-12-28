@@ -37,6 +37,7 @@ import { SlidePage } from "./components/SlidePage";
 import { Person } from "./screens/Profile";
 import { StoreFavorites } from "./screens/Reviews";
 import { WriteReview } from "./screens/WriteReview";
+import { Settings } from "./screens/Settings";
 import { MessageGroup } from "./screens/Inbox";
 import { Chat } from "./screens/Chat";
 import { Topic, Connections, Shop, Product, Block } from "./screens/Showcase";
@@ -219,6 +220,7 @@ function Shell({
                   </Page>
                 )}
               >
+                <Stack.Screen name="Settings" component={Settings} />
                 <Stack.Screen name="Topic" component={Topic} />
                 <Stack.Screen name="Person" component={Person} />
                 <Stack.Screen name="Connections" component={Connections} />

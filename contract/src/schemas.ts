@@ -402,6 +402,9 @@ export const EditProfile = z.strictObject({
   nickname: Profile.shape.nickname,
   avatarUrl: url.nullable(),
 });
+export const AccountSettings = EditProfile.extend({
+  commentNotifications: z.boolean(),
+});
 const titleText = z.string().trim().min(1).max(100);
 export const ProductCopy = z.object({
   name: titleText,

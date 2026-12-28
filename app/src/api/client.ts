@@ -84,6 +84,14 @@ export const api = {
     ),
   chat: (body: S.ChatCommand) =>
     parse(client.POST("/api/v1/me/chats", { body }), S.ChatResult),
+  settings: () => parse(client.GET("/api/v1/me/settings"), S.AccountSettings),
+  editProfile: (body: typeof S.EditProfile._output) =>
+    parse(client.PUT("/api/v1/me/profile", { body }), S.Success),
+  commentNotifications: (active: boolean) =>
+    parse(
+      client.PUT("/api/v1/me/comment-notifications", { body: { active } }),
+      S.Success,
+    ),
   uploadReview: (form: FormData) =>
     parse(
       client.POST("/api/v1/review-images", {

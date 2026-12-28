@@ -88,7 +88,7 @@ const keys: Record<string, string[]> = {
   Home: ["home", "feed", "regions", "unread", "saved", "messages"],
   Messages: ["messages", "unread"],
   MessageGroup: ["messages", "unread"],
-  Mine: ["saved"],
+  Mine: ["saved", "person"],
   Topic: ["feed"],
   Person: ["person"],
   Connections: ["connections"],

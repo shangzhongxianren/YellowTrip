@@ -521,6 +521,23 @@ exports.routes = [
     }),
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/me/settings",
+        responses: ok(s.AccountSettings),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/me/profile",
+        request: { body: { ...json(s.EditProfile), required: true } },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/me/comment-notifications",
+        request: { body: { ...json(s.Toggle), required: true } },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/me/messages/unread-count",
         responses: ok(s.Unread),
     }),

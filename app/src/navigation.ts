@@ -15,6 +15,7 @@ import type {
 export type Frame = { x: number; y: number; width: number; height: number };
 export type Routes = {
   Home: undefined;
+  Settings: { section: "profile" | "notifications" | "general" } | undefined;
   Topic: { topic: string; regionId: string };
   Person: { userId: string };
   Connections: { userId: string; tab: "fans" | "following" };

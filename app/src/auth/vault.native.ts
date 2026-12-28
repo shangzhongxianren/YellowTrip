@@ -3,7 +3,9 @@ import * as SecureStore from "expo-secure-store";
 import { getRandomBytesAsync } from "expo-crypto";
 export async function openVault() {
   const id =
-    "yellow-trip.session." + (process.env.EXPO_PUBLIC_APP_ENV || "test") + "";
+    "yellow-trip.session." +
+    (process.env.EXPO_PUBLIC_APP_ENV || "test") +
+    (process.env.EXPO_PUBLIC_MOCK_API === "1" ? ".mock" : "");
   let key = await SecureStore.getItemAsync(id);
   if (!key) {
     const bytes = await getRandomBytesAsync(16);

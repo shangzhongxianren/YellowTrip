@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { View, Alert, Platform, AppState, Linking } from "react-native";
-import Constants from "expo-constants";
+import { View, Alert, Linking } from "react-native";
+import { requestNotificationAccess, useNotificationAccess } from "../usePush";
 import {
   ChevronLeft,
   ChevronRight,
@@ -54,27 +54,28 @@ const groups = [
 ] as const;
 
 function EnableNotifications() {
-  const [blocked, setBlocked] = useState(false),
-    [dismiss, setDismiss] = useState(false);
-  useEffect(() => {
-    if (Platform.OS !== "android" || !Constants.expoConfig?.extra?.fcmEnabled)
-      return;
-    const check = () =>
-      void import("expo-notifications")
-        .then((n) => n.getPermissionsAsync())
-        .then((p) => setBlocked(!p.granted))
-        .catch(() => {});
-    check();
-    const sub = AppState.addEventListener("change", (s) => {
-      if (s === "active") check();
-    });
-    return () => sub.remove();
-  }, []);
-  if (dismiss || !blocked) return null;
+  const { dark } = useUI();
+  const [dismiss, setDismiss] = useState(false);
+  const { data: granted, refetch } = useNotificationAccess(!dismiss);
+  const enable = useMutation({
+    mutationFn: async () => {
+      const n = await import("expo-notifications");
+      const permission = await n.getPermissionsAsync();
+      if (permission.granted) return;
+      if (permission.canAskAgain) await requestNotificationAccess(n);
+      else await Linking.openSettings();
+    },
+    onSettled: () => void refetch(),
+    onError: () =>
+      Alert.alert("无法开启通知", "请在系统设置中允许本应用发送通知。"),
+  });
+  if (dismiss || granted !== false) return null;
+  const action = dark ? "#A4D7FF" : "#426589";
   return (
     <View
       style={{
-        backgroundColor: "#FFF1C7",
+        backgroundColor: dark ? "#42351B" : "#FFEDBF",
+        minHeight: 40,
         flexDirection: "row",
         borderRadius: 10,
         alignItems: "center",
@@ -84,28 +85,37 @@ function EnableNotifications() {
       }}
     >
       <Tap
-        onPress={() => void Linking.openSettings()}
+        accessibilityLabel="去开启系统通知"
+        disabled={enable.isPending}
+        onPress={() => enable.mutate()}
         style={{
           flex: 1,
           flexDirection: "row",
           alignItems: "center",
-          paddingVertical: 13,
+          paddingVertical: 9,
+          gap: 4,
         }}
       >
-        <Label color="#946219" size={13} style={{ flexShrink: 1 }}>
-          开启通知，不错过评论和私信　
+        <Label
+          color={dark ? "#FFDA99" : "#956022"}
+          size={13}
+          style={{ flexShrink: 1 }}
+        >
+          开启系统通知，不错过评论和私信
         </Label>
-        <Label color="#6D501D" size={13} bold>
-          去开启
-        </Label>
-        <ChevronRight size={14} color="#946219" />
+        <View className="flex-row items-center">
+          <Label color={action} size={13}>
+            去开启
+          </Label>
+          <ChevronRight size={14} color={action} />
+        </View>
       </Tap>
       <Tap
-        accessibilityLabel="关闭提示"
+        accessibilityLabel="关闭通知提示"
         onPress={() => setDismiss(true)}
         style={{ padding: 12 }}
       >
-        <X color="#BA843F" size={16} />
+        <X color={dark ? "#FFDA99" : "#B07833"} size={16} />
       </Tap>
     </View>
   );

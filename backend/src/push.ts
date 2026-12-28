@@ -97,7 +97,7 @@ export async function processPush(
     if (!raw) return;
     const jobs = await sql<Job[]>`with ready as (
  select j.message_id,j.device_id,d.token,m.kind,(select chat from trip.chat_lines where id=m.chat_line) chat_id from trip.push_jobs j join trip.messages m on m.id=j.message_id join trip.push_devices d on d.id=j.device_id and d.owner_id=m.recipient join trip.profiles p on p.id=m.recipient
- where j.due_at<=now() and not m.seen and p.enabled and d.expires_at>now()
+ where j.due_at<=now() and not m.seen and p.enabled and (p.comment_notifications or m.kind not in ('post_comment','comment_reply')) and d.expires_at>now()
  order by j.due_at limit 20 for update of j skip locked)
  update trip.push_jobs j set attempts=j.attempts+1,due_at=now()+interval '1 minute'*power(2,j.attempts)
  from ready r where j.message_id=r.message_id and j.device_id=r.device_id returning r.*,j.attempts`;
