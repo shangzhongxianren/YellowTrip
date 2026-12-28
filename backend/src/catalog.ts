@@ -189,7 +189,7 @@ function media(a: Row) {
         value:
           b.value === "https://media-dev.mewpupu.com/sample.mp4"
             ? "https://yellow-trip-admin-dev.pages.dev/sample.v1.poster.jpg"
-            : b.value.replace(/\.mp4$/i, ".v1.poster.jpg"),
+            : b.value.replace(/\.(mp4|m3u8)$/i, ".v1.poster.jpg"),
       },
       "cover",
     );

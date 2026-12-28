@@ -1409,6 +1409,210 @@ export declare const routes: (({
 } & {
     getRoutingPath(): "/api/v1/home/launch-ad";
 }) | ({
+    method: "post";
+    path: "/api/v1/playback";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        url: z.ZodURL;
+                        launch: z.ZodBoolean;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        path: z.ZodString;
+                        at: z.ZodNumber;
+                        length: z.ZodNumber;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/playback";
+}) | ({
+    method: "get";
+    path: "/api/v1/admin/midroll";
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        enabled: z.ZodBoolean;
+                        seconds: z.ZodNumber;
+                        urls: z.ZodArray<z.ZodURL>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/midroll";
+}) | ({
+    method: "put";
+    path: "/api/v1/admin/midroll";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        enabled: z.ZodBoolean;
+                        seconds: z.ZodNumber;
+                        urls: z.ZodArray<z.ZodURL>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        enabled: z.ZodBoolean;
+                        seconds: z.ZodNumber;
+                        urls: z.ZodArray<z.ZodURL>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/midroll";
+}) | ({
+    method: "get";
+    path: "/api/v1/admin/video";
+    request: {
+        query: z.ZodObject<{
+            url: z.ZodString;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        status: z.ZodEnum<{
+                            queued: "queued";
+                            processing: "processing";
+                            ready: "ready";
+                            failed: "failed";
+                        }>;
+                        watermark: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/video";
+}) | ({
+    method: "post";
+    path: "/api/v1/admin/video";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        url: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ok: z.ZodLiteral<true>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/video";
+}) | ({
     method: "get";
     path: "/api/v1/admin/launch-ad";
     responses: {
@@ -1837,9 +2041,9 @@ export declare const routes: (({
                             code: z.ZodString;
                             revision: z.ZodNullable<z.ZodUUID>;
                             status: z.ZodEnum<{
-                                empty: "empty";
                                 queued: "queued";
                                 failed: "failed";
+                                empty: "empty";
                                 manual: "manual";
                                 translated: "translated";
                                 stale: "stale";
@@ -2841,6 +3045,7 @@ export declare const routes: (({
                 "multipart/form-data": {
                     schema: z.ZodObject<{
                         file: z.ZodString;
+                        watermark: z.ZodOptional<z.ZodString>;
                         poster: z.ZodOptional<z.ZodString>;
                     }, z.core.$strip>;
                 };

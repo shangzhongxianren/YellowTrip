@@ -177,7 +177,7 @@ App 和 Admin 通过 Hono 使用[公共认证路由](../contract/src/routes.ts)�
 
 ## 图片和视频
 
-管理员通过 `POST /api/v1/admin/media` 上传 JPG、PNG、WebP 或 MP4。单个文件最大 50 MiB，视频不超过 15 分钟。Worker 通过 MEDIA 绑定写入 yellow-trip-media-dev，返回以 https://media-dev.mewpupu.com/trip-media/ 开头的唯一 URL。媒体按公开内容处理，草稿上传后也可通过该链接读取。禁止上传隐私材料。发布时复核数据库记录及视频时长。历史 Supabase 链接保留读取能力，已关闭原上传策略。
+管理员通过 `POST /api/v1/admin/media` 上传 JPG、PNG、WebP 或 MP4。单个文件最大 50 MiB，视频不超过 15 分钟。Worker 通过 MEDIA 绑定写入 yellow-trip-media-dev，返回以 https://media-dev.mewpupu.com/trip-media/ 开头的唯一 URL。图片和首帧公开。新上传视频返回媒体标识，原片分块加密，转码完成后通过签名 HLS 播放，见[视频处理](VIDEO.md)。禁止上传隐私材料。发布时复核数据库记录及视频时长。历史 Supabase 链接保留读取能力，已关闭原上传策略。
 
 测试环境由 R2 自定义域提供 CDN 访问，新文件使用不可变缓存，替换时生成新 URL。App 使用 expo-image 和 expo-video 读取 HTTPS 地址。生产部署需独立配置存储绑定与 MEDIA_CDN。
 
@@ -238,4 +238,4 @@ dev 环境的 GitHub Actions Secret FCM_SERVICE_ACCOUNT 存放独立测试项目
 
 ## 开屏广告
 
-`GET /api/v1/home/launch-ad` 仅返回启用且商家有效的单个广告位，否则返回 `{ "ad": null }`。`GET` 和 `PUT /api/v1/admin/launch-ad` 使用 Navigation 权限，保存时校验平台媒体记录、素材类型和商家，时长限定 1–15 秒。MP4 复用文章首帧和现有 R2 转码流程。
+`GET /api/v1/home/launch-ad` 仅返回启用且商家有效的单个广告位，否则返回 `{ "ad": null }`。`GET` 和 `PUT /api/v1/admin/launch-ad` 使用 Navigation 权限，保存时校验平台媒体记录、素材类型和商家，时长限定 1–15 秒。新视频使用加密 HLS，转码完成后才能启用。中插广告独立使用 /api/v1/admin/midroll 配置。

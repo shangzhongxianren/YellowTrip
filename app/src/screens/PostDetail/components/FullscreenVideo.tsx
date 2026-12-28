@@ -1,3 +1,4 @@
+import { AdLabel } from "./AdLabel";
 import { FullscreenIcon } from "./FullscreenIcon";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
@@ -27,6 +28,7 @@ import { Tap, Label, Portrait, yellow } from "../../../components";
 import { Timeline } from "./Timeline";
 
 type Props = {
+  ad?: { at: number; length: number };
   player: VideoPlayer;
   aspect: number;
   post: Detail;
@@ -44,6 +46,7 @@ type Props = {
 };
 
 export function FullscreenVideo({
+  ad,
   player,
   aspect,
   post,
@@ -193,6 +196,7 @@ export function FullscreenVideo({
             </Animated.View>
           </>
         )}
+        {ad && <AdLabel player={player} ad={ad} />}
         {/* Draw in window coordinates so Android never clips a rotated SVG. */}
         <Animated.View style={[StyleSheet.absoluteFill, controls]}>
           {!locked && (

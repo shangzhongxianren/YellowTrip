@@ -179,6 +179,37 @@ exports.routes = [
         responses: ok(s.LaunchPlacement),
     }),
     (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/playback",
+        request: { body: { ...json(s.PlaybackInput), required: true } },
+        responses: ok(s.Playback),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/admin/midroll",
+        responses: ok(s.Midroll),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/admin/midroll",
+        request: { body: { ...json(s.Midroll), required: true } },
+        responses: ok(s.Midroll),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/admin/video",
+        request: { query: zod_openapi_1.z.object({ url: zod_openapi_1.z.string() }) },
+        responses: ok(s.VideoStatus),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
+        path: "/api/v1/admin/video",
+        request: {
+            body: { ...json(zod_openapi_1.z.object({ url: zod_openapi_1.z.string() })), required: true },
+        },
+        responses: ok(s.Success),
+    }),
+    (0, zod_openapi_1.createRoute)({
         method: "get",
         path: "/api/v1/admin/launch-ad",
         responses: ok(s.LaunchPlacement),
@@ -344,6 +375,7 @@ exports.routes = [
                     "multipart/form-data": {
                         schema: zod_openapi_1.z.object({
                             file: zod_openapi_1.z.string().openapi({ format: "binary" }),
+                            watermark: zod_openapi_1.z.string().max(32).optional(),
                             poster: zod_openapi_1.z.string().openapi({ format: "binary" }).optional(),
                         }),
                     },

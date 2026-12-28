@@ -291,14 +291,21 @@ jobs:
         with:
           node-version: 24
       - uses: pnpm/action-setup@v4
-      - run: pnpm --filter ./ci install --frozen-lockfile
+      - run: pnpm --filter ./ci --filter ./backend install --frozen-lockfile
+      - name: Verify encrypted HLS in the encoder image
+        run: |
+          docker build -t yellow-trip-encoder-test backend/video/encoder
+          instance=$(docker run --rm -d -p 127.0.0.1:18742:8080 yellow-trip-encoder-test)
+          trap 'docker stop "$instance" >/dev/null' EXIT
+          node backend/video/check-encoder.mjs
       - name: Deploy private Cloudflare video processor
         working-directory: backend/video
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_CONTAINERS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_CONTAINERS_TOKEN || secrets.CF_WORKERS_TOKEN }}
+          DEDICATED_TOKEN: ${{ secrets.CF_CONTAINERS_TOKEN != '' }}
         run: |
-          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+          if [[ "$DEDICATED_TOKEN" != true ]] && ! ../../ci/node_modules/.bin/wrangler containers list --per-page 1 --json >/dev/null; then
             echo "::warning::Cloudflare video processing is not deployed. Configure dev CF_CONTAINERS_TOKEN and rerun."
             ../../ci/node_modules/.bin/wrangler deploy --dry-run
             exit 0

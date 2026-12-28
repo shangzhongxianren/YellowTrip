@@ -55,6 +55,11 @@ client.use({
   },
 });
 export const api = {
+  playback: (url: string, launch: boolean, signal: AbortSignal) =>
+    parse(
+      client.POST("/api/v1/playback", { body: { url, launch }, signal }),
+      S.Playback,
+    ),
   launchAd: (signal: AbortSignal) =>
     parse(client.GET("/api/v1/home/launch-ad", { signal }), S.LaunchPlacement),
   chatTicket: async () =>

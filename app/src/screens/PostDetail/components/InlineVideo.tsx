@@ -1,3 +1,5 @@
+import { AdLabel } from "./AdLabel";
+import { Button } from "../../../components";
 import { useSharedValue } from "react-native-reanimated";
 import { FullscreenIcon } from "./FullscreenIcon";
 import React, { useEffect, useRef, useState } from "react";
@@ -27,7 +29,7 @@ export function InlineVideo({
   videos: VideoViewport;
 }) {
   const { muted, setMuted } = videos;
-  const { player, firstFrame, load } = useClip(
+  const { player, firstFrame, load, denied, login, retry, ad, hls } = useClip(
     url,
     "PostDetail",
     (p) => {
@@ -37,6 +39,9 @@ export function InlineVideo({
     },
     videos.near.includes(id) || videos.active === id,
   );
+  const { status } = useEvent(player, "statusChange", {
+    status: player.status,
+  });
   const { videoTrack } = useEvent(player, "videoTrackChange", {
     videoTrack: player.videoTrack,
   });
@@ -89,6 +94,7 @@ export function InlineVideo({
     >
       {full && (
         <FullscreenVideo
+          ad={ad}
           player={player}
           aspect={
             dimensions?.width && dimensions.height
@@ -121,6 +127,17 @@ export function InlineVideo({
         style={StyleSheet.absoluteFill}
         onPress={() => (shown ? setShown(false) : reveal())}
       />
+      {ad && !full && <AdLabel player={player} ad={ad} />}
+      {load && (denied || (hls && status === "error")) && (
+        <View
+          style={[
+            StyleSheet.absoluteFill,
+            { justifyContent: "center", alignItems: "center" },
+          ]}
+        >
+          <Button label={login ? "登录后播放" : "重试播放"} onPress={retry} />
+        </View>
+      )}
       <View pointerEvents="box-none" style={styles.bar}>
         {shown && (
           <Animated.View

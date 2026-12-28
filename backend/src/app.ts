@@ -1,3 +1,4 @@
+import { streams } from "./hls.ts";
 import { timing } from "./timing.ts";
 import { bodyLimit } from "hono/body-limit";
 import { Hono } from "hono";
@@ -36,7 +37,12 @@ export function createApp(probe = checkPool) {
   app.use("/api/*", async (c, next) => {
     c.header("Cache-Control", "private, no-store");
     await next();
-    if (c.req.method !== "GET" && c.res.ok && !c.req.path.endsWith("/chats"))
+    if (
+      c.req.method !== "GET" &&
+      c.res.ok &&
+      !c.req.path.endsWith("/chats") &&
+      !c.req.path.endsWith("/playback")
+    )
       clearSnapshots(c.env);
     if (
       c.req.method !== "GET" &&
@@ -74,6 +80,7 @@ export function createApp(probe = checkPool) {
     );
   });
   app.route("/", auth);
+  app.route("/", streams);
   app.route("/", admin);
   app.route("/", feed);
   app.route("/", social);

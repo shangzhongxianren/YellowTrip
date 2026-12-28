@@ -1,3 +1,4 @@
+import { AdLabel } from "./AdLabel";
 import { FullscreenIcon } from "./FullscreenIcon";
 import React, { useEffect, useState } from "react";
 import {
@@ -160,7 +161,7 @@ const noop = () => {};
 export function VideoArticle({
   revealPlayer,
   available,
-  playback: { player, firstFrame: onFirstFrame },
+  playback: { player, firstFrame: onFirstFrame, hls, login, denied, retry, ad },
   post,
   clip,
   focused,
@@ -204,8 +205,8 @@ export function VideoArticle({
     status: player.status,
   });
   useEffect(() => {
-    if (status === "error") revealPlayer();
-  }, [status, revealPlayer]);
+    if (denied || status === "error") revealPlayer();
+  }, [status, revealPlayer, denied]);
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) =>
       setForeground(state === "active"),
@@ -332,11 +333,13 @@ export function VideoArticle({
             style={[StyleSheet.absoluteFill, styles.center]}
             onPress={() => pause(!paused)}
           >
-            {status === "error" ? (
+            {ad && <AdLabel player={player} ad={ad} />}
+            {denied || status === "error" ? (
               <Button
-                label="重试播放"
+                label={login ? "登录后播放" : "重试播放"}
                 onPress={() => {
                   pause(false);
+                  if (hls) return retry();
                   void player
                     .replaceAsync(clip.url)
                     .then(() => {
@@ -360,6 +363,7 @@ export function VideoArticle({
       </Animated.View>
       {fullscreen && (
         <FullscreenVideo
+          ad={ad}
           player={player}
           aspect={aspect}
           post={post}

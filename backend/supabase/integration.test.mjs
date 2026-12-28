@@ -364,6 +364,16 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     const url = new URL(saved.url);
     assert.equal(url.origin, env.MEDIA_CDN);
     const object = objects.get(url.pathname.slice(1));
+    if (file.endsWith(".mp4")) {
+      assert.equal(object, undefined);
+      assert.match(saved.url, /\.m3u8$/);
+      const encrypted = objects.get(
+        "sealed/" + url.pathname.split("/").pop().split(".")[0] + "/0",
+      );
+      assert.equal(encrypted.bytes.length, bytes.length + 16);
+      assert.ok(!encrypted.bytes.subarray(0, 32).equals(bytes.subarray(0, 32)));
+      return saved;
+    }
     assert.ok(object.bytes.equals(bytes));
     assert.equal(
       object.contentType,
@@ -395,6 +405,34 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     "admin/articles",
     { ...draft, publish: true },
     owner.token,
+    409,
+    "PUT",
+  );
+  const queryVideo = "admin/video?url=" + encodeURIComponent(video.url);
+  assert.equal(
+    (await call(queryVideo, undefined, owner.token)).status,
+    "queued",
+  );
+  const vdb = postgres(env.HYPERDRIVE.connectionString, { max: 1 });
+  const tier = { key: "ab".repeat(16), durations: [3, 3, 3, 3, 3, 3, 3, 3] };
+  try {
+    await vdb`update trip.video_jobs set status='failed' where url=${video.url}`;
+    await call("admin/video", { url: video.url }, owner.token);
+    await vdb`update trip.video_jobs set status='ready',renditions=${JSON.stringify({ low: tier, high: tier, prefix: "hls/test" })}::text::jsonb where url=${video.url}`;
+  } finally {
+    await vdb.end();
+  }
+  const playback = { url: video.url, launch: false };
+  await call("playback", playback, session.token, 403);
+  await call("playback", { ...playback, launch: true }, null, 403);
+  const pool = { enabled: true, seconds: 6, urls: [video.url] };
+  await call("admin/midroll", pool, session.token, 403, "PUT");
+  await call("admin/midroll", pool, owner.token, 200, "PUT");
+  assert.deepEqual(await call("admin/midroll", undefined, owner.token), pool);
+  await call(
+    "admin/articles",
+    { ...draft, publish: true },
+    owner.token,
     200,
     "PUT",
   );
@@ -402,6 +440,18 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     await call("posts/integration?lat=22.54&lng=113.93"),
   );
   assert.deepEqual(detail.blocks, draft.blocks);
+  await call("playback", playback, null, 401);
+  const ticket = await call("playback", playback, session.token);
+  assert.equal(ticket.length, 0);
+  const keyPath = ticket.path.replace("master.m3u8", "main-low.key");
+  const keyResponse = await request(keyPath, { method: "GET" }, env);
+  assert.equal(keyResponse.status, 200);
+  assert.equal((await keyResponse.arrayBuffer()).byteLength, 16);
+  assert.equal(
+    (await request(keyPath.replace(".none.", ".fake."), { method: "GET" }, env))
+      .status,
+    403,
+  );
   assert.deepEqual(detail.topics, ["海边", "coffee"]);
   const byTopic = async (term) =>
     (await call("search?regionId=sz&q=" + encodeURIComponent(term))).items.map(

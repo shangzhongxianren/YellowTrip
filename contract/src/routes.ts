@@ -144,6 +144,37 @@ export const routes = [
     responses: ok(s.LaunchPlacement),
   }),
   createRoute({
+    method: "post",
+    path: "/api/v1/playback",
+    request: { body: { ...json(s.PlaybackInput), required: true } },
+    responses: ok(s.Playback),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/admin/midroll",
+    responses: ok(s.Midroll),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/midroll",
+    request: { body: { ...json(s.Midroll), required: true } },
+    responses: ok(s.Midroll),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/admin/video",
+    request: { query: z.object({ url: z.string() }) },
+    responses: ok(s.VideoStatus),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/admin/video",
+    request: {
+      body: { ...json(z.object({ url: z.string() })), required: true },
+    },
+    responses: ok(s.Success),
+  }),
+  createRoute({
     method: "get",
     path: "/api/v1/admin/launch-ad",
     responses: ok(s.LaunchPlacement),
@@ -309,6 +340,7 @@ export const routes = [
           "multipart/form-data": {
             schema: z.object({
               file: z.string().openapi({ format: "binary" }),
+              watermark: z.string().max(32).optional(),
               poster: z.string().openapi({ format: "binary" }).optional(),
             }),
           },

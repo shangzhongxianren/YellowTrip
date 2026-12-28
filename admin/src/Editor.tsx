@@ -1,3 +1,4 @@
+import { Watermark } from "./VideoSettings";
 import { useNavigationConfig } from "./NavigationPage";
 import { businessError, Topics } from "@yellow-trip/contract/schemas";
 import { useState, useRef } from "react";
@@ -139,6 +140,7 @@ export function Editor({
   const body = blocks.slice(count);
   const [over, setOver] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
+  const [mark, watermark] = useState("");
   const [fileError, setFileError] = useState("");
   const type = p.video ? "video" : "image";
   function pick(kind: "image" | "video", index: number, replace = false) {
@@ -181,7 +183,11 @@ export function Editor({
           throw Error(businessError("TOO_LARGE"));
         const { poster, ...block } = await readFile(file);
         URL.revokeObjectURL(block.value);
-        const media = await uploadMedia(file, poster);
+        const media = await uploadMedia(
+          file,
+          poster,
+          kind === "video" ? mark : undefined,
+        );
         loaded.push({
           ...block,
           value: media.url,
@@ -264,6 +270,8 @@ export function Editor({
             }}
           />
           <fieldset className="min-w-0 grid gap-3" disabled={busy}>
+            <Watermark value={mark} set={watermark} />
+            <small>上传后自动转为加密视频，可先保存草稿，完成后再发布。</small>
             <div className="flex items-center justify-between">
               <b>
                 {p.video ? "主视频" : "文章图片"}

@@ -1,3 +1,4 @@
+import { uploadVideo } from "./videoUpload.ts";
 import { ApiFailure, dbUrl, type Ctx } from "./http.ts";
 import { withDatabase } from "./database.ts";
 
@@ -86,11 +87,18 @@ export async function upload(
     origin = c.env.MEDIA_CDN;
   if (!bucket || !origin || !/^https:\/\/[a-z0-9.-]+$/.test(origin))
     throw new ApiFailure(503, "STORAGE");
+  if (ext === "mp4")
+    return uploadVideo(
+      c,
+      adminId,
+      file,
+      ms!,
+      poster as File | null,
+      form.get("watermark"),
+    );
   const key = "trip-media/" + crypto.randomUUID() + "." + ext;
-  const posterKey = key.slice(0, -4) + ".v1.poster.jpg";
   const url = origin + "/" + key;
-  const contentType =
-    ext === "mp4" ? "video/mp4" : "image/" + (ext === "jpg" ? "jpeg" : ext);
+  const contentType = "image/" + (ext === "jpg" ? "jpeg" : ext);
   try {
     await bucket.put(key, file.stream(), {
       httpMetadata: {
@@ -102,18 +110,10 @@ export async function upload(
     throw new ApiFailure(503, "STORAGE");
   }
   try {
-    if (poster)
-      await bucket.put(posterKey, poster.stream(), {
-        httpMetadata: {
-          contentType: "image/jpeg",
-          cacheControl: "public,max-age=31536000,immutable",
-        },
-      });
     await withDatabase(dbUrl(c), async (sql) => {
       await sql`insert into trip.media(url,duration_ms,operator,shop_id) values(${url},${ms ?? null},${adminId},${shopId ?? null})`;
     });
   } catch (error) {
-    if (poster) await bucket.delete(posterKey).catch(() => {});
     await bucket.delete(key).catch(() => {});
     throw error;
   }

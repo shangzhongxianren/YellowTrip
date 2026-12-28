@@ -1,3 +1,4 @@
+import { videoAdmin } from "./videoAdmin.ts";
 import { chats, command } from "./chat.ts";
 import { adminAbility } from "@yellow-trip/contract/permissions";
 import { allowsRequest } from "./permissions.ts";
@@ -56,6 +57,7 @@ admin.route("/", userManagement);
 admin.route("/", placeManagement);
 admin.route("/", translations);
 admin.route("/", navigation);
+admin.route("/", videoAdmin);
 const staffPath = route("/api/v1/admin/staff");
 admin.get(staffPath, async (c) =>
   c.json(
@@ -226,14 +228,14 @@ export function validatePost(p: S.ArticleDraft, cdn?: string, legacy?: string) {
         (origin) =>
           origin &&
           b.value.startsWith(origin + "/trip-media/") &&
-          /^[-a-f0-9]{36}\.(jpg|png|webp|mp4)$/.test(
+          /^[-a-f0-9]{36}\.(jpg|png|webp|mp4|m3u8)$/.test(
             b.value.slice(origin.length + "/trip-media/".length),
           ),
       )
     )
       throw invalid("MEDIA_URL");
     if (
-      (b.type === "video") !== b.value.endsWith(".mp4") ||
+      (b.type === "video") !== /\.(mp4|m3u8)$/.test(b.value) ||
       (b.type === "video" && !b.durationMs)
     )
       throw invalid("INVALID_VIDEO");
@@ -264,10 +266,19 @@ admin.put(route("/api/v1/admin/articles"), async (c) => {
       );
       if (media.length) {
         const allowed =
-          await tx`select url,duration_ms from trip.media where url in ${tx(media.map((b) => b.value))}`;
+          await tx`select m.url,m.duration_ms,j.status from trip.media m left join trip.video_jobs j on j.url=m.url where m.url in ${tx(media.map((b) => b.value))}`;
         for (const block of media) {
           const asset = allowed.find((a) => a.url === block.value);
           if (!asset) throw invalid("MISSING_UPLOAD");
+          if (
+            block.value.endsWith(".m3u8") &&
+            asset.status !== "ready" &&
+            (p.publish ||
+              (
+                await tx`select 1 from trip.articles where id=${p.id} and published_at is not null`
+              ).length)
+          )
+            throw conflict("VIDEO_PENDING");
           if (asset.duration_ms) block.durationMs = asset.duration_ms;
         }
       }

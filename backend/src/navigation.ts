@@ -36,7 +36,7 @@ navigation.put(adPath, async (c) => {
       await sql`insert into trip.launch_ad(enabled,media_url,shop_id,seconds)
  select ${ad.enabled},m.url,s.id,${ad.seconds} from trip.media m cross join trip.shops s
  where m.url=${ad.mediaUrl} and m.shop_id is null and (m.duration_ms is not null)=${ad.kind === "video"}
- and s.id=${ad.shopId} and (s.active or not ${ad.enabled})
+ and (not ${ad.enabled} or m.url not like '%.m3u8' or exists(select 1 from trip.video_jobs j where j.url=m.url and j.status='ready')) and s.id=${ad.shopId} and (s.active or not ${ad.enabled})
  on conflict(slot) do update set enabled=excluded.enabled,media_url=excluded.media_url,shop_id=excluded.shop_id,seconds=excluded.seconds
  returning slot`;
     if (!rows.length) throw new ApiFailure(400, "INVALID_INPUT");

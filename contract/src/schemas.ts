@@ -50,6 +50,21 @@ export const NavigationKey = z.object({
   kind: z.enum(["channel", "shortcut"]),
   id: Id,
 });
+export const PlaybackInput = z.object({ url, launch: z.boolean() });
+export const Playback = z.object({
+  path: z.string().startsWith("/api/v1/hls/"),
+  at: z.number().nonnegative(),
+  length: z.number().nonnegative(),
+});
+export const Midroll = z.object({
+  enabled: z.boolean(),
+  seconds: z.number().int().min(2).max(600),
+  urls: z.array(url).max(30),
+});
+export const VideoStatus = z.object({
+  status: z.enum(["queued", "processing", "ready", "failed"]),
+  watermark: z.string(),
+});
 export const LaunchAd = z.object({
   enabled: z.boolean(),
   kind: z.enum(["image", "video"]),
@@ -1007,6 +1022,7 @@ export const errors = {
     "Use JPG, PNG, WebP or MP4 up to 15 minutes. Maximum file size is 50 MB.",
     "请使用 JPG、PNG、WebP 或不超过 15 分钟的 MP4，单文件上限 50 MB",
   ],
+  VIDEO_PENDING: ["Video is not ready", "视频尚未转码完成，请先保存草稿"],
   STORAGE: ["Media upload failed. Please retry.", "媒体上传失败，请重试"],
   RATE_LIMIT: [
     "Too many requests. Try again later.",

@@ -94,7 +94,7 @@ function Clip({
       />
       {!frame && (
         <NetworkImage
-          uri={url.replace(/\.mp4$/i, ".v1.poster.jpg")}
+          uri={url.replace(/\.(mp4|m3u8)$/i, ".v1.poster.jpg")}
           contentFit="cover"
           style={StyleSheet.absoluteFill}
           onDisplay={loaded}

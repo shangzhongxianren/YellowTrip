@@ -1,3 +1,5 @@
+import { api, apiOrigin } from "../../../api/client";
+import { guard, useAuthStore } from "../../../auth/store";
 import { useState, useRef, useEffect } from "react";
 import { Platform } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
@@ -37,9 +39,55 @@ export function useClip(
       start: Date.now(),
       done: false,
     };
-  const uri = failed === url ? url : selected.current?.uri;
+
+  const hls = url.endsWith(".m3u8");
+  const launch = page === "LaunchAd";
+  const user = useAuthStore((s) => s.session?.userId);
+  const login = hls && !launch && !user;
+  const [attempt, reload] = useState(0);
+  const [access, setAccess] = useState<{
+    id: string;
+    path: string;
+    at: number;
+    length: number;
+  }>();
+  const id = JSON.stringify([url, user, attempt, launch]);
+  useEffect(() => {
+    if (!load || !hls || login) return;
+    const controller = new AbortController();
+    void api
+      .playback(url, launch, controller.signal)
+      .then((data) => {
+        if (!controller.signal.aborted) setAccess({ ...data, id });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setAccess({ id, path: "", at: 0, length: 0 });
+      });
+    return () => controller.abort();
+  }, [id, url, hls, load, login, launch]);
+  const ticket = access?.id === id ? access : undefined;
+  const uri = hls
+    ? ticket?.path
+      ? apiOrigin + ticket.path
+      : undefined
+    : failed === url
+      ? url
+      : selected.current?.uri;
+  const denied = login || ticket?.path === "";
+  function retry() {
+    if (login) void guard();
+    else reload((n) => n + 1);
+  }
+
   const player = useVideoPlayer(
-    load && uri ? { uri, useCaching: Platform.OS !== "web" } : null,
+    load && uri
+      ? {
+          uri,
+          contentType: hls ? "hls" : "auto",
+          useCaching: !hls && Platform.OS !== "web",
+        }
+      : null,
     (p) => {
       if (Platform.OS !== "web")
         p.bufferOptions = {
@@ -50,7 +98,7 @@ export function useClip(
     },
   );
   useEffect(() => {
-    if (!load || uri === url) return;
+    if (hls || !load || uri === url) return;
     function fallback() {
       setFailed(url);
     }
@@ -59,7 +107,7 @@ export function useClip(
     });
     if (player.status === "error") fallback();
     return () => sub.remove();
-  }, [player, url, load, uri]);
+  }, [player, url, load, uri, hls]);
   function firstFrame() {
     const clip = selected.current;
     if (!load || !uri || !clip || clip.done || clip.url !== url) return;
@@ -68,7 +116,17 @@ export function useClip(
       ms: Date.now() - clip.start,
       wifi: Number(uri.endsWith(".wifi.mp4")),
       original: Number(uri === url),
+      hls: Number(hls),
     });
   }
-  return { player, firstFrame, load };
+  return {
+    player,
+    firstFrame,
+    load,
+    hls,
+    login,
+    denied,
+    retry,
+    ad: ticket?.length ? ticket : undefined,
+  };
 }

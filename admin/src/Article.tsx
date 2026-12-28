@@ -1,3 +1,4 @@
+import { VideoAsset } from "./VideoSettings";
 import { ArticleTranslations } from "./ArticleTranslations";
 import { businessError } from "@yellow-trip/contract/schemas";
 import { useState } from "react";
@@ -107,6 +108,8 @@ export function cover(b?: Block) {
 }
 export function Media({ block }: { block: Block }) {
   const [zoom, setZoom] = useState(false);
+  if (block.type === "video" && block.value.endsWith(".m3u8"))
+    return <VideoAsset url={block.value} />;
   if (block.type === "video")
     return (
       <video
