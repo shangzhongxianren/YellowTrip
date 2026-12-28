@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useUI } from "../hooks/useUI";
 import { Photo } from "./index";
-import { Skeleton } from "./Skeleton";
+import { NetworkImage, ImageSkeleton } from "./NetworkImage";
 
 const fallback = "#49342A";
 const base83 =
@@ -83,17 +83,14 @@ export function CoverPanel({
     <View style={{ backgroundColor: color }}>
       <View style={{ height: h }}>
         {loading ? (
-          <Skeleton immediate style={{ height: h }} />
+          <ImageSkeleton immediate />
         ) : uri?.startsWith("https://mock.yellowtrip.example/") ? (
           <Photo uri={uri} ratio={ratio} />
         ) : uri ? (
-          <Image
-            source={{ uri }}
-            recyclingKey={uri}
+          <NetworkImage
+            uri={uri}
             style={{ width: "100%", height: h }}
-            cachePolicy="memory-disk"
-            contentFit="cover"
-            onLoad={() => setReady(uri)}
+            onDisplay={() => setReady(uri)}
           />
         ) : null}
         <View

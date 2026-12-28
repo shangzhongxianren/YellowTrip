@@ -3,7 +3,7 @@ import { View, Alert, Switch, Keyboard } from "react-native";
 import { useCommentImages } from "../hooks/useCommentImages";
 import { MentionInput, useMentionDraft } from "../components/MentionDraft";
 import { MentionPicker } from "../components/MentionPicker";
-import { Image } from "expo-image";
+import { NetworkImage } from "../components/NetworkImage";
 import { Camera, Star, X } from "lucide-react-native";
 import { ScrollView } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
@@ -180,7 +180,7 @@ export function WriteReview({
                     overflow: "hidden",
                   }}
                 >
-                  <Image source={{ uri: p.uri }} style={{ flex: 1 }} />
+                  <NetworkImage uri={p.uri} style={{ flex: 1 }} />
                   <Tap
                     accessibilityLabel={"移除第" + (i + 1) + "张"}
                     onPress={() => select(photos.filter((_, n) => n !== i))}

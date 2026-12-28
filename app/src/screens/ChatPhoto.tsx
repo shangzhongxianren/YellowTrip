@@ -1,19 +1,53 @@
 import React, { useState } from "react";
-import { Image, Modal, View, Alert, Keyboard } from "react-native";
+import { Modal, View, Alert, Keyboard } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { ImagePlus } from "lucide-react-native";
 import * as Picker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { api } from "../api/client";
 import { Label, Tap, yellow } from "../components";
-import { Skeleton } from "../components/Skeleton";
+import { NetworkImage, ImageSkeleton } from "../components/NetworkImage";
+import { chatStorage } from "../auth/store";
 import { useUI } from "../hooks/useUI";
+
+// The chat API sends private JPEGs inline. Keep a bounded ring in the
+// encrypted account vault, which is cleared on sign-out or session expiry.
+const slots = 12;
+function cachedImage(uid: string, imageId: string, data?: string) {
+  try {
+    const index = chatStorage(uid, "photo-index");
+    if (!index) return;
+    const ring: { keys: string[]; next: number } = JSON.parse(
+      index.read() ?? '{"keys":[],"next":0}',
+    );
+    const hit = ring.keys.indexOf(imageId);
+    const slot = hit >= 0 ? hit : ring.next;
+    const entry = chatStorage(uid, "photo:" + slot);
+    // Check identity even if the app exited between writing a slot and its index.
+    const prefix = imageId + "\n";
+    if (!data) {
+      const value = hit >= 0 && entry?.read();
+      return value && value.startsWith(prefix)
+        ? value.slice(prefix.length)
+        : undefined;
+    }
+    if (data.length > 2800000) return;
+    entry?.write(prefix + data);
+    ring.keys[slot] = imageId;
+    ring.next = (slot + 1) % slots;
+    index.write(JSON.stringify(ring));
+  } catch {
+    // Cache failures should not prevent displaying a message.
+  }
+}
 
 function Preview({
   uri,
   close,
   confirm,
+  imageId,
 }: {
+  imageId?: string;
   uri: string;
   close: () => void;
   confirm?: () => void;
@@ -23,7 +57,12 @@ function Preview({
       <View
         style={{ flex: 1, backgroundColor: "#101114", paddingVertical: 48 }}
       >
-        <Image source={{ uri }} resizeMode="contain" style={{ flex: 1 }} />
+        <NetworkImage
+          uri={uri}
+          imageId={imageId}
+          contentFit="contain"
+          style={{ flex: 1 }}
+        />
         <View
           style={{
             flexDirection: "row",
@@ -137,11 +176,15 @@ export function ChatPhoto({
   line: string;
 }) {
   const [open, setOpen] = useState(false);
+  const imageId = JSON.stringify([uid, id, line]);
   const q = useQuery({
     queryKey: ["chat-image", uid, id, line],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
+      const saved = cachedImage(uid, imageId);
+      if (saved) return "data:image/jpeg;base64," + saved;
       const { imageData } = await api.chats(id, undefined, line);
       if (!imageData) throw Error("Missing image");
+      if (!signal.aborted) cachedImage(uid, imageId, imageData);
       return "data:image/jpeg;base64," + imageData;
     },
     staleTime: Infinity,
@@ -154,17 +197,30 @@ export function ChatPhoto({
         <Label muted>图片加载失败，点击重试</Label>
       </Tap>
     ) : (
-      <Skeleton style={{ width: 156, height: 156 }} />
+      <View
+        style={{
+          width: 156,
+          height: 156,
+          borderRadius: 14,
+          overflow: "hidden",
+        }}
+      >
+        <ImageSkeleton />
+      </View>
     );
   return (
     <>
       <Tap accessibilityLabel="查看图片" onPress={() => setOpen(true)}>
-        <Image
-          source={{ uri: q.data }}
+        <NetworkImage
+          uri={q.data}
+          imageId={imageId}
+          fallback={<Label muted>图片暂不可用</Label>}
           style={{ width: 156, height: 156, borderRadius: 14 }}
         />
       </Tap>
-      {open && <Preview uri={q.data} close={() => setOpen(false)} />}
+      {open && (
+        <Preview uri={q.data} imageId={imageId} close={() => setOpen(false)} />
+      )}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { Image } from "expo-image";
+import { NetworkImage } from "../../../components/NetworkImage";
 import { ImagePlus, Plus, X } from "lucide-react-native";
 import { useCommentImages } from "../../../hooks/useCommentImages";
 import { MAX_REVIEW_IMAGES } from "@yellow-trip/contract/schemas";
@@ -114,8 +114,8 @@ export function Composer({
             >
               {photos.map((p, i) => (
                 <View key={p.uri}>
-                  <Image
-                    source={{ uri: p.uri }}
+                  <NetworkImage
+                    uri={p.uri}
                     style={{ width: 62, height: 62, borderRadius: 9 }}
                   />
                   <Tap

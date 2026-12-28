@@ -7,7 +7,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Image } from "expo-image";
+import { NetworkImage } from "../../components/NetworkImage";
 import { VideoView } from "expo-video";
 import { ArrowRight } from "lucide-react-native";
 import type { SplashAd } from "@yellow-trip/contract/schemas";
@@ -93,8 +93,8 @@ function Clip({
         }}
       />
       {!frame && (
-        <Image
-          source={{ uri: url.replace(/\.mp4$/i, ".v1.poster.jpg") }}
+        <NetworkImage
+          uri={url.replace(/\.mp4$/i, ".v1.poster.jpg")}
           contentFit="cover"
           style={StyleSheet.absoluteFill}
           onDisplay={loaded}
@@ -146,8 +146,8 @@ export function AdScreen({ ad, visible, loaded, close, open }: Props) {
       {ad.kind === "video" ? (
         <Clip url={ad.mediaUrl} visible={visible} loaded={loaded} />
       ) : (
-        <Image
-          source={{ uri: ad.mediaUrl }}
+        <NetworkImage
+          uri={ad.mediaUrl}
           contentFit="cover"
           onDisplay={loaded}
           onError={dismiss}

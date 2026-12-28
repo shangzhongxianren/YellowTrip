@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Text, View, Modal } from "react-native";
-import { Image } from "expo-image";
+import { NetworkImage } from "./NetworkImage";
 import { X, ChevronRight, ChevronLeft } from "lucide-react-native";
 import { useUI } from "../hooks/useUI";
 import { useTripNav } from "../navigation";
@@ -99,8 +99,9 @@ export function CommentMedia({
               onPress={() => show(-1)}
               style={{ flex: 1 }}
             >
-              <Image
-                source={{ uri: images[index] }}
+              <NetworkImage
+                uri={images[index]}
+                fallback={<Label color="white">图片暂不可用</Label>}
                 contentFit="contain"
                 style={{ flex: 1 }}
               />

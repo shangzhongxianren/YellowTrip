@@ -1,8 +1,7 @@
 import { LegendList } from "@legendapp/list/react-native";
 import React, { useState } from "react";
 import { View } from "react-native";
-import { Skeleton } from "../../../components/Skeleton";
-import { Image } from "expo-image";
+import { NetworkImage } from "../../../components/NetworkImage";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   runOnJS,
@@ -18,39 +17,23 @@ import { useUI } from "../../../hooks/useUI";
 import type { api } from "../../../api/client";
 type Items = Awaited<ReturnType<typeof api.config>>["shortcuts"];
 function TileIcon({ item, size }: { item: Items[number]; size: number }) {
-  const [broken, setBroken] = useState("");
-  const [shown, setShown] = useState("");
-  if (item.iconUrl && item.iconUrl !== broken)
-    return (
-      <View style={{ width: size, height: size }}>
-        {shown !== item.iconUrl && (
-          <Skeleton
-            style={{
-              position: "absolute",
-              width: size,
-              height: size,
-              borderRadius: 10,
-            }}
-          />
-        )}
-        <Image
-          onDisplay={() => setShown(item.iconUrl!)}
-          source={{ uri: item.iconUrl, cacheKey: item.iconUrl }}
-          recyclingKey={item.iconUrl}
-          cachePolicy="disk"
-          contentFit="contain"
-          style={{ width: size, height: size, borderRadius: 10 }}
-          onError={() => setBroken(item.iconUrl!)}
-        />
-      </View>
-    );
-  return (
+  const fallback = (
     <Icon
       name={
         "icons/" + item.iconKey in artwork ? (item.iconKey as IconName) : "pin"
       }
       size={size}
     />
+  );
+  return item.iconUrl ? (
+    <NetworkImage
+      uri={item.iconUrl}
+      contentFit="contain"
+      style={{ width: size, height: size, borderRadius: 10 }}
+      fallback={fallback}
+    />
+  ) : (
+    fallback
   );
 }
 export function Menu({

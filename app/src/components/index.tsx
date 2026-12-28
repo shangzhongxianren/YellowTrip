@@ -10,8 +10,7 @@ import {
 } from "react-native";
 import { SvgXml } from "react-native-svg";
 import { Image } from "expo-image";
-import Animated, { FadeOut } from "react-native-reanimated";
-import { Skeleton } from "./Skeleton";
+import { NetworkImage } from "./NetworkImage";
 import { Spinner } from "./Spinner";
 export { Spinner };
 import { artwork } from "../artwork";
@@ -212,73 +211,15 @@ export function IconButton({
     </Tap>
   );
 }
-function RemotePhoto({
-  uri,
-  onRatio,
-  reveal,
-}: {
-  uri: string;
-  reveal?: boolean;
-  onRatio?: (ratio: number) => void;
-}) {
-  const [state, set] = React.useState<"pending" | "ready" | "failed">(
-    "pending",
-  );
-  return (
-    <View style={{ width: "100%", height: "100%" }}>
-      {state === "pending" && !reveal && (
-        <Skeleton
-          style={{
-            position: "absolute",
-            width: "100%",
-            height: "100%",
-            borderRadius: 0,
-          }}
-        />
-      )}
-      {state === "failed" ? (
-        <View className="flex-1 items-center justify-center">
-          <Label muted size={12}>
-            图片暂不可用
-          </Label>
-        </View>
-      ) : (
-        <Image
-          source={{ uri }}
-          recyclingKey={uri}
-          cachePolicy="memory-disk"
-          style={{ width: "100%", height: "100%" }}
-          contentFit="cover"
-          onLoad={({ source }) => {
-            if (source.width && source.height)
-              onRatio?.(source.height / source.width);
-          }}
-          onDisplay={() => set("ready")}
-          onError={() => set("failed")}
-        />
-      )}
-      {reveal && state === "pending" && (
-        <Animated.View
-          pointerEvents="none"
-          className="absolute inset-0"
-          exiting={FadeOut.duration(150)}
-        >
-          <Skeleton
-            immediate
-            style={{ width: "100%", height: "100%", borderRadius: 0 }}
-          />
-        </Animated.View>
-      )}
-    </View>
-  );
-}
 // A single cached local atlas supplies the nine design fixtures.
 export function Photo({
   uri,
   ratio = 1,
   onRatio,
   reveal,
+  fallback,
 }: {
+  fallback?: React.ReactNode;
   uri: string;
   reveal?: boolean;
   ratio?: number;
@@ -289,7 +230,26 @@ export function Photo({
   );
   if (!tile)
     return (
-      <RemotePhoto key={uri} uri={uri} onRatio={onRatio} reveal={reveal} />
+      <NetworkImage
+        uri={uri}
+        style={{ width: "100%", height: "100%" }}
+        immediate={reveal}
+        fallback={
+          fallback ?? (
+            <Label muted size={12}>
+              图片暂不可用
+            </Label>
+          )
+        }
+        onLoad={
+          onRatio
+            ? ({ source }) => {
+                if (source.width && source.height)
+                  onRatio(source.height / source.width);
+              }
+            : undefined
+        }
+      />
     );
   const id = Number(tile[1]);
   const scale = Math.max(1, ratio) * 1.018;
@@ -377,7 +337,11 @@ export function Avatar({
       className="overflow-hidden rounded-full"
       style={{ width: size, height: size }}
     >
-      {uri ? <Photo uri={uri} /> : <Icon name="user" size={size} />}
+      {uri ? (
+        <Photo uri={uri} fallback={<Icon name="user" size={size} />} />
+      ) : (
+        <Icon name="user" size={size} />
+      )}
     </View>
   );
 }
