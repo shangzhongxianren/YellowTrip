@@ -21,6 +21,7 @@ export type Routes = {
           | "profile"
           | "notifications"
           | "general"
+          | "password"
           | "account"
           | "privacy"
           | "storage"

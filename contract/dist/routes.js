@@ -440,6 +440,15 @@ exports.routes = [
         responses: ok(s.Success),
     }),
     (0, zod_openapi_1.createRoute)({
+        method: "get", path: "/api/v1/auth/password-account", responses: ok(s.PasswordAccount),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post", path: "/api/v1/auth/password-login", request: { body: { ...json(s.PasswordLogin), required: true } }, responses: ok(s.Verification),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post", path: "/api/v1/auth/password-confirm", request: { body: { ...json(s.PasswordConfirmation), required: true } }, responses: ok(s.Verification),
+    }),
+    (0, zod_openapi_1.createRoute)({
         method: "post",
         path: "/api/v1/auth/code",
         request: { body: { ...json(s.Destination), required: true } },

@@ -47,7 +47,12 @@ export function bearer(c: Ctx) {
 export async function authCall(
   env: Bindings,
   path:
-    "otp" | "token?grant_type=pkce" | "verify" | "user" | "logout?scope=local",
+    | "otp"
+    | "token?grant_type=password"
+    | "token?grant_type=pkce"
+    | "verify"
+    | "user"
+    | "logout?scope=local",
   data?: unknown,
   token?: string,
 ) {
@@ -60,7 +65,7 @@ export async function authCall(
   )
     throw unavailable();
   const res = await fetch(url + "/auth/v1/" + path, {
-    method: path === "user" ? "GET" : "POST",
+    method: path === "user" ? (data ? "PUT" : "GET") : "POST",
     redirect: "manual",
     signal: AbortSignal.timeout(9000),
     headers: {
@@ -76,6 +81,9 @@ export async function authCall(
   if (!res.ok) {
     if (res.status >= 500) throw unavailable();
     if (path === "verify") throw badCode();
+    if (path === "token?grant_type=password")
+      throw new ApiFailure(400, "PASSWORD_LOGIN");
+    if (path === "user" && data) throw new ApiFailure(400, "PASSWORD_REJECTED");
     if (path.startsWith("token")) throw new ApiFailure(401, "GOOGLE");
     if (path === "user" || path.startsWith("logout")) throw unauthorized();
     throw unavailable();
@@ -229,6 +237,10 @@ auth.post(route("/api/v1/auth/code"), async (c) => {
 });
 auth.post(route("/api/v1/auth/verify"), async (c) => {
   const { challengeId, code, client } = await body(c, S.VerifyCode);
+  const { response, id, token } = await verifyEmail(c, challengeId, code);
+  return finish(c, response, id, token, client);
+});
+async function verifyEmail(c: Ctx, challengeId: string, code: string) {
   const [challenge] = await withDatabase(
     dbUrl(c),
     async (sql) => sql`
@@ -257,7 +269,77 @@ auth.post(route("/api/v1/auth/verify"), async (c) => {
       sql`delete from trip.email_challenges where id::text=${challengeId} returning id`,
   );
   if (!consumed.length) throw badCode();
-  return finish(c, response, user.id, token, client);
+  return { response, id: user.id, token, email: challenge.address as string };
+}
+async function passwordEmail(c: Ctx, id: string) {
+  const [account] = await withDatabase(
+    dbUrl(c),
+    (sql) => sql`select email from trip.password_accounts where id=${id}`,
+  );
+  return account?.email as string | undefined;
+}
+auth.get(route("/api/v1/auth/password-account"), async (c) => {
+  const { userId } = await actor(c);
+  return c.json({ email: (await passwordEmail(c, userId)) ?? null });
+});
+auth.post(route("/api/v1/auth/password-login"), async (c) => {
+  const input = await body(c, S.PasswordLogin);
+  const email = input.email.toLowerCase();
+  const ip = c.req.header("cf-connecting-ip") ?? "local";
+  const source = await digest("password:" + ip);
+  await withDatabase(dbUrl(c), async (sql) => {
+    await sql`delete from trip.send_limits where starts < now()-interval '10 minutes'`;
+    const rows =
+      await sql`insert into trip.send_limits(source) values(${source})
+      on conflict(source) do update set sends=trip.send_limits.sends+1 where trip.send_limits.sends<30 returning sends`;
+    if (!rows.length) throw limited();
+  });
+  const response = await authCall(c.env, "token?grant_type=password", {
+    email,
+    password: input.password,
+  });
+  const token = response.access_token;
+  const user = response.user as
+    { id?: string; email?: string; email_confirmed_at?: string } | undefined;
+  if (
+    typeof token !== "string" ||
+    !user?.id ||
+    !user.email_confirmed_at ||
+    user.email?.toLowerCase() !== email ||
+    (await passwordEmail(c, user.id)) !== email
+  )
+    throw new ApiFailure(400, "PASSWORD_LOGIN");
+  return finish(c, response, user.id, token, "app");
+});
+auth.post(route("/api/v1/auth/password-confirm"), async (c) => {
+  const { challengeId, code, purpose, password } = await body(
+    c,
+    S.PasswordConfirmation,
+  );
+  const expected = purpose === "change" ? await authenticated(c) : undefined;
+  const { response, id, token, email } = await verifyEmail(
+    c,
+    challengeId,
+    code,
+  );
+  if (expected && id !== expected) throw forbidden();
+  if ((await passwordEmail(c, id)) !== email)
+    throw new ApiFailure(400, "PASSWORD_GOOGLE");
+  const existing = await profile(c, id);
+  if (purpose === "signup" && existing)
+    throw new ApiFailure(409, "EMAIL_REGISTERED");
+  if (purpose !== "signup" && !existing)
+    throw new ApiFailure(400, "EMAIL_UNREGISTERED");
+  const updated = await authCall(c.env, "user", { password }, token);
+  if (updated.id !== id) throw unavailable();
+  await withDatabase(dbUrl(c), async (sql) => {
+    await sql.begin(async (tx) => {
+      await tx`delete from trip.login_sessions where user_id=${id}`;
+      await tx`delete from trip.push_devices where owner_id=${id}`;
+      await tx`delete from trip.tickets where user_id=${id}`;
+    });
+  });
+  return finish(c, response, id, token, "app");
 });
 auth.post(route("/api/v1/auth/google"), async (c) => {
   const { client, challenge } = await body(c, S.GoogleStart);

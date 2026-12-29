@@ -104,7 +104,7 @@ App 和 Admin 通过 Hono 使用[公共认证路由](../contract/src/routes.ts)�
 
 | 场景 | 后端要求 |
 | --- | --- |
-| App 注册与登录 | 支持邮箱验证码、短信验证码、Google 和 iOS 的 Apple 登录。用 Supabase Auth 用户 UUID 关联业务资料，昵称、头像、角色和商户归属存放在业务表 |
+| App 注册与登录 | 支持邮箱密码和 Google 快速登录。注册、重置和修改密码通过 Supabase 邮件验证码验证后更新密码，改密时核对当前用户并撤销已有业务会话。用 Supabase Auth 用户 UUID 关联业务资料，昵称、头像、角色和商户归属存放在业务表 |
 | Admin 登录 | 支持邮箱验证码和 Google 快速登录。仅允许已授权且启用的管理员访问。首次登录或普通用户注册不得自动获得管理权限 |
 | 验证码 | `POST /api/v1/auth/code` 绑定渠道和接收地址，返回 challengeId 和 retryAfter。按地址和来源限流。`POST /api/v1/auth/verify` 通过 challengeId 找到原始目标，交由 Supabase Auth 验证。挑战须限时、限制尝试次数并防重放 |
 | 首次完善资料 | 已验证但缺少业务资料时，按契约返回短时、一次性 ticket，绑定已验证用户。仅 `POST /api/v1/auth/register` 可消费它，幂等创建资料后返回 Session。ticket 不能调用受保护接口 |

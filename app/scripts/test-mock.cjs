@@ -173,6 +173,59 @@ async function test() {
     address: "demo@example.com",
   });
   assert.equal((await api.verify(mail.challengeId, "123456")).userId, "demo");
+  const email = "signup@example.org";
+  const sendPasswordCode = async () =>
+    (await api.code({ channel: "email", address: email })).challengeId;
+  const otp = await sendPasswordCode();
+  await assert.rejects(
+    api.confirmPassword(otp, "000000", "signup", "test-pass1"),
+    /有误/,
+  );
+  const signup = await api.confirmPassword(
+    otp,
+    "123456",
+    "signup",
+    "test-pass1",
+  );
+  const created = await api.register(
+    signup.ticket,
+    "小雨",
+    null,
+    signup.registrationToken,
+  );
+  await assert.rejects(
+    api.confirmPassword(otp, "123456", "signup", "test-pass1"),
+    /过期/,
+  );
+  await assert.rejects(api.passwordLogin(email, "incorrect"), /密码错误/);
+  assert.equal(
+    (await api.passwordLogin(email, "test-pass1")).userId,
+    created.userId,
+  );
+  setToken(created.token);
+  assert.equal((await api.passwordAccount()).email, email);
+  await api.confirmPassword(
+    await sendPasswordCode(),
+    "123456",
+    "change",
+    "test-pass2",
+  );
+  await assert.rejects(api.passwordLogin(email, "test-pass1"), /密码错误/);
+  assert.equal(
+    (await api.passwordLogin(email, "test-pass2")).userId,
+    created.userId,
+  );
+  setToken(undefined);
+  await api.confirmPassword(
+    await sendPasswordCode(),
+    "123456",
+    "reset",
+    "test-pass3",
+  );
+  assert.equal(
+    (await api.passwordLogin(email, "test-pass3")).userId,
+    created.userId,
+  );
   const { items: regions } = await api.regions();
   const regionId = regions[0].id;
   assert.deepEqual(await api.mineAd(new AbortController().signal), {

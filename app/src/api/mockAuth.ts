@@ -23,9 +23,27 @@ const json = (data: unknown, status = 200) =>
   });
 const fail = (message: string) =>
   json({ code: "AUTH_ERROR", requestId: "local", message }, 400);
-export async function mockAuth(path: string, body: unknown) {
+const passwords = new Map<string, string>();
+export async function mockAuth(
+  path: string,
+  body: unknown,
+  authorization?: string | null,
+) {
   await new Promise((resolve) => setTimeout(resolve, 650));
   const now = Date.now();
+  const viewer = [...accounts].find(
+    ([, a]) => authorization === "Bearer mock-" + a.userId,
+  )?.[0];
+  if (path === "logout") return json({ ok: true });
+  if (path === "password-account") return json({ email: viewer ?? null });
+  if (path === "password-login") {
+    const { email, password } = S.PasswordLogin.parse(body);
+    const address = email.toLowerCase();
+    const account = accounts.get(address);
+    return account && passwords.get(address) === password
+      ? json(session(account))
+      : fail("邮箱或密码错误，请重试");
+  }
   if (path === "code") {
     const { address } = S.Destination.parse(body);
     if (address.startsWith("fail@") || address.endsWith("0000"))
@@ -39,7 +57,7 @@ export async function mockAuth(path: string, body: unknown) {
     challenges.set(challengeId, { address, created: now });
     return json({ challengeId, retryAfter: 60 });
   }
-  if (path === "verify") {
+  if (path === "verify" || path === "password-confirm") {
     const { challengeId, code } = S.VerifyCode.parse(body);
     const challenge = challenges.get(challengeId);
     if (!challenge || now - challenge.created >= 300000)
@@ -48,6 +66,13 @@ export async function mockAuth(path: string, body: unknown) {
     challenges.delete(challengeId);
     const { address } = challenge;
     const account = accounts.get(address);
+    if (path === "password-confirm") {
+      const { password, purpose } = S.PasswordConfirmation.parse(body);
+      if (purpose === "change" && viewer !== address) return fail("账号不匹配");
+      if (purpose === "signup" && account) return fail("该邮箱已注册");
+      if (purpose !== "signup" && !account) return fail("该邮箱尚未注册");
+      passwords.set(address, password);
+    }
     if (account) return json(session(account));
     const ticket = "ticket" + ++seq;
     tickets.set(ticket, { address, expires: now + 600000 });

@@ -19,6 +19,25 @@ const post = (path: string, body: unknown) =>
   );
 test("reject malformed requests before DB or Auth access", async () => {
   for (const [path, data] of [
+    ["password-login", { email: "bad", password: "password" }],
+    [
+      "password-confirm",
+      {
+        purpose: "reset",
+        challengeId: "example",
+        code: "123456",
+        password: "short",
+      },
+    ],
+    [
+      "password-confirm",
+      {
+        purpose: "signup",
+        challengeId: "example",
+        code: "123456",
+        password: "汉".repeat(25),
+      },
+    ],
     ["code", { channel: "email", address: "invalid" }],
     ["verify", { challengeId: "123", code: "wrong" }],
     ["register", { ticket: "abc", nickname: "test", avatar: null }],

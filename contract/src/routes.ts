@@ -405,6 +405,23 @@ export const routes = [
     responses: ok(s.Success),
   }),
   createRoute({
+    method: "get",
+    path: "/api/v1/auth/password-account",
+    responses: ok(s.PasswordAccount),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/auth/password-login",
+    request: { body: { ...json(s.PasswordLogin), required: true } },
+    responses: ok(s.Verification),
+  }),
+  createRoute({
+    method: "post",
+    path: "/api/v1/auth/password-confirm",
+    request: { body: { ...json(s.PasswordConfirmation), required: true } },
+    responses: ok(s.Verification),
+  }),
+  createRoute({
     method: "post",
     path: "/api/v1/auth/code",
     request: { body: { ...json(s.Destination), required: true } },

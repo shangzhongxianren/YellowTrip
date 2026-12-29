@@ -425,6 +425,27 @@ export const VerifyCode = z.object({
   challengeId: Id,
   code: z.string().regex(/^\d{6}$/),
 });
+export const NewPassword = z
+  .string()
+  .min(8)
+  .max(72)
+  .refine(
+    (value) =>
+      value.trim().length > 0 && new TextEncoder().encode(value).length <= 72,
+  );
+export const PasswordLogin = z.object({
+  email: z.email(),
+  password: z.string().min(1).max(128),
+});
+export const PasswordConfirmation = VerifyCode.pick({
+  challengeId: true,
+  code: true,
+}).extend({
+  password: NewPassword,
+  purpose: z.enum(["signup", "reset", "change"]),
+});
+export type PasswordPurpose = z.infer<typeof PasswordConfirmation>["purpose"];
+export const PasswordAccount = z.object({ email: z.email().nullable() });
 export const Profile = z.object({
   nickname: z.string().trim().min(1).max(20),
   avatar: z.number().int().min(0).max(8).nullable(),
@@ -435,6 +456,7 @@ export const Registration = Profile.extend({
   registrationToken: Name,
 });
 export const Session = Profile.extend({
+  googleLogin: z.boolean().optional(),
   userId: Id,
   token: z.string().min(1),
   expiresAt: z.number().int().positive(),
@@ -1035,6 +1057,17 @@ export const errors = {
     "Too many requests. Try again later.",
     "请求过于频繁，请稍后再试",
   ],
+  PASSWORD_LOGIN: ["Incorrect email or password.", "邮箱或密码错误，请重试"],
+  PASSWORD_REJECTED: [
+    "Choose a different password and request a new code.",
+    "请换一个新密码并重新获取验证码",
+  ],
+  PASSWORD_GOOGLE: ["Sign in with Google.", "此账号请使用 Google 快速登录"],
+  EMAIL_REGISTERED: [
+    "Email already registered.",
+    "该邮箱已注册，请返回登录或重置密码",
+  ],
+  EMAIL_UNREGISTERED: ["Register first.", "该邮箱尚未注册，请返回注册"],
   INVALID_CODE: [
     "The verification code is incorrect or expired.",
     "验证码无效或已过期",

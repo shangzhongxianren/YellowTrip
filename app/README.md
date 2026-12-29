@@ -195,7 +195,7 @@ pnpm run web
 ### 登录注册预览
 
 - 从「我的 → 登录 / 注册」或游客点击收藏、点赞等操作进入[登录流程](./src/screens/Auth/index.tsx)。手机号按国旗对应地区校验，邮箱使用契约校验。表单通过 `@tanstack/react-form` 在失焦和提交时校验，聚焦清除错误。提交期间禁止重复请求，统一显示 [Spinner](./src/components/Spinner.tsx)。
-- 邮箱验证码与 Google 通过后端接入 Supabase Auth。首次登录按需补充昵称。只有设置 `EXPO_PUBLIC_MOCK_API=1` 才启用模拟接口和测试验证码。
+- 邮箱密码与 Google 快速登录通过后端接入 Supabase Auth。邮箱注册先输入密码，再用邮件中的六位验证码确认，最后完善昵称。旧邮箱账号可用「忘记密码」首次设密。非 Google 用户在「设置 → 账号与安全 → 修改密码」用邮箱验证码确认新密码。只有设置 `EXPO_PUBLIC_MOCK_API=1` 才启用模拟接口和测试验证码。
 - [会话管理](./src/auth/store.ts) 通过 Zustand 恢复会话。原生 MMKV 密钥由 Expo SecureStore 保存，会话过期或服务端返回 401 时清理身份，需重新登录。
 - `pnpm run preview` 后运行 `pnpm run test:auth`，使用 Edge 检查守卫、表单、协议、键盘缩小视口、重发、注册、登录恢复和退出。真机另需检查 iOS 和 Android 软键盘、验证码自动填充及系统密钥存储。新增原生依赖后重新构建开发客户端。
 

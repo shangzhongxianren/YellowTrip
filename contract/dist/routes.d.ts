@@ -3357,6 +3357,7 @@ export declare const routes: (({
                     schema: z.ZodUnion<readonly [z.ZodObject<{
                         nickname: z.ZodString;
                         avatar: z.ZodNullable<z.ZodNumber>;
+                        googleLogin: z.ZodOptional<z.ZodBoolean>;
                         userId: z.ZodString;
                         token: z.ZodString;
                         expiresAt: z.ZodNumber;
@@ -3475,6 +3476,143 @@ export declare const routes: (({
 } & {
     getRoutingPath(): "/api/v1/auth/logout";
 }) | ({
+    method: "get";
+    path: "/api/v1/auth/password-account";
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        email: z.ZodNullable<z.ZodEmail>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/auth/password-account";
+}) | ({
+    method: "post";
+    path: "/api/v1/auth/password-login";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        email: z.ZodEmail;
+                        password: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodUnion<readonly [z.ZodObject<{
+                        nickname: z.ZodString;
+                        avatar: z.ZodNullable<z.ZodNumber>;
+                        googleLogin: z.ZodOptional<z.ZodBoolean>;
+                        userId: z.ZodString;
+                        token: z.ZodString;
+                        expiresAt: z.ZodNumber;
+                    }, z.core.$strip>, z.ZodObject<{
+                        ticket: z.ZodString;
+                        registrationToken: z.ZodString;
+                    }, z.core.$strip>]>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/auth/password-login";
+}) | ({
+    method: "post";
+    path: "/api/v1/auth/password-confirm";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        challengeId: z.ZodString;
+                        password: z.ZodString;
+                        purpose: z.ZodEnum<{
+                            signup: "signup";
+                            reset: "reset";
+                            change: "change";
+                        }>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodUnion<readonly [z.ZodObject<{
+                        nickname: z.ZodString;
+                        avatar: z.ZodNullable<z.ZodNumber>;
+                        googleLogin: z.ZodOptional<z.ZodBoolean>;
+                        userId: z.ZodString;
+                        token: z.ZodString;
+                        expiresAt: z.ZodNumber;
+                    }, z.core.$strip>, z.ZodObject<{
+                        ticket: z.ZodString;
+                        registrationToken: z.ZodString;
+                    }, z.core.$strip>]>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/auth/password-confirm";
+}) | ({
     method: "post";
     path: "/api/v1/auth/code";
     request: {
@@ -3549,6 +3687,7 @@ export declare const routes: (({
                     schema: z.ZodUnion<readonly [z.ZodObject<{
                         nickname: z.ZodString;
                         avatar: z.ZodNullable<z.ZodNumber>;
+                        googleLogin: z.ZodOptional<z.ZodBoolean>;
                         userId: z.ZodString;
                         token: z.ZodString;
                         expiresAt: z.ZodNumber;
@@ -3602,6 +3741,7 @@ export declare const routes: (({
                     schema: z.ZodObject<{
                         nickname: z.ZodString;
                         avatar: z.ZodNullable<z.ZodNumber>;
+                        googleLogin: z.ZodOptional<z.ZodBoolean>;
                         userId: z.ZodString;
                         token: z.ZodString;
                         expiresAt: z.ZodNumber;

@@ -16,10 +16,12 @@ import { Button, Label, Spinner, yellow } from "../../../components";
 import { ErrorLine } from "./Form";
 export function Verify({
   request,
+  verify = api.verify,
   done,
   setBusy,
   compact,
 }: {
+  verify?: typeof api.verify;
   request: CodeRequest;
   done: (result: Awaited<ReturnType<typeof api.verify>>) => void;
   setBusy: (busy: boolean) => void;
@@ -63,7 +65,7 @@ export function Verify({
       setBusy(true);
       setError(undefined);
       try {
-        const result = await api.verify(current.challengeId, value.code);
+        const result = await verify(current.challengeId, value.code);
         forgetCode(current);
         done(result);
       } catch (e) {

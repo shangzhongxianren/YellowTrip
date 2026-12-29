@@ -1,8 +1,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Search = exports.SearchQuery = exports.FeedQuery = exports.MapPage = exports.MapShop = exports.MapQuery = exports.HomeQuery = exports.Translations = exports.TranslationEdit = exports.ArticleText = exports.TranslationKey = exports.TranslatedName = exports.PlaceTranslation = exports.ArticleKey = exports.Languages = exports.LanguageKey = exports.SavedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.MAX_REVIEW_IMAGES = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Topics = exports.Topic = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Navigation = exports.MinePlacement = exports.MineAd = exports.LaunchPlacement = exports.LaunchAd = exports.VideoStatus = exports.Midroll = exports.Playback = exports.PlaybackInput = exports.NavigationKey = exports.NavigationItem = exports.Shortcut = exports.Section = exports.Regions = exports.Region = exports.Id = void 0;
-exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = exports.ConnectionQuery = exports.MentionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.SavedStores = exports.SaveStore = exports.ShopReview = exports.AddItemComment = exports.ItemComments = exports.ItemComment = exports.ItemQuery = exports.ItemScope = exports.StoreItem = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.AccountSettings = exports.EditProfile = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.VerifyCode = exports.Renewal = exports.LoginClient = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Interaction = exports.PushDevice = exports.Unread = exports.InboxFilter = exports.InboxGroup = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = void 0;
-exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.ChatResult = exports.Chats = exports.ChatLine = exports.ChatThread = exports.ChatAction = exports.ChatQuery = exports.prependHistory = exports.syncChat = exports.watchChats = exports.channelPath = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = void 0;
+exports.ConnectionQuery = exports.MentionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.SavedStores = exports.SaveStore = exports.ShopReview = exports.AddItemComment = exports.ItemComments = exports.ItemComment = exports.ItemQuery = exports.ItemScope = exports.StoreItem = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.AccountSettings = exports.EditProfile = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.PasswordAccount = exports.PasswordConfirmation = exports.PasswordLogin = exports.NewPassword = exports.VerifyCode = exports.Renewal = exports.LoginClient = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Interaction = exports.PushDevice = exports.Unread = exports.InboxFilter = exports.InboxGroup = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = void 0;
+exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.ChatResult = exports.Chats = exports.ChatLine = exports.ChatThread = exports.ChatAction = exports.ChatQuery = exports.prependHistory = exports.syncChat = exports.watchChats = exports.channelPath = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -79,7 +79,11 @@ exports.LaunchAd = zod_1.z.object({
     seconds: zod_1.z.number().int().min(1).max(15),
 });
 exports.LaunchPlacement = zod_1.z.object({ ad: exports.LaunchAd.nullable() });
-exports.MineAd = exports.LaunchAd.pick({ enabled: true, mediaUrl: true, shopId: true });
+exports.MineAd = exports.LaunchAd.pick({
+    enabled: true,
+    mediaUrl: true,
+    shopId: true,
+});
 exports.MinePlacement = zod_1.z.object({ ad: exports.MineAd.nullable() });
 exports.Navigation = zod_1.z.object({
     channels: zod_1.z.array(exports.Section),
@@ -404,6 +408,13 @@ exports.VerifyCode = zod_1.z.object({
     challengeId: exports.Id,
     code: zod_1.z.string().regex(/^\d{6}$/),
 });
+exports.NewPassword = zod_1.z.string().min(8).max(72).refine(value => value.trim().length > 0 && new TextEncoder().encode(value).length <= 72);
+exports.PasswordLogin = zod_1.z.object({ email: zod_1.z.email(), password: zod_1.z.string().min(1).max(128) });
+exports.PasswordConfirmation = exports.VerifyCode.pick({ challengeId: true, code: true }).extend({
+    password: exports.NewPassword,
+    purpose: zod_1.z.enum(["signup", "reset", "change"]),
+});
+exports.PasswordAccount = zod_1.z.object({ email: zod_1.z.email().nullable() });
 exports.Profile = zod_1.z.object({
     nickname: zod_1.z.string().trim().min(1).max(20),
     avatar: zod_1.z.number().int().min(0).max(8).nullable(),
@@ -414,6 +425,7 @@ exports.Registration = exports.Profile.extend({
     registrationToken: Name,
 });
 exports.Session = exports.Profile.extend({
+    googleLogin: zod_1.z.boolean().optional(),
     userId: exports.Id,
     token: zod_1.z.string().min(1),
     expiresAt: zod_1.z.number().int().positive(),
@@ -972,6 +984,11 @@ exports.errors = {
         "Too many requests. Try again later.",
         "请求过于频繁，请稍后再试",
     ],
+    PASSWORD_LOGIN: ["Incorrect email or password.", "邮箱或密码错误，请重试"],
+    PASSWORD_REJECTED: ["Choose a different password and request a new code.", "请换一个新密码并重新获取验证码"],
+    PASSWORD_GOOGLE: ["Sign in with Google.", "此账号请使用 Google 快速登录"],
+    EMAIL_REGISTERED: ["Email already registered.", "该邮箱已注册，请返回登录或重置密码"],
+    EMAIL_UNREGISTERED: ["Register first.", "该邮箱尚未注册，请返回注册"],
     INVALID_CODE: [
         "The verification code is incorrect or expired.",
         "验证码无效或已过期",

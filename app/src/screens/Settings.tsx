@@ -21,8 +21,15 @@ import type { StackScreenProps } from "@react-navigation/stack";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import * as Picker from "expo-image-picker";
 import type { AccountSettings } from "@yellow-trip/contract/schemas";
+import { EmailForm } from "./Auth/components/EmailForm";
 import { api, apiOrigin } from "../api/client";
-import { guard, logout, updateNickname, useAuthStore } from "../auth/store";
+import {
+  closeAuth,
+  guard,
+  logout,
+  updateNickname,
+  useAuthStore,
+} from "../auth/store";
 import { useUI } from "../hooks/useUI";
 import { uploadImage } from "../hooks/useCommentImages";
 import { useTrip } from "../store";
@@ -34,6 +41,7 @@ const titles = {
   profile: "个人资料",
   notifications: "消息通知设置",
   general: "通用",
+  password: "修改密码",
   account: "账号与安全",
   privacy: "隐私管理",
   storage: "存储空间",
@@ -459,6 +467,16 @@ export function Settings({
     insets = useSafeAreaInsets(),
     cache = useQueryClient();
   const session = useAuthStore((s) => s.session);
+  const account = useQuery({
+    queryKey: ["settings", "password", session?.userId],
+    queryFn: api.passwordAccount,
+    enabled:
+      !!session &&
+      !session.googleLogin &&
+      (section === "account" || section === "password"),
+    retry: false,
+  });
+  const [changing, setChanging] = useState(false);
   const uid = session?.userId;
   const { large, setLarge } = useTrip();
   const link = (key: keyof typeof titles, divider = false) => (
@@ -502,6 +520,7 @@ export function Settings({
       >
         <Tap
           accessibilityLabel="返回"
+          disabled={changing}
           onPress={() => navigation.goBack()}
           style={{ position: "absolute", left: 4, padding: 12 }}
         >
@@ -511,125 +530,160 @@ export function Settings({
           {section ? titles[section] : "设置"}
         </Label>
       </View>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingHorizontal: 13,
-          paddingTop: 6,
-          paddingBottom: insets.bottom + 24,
-          gap: 10,
-        }}
-      >
-        {!section ? (
-          <>
+      {section === "password" && session && !session.googleLogin ? (
+        <View style={{ flex: 1, paddingHorizontal: 20 }}>
+          {account.data?.email ? (
+            <EmailForm
+              email={account.data.email}
+              setBusy={setChanging}
+              done={(result) => {
+                if (
+                  "ticket" in result ||
+                  result.userId !== useAuthStore.getState().session?.userId
+                )
+                  return;
+                closeAuth(result);
+                if (navigation.isFocused()) navigation.goBack();
+                Alert.alert("密码已修改", "下次可使用邮箱和新密码登录。");
+              }}
+            />
+          ) : account.isPending ? (
+            <Spinner />
+          ) : (
+            <Button label="重新加载" onPress={() => void account.refetch()} />
+          )}
+        </View>
+      ) : (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            paddingHorizontal: 13,
+            paddingTop: 6,
+            paddingBottom: insets.bottom + 24,
+            gap: 10,
+          }}
+        >
+          {!section ? (
+            <>
+              <Group>
+                {link("profile")}
+                {link("account", true)}
+              </Group>
+              <Group>
+                {link("notifications")}
+                {link("privacy", true)}
+                {link("general", true)}
+              </Group>
+              <Group>
+                <Row name="长辈版" hint="放大主要文字，看得更清楚">
+                  <Label muted size={13}>
+                    {large ? "已开启" : "未开启"}
+                  </Label>
+                  <Switch
+                    accessibilityLabel="长辈版"
+                    value={large}
+                    onValueChange={setLarge}
+                  />
+                </Row>
+              </Group>
+              <Group>
+                {Platform.OS !== "web" && link("storage")}
+                {link("network", Platform.OS !== "web")}
+              </Group>
+              <Group>
+                {link("info")}
+                {link("services", true)}
+                {Platform.OS !== "web" && link("feedback", true)}
+              </Group>
+              <Group>
+                <Tap
+                  style={{
+                    minHeight: 54,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                  onPress={uid ? exit : () => void guard()}
+                >
+                  <Label size={16} color={uid ? "#E95336" : c.ink}>
+                    {uid ? "退出登录" : "登录 / 注册"}
+                  </Label>
+                </Tap>
+              </Group>
+            </>
+          ) : section === "general" ? (
+            <General />
+          ) : section === "account" && session ? (
             <Group>
-              {link("profile")}
-              {link("account", true)}
+              <Row name="当前账号" hint={session.nickname} />
+              <Row name="用户 ID" divider hint={session.userId} />
+              <Row
+                name="本次登录有效期至"
+                divider
+                hint={new Date(session.expiresAt).toLocaleString()}
+              />
+              {!session.googleLogin &&
+                (account.isError ? (
+                  <Row
+                    name="重新加载密码设置"
+                    divider
+                    onPress={() => void account.refetch()}
+                  />
+                ) : account.data?.email ? (
+                  link("password", true)
+                ) : null)}
+              <Row name="退出当前账号" divider onPress={exit} />
             </Group>
+          ) : section === "privacy" && uid ? (
+            <Privacy uid={uid} />
+          ) : section === "storage" ? (
+            <Storage />
+          ) : section === "network" ? (
+            <Network />
+          ) : section === "feedback" ? (
+            <Feedback />
+          ) : section === "info" ? (
             <Group>
-              {link("notifications")}
-              {link("privacy", true)}
-              {link("general", true)}
+              <Row
+                name="账号资料"
+                hint="登录标识、昵称和头像用于登录和展示个人主页。"
+              />
+              <Row
+                divider
+                name="位置"
+                hint="获得定位权限后，使用位置推荐附近内容并估算距离。"
+              />
+              <Row
+                divider
+                name="互动与浏览"
+                hint="收藏、点赞、评论及消息用于互动和同步。最近浏览列表保存在本机，可在隐私管理中清空。"
+              />
+              <Row
+                divider
+                name="图片"
+                hint="选择的照片用于头像、评论和消息等功能。"
+              />
             </Group>
+          ) : section === "services" ? (
             <Group>
-              <Row name="长辈版" hint="放大主要文字，看得更清楚">
-                <Label muted size={13}>
-                  {large ? "已开启" : "未开启"}
-                </Label>
-                <Switch
-                  accessibilityLabel="长辈版"
-                  value={large}
-                  onValueChange={setLarge}
-                />
-              </Row>
+              <Row name="Sentry" hint="启用监控时，用于上报错误和性能信息。" />
+              <Row
+                divider
+                name="Firebase Cloud Messaging"
+                hint="用于消息推送，涉及设备推送标识。"
+              />
+              <Row
+                divider
+                name="Revopush"
+                hint="使用应用版本及更新状态检查和下载热更新。"
+              />
             </Group>
-            <Group>
-              {Platform.OS !== "web" && link("storage")}
-              {link("network", Platform.OS !== "web")}
-            </Group>
-            <Group>
-              {link("info")}
-              {link("services", true)}
-              {Platform.OS !== "web" && link("feedback", true)}
-            </Group>
-            <Group>
-              <Tap
-                style={{
-                  minHeight: 54,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-                onPress={uid ? exit : () => void guard()}
-              >
-                <Label size={16} color={uid ? "#E95336" : c.ink}>
-                  {uid ? "退出登录" : "登录 / 注册"}
-                </Label>
-              </Tap>
-            </Group>
-          </>
-        ) : section === "general" ? (
-          <General />
-        ) : section === "account" && session ? (
-          <Group>
-            <Row name="当前账号" hint={session.nickname} />
-            <Row name="用户 ID" divider hint={session.userId} />
-            <Row
-              name="本次登录有效期至"
-              divider
-              hint={new Date(session.expiresAt).toLocaleString()}
-            />
-            <Row name="退出当前账号" divider onPress={exit} />
-          </Group>
-        ) : section === "privacy" && uid ? (
-          <Privacy uid={uid} />
-        ) : section === "storage" ? (
-          <Storage />
-        ) : section === "network" ? (
-          <Network />
-        ) : section === "feedback" ? (
-          <Feedback />
-        ) : section === "info" ? (
-          <Group>
-            <Row
-              name="账号资料"
-              hint="登录标识、昵称和头像用于登录和展示个人主页。"
-            />
-            <Row
-              divider
-              name="位置"
-              hint="获得定位权限后，使用位置推荐附近内容并估算距离。"
-            />
-            <Row
-              divider
-              name="互动与浏览"
-              hint="收藏、点赞、评论及消息用于互动和同步。最近浏览列表保存在本机，可在隐私管理中清空。"
-            />
-            <Row
-              divider
-              name="图片"
-              hint="选择的照片用于头像、评论和消息等功能。"
-            />
-          </Group>
-        ) : section === "services" ? (
-          <Group>
-            <Row name="Sentry" hint="启用监控时，用于上报错误和性能信息。" />
-            <Row
-              divider
-              name="Firebase Cloud Messaging"
-              hint="用于消息推送，涉及设备推送标识。"
-            />
-            <Row
-              divider
-              name="Revopush"
-              hint="使用应用版本及更新状态检查和下载热更新。"
-            />
-          </Group>
-        ) : uid ? (
-          <AccountPanel key={uid} uid={uid} profile={section === "profile"} />
-        ) : (
-          <Button label="登录 / 注册" onPress={() => void guard()} />
-        )}
-      </ScrollView>
+          ) : uid ? (
+            <AccountPanel key={uid} uid={uid} profile={section === "profile"} />
+          ) : (
+            <Button label="登录 / 注册" onPress={() => void guard()} />
+          )}
+        </ScrollView>
+      )}
     </KeyboardAvoidingView>
   );
 }

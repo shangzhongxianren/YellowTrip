@@ -22,10 +22,13 @@ async function parse<T>(
   });
   if (error) {
     const info = S.ApiError.safeParse(error).data;
-    throw Error(
-      process.env.EXPO_PUBLIC_MOCK_API === "1" && info
-        ? info.message
-        : S.businessError(info?.code ?? "UNAVAILABLE"),
+    throw Object.assign(
+      Error(
+        process.env.EXPO_PUBLIC_MOCK_API === "1" && info
+          ? info.message
+          : S.businessError(info?.code ?? "UNAVAILABLE"),
+      ),
+      { code: info?.code },
     );
   }
   return schema.parse(data);
@@ -50,7 +53,7 @@ client.use({
       token &&
       !request.url.endsWith("/home/mine-ad") &&
       !request.url.endsWith("/home/launch-ad") &&
-      !/\/auth\/(code|verify|register|google)/.test(request.url)
+      !/\/auth\/(code|verify|register|google|password-login)/.test(request.url)
     )
       request.headers.set("Authorization", "Bearer " + token);
   },
@@ -239,6 +242,25 @@ export const api = {
     parse(
       client.POST("/api/v1/auth/google/exchange", {
         body: { client: "app", code, verifier },
+      }),
+      S.Verification,
+    ),
+  passwordAccount: () =>
+    parse(client.GET("/api/v1/auth/password-account"), S.PasswordAccount),
+  passwordLogin: (email: string, password: string) =>
+    parse(
+      client.POST("/api/v1/auth/password-login", { body: { email, password } }),
+      S.Verification,
+    ),
+  confirmPassword: (
+    challengeId: string,
+    code: string,
+    purpose: S.PasswordPurpose,
+    password: string,
+  ) =>
+    parse(
+      client.POST("/api/v1/auth/password-confirm", {
+        body: { challengeId, code, purpose, password },
       }),
       S.Verification,
     ),

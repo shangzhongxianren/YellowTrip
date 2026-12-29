@@ -31,6 +31,7 @@ create table storage.objects(bucket_id text);
 insert into auth.users values
  ('10000000-0000-4000-8000-000000000001','admin@example.org',now()),
  ('10000000-0000-4000-8000-000000000002','reader@example.org',now());
+alter table auth.users add column raw_app_meta_data jsonb;
 alter table auth.users add column banned_until timestamptz;
 insert into auth.sessions(id,user_id) select id,id from auth.users;
 SQL

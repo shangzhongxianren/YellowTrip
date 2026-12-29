@@ -26,6 +26,7 @@ import { closeAuth, useAuthStore } from "../../auth/store";
 import { googleLogin } from "../../auth/google";
 import { api } from "../../api/client";
 import { destination, requestCode, type CodeRequest } from "./helpers/account";
+import { EmailForm } from "./components/EmailForm";
 import { Form } from "./components/Form";
 import { Verify } from "./components/Verify";
 import { Welcome } from "./components/Welcome";
@@ -68,14 +69,19 @@ export default function Auth() {
   const [challenge, setChallenge] = useState<CodeRequest>();
   const [ticket, setTicket] = useState("");
   const [proof, setProof] = useState("");
-  function finish(result: Awaited<ReturnType<typeof api.verify>>) {
+  const [googleRegistration, setGoogleRegistration] = useState(false);
+  function finish(
+    result: Awaited<ReturnType<typeof api.verify>>,
+    google = false,
+  ) {
     Keyboard.dismiss();
     if ("ticket" in result) {
+      setGoogleRegistration(google);
       setTicket(result.ticket);
       setProof(result.registrationToken);
       useAuthStore.setState({ status: "registering" });
       go("register");
-    } else closeAuth(result);
+    } else closeAuth({ ...result, googleLogin: google });
   }
   const [avatar, setAvatar] = useState<number | null>(null);
   const fields = useRef({ sms: "", email: "" });
@@ -285,7 +291,7 @@ export default function Auth() {
               setBusy(true);
               try {
                 const result = await googleLogin();
-                if (result) finish(result);
+                if (result) finish(result, true);
               } catch (e) {
                 info(
                   "Google 登录",
@@ -309,7 +315,15 @@ export default function Auth() {
             }}
           />
         )}
-        {(step === "sms" || step === "email") && (
+        {step === "email" && (
+          <EmailForm
+            done={finish}
+            setBusy={setBusy}
+            terms={terms}
+            consent={consent}
+          />
+        )}
+        {step === "sms" && (
           <Form
             key={method + iso}
             title={sms ? "手机号登录 / 注册" : "邮箱登录 / 注册"}
@@ -433,7 +447,10 @@ export default function Auth() {
               !v.trim() ? businessError("NICKNAME") : undefined
             }
             submit={async (nickname) =>
-              closeAuth(await api.register(ticket, nickname, avatar, proof))
+              closeAuth({
+                ...(await api.register(ticket, nickname, avatar, proof)),
+                googleLogin: googleRegistration,
+              })
             }
             button="完成注册"
             busyLabel="注册中…"

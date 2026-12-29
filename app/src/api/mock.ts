@@ -285,8 +285,17 @@ export async function mockRequest(request: Request): Promise<Response> {
       ]);
     return response({ ok: true });
   }
-  if (resource === "auth" && request.method === "POST")
-    return mockAuth(id, await request.json());
+  if (
+    resource === "auth" &&
+    (request.method === "POST" || id === "password-account")
+  )
+    return mockAuth(
+      id,
+      request.method === "POST" && id !== "logout" && id !== "renew"
+        ? await request.json()
+        : {},
+      request.headers.get("Authorization"),
+    );
   const config = useConfig.getState().config;
   const post = posts.find((p) => String(p.id) === id);
   const method = request.method;

@@ -125,6 +125,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const admin = account("admin", 1),
     reader = account("reader", 2);
   const users = [reader, admin];
+  let readerPassword;
   const deliveries = [];
   t.mock.method(globalThis, "fetch", async (url, init) => {
     if (url === "https://oauth2.googleapis.com/token")
@@ -156,10 +157,19 @@ test("email registration, Google sign-in, admin isolation and publishing", async
       return Response.json(admin);
     if (path === "/auth/v1/logout?scope=local")
       return new Response(null, { status: 204 });
+    if (
+      path === "/auth/v1/token?grant_type=password" &&
+      readerPassword &&
+      data.password === readerPassword &&
+      data.email === reader.user.email
+    )
+      return Response.json(reader);
     if (path === "/auth/v1/user") {
       const session = users.find(
         (x) => "Bearer " + x.access_token === init.headers.Authorization,
       );
+      if (init.method === "PUT" && session === reader)
+        readerPassword = data.password;
       if (session) return Response.json(session.user);
     }
     return Response.json({}, { status: 400 });
@@ -202,7 +212,12 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   });
   const proof = { challengeId: challenge.challengeId, code: "123456" };
   await call("auth/verify", { ...proof, code: "999999" }, null, 400);
-  const credentials = await call("auth/verify", proof);
+  const signup = { ...proof, password: "test-only-first", purpose: "signup" };
+  await call("auth/password-confirm", { ...signup, code: "000000" }, null, 400);
+  assert.equal(readerPassword, undefined);
+  const credentials = await call("auth/password-confirm", signup);
+  assert.equal(readerPassword, signup.password);
+
   assert.ok(credentials.ticket);
   await call("auth/verify", proof, null, 400);
   const form = {
@@ -219,6 +234,40 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     (await call("auth/me", undefined, registered.token)).userId,
     reader.user.id,
   );
+  const loginWithPassword = (password, status = 200) =>
+    call(
+      "auth/password-login",
+      { email: reader.user.email, password },
+      null,
+      status,
+    );
+  await loginWithPassword("not-valid", 400);
+  const emailSession = await loginWithPassword(signup.password);
+  assert.equal(emailSession.userId, reader.user.id);
+  assert.equal(
+    (await call("auth/password-account", undefined, emailSession.token)).email,
+    reader.user.email,
+  );
+  const confirm = async (purpose, token, status = 200) => {
+    const { challengeId } = await call("auth/code", {
+      channel: "email",
+      address: reader.user.email,
+    });
+    return call(
+      "auth/password-confirm",
+      { challengeId, code: "123456", purpose, password: "test-only-next" },
+      token,
+      status,
+    );
+  };
+  await confirm("signup", null, 409);
+  await confirm("change", admin.access_token, 403);
+  assert.equal(readerPassword, signup.password);
+  const changed = await confirm("change", emailSession.token);
+  await call("auth/me", undefined, emailSession.token, 401);
+  await call("auth/me", undefined, changed.token);
+  await loginWithPassword(signup.password, 400);
+  await loginWithPassword("test-only-next");
   await call("auth/logout", {}, registered.token);
   await call("auth/renew", {}, registered.token, 401);
   // Legacy clients still use a verified JWT for the mixed customer/merchant fixtures.
