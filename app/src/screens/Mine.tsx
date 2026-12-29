@@ -11,6 +11,9 @@ import {
   ChevronRight,
 } from "lucide-react-native";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "../api/client";
+import { NetworkImage } from "../components/NetworkImage";
 import { useHistory } from "../history";
 import type {
   AuthSession,
@@ -205,6 +208,76 @@ export function Mine({ session, onMessages }: MineProps) {
   );
 }
 
+function MinePromotion({ children }: { children: React.ReactNode }) {
+  const nav = useTripNav();
+  const { data, isError } = useQuery({
+    queryKey: ["mine-ad"],
+    queryFn: ({ signal }) => api.mineAd(signal),
+    staleTime: 60000,
+    retry: false,
+  });
+  const ad = data?.ad;
+  const [shown, setShown] = useState<string>();
+  const ready = !isError && ad?.enabled && shown === ad.mediaUrl;
+  return (
+    <Tap
+      accessibilityLabel={ready ? "广告，进入店铺" : "查看足迹"}
+      onPress={() =>
+        ready
+          ? nav.push("Shop", { shopId: ad.shopId })
+          : nav.push("StoreFavorites", { history: true })
+      }
+      style={{
+        marginHorizontal: 10,
+        borderRadius: 13,
+        overflow: "hidden",
+        minHeight: 108,
+      }}
+    >
+      <View
+        pointerEvents="none"
+        style={{
+          opacity: ready ? 0 : 1,
+          padding: 18,
+          minHeight: 108,
+          justifyContent: "center",
+        }}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+      >
+        {children}
+      </View>
+      {!isError && ad?.enabled && (
+        <NetworkImage
+          uri={ad.mediaUrl}
+          style={[StyleSheet.absoluteFill, { opacity: ready ? 1 : 0 }]}
+          onDisplay={() => setShown(ad.mediaUrl)}
+          onError={() => setShown(undefined)}
+        />
+      )}
+      {ready && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            right: 8,
+            bottom: 8,
+            borderRadius: 4,
+            paddingHorizontal: 5,
+            paddingVertical: 1,
+            backgroundColor: "#0009",
+          }}
+        >
+          <Label size={10} color="white">
+            广告
+          </Label>
+        </View>
+      )}
+    </Tap>
+  );
+}
+
 const Overview = React.memo(function Overview({
   session,
   onMessages,
@@ -309,17 +382,7 @@ const Overview = React.memo(function Overview({
           <Settings color={c.ink} size={21} strokeWidth={1.8} />
         </Tap>
       </View>
-      <Tap
-        onPress={history}
-        style={{
-          marginHorizontal: 10,
-          borderRadius: 13,
-          overflow: "hidden",
-          minHeight: 108,
-          justifyContent: "center",
-          padding: 18,
-        }}
-      >
+      <MinePromotion>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           <Svg width="100%" height="100%">
             <Defs>
@@ -365,7 +428,7 @@ const Overview = React.memo(function Overview({
             </Label>
           </View>
         </View>
-      </Tap>
+      </MinePromotion>
       <View
         className="flex-row"
         style={{

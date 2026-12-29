@@ -144,6 +144,22 @@ export const routes = [
     responses: ok(s.LaunchPlacement),
   }),
   createRoute({
+    method: "get",
+    path: "/api/v1/home/mine-ad",
+    responses: ok(s.MinePlacement),
+  }),
+  createRoute({
+    method: "get",
+    path: "/api/v1/admin/mine-ad",
+    responses: ok(s.MinePlacement),
+  }),
+  createRoute({
+    method: "put",
+    path: "/api/v1/admin/mine-ad",
+    request: { body: { ...json(s.MineAd), required: true } },
+    responses: ok(s.MinePlacement),
+  }),
+  createRoute({
     method: "post",
     path: "/api/v1/playback",
     request: { body: { ...json(s.PlaybackInput), required: true } },

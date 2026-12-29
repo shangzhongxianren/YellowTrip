@@ -131,6 +131,19 @@ export declare const LaunchPlacement: z.ZodObject<{
         seconds: z.ZodNumber;
     }, z.core.$strip>>;
 }, z.core.$strip>;
+export declare const MineAd: z.ZodObject<{
+    enabled: z.ZodBoolean;
+    mediaUrl: z.ZodURL;
+    shopId: z.ZodString;
+}, z.core.$strip>;
+export type MineBanner = z.infer<typeof MineAd>;
+export declare const MinePlacement: z.ZodObject<{
+    ad: z.ZodNullable<z.ZodObject<{
+        enabled: z.ZodBoolean;
+        mediaUrl: z.ZodURL;
+        shopId: z.ZodString;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
 export declare const Navigation: z.ZodObject<{
     channels: z.ZodArray<z.ZodObject<{
         id: z.ZodString;

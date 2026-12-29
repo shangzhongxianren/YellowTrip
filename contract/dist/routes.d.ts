@@ -1409,6 +1409,120 @@ export declare const routes: (({
 } & {
     getRoutingPath(): "/api/v1/home/launch-ad";
 }) | ({
+    method: "get";
+    path: "/api/v1/home/mine-ad";
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ad: z.ZodNullable<z.ZodObject<{
+                            enabled: z.ZodBoolean;
+                            mediaUrl: z.ZodURL;
+                            shopId: z.ZodString;
+                        }, z.core.$strip>>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/home/mine-ad";
+}) | ({
+    method: "get";
+    path: "/api/v1/admin/mine-ad";
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ad: z.ZodNullable<z.ZodObject<{
+                            enabled: z.ZodBoolean;
+                            mediaUrl: z.ZodURL;
+                            shopId: z.ZodString;
+                        }, z.core.$strip>>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/mine-ad";
+}) | ({
+    method: "put";
+    path: "/api/v1/admin/mine-ad";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        enabled: z.ZodBoolean;
+                        mediaUrl: z.ZodURL;
+                        shopId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        ad: z.ZodNullable<z.ZodObject<{
+                            enabled: z.ZodBoolean;
+                            mediaUrl: z.ZodURL;
+                            shopId: z.ZodString;
+                        }, z.core.$strip>>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/mine-ad";
+}) | ({
     method: "post";
     path: "/api/v1/playback";
     request: {

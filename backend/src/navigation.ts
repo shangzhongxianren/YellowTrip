@@ -43,6 +43,32 @@ navigation.put(adPath, async (c) => {
   });
   return c.json({ ad });
 });
+export async function minePlacement(sql: postgres.Sql, publicOnly: boolean) {
+  const [ad] =
+    await sql`select a.enabled,a.media_url "mediaUrl",a.shop_id "shopId"
+    from trip.mine_ad a join trip.shops s on s.id=a.shop_id
+    join trip.media m on m.url=a.media_url
+    where m.duration_ms is null and m.shop_id is null
+    and (not ${publicOnly} or (a.enabled and s.active))`;
+  return S.MinePlacement.parse({ ad: ad ?? null });
+}
+const minePath = route("/api/v1/admin/mine-ad");
+navigation.get(minePath, async (c) =>
+  c.json(await withDatabase(dbUrl(c), (sql) => minePlacement(sql, false))),
+);
+navigation.put(minePath, async (c) => {
+  const ad = await body(c, S.MineAd);
+  await withDatabase(dbUrl(c), async (sql) => {
+    const rows = await sql`insert into trip.mine_ad(enabled,media_url,shop_id)
+      select ${ad.enabled},m.url,s.id from trip.media m cross join trip.shops s
+      where m.url=${ad.mediaUrl} and m.shop_id is null and m.duration_ms is null
+      and s.id=${ad.shopId} and (s.active or not ${ad.enabled})
+      on conflict(slot) do update set enabled=excluded.enabled,media_url=excluded.media_url,shop_id=excluded.shop_id
+      returning slot`;
+    if (!rows.length) throw new ApiFailure(400, "INVALID_INPUT");
+  });
+  return c.json({ ad });
+});
 export async function readNavigation(sql: postgres.Sql) {
   const [{ channels, shortcuts }] = await sql`select
  coalesce((select jsonb_agg(c order by position,title,id) from (select id,title,position from trip.channels) c),'[]') channels,

@@ -12,6 +12,8 @@ const endpoints = new Map<string, Resource>([
   ["PUT /api/v1/admin/midroll", "Navigation"],
   ["GET /api/v1/admin/video", "Navigation"],
   ["POST /api/v1/admin/video", "Navigation"],
+  ["GET /api/v1/admin/mine-ad", "Navigation"],
+  ["PUT /api/v1/admin/mine-ad", "Navigation"],
   ["GET /api/v1/admin/launch-ad", "Navigation"],
   ["PUT /api/v1/admin/launch-ad", "Navigation"],
   ["GET /api/v1/admin/navigation", "Navigation"],

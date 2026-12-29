@@ -48,6 +48,7 @@ client.use({
   onRequest({ request }) {
     if (
       token &&
+      !request.url.endsWith("/home/mine-ad") &&
       !request.url.endsWith("/home/launch-ad") &&
       !/\/auth\/(code|verify|register|google)/.test(request.url)
     )
@@ -60,6 +61,8 @@ export const api = {
       client.POST("/api/v1/playback", { body: { url, launch }, signal }),
       S.Playback,
     ),
+  mineAd: (signal: AbortSignal) =>
+    parse(client.GET("/api/v1/home/mine-ad", { signal }), S.MinePlacement),
   launchAd: (signal: AbortSignal) =>
     parse(client.GET("/api/v1/home/launch-ad", { signal }), S.LaunchPlacement),
   chatTicket: async () =>

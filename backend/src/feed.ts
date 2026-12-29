@@ -8,7 +8,11 @@ import {
   type Bindings,
   type Ctx,
 } from "./http.ts";
-import { launchPlacement, readNavigation } from "./navigation.ts";
+import {
+  launchPlacement,
+  minePlacement,
+  readNavigation,
+} from "./navigation.ts";
 import { regionList } from "./places.ts";
 import { actor } from "./auth.ts";
 import { withDatabase, uuidParam } from "./database.ts";
@@ -106,6 +110,9 @@ feed.get(route("/api/v1/regions"), async (c) => {
   }
   return c.json(page);
 });
+feed.get(route("/api/v1/home/mine-ad"), async (c) =>
+  c.json(await withDatabase(dbUrl(c), (sql) => minePlacement(sql, true))),
+);
 feed.get(route("/api/v1/home/launch-ad"), async (c) =>
   c.json(await withDatabase(dbUrl(c), (sql) => launchPlacement(sql, true))),
 );

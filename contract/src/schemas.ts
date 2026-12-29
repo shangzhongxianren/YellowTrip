@@ -74,6 +74,13 @@ export const LaunchAd = z.object({
 });
 export type SplashAd = z.infer<typeof LaunchAd>;
 export const LaunchPlacement = z.object({ ad: LaunchAd.nullable() });
+export const MineAd = LaunchAd.pick({
+  enabled: true,
+  mediaUrl: true,
+  shopId: true,
+});
+export type MineBanner = z.infer<typeof MineAd>;
+export const MinePlacement = z.object({ ad: MineAd.nullable() });
 export const Navigation = z.object({
   channels: z.array(Section),
   shortcuts: z.array(Shortcut),

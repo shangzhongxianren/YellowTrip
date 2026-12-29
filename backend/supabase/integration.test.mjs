@@ -496,6 +496,27 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     await call(adPath, { ...imageAd, ...bad }, owner.token, 400, "PUT");
   await call(adPath, imageAd, owner.token, 200, "PUT");
   assert.deepEqual((await call(publicAd)).ad, imageAd);
+  const minePath = "admin/mine-ad",
+    minePublic = "home/mine-ad";
+  const banner = { enabled: true, shopId: "coffee", mediaUrl: photo.url };
+  assert.equal((await call(minePublic)).ad, null);
+  await call(minePath, undefined, session.token, 403);
+  await call(minePath, banner, session.token, 403, "PUT");
+  for (const patch of [
+    { mediaUrl: video.url },
+    { shopId: "missing" },
+    { mediaUrl: "https://test.example.org/x.jpg" },
+  ])
+    await call(minePath, { ...banner, ...patch }, owner.token, 400, "PUT");
+  await call(minePath, banner, owner.token, 200, "PUT");
+  assert.deepEqual((await call(minePublic)).ad, banner);
+  await call(minePath, { ...banner, enabled: false }, owner.token, 200, "PUT");
+  assert.equal((await call(minePublic)).ad, null);
+  assert.equal(
+    (await call(minePath, undefined, owner.token)).ad.enabled,
+    false,
+  );
+  assert.deepEqual((await call(publicAd)).ad, imageAd);
   const clipAd = {
     ...imageAd,
     kind: "video",

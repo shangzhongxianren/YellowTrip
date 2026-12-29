@@ -76,7 +76,7 @@ const pages = [
   "金刚区",
   "店铺装修",
   "在线咨询",
-  "开屏与中插广告",
+  "广告管理",
 ];
 const icons = [
   LayoutDashboard,

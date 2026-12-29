@@ -179,6 +179,22 @@ exports.routes = [
         responses: ok(s.LaunchPlacement),
     }),
     (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/home/mine-ad",
+        responses: ok(s.MinePlacement),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
+        path: "/api/v1/admin/mine-ad",
+        responses: ok(s.MinePlacement),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "put",
+        path: "/api/v1/admin/mine-ad",
+        request: { body: { ...json(s.MineAd), required: true } },
+        responses: ok(s.MinePlacement),
+    }),
+    (0, zod_openapi_1.createRoute)({
         method: "post",
         path: "/api/v1/playback",
         request: { body: { ...json(s.PlaybackInput), required: true } },
