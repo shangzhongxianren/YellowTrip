@@ -359,6 +359,7 @@ export const routes = [
               id: z.string().optional(),
               index: z.string(),
               total: z.string(),
+              poster: z.string().openapi({ format: "binary" }).optional(),
               watermark: z.string().max(32).optional(),
             }),
           },

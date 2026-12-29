@@ -438,6 +438,7 @@ export async function uploadMovie(
   file: File,
   mark: string | undefined,
   progress: (n: number) => void,
+  poster?: Blob,
 ) {
   const size = 4 * 1024 * 1024,
     total = Math.ceil(file.size / size);
@@ -448,6 +449,7 @@ export async function uploadMovie(
     form.set("index", String(i));
     form.set("total", String(total));
     if (id) form.set("id", id);
+    if (i === total - 1 && poster) form.set("poster", poster, "poster.jpg");
     if (mark) form.set("watermark", mark);
     const send = () =>
       parse(

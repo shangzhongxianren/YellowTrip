@@ -11,7 +11,10 @@ videoAdmin.get(status, async (c) => {
   const [job] = await withDatabase(
     dbUrl(c),
     (sql) =>
-      sql`select status,watermark from trip.video_jobs where url=${c.req.query("url") ?? ""}`,
+      sql`select status,watermark,case when status='processing' then renditions->'progress' end as progress,
+      case when status='ready' then (select json_agg(least((v->>'height')::int,(v->>'width')::int) order by least((v->>'height')::int,(v->>'width')::int))
+      from jsonb_each(renditions) as variant(k,v) where k in ('low','high','fhd','qhd') and v ? 'height') end as qualities
+      from trip.video_jobs where url=${c.req.query("url") ?? ""}`,
   );
   if (!job) throw invalid();
   return c.json(S.VideoStatus.parse(job));

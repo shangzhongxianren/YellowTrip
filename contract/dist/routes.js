@@ -394,6 +394,7 @@ exports.routes = [
                             id: zod_openapi_1.z.string().optional(),
                             index: zod_openapi_1.z.string(),
                             total: zod_openapi_1.z.string(),
+                            poster: zod_openapi_1.z.string().openapi({ format: "binary" }).optional(),
                             watermark: zod_openapi_1.z.string().max(32).optional(),
                         }),
                     },

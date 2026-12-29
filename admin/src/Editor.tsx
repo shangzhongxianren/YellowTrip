@@ -188,7 +188,7 @@ export function Editor({
         URL.revokeObjectURL(block.value);
         const media =
           kind === "video" && file.size > 50 * 1024 * 1024
-            ? await uploadMovie(file, mark, setProgress)
+            ? await uploadMovie(file, mark, setProgress, poster)
             : await uploadMedia(
                 file,
                 poster,

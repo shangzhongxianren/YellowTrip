@@ -46,7 +46,7 @@ export async function uploadPart(c: Ctx, admin: string) {
     origin = c.env.MEDIA_CDN;
   if (!bucket || !origin || !/^https:\/\/[a-z0-9.-]+$/.test(origin))
     throw new ApiFailure(503, "STORAGE");
-  if (Number(c.req.header("content-length") ?? 0) > chunk + 65536)
+  if (Number(c.req.header("content-length") ?? 0) > chunk + 1048576 + 65536)
     throw invalid();
   const form = await c.req.formData().catch(() => {
     throw invalid();
@@ -69,6 +69,17 @@ export async function uploadPart(c: Ctx, admin: string) {
     (index < total - 1 && file.size !== chunk) ||
     typeof mark !== "string" ||
     !/^[\p{L}\p{N} ._@©-]{0,32}$/u.test(mark)
+  )
+    throw invalid();
+  const poster = form.get("poster");
+  if (
+    poster !== null &&
+    (index !== total - 1 ||
+      typeof poster === "string" ||
+      poster.size < 16 ||
+      poster.size > 1048576 ||
+      new DataView(await poster.slice(0, 2).arrayBuffer()).getUint16(0) !==
+        0xffd8)
   )
     throw invalid();
   if (!index && (await file.slice(4, 8).text()) !== "ftyp") throw invalid();
@@ -125,6 +136,17 @@ export async function uploadPart(c: Ctx, admin: string) {
           );
         }),
       );
+      if (poster)
+        await bucket.put(
+          "trip-media/" + id + ".v1.poster.jpg",
+          poster.stream(),
+          {
+            httpMetadata: {
+              contentType: "image/jpeg",
+              cacheControl: "public,max-age=31536000,immutable",
+            },
+          },
+        );
       await tx`insert into trip.media(url,duration_ms,operator) values(${url},${ms},${admin})`;
       await tx`insert into trip.video_jobs(id,url,source_key,chunks,watermark,ticket_secret) values(${id},${url},${JSON.stringify(keys)},${total},${mark.trim()},${randomBytes(32).toString("hex")})`;
       await tx`delete from trip.video_uploads where id=${id}`;

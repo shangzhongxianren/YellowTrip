@@ -2872,6 +2872,13 @@ export interface operations {
                         /** @enum {string} */
                         status: "queued" | "processing" | "ready" | "failed";
                         watermark: string;
+                        progress?: {
+                            percent: number;
+                            edge?: number;
+                            step?: number;
+                            total?: number;
+                        } | null;
+                        qualities?: number[] | null;
                     };
                 };
             };
@@ -4400,6 +4407,8 @@ export interface operations {
                     id?: string;
                     index: string;
                     total: string;
+                    /** Format: binary */
+                    poster?: string;
                     watermark?: string;
                 };
             };

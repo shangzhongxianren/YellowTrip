@@ -8,11 +8,14 @@ export default {
 
 export class VideoProcessor extends DurableObject {
   busy = false;
+  async alarm() {
+    await this.tick();
+  }
   async tick() {
     if (this.busy) return;
     this.busy = true;
     try {
-      await processNext(this.env, this.ctx.container);
+      await processNext(this.env, this.ctx.container, this.ctx.storage);
     } finally {
       this.busy = false;
     }

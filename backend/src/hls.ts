@@ -6,21 +6,36 @@ import { actor } from "./auth.ts";
 import { body, dbUrl, forbidden, route, type Bindings } from "./http.ts";
 import { withDatabase, uuidParam } from "./database.ts";
 
-type Tier = "low" | "high";
-type Renditions = Record<Tier, { key: string; durations: number[] }> & {
-  prefix: string;
+const tiers = ["low", "high", "fhd", "qhd"] as const;
+type Tier = (typeof tiers)[number];
+type Variant = {
+  key: string;
+  durations: number[];
+  width?: number;
+  height?: number;
+  bandwidth?: number;
 };
+type Renditions = { prefix: string; low: Variant } & Partial<
+  Record<Tier, Variant>
+>;
 type Video = { id: string; ticket_secret: string; renditions: Renditions };
-export const master = [
-  "#EXTM3U",
-  "#EXT-X-VERSION:3",
-  "#EXT-X-INDEPENDENT-SEGMENTS",
-  "#EXT-X-STREAM-INF:BANDWIDTH=720000",
-  "low.m3u8",
-  "#EXT-X-STREAM-INF:BANDWIDTH=2500000",
-  "high.m3u8",
-  "",
-].join("\n");
+
+export function master(r: Renditions) {
+  const lines = ["#EXTM3U", "#EXT-X-VERSION:3", "#EXT-X-INDEPENDENT-SEGMENTS"];
+  for (const tier of tiers) {
+    const v = r[tier];
+    if (!v) continue;
+    // Existing two-tier jobs were stored without dimensions or bandwidth.
+    const bandwidth = v.bandwidth ?? (tier === "low" ? 720000 : 2500000);
+    const size =
+      v.width && v.height ? ",RESOLUTION=" + v.width + "x" + v.height : "";
+    lines.push(
+      "#EXT-X-STREAM-INF:BANDWIDTH=" + bandwidth + size,
+      tier + ".m3u8",
+    );
+  }
+  return [...lines, ""].join("\n");
+}
 
 export function spliceAt(durations: number[], seconds: number) {
   let t = 0;
@@ -44,26 +59,34 @@ export function playlist(
     "#EXT-X-TARGETDURATION:4",
     "#EXT-X-MEDIA-SEQUENCE:0",
   ];
-  function segment(v: Renditions, i: number, kind: string) {
+  const film = main[tier];
+  if (!film) throw forbidden();
+  // Mid-rolls can be older or lower resolution than the main film.
+  const spotTier =
+    tiers
+      .slice(0, tiers.indexOf(tier) + 1)
+      .reverse()
+      .find((t) => ad?.[t]) ?? "low";
+  function segment(v: Renditions, i: number, kind: string, track: Tier) {
     // Explicit original IVs survive insertion and the return to the main track.
     lines.push(
       '#EXT-X-KEY:METHOD=AES-128,URI="' +
         kind +
         "-" +
-        tier +
+        track +
         '.key",IV=0x' +
         i.toString(16).padStart(32, "0"),
-      "#EXTINF:" + v[tier].durations[i].toFixed(6) + ",",
-      cdn + "/" + v.prefix + "/" + tier + "/" + i + ".ts",
+      "#EXTINF:" + v[track]!.durations[i].toFixed(6) + ",",
+      cdn + "/" + v.prefix + "/" + track + "/" + i + ".ts",
     );
   }
-  main[tier].durations.forEach((_, i) => {
+  film.durations.forEach((_, i) => {
     if (ad && cut > 0 && i === cut) {
       lines.push("#EXT-X-DISCONTINUITY");
-      ad[tier].durations.forEach((_, j) => segment(ad, j, "ad"));
+      ad[spotTier]!.durations.forEach((_, j) => segment(ad, j, "ad", spotTier));
       lines.push("#EXT-X-DISCONTINUITY");
     }
-    segment(main, i, "main");
+    segment(main, i, "main", tier);
   });
   return [...lines, "#EXT-X-ENDLIST", ""].join("\n");
 }
@@ -147,27 +170,23 @@ streams.get("/api/v1/hls/:ticket/:file", async (c) => {
           "Cache-Control": "private,no-store",
         },
       });
-    if (file === "master.m3u8") return manifest(master);
+    if (file === "master.m3u8") return manifest(master(main.renditions));
     const [ad] =
       adId === "none"
         ? []
         : await sql<
             Video[]
           >`select renditions from trip.video_jobs where id=${adId} and status='ready'`;
-    if (file === "high.m3u8" || file === "low.m3u8")
+    const tier = tiers.find((t) => file === t + ".m3u8");
+    if (tier && main.renditions[tier])
       return manifest(
-        playlist(
-          cdn,
-          file === "high.m3u8" ? "high" : "low",
-          main.renditions,
-          ad?.renditions,
-          Number(index),
-        ),
+        playlist(cdn, tier, main.renditions, ad?.renditions, Number(index)),
       );
-    const match = /^(main|ad)-(high|low)\.key$/.exec(file);
+    const match = /^(main|ad)-(high|low|fhd|qhd)\.key$/.exec(file);
     const track = match?.[1] === "main" ? main : ad;
     if (!match || !track) throw forbidden();
-    const key = track.renditions[match[2] as Tier].key;
+    const key = track.renditions[match[2] as Tier]?.key;
+    if (!key) throw forbidden();
     return new Response(new Uint8Array(Buffer.from(key, "hex")), {
       headers: {
         "Content-Type": "application/octet-stream",

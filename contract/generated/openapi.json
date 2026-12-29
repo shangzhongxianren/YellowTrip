@@ -5252,6 +5252,44 @@
                     },
                     "watermark": {
                       "type": "string"
+                    },
+                    "progress": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "percent": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "edge": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "step": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "total": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "percent"
+                      ]
+                    },
+                    "qualities": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      }
                     }
                   },
                   "required": [
@@ -9213,6 +9251,10 @@
                   },
                   "total": {
                     "type": "string"
+                  },
+                  "poster": {
+                    "type": "string",
+                    "format": "binary"
                   },
                   "watermark": {
                     "type": "string",

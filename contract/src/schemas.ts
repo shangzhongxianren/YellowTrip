@@ -64,6 +64,15 @@ export const Midroll = z.object({
 export const VideoStatus = z.object({
   status: z.enum(["queued", "processing", "ready", "failed"]),
   watermark: z.string(),
+  progress: z
+    .object({
+      percent: z.number().int().min(0).max(100),
+      edge: z.number().int().positive().optional(),
+      step: z.number().int().positive().optional(),
+      total: z.number().int().positive().optional(),
+    })
+    .nullish(),
+  qualities: z.array(z.number().int().positive()).nullish(),
 });
 export const LaunchAd = z.object({
   enabled: z.boolean(),

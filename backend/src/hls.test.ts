@@ -19,7 +19,7 @@ test("HLS variants agree at splice boundaries and restore the original AES IV", 
   assert.equal(spliceAt([3], 2), 0);
   assert.equal(spliceAt([3, 3], 6), 0);
   for (const tier of ["low", "high"] as const) {
-    assert.ok(master.includes(tier + ".m3u8"));
+    assert.ok(master(main).includes(tier + ".m3u8"));
     const list = playlist("https://cdn", tier, main, ad, cut);
     const blocks = list.split("#EXT-X-DISCONTINUITY\n");
     assert.equal(blocks.length, 3);
@@ -113,4 +113,24 @@ test("Both HLS playlists keep all segments beyond 15 minutes", () => {
     assert.equal(list.match(/#EXTINF:/g)?.length, 600);
     assert.ok(list.includes("film/" + tier + "/599.ts"));
   }
+});
+test("2K variants advertise actual sizes and use a compatible ad rendition", () => {
+  const base = track("film", [3, 3, 3]);
+  const film = {
+    ...base,
+    low: { ...base.low, width: 540, height: 960 },
+    high: { ...base.high, width: 720, height: 1280 },
+    fhd: { ...base.high, width: 1080, height: 1920, bandwidth: 5500000 },
+    qhd: { ...base.high, width: 1440, height: 2560, bandwidth: 9600000 },
+  };
+  const index = master(film);
+  assert.equal(index.match(/EXT-X-STREAM-INF/g)?.length, 4);
+  assert.match(index, /BANDWIDTH=9600000,RESOLUTION=1440x2560\nqhd.m3u8/);
+  const list = playlist("https://cdn", "qhd", film, track("ad", [3]), 1);
+  assert.match(list, /ad-high\.key/);
+  assert.match(list, /ad\/high\/0.ts/);
+  assert.match(list, /film\/qhd\/1.ts/);
+  assert.doesNotMatch(master(base), /qhd|fhd|RESOLUTION/);
+  assert.doesNotMatch(master({ prefix: "small", low: base.low }), /high.m3u8/);
+  assert.throws(() => playlist("https://cdn", "qhd", base));
 });

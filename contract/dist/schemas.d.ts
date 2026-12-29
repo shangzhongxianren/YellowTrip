@@ -107,6 +107,13 @@ export declare const VideoStatus: z.ZodObject<{
         failed: "failed";
     }>;
     watermark: z.ZodString;
+    progress: z.ZodOptional<z.ZodNullable<z.ZodObject<{
+        percent: z.ZodNumber;
+        edge: z.ZodOptional<z.ZodNumber>;
+        step: z.ZodOptional<z.ZodNumber>;
+        total: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strip>>>;
+    qualities: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodNumber>>>;
 }, z.core.$strip>;
 export declare const LaunchAd: z.ZodObject<{
     enabled: z.ZodBoolean;

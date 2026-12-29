@@ -445,11 +445,15 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   sample.copy(padded);
   padded.writeUInt32BE(padded.length - sample.length, sample.length);
   padded.write("free", sample.length + 4);
+  const cover = readFileSync(
+    new URL("../../admin/public/sample.v1.poster.jpg", import.meta.url),
+  );
   async function sendPart(index, id, token, status = 200) {
     const form = new FormData();
     form.set("index", String(index));
     form.set("total", "2");
     if (id) form.set("id", id);
+    if (index) form.set("poster", new Blob([cover]), "poster.jpg");
     form.set(
       "file",
       new Blob([padded.subarray(index * 4194304, (index + 1) * 4194304)]),
@@ -472,6 +476,10 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.equal(pending.media, undefined);
   const finished = await sendPart(1, pending.id, owner.token);
   assert.equal(finished.media.durationMs, 24000);
+  assert.deepEqual(
+    objects.get("trip-media/" + pending.id + ".v1.poster.jpg").bytes,
+    cover,
+  );
   assert.deepEqual(await sendPart(1, pending.id, owner.token), finished);
   const draft = {
     ...original,

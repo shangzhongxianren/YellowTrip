@@ -1,16 +1,30 @@
 import { withDatabase } from "../src/database.ts";
 import { transcode } from "./process.mjs";
 
-export async function processNext(env, container) {
+export async function processNext(env, container, storage) {
   const db = (fn) => withDatabase(env.HYPERDRIVE.connectionString, fn);
-  const [job] = await db(
-    (
-      sql,
-    ) => sql`update trip.video_jobs set status='processing',attempts=attempts+1,next_attempt=now()+interval '16 minutes'
+  const current = await storage?.get("encoding");
+  const [job] = current
+    ? await db(
+        (
+          sql,
+        ) => sql`update trip.video_jobs set next_attempt=now()+interval '16 minutes'
+  where id=${current.id} and attempts=${current.attempts} and status='processing'
+  returning id,attempts,chunks`,
+      )
+    : await db(
+        (
+          sql,
+        ) => sql`update trip.video_jobs set status='processing',renditions=null,attempts=attempts+1,next_attempt=now()+interval '16 minutes'
  where id=(select id from trip.video_jobs where status in ('queued','processing') and next_attempt<=now() order by next_attempt limit 1 for update skip locked)
  returning id,source_key,chunks,watermark,attempts`,
-  );
+      );
   if (!job) {
+    if (current) {
+      if (container.running) await container.destroy();
+      await storage.delete("encoding");
+      return;
+    }
     const [stale] = await db(
       (sql) =>
         sql`select id,total from trip.video_uploads where expires_at<=now() order by expires_at limit 1`,
@@ -29,14 +43,37 @@ export async function processNext(env, container) {
     return;
   }
 
+  let continuing = false;
   try {
     if (job.attempts > 3) throw Error("lease expired");
-    if (container.running) await container.destroy();
-    container.start({ enableInternet: false });
+    if (!current) {
+      if (container.running) await container.destroy();
+      container.start({ enableInternet: false });
+    } else if (!container.running) throw Error("Encoder stopped");
+    const progress = storage
+      ? (current ?? { id: job.id, attempts: job.attempts })
+      : undefined;
     const port = container.getTcpPort(8080);
-    const result = await transcode(env.MEDIA, job, (path, init) =>
-      port.fetch("http://encoder/" + path, init),
+    const result = await transcode(
+      env.MEDIA,
+      job,
+      (path, init) => port.fetch("http://encoder/" + path, init),
+      progress,
     );
+    if (!result) {
+      if (progress.progress) {
+        await db(
+          (
+            sql,
+          ) => sql`update trip.video_jobs set renditions=${JSON.stringify({ progress: progress.progress })}::text::jsonb
+        where id=${job.id} and attempts=${job.attempts} and status='processing'`,
+        );
+      }
+      await storage.put("encoding", progress);
+      await storage.setAlarm(Date.now() + (progress.cursor ? 1000 : 10000));
+      continuing = true;
+      return;
+    }
     const saved = await db(
       (
         sql,
@@ -59,6 +96,9 @@ export async function processNext(env, container) {
     );
     console.error("Video processing failed", job.id, job.attempts, error.name);
   } finally {
-    if (container.running) await container.destroy();
+    if (!continuing) {
+      if (container.running) await container.destroy();
+      await storage?.delete("encoding");
+    }
   }
 }

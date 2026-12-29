@@ -32,6 +32,10 @@ const job = {
 const result = await transcode(storage, job, (path, init) =>
   fetch("http://127.0.0.1:18742/" + path, { ...init, duplex: "half" }),
 );
+assert.deepEqual([result.low.width, result.low.height], [960, 540]);
+assert.deepEqual([result.high.width, result.high.height], [1280, 720]);
+assert.equal(result.fhd, undefined);
+assert.equal(result.qhd, undefined);
 assert.notEqual(result.low.key, result.high.key);
 for (const tier of ["low", "high"]) {
   assert.deepEqual(result[tier].durations, Array(8).fill(3));

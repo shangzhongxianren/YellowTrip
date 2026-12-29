@@ -53,13 +53,43 @@ export function VideoAsset({ url }: { url: string }) {
     onSuccess: () => void query.refetch(),
   });
   const job = query.data;
+  const [failedPoster, setFailedPoster] = useState("");
+  const poster =
+    url.replace(/\.m3u8$/, ".v1.poster.jpg") +
+    (job?.status === "ready"
+      ? "?ready=1"
+      : job?.progress
+        ? "?generated=1"
+        : "");
+  const progress = job?.status === "processing" ? job.progress : null;
+  const label = (edge: number) => (edge === 1440 ? "2K" : edge + "p");
   return (
     <div className="grid gap-2 text-sm">
-      <img
-        src={url.replace(/\.m3u8$/, ".v1.poster.jpg")}
-        className="max-h-72 w-full object-contain rounded-xl bg-black"
-        alt="视频首帧"
-      />
+      {failedPoster === poster ? (
+        <div className="grid min-h-32 place-content-center rounded-xl bg-muted text-muted-foreground">
+          {job?.status === "ready" ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setFailedPoster("")}
+            >
+              重新加载首帧
+            </Button>
+          ) : job?.status === "failed" ? (
+            "暂无首帧"
+          ) : (
+            "正在生成视频首帧…"
+          )}
+        </div>
+      ) : (
+        <img
+          key={poster}
+          src={poster}
+          onError={() => setFailedPoster(poster)}
+          className="max-h-72 w-full object-contain rounded-xl bg-black"
+          alt="视频首帧"
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <b>
           {job
@@ -68,6 +98,22 @@ export function VideoAsset({ url }: { url: string }) {
               ? "状态获取失败"
               : "查询转码进度…"}
         </b>
+        {progress && (
+          <span role="status">
+            {progress.edge
+              ? label(progress.edge) +
+                "（第 " +
+                progress.step +
+                " / " +
+                progress.total +
+                " 档）"
+              : "上传切片"}{" "}
+            {progress.percent}%
+          </span>
+        )}
+        {job?.qualities?.length ? (
+          <span>{job.qualities.map(label).join(" · ")}</span>
+        ) : null}
         {job?.watermark && <span>水印 · {job.watermark}</span>}
         {job?.status === "failed" && (
           <Button
@@ -86,6 +132,14 @@ export function VideoAsset({ url }: { url: string }) {
         )}
         {retry.error?.message}
       </div>
+      {progress && (
+        <progress
+          className="w-full accent-amber-500"
+          aria-label="当前阶段进度"
+          max={100}
+          value={progress.percent}
+        />
+      )}
     </div>
   );
 }
@@ -165,7 +219,7 @@ export function VideoSettings() {
           秒后插播一次
         </label>
         <p className="text-sm text-muted-foreground">
-          每次播放在下一个切片边界随机插入一条广告，两档画质使用同一条。视频太短时跳过。请在素材中标明广告，开启前需完成转码。
+          每次播放在下一个切片边界随机插入一条广告，各档画质使用同一条。视频太短时跳过。请在素材中标明广告，开启前需完成转码。
         </p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {config.urls.map((url, i) => (

@@ -70,6 +70,15 @@ exports.Midroll = zod_1.z.object({
 exports.VideoStatus = zod_1.z.object({
     status: zod_1.z.enum(["queued", "processing", "ready", "failed"]),
     watermark: zod_1.z.string(),
+    progress: zod_1.z
+        .object({
+        percent: zod_1.z.number().int().min(0).max(100),
+        edge: zod_1.z.number().int().positive().optional(),
+        step: zod_1.z.number().int().positive().optional(),
+        total: zod_1.z.number().int().positive().optional(),
+    })
+        .nullish(),
+    qualities: zod_1.z.array(zod_1.z.number().int().positive()).nullish(),
 });
 exports.LaunchAd = zod_1.z.object({
     enabled: zod_1.z.boolean(),

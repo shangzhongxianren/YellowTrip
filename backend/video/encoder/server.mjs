@@ -4,6 +4,7 @@ import {
   createWriteStream,
   statSync,
   readFileSync,
+  readdirSync,
   writeFileSync,
   mkdirSync,
 } from "node:fs";
@@ -15,10 +16,18 @@ import { createCipheriv, randomBytes } from "node:crypto";
 const run = promisify(execFile);
 const source = ["-protocol_whitelist", "file", "-f", "mov", "-i", "source.mp4"];
 const options = { timeout: 600000, killSignal: "SIGKILL" };
-const profiles = { low: [360, 27, 460, 64], high: [720, 22, 1800, 128] };
+const profiles = {
+  low: [540, 25, 1100, 96],
+  high: [720, 22, 2300, 128],
+  fhd: [1080, 21, 4800, 160],
+  qhd: [1440, 20, 8500, 192],
+};
 const result = {};
 let state = "empty";
-setTimeout(() => process.exit(1), 780000).unref();
+// A lost supervisor cannot leave a billable instance behind indefinitely.
+const idle = setTimeout(() => process.exit(1), 180000).unref();
+let attempt;
+let encoding;
 
 async function encode(mark) {
   const probe = JSON.parse(
@@ -29,7 +38,7 @@ async function encode(mark) {
           "-v",
           "error",
           "-show_entries",
-          "format=duration:stream=codec_type",
+          "format=duration:stream=codec_type,width,height:stream_disposition=attached_pic",
           "-of",
           "json",
           ...source,
@@ -41,6 +50,11 @@ async function encode(mark) {
   const duration = Number(probe.format.duration);
   if (!(duration > 0 && Number.isFinite(duration))) throw Error("duration");
   const audio = probe.streams.some((s) => s.codec_type === "audio");
+  const video = probe.streams.find(
+    (s) => s.codec_type === "video" && !s.disposition?.attached_pic,
+  );
+  if (!video?.width || !video.height) throw Error("video dimensions");
+  const shortEdge = Math.min(video.width, video.height);
   writeFileSync("mark.txt", mark);
   const base = ["-nostdin", "-loglevel", "error", "-y", ...source];
   await run(
@@ -59,7 +73,17 @@ async function encode(mark) {
     ],
     options,
   );
-  for (const [tier, [short, crf, peak, rate]] of Object.entries(profiles)) {
+  const outputs = Object.entries(profiles).filter(
+    ([name, [edge]]) => name === "low" || shortEdge >= edge,
+  );
+  for (const [tier, [short, crf, peak, rate]] of outputs) {
+    encoding = {
+      tier,
+      duration,
+      edge: Math.min(shortEdge, short),
+      step: Object.keys(result).length + 1,
+      total: outputs.length,
+    };
     mkdirSync(tier);
     const filters = [
       "fps=30",
@@ -124,6 +148,8 @@ async function encode(mark) {
         "48000",
         "-f",
         "hls",
+        "-hls_flags",
+        "temp_file",
         "-hls_time",
         "3",
         "-hls_playlist_type",
@@ -132,7 +158,13 @@ async function encode(mark) {
         tier + "/%d.ts",
         tier + "/index.m3u8",
       ],
-      options,
+      {
+        ...options,
+        timeout: Math.min(
+          3600000,
+          Math.max(600000, Math.ceil(duration * 2000)),
+        ),
+      },
     );
     const list = readFileSync(tier + "/index.m3u8", "utf8");
     const durations = Array.from(list.matchAll(/#EXTINF:([\d.]+),/g), (m) =>
@@ -144,15 +176,49 @@ async function encode(mark) {
       durations.some((n) => !(n > 0 && n <= 4))
     )
       throw Error("segments");
-    result[tier] = { durations, key: randomBytes(16).toString("hex") };
+    // Read encoded sizes after autorotation and even-dimension scaling.
+    const { stdout } = await run(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=width,height",
+        "-of",
+        "json",
+        tier + "/0.ts",
+      ],
+      { timeout: 15000 },
+    );
+    const { width, height } = JSON.parse(stdout).streams[0];
+    const bandwidth = Math.max(
+      (peak + rate) * 1100,
+      ...durations.map((seconds, i) =>
+        seconds >= 1
+          ? Math.ceil((statSync(tier + "/" + i + ".ts").size * 8) / seconds)
+          : 0,
+      ),
+    );
+    result[tier] = {
+      width,
+      height,
+      bandwidth,
+      durations,
+      key: randomBytes(16).toString("hex"),
+    };
   }
   if (
-    JSON.stringify(result.low.durations) !==
-    JSON.stringify(result.high.durations)
+    Object.values(result).some(
+      (v) =>
+        JSON.stringify(v.durations) !== JSON.stringify(result.low.durations),
+    )
   )
     throw Error("unaligned variants");
 }
 createServer(async (req, res) => {
+  idle.refresh();
   const end = (code) => res.writeHead(code).end();
   const name = req.url.slice(1);
   try {
@@ -164,6 +230,7 @@ createServer(async (req, res) => {
         req,
         async function* (body) {
           for await (const part of body) {
+            idle.refresh();
             size += part.length;
             if (size > 1073741824) throw Error("size");
             yield part;
@@ -177,6 +244,7 @@ createServer(async (req, res) => {
     if (req.method === "POST" && name === "encode" && state === "idle") {
       const mark = decodeURIComponent(req.headers["x-mark"] || "");
       if (mark.length > 64) return end(400);
+      attempt = req.headers["x-attempt"];
       state = "busy";
       encode(mark).then(
         () => {
@@ -189,15 +257,34 @@ createServer(async (req, res) => {
       );
       return end(202);
     }
-    if (state === "busy") return end(202);
-    if (state !== "done" || req.method !== "GET") return end(409);
-    if (name === "result") return res.end(JSON.stringify(result));
-    if (name === "poster.jpg") {
+    if (attempt !== req.headers["x-attempt"]) return end(409);
+    if (name === "poster.jpg" && req.method === "GET" && encoding) {
       res.writeHead(200, { "Content-Length": statSync(name).size });
       return await pipeline(createReadStream(name), res);
     }
-    const match = /^(low|high)\/(\d+)\.ts$/.exec(name);
-    if (!match) return end(404);
+    if (state === "busy") {
+      if (encoding) {
+        const { tier, duration, edge, step, total } = encoding;
+        // VOD playlists may not appear until FFmpeg exits. Count closed segments only.
+        const seconds =
+          3 * readdirSync(tier).filter((name) => name.endsWith(".ts")).length;
+        res.setHeader(
+          "x-progress",
+          JSON.stringify({
+            edge,
+            step,
+            total,
+            percent: Math.min(99, Math.floor((100 * seconds) / duration)),
+          }),
+        );
+      }
+      return end(202);
+    }
+    if (state !== "done" || req.method !== "GET") return end(409);
+    if (name === "result") return res.end(JSON.stringify(result));
+    const match = /^(low|high|fhd|qhd)\/(\d+)\.ts$/.exec(name);
+    if (!match || !result[match[1]]?.durations[Number(match[2])])
+      return end(404);
     const iv = Buffer.alloc(16);
     iv.writeUInt32BE(Number(match[2]), 12);
     const cipher = createCipheriv(
