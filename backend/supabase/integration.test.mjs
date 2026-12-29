@@ -435,7 +435,44 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.equal(objects.size, 0);
   const photo = await upload("travel.png", owner.token);
   const video = await upload("sample.mp4", owner.token);
-  assert.ok(video.durationMs > 0 && video.durationMs <= 900000);
+  assert.equal(video.durationMs, 24000);
+  // Include a valid trailing free box so the final request crosses the part boundary.
+  const sample = readFileSync(
+    new URL("../../admin/public/sample.mp4", import.meta.url),
+  );
+  const padded = Buffer.alloc(4194304 + 256);
+  assert.ok(sample.length + 8 < padded.length);
+  sample.copy(padded);
+  padded.writeUInt32BE(padded.length - sample.length, sample.length);
+  padded.write("free", sample.length + 4);
+  async function sendPart(index, id, token, status = 200) {
+    const form = new FormData();
+    form.set("index", String(index));
+    form.set("total", "2");
+    if (id) form.set("id", id);
+    form.set(
+      "file",
+      new Blob([padded.subarray(index * 4194304, (index + 1) * 4194304)]),
+      "part",
+    );
+    const res = await app.request(
+      "/api/v1/admin/video-part",
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        body: form,
+      },
+      env,
+    );
+    assert.equal(res.status, status);
+    if (status === 200) return S.VideoPart.parse(await res.json());
+  }
+  await sendPart(0, null, session.token, 403);
+  const pending = await sendPart(0, null, owner.token);
+  assert.equal(pending.media, undefined);
+  const finished = await sendPart(1, pending.id, owner.token);
+  assert.equal(finished.media.durationMs, 24000);
+  assert.deepEqual(await sendPart(1, pending.id, owner.token), finished);
   const draft = {
     ...original,
     blocks: [

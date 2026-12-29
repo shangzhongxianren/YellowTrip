@@ -17,7 +17,6 @@ export function readFile(file: File): Promise<Block & { poster?: Blob }> {
       el.onloadeddata = () => {
         if (!Number.isFinite(el.duration) || el.duration <= 0)
           return fail(businessError("DURATION"));
-        if (el.duration > 900) return fail(businessError("TOO_LONG"));
         const canvas = document.createElement("canvas");
         const scale = Math.min(
           1,

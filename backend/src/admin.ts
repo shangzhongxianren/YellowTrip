@@ -23,6 +23,7 @@ import { operator } from "./auth.ts";
 import { withDatabase } from "./database.ts";
 import { shops } from "./models.ts";
 import { catalog, adminRow } from "./catalog.ts";
+import { uploadPart } from "./videoParts.ts";
 import { upload } from "./media.ts";
 import { quote } from "./rank.ts";
 const invalid = (message: S.ErrorCode) => new ApiFailure(400, message);
@@ -81,6 +82,9 @@ admin.on(["POST", "PUT"], staffPath, async (c) => {
   if (!result.saved) throw conflict("STAFF_CONFLICT");
   return c.json({ ok: true });
 });
+admin.post(route("/api/v1/admin/video-part"), (c) =>
+  uploadPart(c, c.get("adminId")),
+);
 admin.post(route("/api/v1/admin/media"), async (c) =>
   upload(c, c.get("adminId"), c.get("operator").shopId),
 );

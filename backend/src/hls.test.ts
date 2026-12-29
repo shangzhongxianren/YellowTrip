@@ -105,3 +105,12 @@ test("upload seals every source chunk independently and never writes a plaintext
     bytes.slice(-16),
   );
 });
+
+test("Both HLS playlists keep all segments beyond 15 minutes", () => {
+  const film = track("film", Array(600).fill(3));
+  for (const tier of ["low", "high"] as const) {
+    const list = playlist("https://cdn", tier, film);
+    assert.equal(list.match(/#EXTINF:/g)?.length, 600);
+    assert.ok(list.includes("film/" + tier + "/599.ts"));
+  }
+});

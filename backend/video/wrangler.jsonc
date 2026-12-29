@@ -3,7 +3,7 @@
   "main": "worker.mjs",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
-  "limits": { "subrequests": 3000 },
+  "limits": { "subrequests": 10000 },
   "hyperdrive": [
     { "binding": "HYPERDRIVE", "id": "94728ab3904b403e9823f27890b04de4" },
   ],

@@ -39,7 +39,7 @@ async function encode(mark) {
     ).stdout,
   );
   const duration = Number(probe.format.duration);
-  if (!(duration > 0 && duration <= 901)) throw Error("duration");
+  if (!(duration > 0 && Number.isFinite(duration))) throw Error("duration");
   const audio = probe.streams.some((s) => s.codec_type === "audio");
   writeFileSync("mark.txt", mark);
   const base = ["-nostdin", "-loglevel", "error", "-y", ...source];
@@ -91,7 +91,7 @@ async function encode(mark) {
         "-map_chapters",
         "-1",
         "-t",
-        String(Math.min(900, duration)),
+        String(duration),
         "-vf",
         filters.join(","),
         "-c:v",
@@ -140,7 +140,7 @@ async function encode(mark) {
     );
     if (
       !durations.length ||
-      durations.length > 301 ||
+      Math.abs(durations.reduce((a, b) => a + b, 0) - duration) > 1 ||
       durations.some((n) => !(n > 0 && n <= 4))
     )
       throw Error("segments");
@@ -165,7 +165,7 @@ createServer(async (req, res) => {
         async function* (body) {
           for await (const part of body) {
             size += part.length;
-            if (size > 52428800) throw Error("size");
+            if (size > 1073741824) throw Error("size");
             yield part;
           }
         },
@@ -196,7 +196,7 @@ createServer(async (req, res) => {
       res.writeHead(200, { "Content-Length": statSync(name).size });
       return await pipeline(createReadStream(name), res);
     }
-    const match = /^(low|high)\/(\d{1,3})\.ts$/.exec(name);
+    const match = /^(low|high)\/(\d+)\.ts$/.exec(name);
     if (!match) return end(404);
     const iv = Buffer.alloc(16);
     iv.writeUInt32BE(Number(match[2]), 12);

@@ -3151,6 +3151,55 @@ export declare const routes: (({
     getRoutingPath(): "/api/v1/admin/campaigns";
 }) | ({
     method: "post";
+    path: "/api/v1/admin/video-part";
+    request: {
+        body: {
+            required: true;
+            content: {
+                "multipart/form-data": {
+                    schema: z.ZodObject<{
+                        file: z.ZodString;
+                        id: z.ZodOptional<z.ZodString>;
+                        index: z.ZodString;
+                        total: z.ZodString;
+                        watermark: z.ZodOptional<z.ZodString>;
+                    }, z.core.$strip>;
+                };
+            };
+        };
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        id: z.ZodUUID;
+                        media: z.ZodOptional<z.ZodObject<{
+                            url: z.ZodURL;
+                            durationMs: z.ZodOptional<z.ZodNumber>;
+                        }, z.core.$strip>>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/admin/video-part";
+}) | ({
+    method: "post";
     path: "/api/v1/admin/media";
     request: {
         body: {

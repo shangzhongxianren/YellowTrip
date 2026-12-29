@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { partReader } from "./videoParts.ts";
 import { duration } from "./media.ts";
 import { ApiFailure } from "./http.ts";
 
@@ -22,11 +23,12 @@ function movie(version: number, ticks: bigint, scale = 1000) {
 const invalid = (e: unknown) =>
   e instanceof ApiFailure && e.status === 400 && e.code === "MEDIA";
 
-test("MP4 v0/v1 accept exactly 15 minutes and reject one extra tick", async () => {
+test("MP4 v0/v1 accept long admin videos and reject invalid or overflowing timestamps", async () => {
   for (const version of [0, 1]) {
     assert.equal(await duration(new Blob([movie(version, 900000n)])), 900000);
+    assert.equal(await duration(new Blob([movie(version, 3600001n)])), 3600001);
     await assert.rejects(
-      duration(new Blob([movie(version, 900001n)])),
+      duration(new Blob([movie(version, 2147483648n)])),
       invalid,
     );
     await assert.rejects(
@@ -63,4 +65,18 @@ test("truncated, missing or malformed MP4 headers return a media error", async (
   ]) {
     await assert.rejects(duration(new Blob([bytes])), invalid);
   }
+});
+
+test("Read a 30 minute MP4 when its moov header crosses a part boundary", async () => {
+  const chunk = 4194304;
+  const file = Buffer.concat([
+    atom("free", Buffer.alloc(chunk - 12)),
+    movie(0, 1800000n),
+  ]);
+  const parts = partReader(
+    file.length,
+    async (i) =>
+      Uint8Array.from(file.subarray(i * chunk, (i + 1) * chunk)).buffer,
+  );
+  assert.equal(await duration(parts), 1800000);
 });

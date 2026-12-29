@@ -434,3 +434,44 @@ export async function uploadMedia(
     S.Upload,
   );
 }
+export async function uploadMovie(
+  file: File,
+  mark: string | undefined,
+  progress: (n: number) => void,
+) {
+  const size = 4 * 1024 * 1024,
+    total = Math.ceil(file.size / size);
+  let id: string | undefined;
+  for (let i = 0; i < total; i++) {
+    const form = new FormData();
+    form.set("file", file.slice(i * size, (i + 1) * size), "part");
+    form.set("index", String(i));
+    form.set("total", String(total));
+    if (id) form.set("id", id);
+    if (mark) form.set("watermark", mark);
+    const send = () =>
+      parse(
+        client.POST("/api/v1/admin/video-part", {
+          body: { file: "part", index: String(i), total: String(total) },
+          bodySerializer: () => form,
+        }),
+        S.VideoPart,
+      );
+    let part: ReturnType<typeof S.VideoPart.parse>;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        part = await send();
+        break;
+      } catch (error) {
+        if (attempt >= 2) throw error;
+        await new Promise((resolve) =>
+          setTimeout(resolve, 1000 * (attempt + 1)),
+        );
+      }
+    }
+    id = part.id;
+    progress(Math.floor(((i + 1) * 100) / total));
+    if (part.media) return part.media;
+  }
+  throw Error(S.businessError("MEDIA"));
+}

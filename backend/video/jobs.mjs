@@ -10,7 +10,24 @@ export async function processNext(env, container) {
  where id=(select id from trip.video_jobs where status in ('queued','processing') and next_attempt<=now() order by next_attempt limit 1 for update skip locked)
  returning id,source_key,chunks,watermark,attempts`,
   );
-  if (!job) return;
+  if (!job) {
+    const [stale] = await db(
+      (sql) =>
+        sql`select id,total from trip.video_uploads where expires_at<=now() order by expires_at limit 1`,
+    );
+    if (stale) {
+      await env.MEDIA.delete(
+        Array.from(
+          { length: stale.total },
+          (_, i) => "sealed/" + stale.id + "/" + i,
+        ),
+      );
+      await db(
+        (sql) => sql`delete from trip.video_uploads where id=${stale.id}`,
+      );
+    }
+    return;
+  }
 
   try {
     if (job.attempts > 3) throw Error("lease expired");

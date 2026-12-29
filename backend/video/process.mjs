@@ -2,20 +2,25 @@ import { Buffer } from "node:buffer";
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function openSource(bucket, job) {
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new Uint8Array(Buffer.from(job.source_key, "hex")),
-    "AES-GCM",
-    false,
-    ["decrypt"],
-  );
+  const secrets = job.source_key.startsWith("[")
+    ? JSON.parse(job.source_key)
+    : null;
   let index = 0;
   return new ReadableStream({
     async pull(controller) {
       const part = await bucket.get("sealed/" + job.id + "/" + index);
       if (!part) throw Error("Missing source");
       const iv = new Uint8Array(12);
-      iv[11] = index;
+      if (!secrets) iv[11] = index;
+      const key = await crypto.subtle.importKey(
+        "raw",
+        new Uint8Array(
+          Buffer.from(secrets ? secrets[index] : job.source_key, "hex"),
+        ),
+        "AES-GCM",
+        false,
+        ["decrypt"],
+      );
       controller.enqueue(
         new Uint8Array(
           await crypto.subtle.decrypt(
@@ -66,8 +71,9 @@ export async function transcode(bucket, job, call) {
     const { durations, key } = result[tier];
     if (
       !/^[0-9a-f]{32}$/.test(key) ||
+      !Array.isArray(durations) ||
       !durations.length ||
-      durations.length > 301
+      durations.some((n) => !(n > 0 && n <= 4))
     )
       throw Error("Invalid rendition");
     durations.forEach((_, i) => {

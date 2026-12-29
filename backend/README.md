@@ -74,7 +74,7 @@ backend/
 
 - 业务模块使用标准 Request、Response、fetch 和显式依赖。禁止直接依赖 Node 专用模块、Workers bindings 或云 SDK。禁止将本地磁盘、进程内变量、常驻循环或定时器作为跨请求状态与任务可靠性的前提。
 - 测试与生产分别使用独立的 Supabase 项目、缓存、媒体桶、密钥和支付配置。只在后端注入数据库凭证，生产密钥不得进入前端包、仓库或请求日志。切换平台只变更适配与配置，保持 /api/v1 路径、鉴权、错误码及分页语义一致。
-- 大图和视频通过受控上传凭证进入对象存储，数据库保存对象键、尺寸、时长、封面和顺序。发布时后端复核媒体归属及单段视频最长 15 分钟。当前仅管理员可直接发布文章，普通用户不可发布，草稿不得参与推荐。
+- 大图和视频通过受控上传凭证进入对象存储，数据库保存对象键、尺寸、时长、封面和顺序。发布时后端复核媒体归属及实际时长。当前仅管理员可直接发布文章，普通用户不可发布，草稿不得参与推荐。
 - 部署时优先缩短 API 执行位置到 Supabase 主库的网络距离。分别测量测试与生产的网络往返、冷启动和数据库耗时，不按测试环境耗时直接推算生产容量。
 
 ## 3. Supabase PostgreSQL 连接与事务
@@ -177,7 +177,7 @@ App 和 Admin 通过 Hono 使用[公共认证路由](../contract/src/routes.ts)�
 
 ## 图片和视频
 
-管理员通过 `POST /api/v1/admin/media` 上传 JPG、PNG、WebP 或 MP4。单个文件最大 50 MiB，视频不超过 15 分钟。Worker 通过 MEDIA 绑定写入 yellow-trip-media-dev，返回以 https://media-dev.mewpupu.com/trip-media/ 开头的唯一 URL。图片和首帧公开。新上传视频返回媒体标识，原片分块加密，转码完成后通过签名 HLS 播放，见[视频处理](VIDEO.md)。禁止上传隐私材料。发布时复核数据库记录及视频时长。历史 Supabase 链接保留读取能力，已关闭原上传策略。
+管理员通过 `POST /api/v1/admin/media` 上传 JPG、PNG、WebP 或 MP4。此接口单个文件最大 50 MiB。管理员文章视频可用 POST /api/v1/admin/video-part 分块上传至 1 GiB，不设业务时长上限。Worker 通过 MEDIA 绑定写入 yellow-trip-media-dev，返回以 https://media-dev.mewpupu.com/trip-media/ 开头的唯一 URL。图片和首帧公开。新上传视频返回媒体标识，原片分块加密，转码完成后通过签名 HLS 播放，见[视频处理](VIDEO.md)。禁止上传隐私材料。发布时复核数据库记录及视频时长。历史 Supabase 链接保留读取能力，已关闭原上传策略。
 
 测试环境由 R2 自定义域提供 CDN 访问，新文件使用不可变缓存，替换时生成新 URL。App 使用 expo-image 和 expo-video 读取 HTTPS 地址。生产部署需独立配置存储绑定与 MEDIA_CDN。
 

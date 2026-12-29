@@ -28,6 +28,7 @@ const endpoints = new Map<string, Resource>([
   ["PUT /api/v1/admin/translations", "Article"],
   ["GET /api/v1/admin/data", "Session"],
   ["PUT /api/v1/admin/articles", "Article"],
+  ["POST /api/v1/admin/video-part", "Article"],
   ["POST /api/v1/admin/media", "Media"],
   ["GET /api/v1/admin/users", "User"],
   ["GET /api/v1/admin/activity", "User"],

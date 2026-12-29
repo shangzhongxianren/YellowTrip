@@ -101,7 +101,7 @@ streams.post(route("/api/v1/playback"), async (c) => {
       main.id,
       cut ? ad.id : "none",
       cut,
-      Date.now() + 1800000,
+      Date.now() + Math.max(1800000, Math.ceil((sum(d) + length + 600) * 1000)),
     ].join(".");
     return c.json({
       path:

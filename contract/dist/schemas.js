@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.Search = exports.SearchQuery = exports.FeedQuery = exports.MapPage = exports.MapShop = exports.MapQuery = exports.HomeQuery = exports.Translations = exports.TranslationEdit = exports.ArticleText = exports.TranslationKey = exports.TranslatedName = exports.PlaceTranslation = exports.ArticleKey = exports.Languages = exports.LanguageKey = exports.SavedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.MAX_REVIEW_IMAGES = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Topics = exports.Topic = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Navigation = exports.MinePlacement = exports.MineAd = exports.LaunchPlacement = exports.LaunchAd = exports.VideoStatus = exports.Midroll = exports.Playback = exports.PlaybackInput = exports.NavigationKey = exports.NavigationItem = exports.Shortcut = exports.Section = exports.Regions = exports.Region = exports.Id = void 0;
 exports.ConnectionQuery = exports.MentionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.SavedStores = exports.SaveStore = exports.ShopReview = exports.AddItemComment = exports.ItemComments = exports.ItemComment = exports.ItemQuery = exports.ItemScope = exports.StoreItem = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.AccountSettings = exports.EditProfile = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.PasswordAccount = exports.PasswordConfirmation = exports.PasswordLogin = exports.NewPassword = exports.VerifyCode = exports.Renewal = exports.LoginClient = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Interaction = exports.PushDevice = exports.Unread = exports.InboxFilter = exports.InboxGroup = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = void 0;
-exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.ChatResult = exports.Chats = exports.ChatLine = exports.ChatThread = exports.ChatAction = exports.ChatQuery = exports.prependHistory = exports.syncChat = exports.watchChats = exports.channelPath = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = void 0;
+exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.ChatResult = exports.Chats = exports.ChatLine = exports.ChatThread = exports.ChatAction = exports.ChatQuery = exports.prependHistory = exports.syncChat = exports.watchChats = exports.channelPath = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.VideoPart = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = void 0;
 exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -171,7 +171,7 @@ exports.ContentBlock = zod_1.z.object({
     value: zod_1.z.string().max(12000),
     width: Count.positive().max(30000).optional(),
     height: Count.positive().max(30000).optional(),
-    durationMs: Count.positive().max(900000).optional(),
+    durationMs: Count.positive().optional(),
 });
 exports.PostDetail = exports.PostCard.extend({
     viewId: exports.Id.optional(),
@@ -408,9 +408,19 @@ exports.VerifyCode = zod_1.z.object({
     challengeId: exports.Id,
     code: zod_1.z.string().regex(/^\d{6}$/),
 });
-exports.NewPassword = zod_1.z.string().min(8).max(72).refine(value => value.trim().length > 0 && new TextEncoder().encode(value).length <= 72);
-exports.PasswordLogin = zod_1.z.object({ email: zod_1.z.email(), password: zod_1.z.string().min(1).max(128) });
-exports.PasswordConfirmation = exports.VerifyCode.pick({ challengeId: true, code: true }).extend({
+exports.NewPassword = zod_1.z
+    .string()
+    .min(8)
+    .max(72)
+    .refine((value) => value.trim().length > 0 && new TextEncoder().encode(value).length <= 72);
+exports.PasswordLogin = zod_1.z.object({
+    email: zod_1.z.email(),
+    password: zod_1.z.string().min(1).max(128),
+});
+exports.PasswordConfirmation = exports.VerifyCode.pick({
+    challengeId: true,
+    code: true,
+}).extend({
     password: exports.NewPassword,
     purpose: zod_1.z.enum(["signup", "reset", "change"]),
 });
@@ -694,8 +704,9 @@ exports.ShopRow = exports.ShopInput.extend({
 });
 exports.Upload = zod_1.z.object({
     url,
-    durationMs: Count.max(900000).optional(),
+    durationMs: Count.optional(),
 });
+exports.VideoPart = zod_1.z.object({ id: zod_1.z.uuid(), media: exports.Upload.optional() });
 exports.ArticleInput = zod_1.z.object({
     topics: exports.Topics.optional(),
     channelId: exports.Id.nullable().optional(),
@@ -914,10 +925,6 @@ exports.errors = {
         "无法读取媒体，请更换文件",
     ],
     DURATION: ["Cannot determine video length.", "无法读取视频时长"],
-    TOO_LONG: [
-        "Trim the video to 15 minutes or less.",
-        "单段视频最长 15 分钟，请裁剪或更换",
-    ],
     EMPTY_MEDIA: [
         "Choose a file or remove the empty media block.",
         "请先选择文件或移除空的图片、视频区域",
@@ -975,8 +982,8 @@ exports.errors = {
         "筛选条件无效或分页已过期，请刷新",
     ],
     MEDIA: [
-        "Use JPG, PNG, WebP or MP4 up to 15 minutes. Maximum file size is 50 MB.",
-        "请使用 JPG、PNG、WebP 或不超过 15 分钟的 MP4，单文件上限 50 MB",
+        "Use JPG, PNG, WebP or MP4. Maximum file size is 50 MB.",
+        "请使用 JPG、PNG、WebP 或 MP4，单文件上限 50 MB",
     ],
     VIDEO_PENDING: ["Video is not ready", "视频尚未转码完成，请先保存草稿"],
     STORAGE: ["Media upload failed. Please retry.", "媒体上传失败，请重试"],
@@ -985,9 +992,15 @@ exports.errors = {
         "请求过于频繁，请稍后再试",
     ],
     PASSWORD_LOGIN: ["Incorrect email or password.", "邮箱或密码错误，请重试"],
-    PASSWORD_REJECTED: ["Choose a different password and request a new code.", "请换一个新密码并重新获取验证码"],
+    PASSWORD_REJECTED: [
+        "Choose a different password and request a new code.",
+        "请换一个新密码并重新获取验证码",
+    ],
     PASSWORD_GOOGLE: ["Sign in with Google.", "此账号请使用 Google 快速登录"],
-    EMAIL_REGISTERED: ["Email already registered.", "该邮箱已注册，请返回登录或重置密码"],
+    EMAIL_REGISTERED: [
+        "Email already registered.",
+        "该邮箱已注册，请返回登录或重置密码",
+    ],
     EMAIL_UNREGISTERED: ["Register first.", "该邮箱尚未注册，请返回注册"],
     INVALID_CODE: [
         "The verification code is incorrect or expired.",

@@ -348,6 +348,27 @@ export const routes = [
   }),
   createRoute({
     method: "post",
+    path: "/api/v1/admin/video-part",
+    request: {
+      body: {
+        required: true,
+        content: {
+          "multipart/form-data": {
+            schema: z.object({
+              file: z.string().openapi({ format: "binary" }),
+              id: z.string().optional(),
+              index: z.string(),
+              total: z.string(),
+              watermark: z.string().max(32).optional(),
+            }),
+          },
+        },
+      },
+    },
+    responses: ok(s.VideoPart),
+  }),
+  createRoute({
+    method: "post",
     path: "/api/v1/admin/media",
     request: {
       body: {

@@ -383,6 +383,27 @@ exports.routes = [
     }),
     (0, zod_openapi_1.createRoute)({
         method: "post",
+        path: "/api/v1/admin/video-part",
+        request: {
+            body: {
+                required: true,
+                content: {
+                    "multipart/form-data": {
+                        schema: zod_openapi_1.z.object({
+                            file: zod_openapi_1.z.string().openapi({ format: "binary" }),
+                            id: zod_openapi_1.z.string().optional(),
+                            index: zod_openapi_1.z.string(),
+                            total: zod_openapi_1.z.string(),
+                            watermark: zod_openapi_1.z.string().max(32).optional(),
+                        }),
+                    },
+                },
+            },
+        },
+        responses: ok(s.VideoPart),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "post",
         path: "/api/v1/admin/media",
         request: {
             body: {
@@ -440,13 +461,21 @@ exports.routes = [
         responses: ok(s.Success),
     }),
     (0, zod_openapi_1.createRoute)({
-        method: "get", path: "/api/v1/auth/password-account", responses: ok(s.PasswordAccount),
+        method: "get",
+        path: "/api/v1/auth/password-account",
+        responses: ok(s.PasswordAccount),
     }),
     (0, zod_openapi_1.createRoute)({
-        method: "post", path: "/api/v1/auth/password-login", request: { body: { ...json(s.PasswordLogin), required: true } }, responses: ok(s.Verification),
+        method: "post",
+        path: "/api/v1/auth/password-login",
+        request: { body: { ...json(s.PasswordLogin), required: true } },
+        responses: ok(s.Verification),
     }),
     (0, zod_openapi_1.createRoute)({
-        method: "post", path: "/api/v1/auth/password-confirm", request: { body: { ...json(s.PasswordConfirmation), required: true } }, responses: ok(s.Verification),
+        method: "post",
+        path: "/api/v1/auth/password-confirm",
+        request: { body: { ...json(s.PasswordConfirmation), required: true } },
+        responses: ok(s.Verification),
     }),
     (0, zod_openapi_1.createRoute)({
         method: "post",

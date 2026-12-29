@@ -579,8 +579,7 @@
                     },
                     "durationMs": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 900000
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -8281,8 +8280,7 @@
                                 "durationMs": {
                                   "type": "integer",
                                   "minimum": 0,
-                                  "exclusiveMinimum": 0,
-                                  "maximum": 900000
+                                  "exclusiveMinimum": 0
                                 }
                               },
                               "required": [
@@ -8864,8 +8862,7 @@
                         "durationMs": {
                           "type": "integer",
                           "minimum": 0,
-                          "exclusiveMinimum": 0,
-                          "maximum": 900000
+                          "exclusiveMinimum": 0
                         }
                       },
                       "required": [
@@ -9194,6 +9191,111 @@
         }
       }
     },
+    "/api/v1/admin/video-part": {
+      "post": {
+        "operationId": "post_admin_video_part",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "index": {
+                    "type": "string"
+                  },
+                  "total": {
+                    "type": "string"
+                  },
+                  "watermark": {
+                    "type": "string",
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "file",
+                  "index",
+                  "total"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "media": {
+                      "type": "object",
+                      "properties": {
+                        "url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "durationMs": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "url"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/media": {
       "post": {
         "operationId": "post_admin_media",
@@ -9238,8 +9340,7 @@
                     },
                     "durationMs": {
                       "type": "integer",
-                      "minimum": 0,
-                      "maximum": 900000
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -12475,8 +12576,7 @@
                           "durationMs": {
                             "type": "integer",
                             "minimum": 0,
-                            "exclusiveMinimum": 0,
-                            "maximum": 900000
+                            "exclusiveMinimum": 0
                           }
                         },
                         "required": [

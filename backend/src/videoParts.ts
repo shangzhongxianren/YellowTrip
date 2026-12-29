@@ -1,0 +1,135 @@
+import { randomBytes } from "node:crypto";
+import { Buffer } from "node:buffer";
+import { withDatabase, uuidParam } from "./database.ts";
+import { ApiFailure, dbUrl, type Ctx } from "./http.ts";
+import { duration, type MediaReader } from "./media.ts";
+import { sealSource } from "./videoUpload.ts";
+const chunk = 4 * 1024 * 1024;
+const invalid = () => new ApiFailure(400, "MEDIA");
+
+// Only read MP4 box headers. The moov atom can be at either end or span parts.
+export function partReader(
+  size: number,
+  load: (index: number) => Promise<ArrayBuffer>,
+) {
+  let cached = -1,
+    data: Uint8Array;
+  function range(start: number, end: number): MediaReader {
+    return {
+      size: end - start,
+      slice: (a, b) =>
+        range(Math.min(start + a, end), Math.min(start + b, end)),
+      async arrayBuffer() {
+        if (end - start > 32) throw invalid();
+        const out = new Uint8Array(end - start);
+        for (let offset = start; offset < end;) {
+          const i = Math.floor(offset / chunk);
+          if (i !== cached) {
+            data = new Uint8Array(await load(i));
+            cached = i;
+          }
+          const pos = offset % chunk,
+            n = Math.min(end - offset, data.length - pos);
+          if (n <= 0) throw invalid();
+          out.set(data.subarray(pos, pos + n), offset - start);
+          offset += n;
+        }
+        return out.buffer;
+      },
+    };
+  }
+  return range(0, size);
+}
+
+export async function uploadPart(c: Ctx, admin: string) {
+  const bucket = c.env.MEDIA,
+    origin = c.env.MEDIA_CDN;
+  if (!bucket || !origin || !/^https:\/\/[a-z0-9.-]+$/.test(origin))
+    throw new ApiFailure(503, "STORAGE");
+  if (Number(c.req.header("content-length") ?? 0) > chunk + 65536)
+    throw invalid();
+  const form = await c.req.formData().catch(() => {
+    throw invalid();
+  });
+  const file = form.get("file"),
+    mark = form.get("watermark") ?? "";
+  const index = Number(form.get("index") ?? -1),
+    total = Number(form.get("total"));
+  if (
+    !Number.isInteger(total) ||
+    total < 2 ||
+    total > 256 ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= total ||
+    !file ||
+    typeof file === "string" ||
+    !file.size ||
+    file.size > chunk ||
+    (index < total - 1 && file.size !== chunk) ||
+    typeof mark !== "string" ||
+    !/^[\p{L}\p{N} ._@©-]{0,32}$/u.test(mark)
+  )
+    throw invalid();
+  if (!index && (await file.slice(4, 8).text()) !== "ftyp") throw invalid();
+  const id = index ? uuidParam(String(form.get("id"))) : crypto.randomUUID();
+  if (!id) throw invalid();
+  const url = origin + "/trip-media/" + id + ".m3u8";
+  const path = (i: number) => "sealed/" + id + "/" + i;
+  const media = await withDatabase(dbUrl(c), (sql) =>
+    sql.begin(async (tx) => {
+      if (!index)
+        await tx`insert into trip.video_uploads(id,owner_id,total) values(${id},${admin},${total})`;
+      const [row] =
+        await tx`select secrets from trip.video_uploads where id=${id} and owner_id=${admin} and total=${total} and expires_at>now() for update`;
+      if (!row) {
+        if (index === total - 1) {
+          const [published] =
+            await tx`select duration_ms from trip.media where url=${url} and operator=${admin}`;
+          if (published) return { url, durationMs: published.duration_ms };
+        }
+        throw invalid();
+      }
+      const keys: string[] = JSON.parse(row.secrets);
+      if (keys.length === index + 1) return null;
+      if (keys.length !== index) throw invalid();
+      // Each request uses its own single-part key, including retries after rollback.
+      const { secret } = await sealSource(file, id, async (_, bytes) => {
+        await bucket.put(path(index), bytes, {
+          httpMetadata: {
+            contentType: "application/octet-stream",
+            cacheControl: "private,no-store",
+          },
+        });
+      });
+      keys.push(secret);
+      if (keys.length < total) {
+        await tx`update trip.video_uploads set secrets=${JSON.stringify(keys)} where id=${id}`;
+        return null;
+      }
+      const ms = await duration(
+        partReader(index * chunk + file.size, async (i) => {
+          const part = await bucket.get(path(i));
+          if (!part) throw invalid();
+          const key = await crypto.subtle.importKey(
+            "raw",
+            new Uint8Array(Buffer.from(keys[i], "hex")),
+            "AES-GCM",
+            false,
+            ["decrypt"],
+          );
+          return crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: new Uint8Array(12) },
+            key,
+            await part.arrayBuffer(),
+          );
+        }),
+      );
+      await tx`insert into trip.media(url,duration_ms,operator) values(${url},${ms},${admin})`;
+      await tx`insert into trip.video_jobs(id,url,source_key,chunks,watermark,ticket_secret) values(${id},${url},${JSON.stringify(keys)},${total},${mark.trim()},${randomBytes(32).toString("hex")})`;
+      await tx`delete from trip.video_uploads where id=${id}`;
+      return { url, durationMs: ms };
+    }),
+  );
+  return c.json({ id, media: media ?? undefined });
+}

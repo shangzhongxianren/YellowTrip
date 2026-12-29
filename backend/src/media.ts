@@ -7,7 +7,12 @@ const type = (v: DataView, i: number) =>
   String.fromCharCode(...new Uint8Array(v.buffer, i, 4));
 // MP4 may put moov after the whole video. Skip payloads by offset instead
 // of materializing a second copy of the multipart file in the Worker.
-async function box(file: Blob, name: string) {
+export interface MediaReader {
+  size: number;
+  slice(start: number, end: number): MediaReader;
+  arrayBuffer(): Promise<ArrayBuffer>;
+}
+async function box(file: MediaReader, name: string) {
   let offset = 0;
   for (let count = 0; count < 1024 && offset + 8 <= file.size; count++) {
     const header = new DataView(
@@ -26,7 +31,7 @@ async function box(file: Blob, name: string) {
   throw invalid();
 }
 
-export async function duration(file: Blob) {
+export async function duration(file: MediaReader) {
   const head = await box(await box(file, "moov"), "mvhd");
   const v = new DataView(await head.slice(0, 32).arrayBuffer());
   if (v.byteLength < 20) throw invalid();
@@ -34,8 +39,9 @@ export async function duration(file: Blob) {
   if (version > 1 || (version === 1 && v.byteLength < 32)) throw invalid();
   const scale = v.getUint32(version === 1 ? 20 : 12);
   const units = version === 1 ? v.getBigUint64(24) : BigInt(v.getUint32(16));
-  if (!scale || units === 0n || units > 900n * BigInt(scale)) throw invalid();
-  return Math.ceil((Number(units) * 1000) / scale);
+  if (!scale || units === 0n || units * 1000n > 2147483647n * BigInt(scale))
+    throw invalid();
+  return Number((units * 1000n + BigInt(scale) - 1n) / BigInt(scale));
 }
 export async function upload(
   c: Ctx,

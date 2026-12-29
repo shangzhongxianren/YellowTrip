@@ -170,7 +170,7 @@ export const ContentBlock = z.object({
   value: z.string().max(12000),
   width: Count.positive().max(30000).optional(),
   height: Count.positive().max(30000).optional(),
-  durationMs: Count.positive().max(900000).optional(),
+  durationMs: Count.positive().optional(),
 });
 export const PostDetail = PostCard.extend({
   viewId: Id.optional(),
@@ -762,8 +762,9 @@ export const ShopRow = ShopInput.extend({
 });
 export const Upload = z.object({
   url,
-  durationMs: Count.max(900000).optional(),
+  durationMs: Count.optional(),
 });
+export const VideoPart = z.object({ id: z.uuid(), media: Upload.optional() });
 export const ArticleInput = z.object({
   topics: Topics.optional(),
   channelId: Id.nullable().optional(),
@@ -986,10 +987,6 @@ export const errors = {
     "无法读取媒体，请更换文件",
   ],
   DURATION: ["Cannot determine video length.", "无法读取视频时长"],
-  TOO_LONG: [
-    "Trim the video to 15 minutes or less.",
-    "单段视频最长 15 分钟，请裁剪或更换",
-  ],
   EMPTY_MEDIA: [
     "Choose a file or remove the empty media block.",
     "请先选择文件或移除空的图片、视频区域",
@@ -1048,8 +1045,8 @@ export const errors = {
     "筛选条件无效或分页已过期，请刷新",
   ],
   MEDIA: [
-    "Use JPG, PNG, WebP or MP4 up to 15 minutes. Maximum file size is 50 MB.",
-    "请使用 JPG、PNG、WebP 或不超过 15 分钟的 MP4，单文件上限 50 MB",
+    "Use JPG, PNG, WebP or MP4. Maximum file size is 50 MB.",
+    "请使用 JPG、PNG、WebP 或 MP4，单文件上限 50 MB",
   ],
   VIDEO_PENDING: ["Video is not ready", "视频尚未转码完成，请先保存草稿"],
   STORAGE: ["Media upload failed. Please retry.", "媒体上传失败，请重试"],

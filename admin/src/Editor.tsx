@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { RegionPicker } from "./Management";
 import { useAreas, useDirectory, mapSearch, validMap } from "./directory";
 import { readFile } from "./readFile";
-import { uploadMedia } from "./api";
+import { uploadMedia, uploadMovie } from "./api";
 import { Publisher, Media, issue, type Post, type Block } from "./Article";
 
 export function Editor({
@@ -62,6 +62,7 @@ export function Editor({
   );
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const target = useRef<{
     kind: "image" | "video";
@@ -179,15 +180,20 @@ export function Editor({
     const loaded: Block[] = [];
     try {
       for (const file of files) {
-        if (file.size > 50 * 1024 * 1024)
+        if (kind === "video" && file.size > 1024 ** 3)
+          throw Error("文章视频最大 1 GiB");
+        if (kind !== "video" && file.size > 50 * 1024 * 1024)
           throw Error(businessError("TOO_LARGE"));
         const { poster, ...block } = await readFile(file);
         URL.revokeObjectURL(block.value);
-        const media = await uploadMedia(
-          file,
-          poster,
-          kind === "video" ? mark : undefined,
-        );
+        const media =
+          kind === "video" && file.size > 50 * 1024 * 1024
+            ? await uploadMovie(file, mark, setProgress)
+            : await uploadMedia(
+                file,
+                poster,
+                kind === "video" ? mark : undefined,
+              );
         loaded.push({
           ...block,
           value: media.url,
@@ -199,6 +205,7 @@ export function Editor({
       loaded.forEach((item) => URL.revokeObjectURL(item.value));
       setFileError((e as Error).message);
     } finally {
+      setProgress(0);
       setBusy(false);
     }
   }
@@ -394,7 +401,9 @@ export function Editor({
                   </span>
                   <b>
                     {busy
-                      ? "读取中…"
+                      ? progress
+                        ? "上传中 " + progress + "%"
+                        : "读取中…"
                       : over
                         ? "松开即可添加"
                         : count
@@ -406,7 +415,7 @@ export function Editor({
                   {!count && (
                     <small>
                       {p.video
-                        ? "单段视频最长 15 分钟"
+                        ? "MP4 · 最大 1 GiB · 支持分块上传"
                         : "支持多选或粘贴图片，首张作为封面"}
                     </small>
                   )}
