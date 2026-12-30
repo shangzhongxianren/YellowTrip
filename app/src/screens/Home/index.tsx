@@ -261,6 +261,7 @@ export default function Home() {
                         motion.measure(i, e.nativeEvent.layout.width)
                       }
                       onPress={() => switchChannel(item.id)}
+                      android_ripple={{ color: "transparent" }}
                       accessibilityState={{ selected: active }}
                       style={{ height: navHeight, paddingHorizontal: size(10) }}
                       className="flex-row items-center gap-0.5"
@@ -519,7 +520,7 @@ function Feed({
   onScroll?: ReturnType<typeof useSearchBar>["onScroll"];
   scroll?: React.RefObject<LegendListRef | null>;
 }) {
-  const { width, height, fontScale } = useUI(),
+  const { width, height, fontScale, c } = useUI(),
     city = useTrip((s) => s.city),
     config = useConfig((s) => s.config);
   // Keep Android's native ScrollView in the touch stream even if a drag
@@ -576,7 +577,9 @@ function Feed({
 
   if (tab === "nearby" && !point)
     return (
-      <View style={{ flex: 1, marginTop: searchHeight }}>
+      <View
+        style={{ flex: 1, paddingTop: searchHeight, backgroundColor: c.card }}
+      >
         <NearbyLocation onBack={() => void switchChannel("city")} />
       </View>
     );
