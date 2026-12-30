@@ -140,6 +140,15 @@ function Carousel({
     [index, select] = useState(0),
     [drag, setDrag] = useState(false);
   const scroll = useRef<ScrollView>(null);
+  // The outer pages mirror the opposite end so both seams scroll one page.
+  const pages = [ads[ads.length - 1], ...ads, ads[0]];
+  function settle(offset: number) {
+    const page = Math.round(offset / width);
+    const current = (page + ads.length - 1) % ads.length;
+    select(current);
+    if (page !== current + 1)
+      scroll.current?.scrollTo({ x: (current + 1) * width, animated: false });
+  }
   const focused = useIsFocused(),
     reduce = useReducedMotion();
   const gesture = useMemo(
@@ -150,9 +159,7 @@ function Carousel({
     if (!width || !focused || !active || reduce || drag) return;
     const timer = setInterval(() => {
       if (AppState.currentState !== "active") return;
-      const next = (index + 1) % ads.length;
-      scroll.current?.scrollTo({ x: width * next, animated: next !== 0 });
-      select(next);
+      scroll.current?.scrollTo({ x: width * (index + 2), animated: true });
     }, 5000);
     return () => clearInterval(timer);
   }, [index, ads.length, width, focused, active, reduce, drag]);
@@ -163,33 +170,31 @@ function Carousel({
         const w = e.nativeEvent.layout.width;
         measure(w);
         if (width && width !== w)
-          scroll.current?.scrollTo({ x: index * w, animated: false });
+          scroll.current?.scrollTo({ x: (index + 1) * w, animated: false });
       }}
     >
       {width > 0 && (
         <GestureDetector gesture={gesture}>
           <ScrollView
             ref={scroll}
+            contentOffset={{ x: width, y: 0 }}
             horizontal
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             bounces={false}
             onScrollBeginDrag={() => setDrag(true)}
             onScrollEndDrag={() => setDrag(false)}
-            onMomentumScrollEnd={(e) =>
-              select(
-                Math.max(
-                  0,
-                  Math.min(
-                    ads.length - 1,
-                    Math.round(e.nativeEvent.contentOffset.x / width),
-                  ),
-                ),
-              )
-            }
+            onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}
           >
-            {ads.map((ad) => (
-              <View key={ad.mediaUrl} style={{ width }}>
+            {pages.map((ad, page) => (
+              <View
+                key={page}
+                style={{ width }}
+                accessibilityElementsHidden={page !== index + 1}
+                importantForAccessibility={
+                  page === index + 1 ? "auto" : "no-hide-descendants"
+                }
+              >
                 <Creative ad={ad} home fail={() => fail(ad.mediaUrl)} />
               </View>
             ))}
