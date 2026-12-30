@@ -38,6 +38,7 @@ import { useAuthStore } from "../../../auth/store";
 
 import { useUI } from "../../../hooks/useUI";
 import { Label, Portrait, Tap, Button, yellow } from "../../../components";
+import { useBufferedPlayback } from "../hooks/useBufferedPlayback";
 import { BufferStatus } from "./BufferStatus";
 import { Timeline } from "./Timeline";
 import { FullscreenVideo } from "./FullscreenVideo";
@@ -213,10 +214,10 @@ export function VideoArticle({
     );
     return () => sub.remove();
   }, []);
-  useEffect(() => {
-    if (focused && foreground && !paused && !authOpen) player.play();
-    else player.pause();
-  }, [player, focused, foreground, paused, authOpen]);
+  const bufferPercent = useBufferedPlayback(
+    player,
+    focused && foreground && !paused && !authOpen && !denied,
+  );
   const amount = useSharedValue(0);
   const sheetHeight = Math.round(available * 0.62);
   // Keep the native video surface at a constant size during the sheet gesture.
@@ -340,16 +341,11 @@ export function VideoArticle({
                 onPress={() => {
                   pause(false);
                   if (hls) return retry();
-                  void player
-                    .replaceAsync(clip.url)
-                    .then(() => {
-                      if (currentPlayer.current === player) player.play();
-                    })
-                    .catch(() => pause(true));
+                  void player.replaceAsync(clip.url).catch(() => pause(true));
                 }}
               />
-            ) : status === "loading" && !paused ? (
-              <BufferStatus />
+            ) : bufferPercent !== null ? (
+              <BufferStatus percent={bufferPercent} />
             ) : paused ? (
               <Animated.View
                 pointerEvents="none"
@@ -358,7 +354,6 @@ export function VideoArticle({
                 <View style={styles.play}>
                   <Play fill="white" color="white" size={24} />
                 </View>
-                <BufferStatus player={player} paused />
               </Animated.View>
             ) : null}
           </Pressable>
@@ -366,6 +361,7 @@ export function VideoArticle({
       </Animated.View>
       {fullscreen && (
         <FullscreenVideo
+          bufferPercent={bufferPercent}
           ad={ad}
           player={player}
           aspect={aspect}

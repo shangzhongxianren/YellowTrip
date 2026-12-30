@@ -8,6 +8,7 @@ import { useClip } from "../hooks/useClip";
 import { VideoView } from "expo-video";
 import { useEvent } from "expo";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { useBufferedPlayback } from "../hooks/useBufferedPlayback";
 import { BufferStatus } from "./BufferStatus";
 import { Timeline } from "./Timeline";
 import { FullscreenVideo } from "./FullscreenVideo";
@@ -65,9 +66,11 @@ export function InlineVideo({
   useEffect(() => {
     player.muted = muted;
   }, [player, muted]);
+  const bufferPercent = useBufferedPlayback(
+    player,
+    !denied && (full ? !paused : active),
+  );
   useEffect(() => {
-    if (full ? !paused : active) player.play();
-    else player.pause();
     setShown(false);
     return () => clearTimeout(timer.current);
   }, [player, active, full, paused]);
@@ -95,6 +98,7 @@ export function InlineVideo({
     >
       {full && (
         <FullscreenVideo
+          bufferPercent={bufferPercent}
           ad={ad}
           player={player}
           aspect={
@@ -128,7 +132,9 @@ export function InlineVideo({
         style={StyleSheet.absoluteFill}
         onPress={() => (shown ? setShown(false) : reveal())}
       />
-      {active && !full && !denied && status === "loading" && <BufferStatus />}
+      {!full && bufferPercent !== null && (
+        <BufferStatus percent={bufferPercent} />
+      )}
       {ad && !full && <AdLabel player={player} ad={ad} />}
       {load && (denied || (hls && status === "error")) && (
         <View
@@ -156,7 +162,8 @@ export function InlineVideo({
           onPress={() => {
             player.muted = !muted;
             setMuted(!muted);
-            if (active && !player.playing) player.play();
+            if (active && bufferPercent === null && !player.playing)
+              player.play();
           }}
         >
           <Svg

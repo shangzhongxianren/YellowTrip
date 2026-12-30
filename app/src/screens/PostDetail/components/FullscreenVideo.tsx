@@ -25,11 +25,12 @@ import {
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import type { Detail } from "@yellow-trip/contract/schemas";
 import { Tap, Label, Portrait, yellow } from "../../../components";
-import { useEvent } from "expo";
+
 import { BufferStatus } from "./BufferStatus";
 import { Timeline } from "./Timeline";
 
 type Props = {
+  bufferPercent: number | null;
   ad?: { at: number; length: number };
   player: VideoPlayer;
   aspect: number;
@@ -48,6 +49,7 @@ type Props = {
 };
 
 export function FullscreenVideo({
+  bufferPercent,
   ad,
   player,
   aspect,
@@ -133,10 +135,7 @@ export function FullscreenVideo({
   useEffect(() => {
     visibility.value = withTiming(shown ? 1 : 0, { duration: 150 });
   }, [shown, visibility]);
-  const { status } = useEvent(player, "statusChange", {
-    status: player.status,
-  });
-  const buffering = status === "loading" && !paused;
+  const buffering = bufferPercent !== null;
   const [locked, lock] = useState(false);
   const [speedMenu, menu] = useState(false);
   const [speed, setSpeed] = useState(player.playbackRate);
@@ -420,14 +419,7 @@ export function FullscreenVideo({
             </View>
           </View>
         </Animated.View>
-        {(buffering ||
-          (paused &&
-            status === "readyToPlay" &&
-            shown &&
-            !locked &&
-            !speedMenu)) && (
-          <BufferStatus player={player} paused={paused} rotate={rotate} />
-        )}
+        {buffering && <BufferStatus percent={bufferPercent} rotate={rotate} />}
       </View>
     </VideoWindow>
   );

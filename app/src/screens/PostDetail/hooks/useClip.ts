@@ -5,6 +5,7 @@ import { Platform } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
 import { useVideoPlayer, type VideoPlayer } from "expo-video";
 import { metric } from "../../../monitoring/sentry";
+import { bufferGoal } from "./useBufferedPlayback";
 import { selectVideo } from "./videoSource";
 let wifi = false;
 if (Platform.OS !== "web")
@@ -92,7 +93,8 @@ export function useClip(
       if (Platform.OS !== "web")
         p.bufferOptions = {
           minBufferForPlayback: 0.65,
-          preferredForwardBufferDuration: 8,
+          preferredForwardBufferDuration: launch || !setup ? 8 : bufferGoal + 5,
+          prioritizeTimeOverSizeThreshold: !launch && !!setup,
         };
       setup?.(p);
     },
