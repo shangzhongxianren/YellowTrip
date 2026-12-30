@@ -20,14 +20,23 @@ export async function locate(prompt: boolean) {
   try {
     update({ status: "loading" });
     let permission = await Location.getForegroundPermissionsAsync();
-    if (!permission.granted && permission.canAskAgain && prompt)
-      permission = await Location.requestForegroundPermissionsAsync();
+    if (id !== epoch) return;
+    if (!permission.granted && permission.canAskAgain && prompt) {
+      try {
+        permission = await Location.requestForegroundPermissionsAsync();
+      } catch {
+        return update({ point: undefined, status: "denied", canAsk: false });
+      }
+    }
+    if (id !== epoch) return;
     if (!permission.granted)
       return update({
         point: undefined,
         status: prompt ? "denied" : "idle",
         canAsk: permission.canAskAgain,
       });
+    // Permission may have been granted in Settings since the last attempt.
+    update({ canAsk: true });
     if (!(await Location.hasServicesEnabledAsync()))
       return update({ point: undefined, status: "disabled" });
     const position = await Promise.race([

@@ -1,18 +1,11 @@
 import { useBodyPaint, Page, Active } from "../../monitoring/Page";
-import { businessError } from "@yellow-trip/contract/schemas";
+import { NearbyLocation } from "./components/NearbyLocation";
 import { FeedSkeleton } from "../../components/Skeleton";
 import { usePush } from "../../usePush";
 import { homeRoot } from "../../navigation";
 import React, { useState, useRef } from "react";
 import { locate, usePosition, useForegroundLocation } from "../../location";
-import {
-  View,
-  TextInput,
-  Keyboard,
-  Linking,
-  ScrollView,
-  Platform,
-} from "react-native";
+import { View, TextInput, Keyboard, ScrollView, Platform } from "react-native";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -578,42 +571,13 @@ function Feed({
   const measuring = missing.length > 0;
   const loadMore = useFeedPagination(scroll, layoutKey, measuring, feed);
 
-  const { point, status, canAsk } = usePosition();
+  const point = usePosition((s) => s.point);
   const failure = feed.isError || home.isError || regions.isError;
 
   if (tab === "nearby" && !point)
     return (
-      <View
-        style={{ marginTop: searchHeight }}
-        className="items-center justify-center gap-4 p-8"
-      >
-        {status === "loading" ? (
-          <>
-            <Spinner />
-            <Label>正在定位…</Label>
-          </>
-        ) : (
-          <>
-            <Label>
-              {status === "disabled"
-                ? businessError("LOCATION_DISABLED")
-                : status === "failed"
-                  ? businessError("LOCATION_FAILED")
-                  : businessError("LOCATION_PERMISSION")}
-            </Label>
-            <Button
-              label={canAsk ? "获取位置" : "前往设置"}
-              onPress={() =>
-                canAsk ? void locate(true) : void Linking.openSettings()
-              }
-            />
-            <Button
-              label="返回城市推荐"
-              variant="text"
-              onPress={() => void switchChannel("city")}
-            />
-          </>
-        )}
+      <View style={{ flex: 1, marginTop: searchHeight }}>
+        <NearbyLocation onBack={() => void switchChannel("city")} />
       </View>
     );
   return (
