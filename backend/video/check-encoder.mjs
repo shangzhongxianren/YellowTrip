@@ -29,10 +29,21 @@ const job = {
   chunks: 1,
   watermark: "YTrip 旅行",
 };
-const result = await transcode(storage, job, (path, init) =>
-  fetch("http://127.0.0.1:18742/" + path, { ...init, duplex: "half" }),
-);
-assert.deepEqual([result.low.width, result.low.height], [960, 540]);
+const checkpoint = {};
+let result;
+for (let i = 0; i < 600 && !result; i++) {
+  result = await transcode(
+    storage,
+    job,
+    (path, init) =>
+      fetch("http://127.0.0.1:18742/" + path, { ...init, duplex: "half" }),
+    checkpoint,
+  );
+  if (!result) await new Promise((resolve) => setTimeout(resolve, 200));
+}
+assert.ok(result);
+assert.ok(result.low.average > 0 && result.high.average > 0);
+assert.deepEqual([result.low.width, result.low.height], [640, 360]);
 assert.deepEqual([result.high.width, result.high.height], [1280, 720]);
 assert.equal(result.fhd, undefined);
 assert.equal(result.qhd, undefined);

@@ -58,7 +58,7 @@ export async function uploadPart(c: Ctx, admin: string) {
   if (
     !Number.isInteger(total) ||
     total < 2 ||
-    total > 256 ||
+    total > (10 * 1024 ** 3) / chunk ||
     !Number.isInteger(index) ||
     index < 0 ||
     index >= total ||

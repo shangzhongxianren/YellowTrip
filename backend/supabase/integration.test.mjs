@@ -448,10 +448,10 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const cover = readFileSync(
     new URL("../../admin/public/sample.v1.poster.jpg", import.meta.url),
   );
-  async function sendPart(index, id, token, status = 200) {
+  async function sendPart(index, id, token, status = 200, total = 2) {
     const form = new FormData();
     form.set("index", String(index));
-    form.set("total", "2");
+    form.set("total", String(total));
     if (id) form.set("id", id);
     if (index) form.set("poster", new Blob([cover]), "poster.jpg");
     form.set(
@@ -472,6 +472,8 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     if (status === 200) return S.VideoPart.parse(await res.json());
   }
   await sendPart(0, null, session.token, 403);
+  await sendPart(0, null, owner.token, 400, 2561);
+  await sendPart(0, null, owner.token, 200, 2560);
   const pending = await sendPart(0, null, owner.token);
   assert.equal(pending.media, undefined);
   const finished = await sendPart(1, pending.id, owner.token);

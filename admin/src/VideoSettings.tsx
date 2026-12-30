@@ -4,7 +4,7 @@ import { Midroll, VideoStatus, Success } from "@yellow-trip/contract/schemas";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { client, parse, uploadMedia } from "./api";
+import { client, parse, uploadMedia, maxVideoBytes } from "./api";
 import { readFile } from "./readFile";
 
 const videoPath = "/api/v1/admin/video";
@@ -107,7 +107,9 @@ export function VideoAsset({ url }: { url: string }) {
                 " / " +
                 progress.total +
                 " 档）"
-              : "上传切片"}{" "}
+              : progress.stage === "source"
+                ? "读取原片"
+                : "上传切片"}{" "}
             {progress.percent}%
           </span>
         )}
@@ -161,15 +163,17 @@ export function VideoSettings() {
       set(undefined);
     },
   });
+  const [percent, setPercent] = useState(0);
   const upload = useMutation({
+    onMutate: () => setPercent(0),
     mutationFn: async (file: File) => {
-      if (file.type !== "video/mp4" || file.size > 52428800)
-        throw Error("请选择 50 MB 内的 MP4");
+      if (file.type !== "video/mp4" || file.size > maxVideoBytes)
+        throw Error("请选择 10 GiB 内的 MP4");
       const block = await readFile(file);
       URL.revokeObjectURL(block.value);
       if (!block.durationMs || block.durationMs > 60000)
         throw Error("广告最长 60 秒");
-      return uploadMedia(file, block.poster, mark);
+      return uploadMedia(file, block.poster, mark, setPercent);
     },
     onSuccess: (media) => {
       if (config) set({ ...config, urls: [...config.urls, media.url] });
@@ -239,8 +243,10 @@ export function VideoSettings() {
         <Watermark value={mark} set={watermark} />
         <label className="grid gap-2 text-sm">
           {upload.isPending
-            ? "上传中…"
-            : "上传广告视频 · MP4，最多 60 秒、50 MB"}
+            ? percent
+              ? "上传中 " + percent + "%"
+              : "上传中…"
+            : "上传广告视频 · MP4，最多 60 秒、10 GiB"}
           <Input
             type="file"
             accept="video/mp4"

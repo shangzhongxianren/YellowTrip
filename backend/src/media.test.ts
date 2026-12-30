@@ -80,3 +80,24 @@ test("Read a 30 minute MP4 when its moov header crosses a part boundary", async 
   );
   assert.equal(await duration(parts), 1800000);
 });
+
+test("10 GiB MP4 skips a 64-bit mdat and reads only the first and last parts", async () => {
+  const chunk = 4194304,
+    size = 10 * 1024 ** 3;
+  const meta = movie(1, 7200000n);
+  const reads: number[] = [];
+  const file = partReader(size, async (i) => {
+    reads.push(i);
+    const bytes = new ArrayBuffer(chunk);
+    const view = new DataView(bytes);
+    if (i === 0) {
+      view.setUint32(0, 1);
+      view.setUint32(4, 0x6d646174);
+      view.setBigUint64(8, BigInt(size - meta.length));
+    } else if (i === 2559) new Uint8Array(bytes).set(meta, chunk - meta.length);
+    else assert.fail("unexpected payload read");
+    return bytes;
+  });
+  assert.equal(await duration(file), 7200000);
+  assert.deepEqual(reads, [0, 2559]);
+});

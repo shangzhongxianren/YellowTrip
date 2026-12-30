@@ -73,6 +73,7 @@ exports.VideoStatus = zod_1.z.object({
     progress: zod_1.z
         .object({
         percent: zod_1.z.number().int().min(0).max(100),
+        stage: zod_1.z.literal("source").optional(),
         edge: zod_1.z.number().int().positive().optional(),
         step: zod_1.z.number().int().positive().optional(),
         total: zod_1.z.number().int().positive().optional(),

@@ -4,7 +4,8 @@ import {
   createWriteStream,
   statSync,
   readFileSync,
-  readdirSync,
+  existsSync,
+  unlinkSync,
   writeFileSync,
   mkdirSync,
 } from "node:fs";
@@ -17,10 +18,9 @@ const run = promisify(execFile);
 const source = ["-protocol_whitelist", "file", "-f", "mov", "-i", "source.mp4"];
 const options = { timeout: 600000, killSignal: "SIGKILL" };
 const profiles = {
-  low: [540, 25, 1100, 96],
+  low: [360, 25, 700, 96],
   high: [720, 22, 2300, 128],
   fhd: [1080, 21, 4800, 160],
-  qhd: [1440, 20, 8500, 192],
 };
 const result = {};
 let state = "empty";
@@ -28,8 +28,41 @@ let state = "empty";
 const idle = setTimeout(() => process.exit(1), 180000).unref();
 let attempt;
 let encoding;
+let received = 0;
+// FFmpeg renames each .ts atomically. Keep metadata after R2 acknowledges
+// a segment, so long movies never need space for all three outputs on disk.
+const files = [];
+const tracks = {};
+let released = 0;
+let pendingBytes = 0;
+function collect(tier, finished = false) {
+  const { sizes } = tracks[tier];
+  for (;;) {
+    const name = tier + "/" + sizes.length + ".ts";
+    // Some FFmpeg builds expose the current file before closing it.
+    if (!finished && !existsSync(tier + "/" + (sizes.length + 1) + ".ts"))
+      break;
+    if (!existsSync(name)) break;
+    const bytes = statSync(name).size;
+    sizes.push(bytes);
+    pendingBytes += bytes;
+    files.push(name);
+  }
+}
+function release(count) {
+  if (!Number.isInteger(count) || count < released || count > files.length)
+    throw Error("Invalid cursor");
+  while (released < count) {
+    const name = files[released++];
+    // The first segment is needed to probe the actual coded dimensions.
+    if (!name.endsWith("/0.ts")) {
+      pendingBytes -= statSync(name).size;
+      unlinkSync(name);
+    }
+  }
+}
 
-async function encode(mark) {
+async function encode(mark, streaming) {
   const probe = JSON.parse(
     (
       await run(
@@ -85,6 +118,7 @@ async function encode(mark) {
       total: outputs.length,
     };
     mkdirSync(tier);
+    tracks[tier] = { sizes: [], key: randomBytes(16).toString("hex") };
     const filters = [
       "fps=30",
       "scale=w='if(gt(iw,ih),-2,min(iw," +
@@ -101,7 +135,7 @@ async function encode(mark) {
           Math.max(12, Array.from(mark).length + 2) +
           "):fontcolor=white@0.85:box=1:boxcolor=black@0.4:boxborderw=4:x=w-tw-12:y=h-th-12",
       );
-    await run(
+    const task = run(
       "ffmpeg",
       [
         ...base,
@@ -161,17 +195,43 @@ async function encode(mark) {
       {
         ...options,
         timeout: Math.min(
-          3600000,
-          Math.max(600000, Math.ceil(duration * 2000)),
+          2147483647,
+          Math.max(600000, Math.ceil(duration * 4000)),
         ),
       },
     );
+    // Reserve space for the 10 GiB source even if object storage slows down.
+    let paused = false;
+    const monitor =
+      streaming &&
+      process.platform === "linux" &&
+      setInterval(() => {
+        try {
+          collect(tier);
+          if (!paused && pendingBytes > 256 * 1024 ** 2) {
+            task.child.kill("SIGSTOP");
+            paused = true;
+          } else if (paused && pendingBytes < 128 * 1024 ** 2) {
+            task.child.kill("SIGCONT");
+            paused = false;
+          }
+        } catch {
+          task.child.kill("SIGKILL");
+        }
+      }, 2000);
+    try {
+      await task;
+    } finally {
+      if (monitor) clearInterval(monitor);
+    }
+    collect(tier, true);
     const list = readFileSync(tier + "/index.m3u8", "utf8");
     const durations = Array.from(list.matchAll(/#EXTINF:([\d.]+),/g), (m) =>
       Number(m[1]),
     );
     if (
       !durations.length ||
+      tracks[tier].sizes.length !== durations.length ||
       Math.abs(durations.reduce((a, b) => a + b, 0) - duration) > 1 ||
       durations.some((n) => !(n > 0 && n <= 4))
     )
@@ -193,20 +253,25 @@ async function encode(mark) {
       { timeout: 15000 },
     );
     const { width, height } = JSON.parse(stdout).streams[0];
-    const bandwidth = Math.max(
-      (peak + rate) * 1100,
-      ...durations.map((seconds, i) =>
+    const { sizes, key } = tracks[tier];
+    const bandwidth = durations.reduce(
+      (max, seconds, i) =>
         seconds >= 1
-          ? Math.ceil((statSync(tier + "/" + i + ".ts").size * 8) / seconds)
-          : 0,
-      ),
+          ? Math.max(max, Math.ceil(((sizes[i] + 16) * 8) / seconds))
+          : max,
+      (peak + rate) * 1100,
+    );
+    const average = Math.ceil(
+      (sizes.reduce((sum, n) => sum + (Math.floor(n / 16) + 1) * 16, 0) * 8) /
+        duration,
     );
     result[tier] = {
+      average,
       width,
       height,
       bandwidth,
       durations,
-      key: randomBytes(16).toString("hex"),
+      key,
     };
   }
   if (
@@ -223,22 +288,35 @@ createServer(async (req, res) => {
   const name = req.url.slice(1);
   try {
     if (name === "ready") return end(204);
-    if (req.method === "PUT" && name === "source" && state === "empty") {
+    if (
+      req.method === "PUT" &&
+      name === "source" &&
+      (state === "empty" || state === "partial")
+    ) {
+      const offset = Number(req.headers["x-offset"] ?? 0);
+      if (
+        offset !== received ||
+        (received && attempt !== req.headers["x-attempt"])
+      )
+        return end(409);
+      attempt = req.headers["x-attempt"];
       state = "receiving";
-      let size = 0;
+      let size = received;
       await pipeline(
         req,
         async function* (body) {
           for await (const part of body) {
             idle.refresh();
             size += part.length;
-            if (size > 1073741824) throw Error("size");
+            if (size > 10 * 1024 ** 3) throw Error("size");
             yield part;
           }
         },
-        createWriteStream("source.mp4"),
+        createWriteStream("source.mp4", { flags: received ? "a" : "w" }),
       );
-      state = "idle";
+      if (size <= received) throw Error("empty batch");
+      received = size;
+      state = req.headers["x-more"] === "1" ? "partial" : "idle";
       return end(204);
     }
     if (req.method === "POST" && name === "encode" && state === "idle") {
@@ -246,7 +324,7 @@ createServer(async (req, res) => {
       if (mark.length > 64) return end(400);
       attempt = req.headers["x-attempt"];
       state = "busy";
-      encode(mark).then(
+      encode(mark, req.headers["x-stream"] === "1").then(
         () => {
           state = "done";
         },
@@ -262,12 +340,23 @@ createServer(async (req, res) => {
       res.writeHead(200, { "Content-Length": statSync(name).size });
       return await pipeline(createReadStream(name), res);
     }
-    if (state === "busy") {
+    if (name === "result") {
+      release(Number(req.headers["x-saved"] ?? 0));
+    }
+    if (state === "busy" && name === "result") {
       if (encoding) {
         const { tier, duration, edge, step, total } = encoding;
         // VOD playlists may not appear until FFmpeg exits. Count closed segments only.
-        const seconds =
-          3 * readdirSync(tier).filter((name) => name.endsWith(".ts")).length;
+        collect(tier);
+        const seconds = 3 * tracks[tier].sizes.length;
+        res.setHeader(
+          "x-segments",
+          JSON.stringify(
+            Object.fromEntries(
+              Object.entries(tracks).map(([t, v]) => [t, v.sizes.length]),
+            ),
+          ),
+        );
         res.setHeader(
           "x-progress",
           JSON.stringify({
@@ -280,16 +369,16 @@ createServer(async (req, res) => {
       }
       return end(202);
     }
-    if (state !== "done" || req.method !== "GET") return end(409);
+    if (!["busy", "done"].includes(state) || req.method !== "GET")
+      return end(409);
     if (name === "result") return res.end(JSON.stringify(result));
-    const match = /^(low|high|fhd|qhd)\/(\d+)\.ts$/.exec(name);
-    if (!match || !result[match[1]]?.durations[Number(match[2])])
-      return end(404);
+    const match = /^(low|high|fhd)\/(\d+)\.ts$/.exec(name);
+    if (!match || !tracks[match[1]]?.sizes[Number(match[2])]) return end(404);
     const iv = Buffer.alloc(16);
     iv.writeUInt32BE(Number(match[2]), 12);
     const cipher = createCipheriv(
       "aes-128-cbc",
-      Buffer.from(result[match[1]].key, "hex"),
+      Buffer.from(tracks[match[1]].key, "hex"),
       iv,
     );
     res.writeHead(200, {

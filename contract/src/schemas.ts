@@ -67,6 +67,7 @@ export const VideoStatus = z.object({
   progress: z
     .object({
       percent: z.number().int().min(0).max(100),
+      stage: z.literal("source").optional(),
       edge: z.number().int().positive().optional(),
       step: z.number().int().positive().optional(),
       total: z.number().int().positive().optional(),

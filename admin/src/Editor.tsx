@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { RegionPicker } from "./Management";
 import { useAreas, useDirectory, mapSearch, validMap } from "./directory";
 import { readFile } from "./readFile";
-import { uploadMedia, uploadMovie } from "./api";
+import { uploadMedia, maxVideoBytes } from "./api";
 import { Publisher, Media, issue, type Post, type Block } from "./Article";
 
 export function Editor({
@@ -180,20 +180,18 @@ export function Editor({
     const loaded: Block[] = [];
     try {
       for (const file of files) {
-        if (kind === "video" && file.size > 1024 ** 3)
-          throw Error("文章视频最大 1 GiB");
+        if (kind === "video" && file.size > maxVideoBytes)
+          throw Error("文章视频最大 10 GiB");
         if (kind !== "video" && file.size > 50 * 1024 * 1024)
           throw Error(businessError("TOO_LARGE"));
         const { poster, ...block } = await readFile(file);
         URL.revokeObjectURL(block.value);
-        const media =
-          kind === "video" && file.size > 50 * 1024 * 1024
-            ? await uploadMovie(file, mark, setProgress, poster)
-            : await uploadMedia(
-                file,
-                poster,
-                kind === "video" ? mark : undefined,
-              );
+        const media = await uploadMedia(
+          file,
+          poster,
+          kind === "video" ? mark : undefined,
+          setProgress,
+        );
         loaded.push({
           ...block,
           value: media.url,
@@ -415,7 +413,7 @@ export function Editor({
                   {!count && (
                     <small>
                       {p.video
-                        ? "MP4 · 最大 1 GiB · 支持分块上传"
+                        ? "MP4 · 最大 10 GiB · 分块上传 · 最高 1080p，按网速自动切换"
                         : "支持多选或粘贴图片，首张作为封面"}
                     </small>
                   )}

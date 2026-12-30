@@ -114,7 +114,7 @@ test("Both HLS playlists keep all segments beyond 15 minutes", () => {
     assert.ok(list.includes("film/" + tier + "/599.ts"));
   }
 });
-test("2K variants advertise actual sizes and use a compatible ad rendition", () => {
+test("Legacy 2K links stay playable but adaptive selection stops at 1080p", () => {
   const base = track("film", [3, 3, 3]);
   const film = {
     ...base,
@@ -124,8 +124,9 @@ test("2K variants advertise actual sizes and use a compatible ad rendition", () 
     qhd: { ...base.high, width: 1440, height: 2560, bandwidth: 9600000 },
   };
   const index = master(film);
-  assert.equal(index.match(/EXT-X-STREAM-INF/g)?.length, 4);
-  assert.match(index, /BANDWIDTH=9600000,RESOLUTION=1440x2560\nqhd.m3u8/);
+  assert.equal(index.match(/EXT-X-STREAM-INF/g)?.length, 3);
+  assert.doesNotMatch(index, /qhd|1440x2560/);
+  assert.match(index, /BANDWIDTH=5500000,RESOLUTION=1080x1920\nfhd.m3u8/);
   const list = playlist("https://cdn", "qhd", film, track("ad", [3]), 1);
   assert.match(list, /ad-high\.key/);
   assert.match(list, /ad\/high\/0.ts/);
@@ -133,4 +134,45 @@ test("2K variants advertise actual sizes and use a compatible ad rendition", () 
   assert.doesNotMatch(master(base), /qhd|fhd|RESOLUTION/);
   assert.doesNotMatch(master({ prefix: "small", low: base.low }), /high.m3u8/);
   assert.throws(() => playlist("https://cdn", "qhd", base));
+});
+
+test("Adaptive HLS advertises peak and measured average bandwidth at three resolutions", () => {
+  const base = track("film", [3, 3, 3]);
+  const index = master({
+    ...base,
+    low: {
+      ...base.low,
+      width: 640,
+      height: 360,
+      bandwidth: 875600,
+      average: 620000,
+    },
+    high: {
+      ...base.high,
+      width: 1280,
+      height: 720,
+      bandwidth: 2670800,
+      average: 2100000,
+    },
+    fhd: {
+      ...base.high,
+      width: 1920,
+      height: 1080,
+      bandwidth: 5456000,
+      average: 4100000,
+    },
+  });
+  assert.equal(index.match(/EXT-X-STREAM-INF/g)?.length, 3);
+  assert.match(
+    index,
+    /BANDWIDTH=875600,AVERAGE-BANDWIDTH=620000,RESOLUTION=640x360\nlow.m3u8/,
+  );
+  assert.match(
+    index,
+    /BANDWIDTH=2670800,AVERAGE-BANDWIDTH=2100000,RESOLUTION=1280x720\nhigh.m3u8/,
+  );
+  assert.match(
+    index,
+    /BANDWIDTH=5456000,AVERAGE-BANDWIDTH=4100000,RESOLUTION=1920x1080\nfhd.m3u8/,
+  );
 });

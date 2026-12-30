@@ -14,6 +14,7 @@ type Variant = {
   width?: number;
   height?: number;
   bandwidth?: number;
+  average?: number;
 };
 type Renditions = { prefix: string; low: Variant } & Partial<
   Record<Tier, Variant>
@@ -22,15 +23,21 @@ type Video = { id: string; ticket_secret: string; renditions: Renditions };
 
 export function master(r: Renditions) {
   const lines = ["#EXTM3U", "#EXT-X-VERSION:3", "#EXT-X-INDEPENDENT-SEGMENTS"];
+  // Keep old signed qhd URLs playable, but offer at most 1080p to ABR.
   for (const tier of tiers) {
+    if (tier === "qhd") continue;
     const v = r[tier];
     if (!v) continue;
     // Existing two-tier jobs were stored without dimensions or bandwidth.
     const bandwidth = v.bandwidth ?? (tier === "low" ? 720000 : 2500000);
+    const average = v.average ? ",AVERAGE-BANDWIDTH=" + v.average : "";
     const size =
       v.width && v.height ? ",RESOLUTION=" + v.width + "x" + v.height : "";
     lines.push(
-      "#EXT-X-STREAM-INF:BANDWIDTH=" + bandwidth + size,
+      "#EXT-X-STREAM-INF:BANDWIDTH=" +
+        Math.max(bandwidth, v.average ?? 0) +
+        average +
+        size,
       tier + ".m3u8",
     );
   }

@@ -1666,6 +1666,7 @@ export declare const routes: (({
                         watermark: z.ZodString;
                         progress: z.ZodOptional<z.ZodNullable<z.ZodObject<{
                             percent: z.ZodNumber;
+                            stage: z.ZodOptional<z.ZodLiteral<"source">>;
                             edge: z.ZodOptional<z.ZodNumber>;
                             step: z.ZodOptional<z.ZodNumber>;
                             total: z.ZodOptional<z.ZodNumber>;

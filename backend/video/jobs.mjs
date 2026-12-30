@@ -1,6 +1,16 @@
 import { withDatabase } from "../src/database.ts";
 import { transcode } from "./process.mjs";
 
+export async function deleteSource(bucket, id, count) {
+  for (let start = 0; start < count; start += 1000)
+    await bucket.delete(
+      Array.from(
+        { length: Math.min(1000, count - start) },
+        (_, i) => "sealed/" + id + "/" + (start + i),
+      ),
+    );
+}
+
 export async function processNext(env, container, storage) {
   const db = (fn) => withDatabase(env.HYPERDRIVE.connectionString, fn);
   const current = await storage?.get("encoding");
@@ -10,7 +20,7 @@ export async function processNext(env, container, storage) {
           sql,
         ) => sql`update trip.video_jobs set next_attempt=now()+interval '16 minutes'
   where id=${current.id} and attempts=${current.attempts} and status='processing'
-  returning id,attempts,chunks`,
+  returning id,attempts,chunks,watermark,case when ${!current.started} then source_key end as source_key`,
       )
     : await db(
         (
@@ -30,12 +40,7 @@ export async function processNext(env, container, storage) {
         sql`select id,total from trip.video_uploads where expires_at<=now() order by expires_at limit 1`,
     );
     if (stale) {
-      await env.MEDIA.delete(
-        Array.from(
-          { length: stale.total },
-          (_, i) => "sealed/" + stale.id + "/" + i,
-        ),
-      );
+      await deleteSource(env.MEDIA, stale.id, stale.total);
       await db(
         (sql) => sql`delete from trip.video_uploads where id=${stale.id}`,
       );
@@ -70,7 +75,9 @@ export async function processNext(env, container, storage) {
         );
       }
       await storage.put("encoding", progress);
-      await storage.setAlarm(Date.now() + (progress.cursor ? 1000 : 10000));
+      await storage.setAlarm(
+        Date.now() + (progress.more || !progress.started ? 1000 : 10000),
+      );
       continuing = true;
       return;
     }
@@ -80,13 +87,7 @@ export async function processNext(env, container, storage) {
       ) => sql`update trip.video_jobs set status='ready',source_key=null,renditions=${JSON.stringify(result)}::text::jsonb
  where id=${job.id} and attempts=${job.attempts} and status='processing' returning id`,
     );
-    if (saved.length)
-      await env.MEDIA.delete(
-        Array.from(
-          { length: job.chunks },
-          (_, i) => "sealed/" + job.id + "/" + i,
-        ),
-      );
+    if (saved.length) await deleteSource(env.MEDIA, job.id, job.chunks);
   } catch (error) {
     await db(
       (

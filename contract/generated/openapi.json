@@ -5264,6 +5264,12 @@
                           "minimum": 0,
                           "maximum": 100
                         },
+                        "stage": {
+                          "type": "string",
+                          "enum": [
+                            "source"
+                          ]
+                        },
                         "edge": {
                           "type": "integer",
                           "exclusiveMinimum": 0

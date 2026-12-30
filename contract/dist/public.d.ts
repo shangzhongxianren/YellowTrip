@@ -2874,6 +2874,8 @@ export interface operations {
                         watermark: string;
                         progress?: {
                             percent: number;
+                            /** @enum {string} */
+                            stage?: "source";
                             edge?: number;
                             step?: number;
                             total?: number;

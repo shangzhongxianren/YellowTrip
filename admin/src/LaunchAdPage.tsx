@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { client, parse, uploadMedia } from "./api";
+import { client, parse, uploadMedia, maxVideoBytes } from "./api";
 import { readFile } from "./readFile";
 
 type Shops = AdminSnapshot["shops"];
@@ -235,7 +235,9 @@ function LaunchCard({ shops }: { shops: Shops }) {
     save.reset();
     set({ ...ad, ...patch });
   }
+  const [percent, setPercent] = useState(0);
   const upload = useMutation({
+    onMutate: () => setPercent(0),
     mutationFn: async (file: File) => {
       const video = file.type === "video/mp4";
       if (
@@ -243,11 +245,16 @@ function LaunchCard({ shops }: { shops: Shops }) {
         !["image/jpeg", "image/png", "image/webp"].includes(file.type)
       )
         throw Error("请选择 JPG、PNG、WebP 或 MP4");
-      if (file.size > (video ? 50 : 5) * 1024 * 1024)
-        throw Error(video ? "视频不能超过 50 MB" : "图片不能超过 5 MB");
+      if (file.size > (video ? maxVideoBytes : 5 * 1024 ** 2))
+        throw Error(video ? "视频不能超过 10 GiB" : "图片不能超过 5 MB");
       const block = await readFile(file);
       URL.revokeObjectURL(block.value);
-      return uploadMedia(file, block.poster, video ? mark : undefined);
+      return uploadMedia(
+        file,
+        block.poster,
+        video ? mark : undefined,
+        setPercent,
+      );
     },
     onSuccess: (media) =>
       change({
@@ -297,12 +304,14 @@ function LaunchCard({ shops }: { shops: Shops }) {
             <span className="relative grid gap-2 justify-items-center text-sm p-7 rounded-xl border border-dashed bg-stone-50 hover:bg-amber-50 focus-within:ring-2 ring-yellow-400">
               <ImagePlus size={24} />
               {upload.isPending
-                ? "上传中…"
+                ? percent
+                  ? "上传中 " + percent + "%"
+                  : "上传中…"
                 : ad.mediaUrl
                   ? "替换图片或视频"
                   : "上传图片或视频"}
               <span className="text-xs text-muted-foreground text-center">
-                建议 9∶16 竖版 · JPG、PNG、WebP ≤ 5 MB · MP4 ≤ 50 MB
+                建议 9∶16 竖版 · JPG、PNG、WebP ≤ 5 MB · MP4 ≤ 10 GiB
               </span>
               <input
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"

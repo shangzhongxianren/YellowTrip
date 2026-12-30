@@ -417,11 +417,17 @@ export const creditMerchant = (body: ReturnType<typeof S.Credit.parse>) =>
   parse(client.POST("/api/v1/admin/credits", { body }), S.Receipt);
 export const promote = (body: S.Promotion) =>
   parse(client.POST("/api/v1/admin/campaigns", { body }), S.Success);
+export const maxVideoBytes = 10 * 1024 ** 3;
 export async function uploadMedia(
   file: File,
   poster?: Blob,
   watermark?: string,
+  progress?: (n: number) => void,
 ) {
+  if (file.type.startsWith("video/") && file.size > 50 * 1024 ** 2) {
+    if (file.size > maxVideoBytes) throw Error("视频最大 10 GiB");
+    return uploadMovie(file, watermark, progress, poster);
+  }
   const form = new FormData();
   form.set("file", file);
   if (watermark) form.set("watermark", watermark);
@@ -434,10 +440,10 @@ export async function uploadMedia(
     S.Upload,
   );
 }
-export async function uploadMovie(
+async function uploadMovie(
   file: File,
   mark: string | undefined,
-  progress: (n: number) => void,
+  progress: ((n: number) => void) | undefined,
   poster?: Blob,
 ) {
   const size = 4 * 1024 * 1024,
@@ -472,7 +478,7 @@ export async function uploadMovie(
       }
     }
     id = part.id;
-    progress(Math.floor(((i + 1) * 100) / total));
+    progress?.(Math.floor(((i + 1) * 100) / total));
     if (part.media) return part.media;
   }
   throw Error(S.businessError("MEDIA"));
