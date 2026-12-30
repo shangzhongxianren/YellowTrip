@@ -44,6 +44,7 @@ import { NearbyMap } from "../NearbyMap";
 import { BottomTabs, Secondary } from "./components/BottomTabs";
 import PostCard, { CardTitle, cardFooterHeight } from "./components/PostCard";
 import { horizontalPager } from "./helpers/pager";
+import { useFeedPagination } from "./hooks/useFeedPagination";
 import { useFeed } from "./hooks/useFeed";
 import { useSearchBar } from "./hooks/useSearchBar";
 import { useChannelMotion, ChannelTitle } from "./components/ChannelTitle";
@@ -575,6 +576,7 @@ function Feed({
     [feed.data, measured, layoutKey, single],
   );
   const measuring = missing.length > 0;
+  const loadMore = useFeedPagination(scroll, layoutKey, measuring, feed);
 
   const { point, status, canAsk } = usePosition();
   const failure = feed.isError || home.isError || regions.isError;
@@ -719,17 +721,7 @@ function Feed({
             ))}
           </View>
         )}
-        onEndReachedThreshold={0.35}
-        onEndReached={() => {
-          if (
-            scroll &&
-            !measuring &&
-            feed.hasNextPage &&
-            !feed.isFetching &&
-            !feed.isError
-          )
-            void feed.fetchNextPage();
-        }}
+        onEndReachedThreshold={0.65}
         ListFooterComponent={
           (feed.isPending || (measuring && !rows.length)) && !failure ? (
             <FeedSkeleton
@@ -738,21 +730,26 @@ function Feed({
             />
           ) : (
             <View style={{ height: 72, justifyContent: "center" }}>
-              {failure ? (
+              {feed.isFetching || measuring ? (
+                <View style={{ alignItems: "center" }}>
+                  <Spinner />
+                </View>
+              ) : feed.isFetchNextPageError ? (
+                <Button
+                  label="重试加载更多"
+                  variant="text"
+                  onPress={loadMore}
+                />
+              ) : failure ? (
                 <Button
                   label="重新加载"
                   variant="secondary"
                   onPress={() => {
                     void home.refetch();
                     void regions.refetch();
-                    // Start with a fresh cursor if the previous snapshot has expired.
                     void feed.refetch();
                   }}
                 />
-              ) : feed.isFetchingNextPage || measuring ? (
-                <View style={{ alignItems: "center" }}>
-                  <Spinner />
-                </View>
               ) : !rows.length &&
                 !query &&
                 (!["city", "following", "nearby"].includes(tab) || category) ? (
@@ -780,11 +777,7 @@ function Feed({
                   }
                 />
               ) : feed.hasNextPage ? (
-                <Button
-                  label="加载更多"
-                  variant="text"
-                  onPress={() => feed.fetchNextPage()}
-                />
+                <Button label="加载更多" variant="text" onPress={loadMore} />
               ) : (
                 <ListEnd />
               )}
