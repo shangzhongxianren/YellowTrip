@@ -192,6 +192,9 @@ storeManagement.put(designPath, async (c) => {
         products: d.products,
         sections: d.sections,
         cover: d.cover,
+        coverTone: d.cover
+          ? (d.coverTone ?? (d.cover === old.cover ? old.coverTone : undefined))
+          : undefined,
         intro: d.intro,
         hours: d.hours,
       };

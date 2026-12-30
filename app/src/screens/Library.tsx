@@ -108,7 +108,7 @@ export function StoreFavorites({
                   productId: i.productId,
                   subtitle: i.shopName,
                 }
-              : { kind: "shop", subtitle: "商户" }),
+              : { kind: "shop", coverTone: i.coverTone, subtitle: "商户" }),
           })),
         ) ?? []);
   const keyword = search?.trim().toLowerCase() ?? "";
@@ -281,7 +281,11 @@ export function StoreFavorites({
                       ? openPost(e.post, entryKey(e))
                       : e.kind === "product"
                         ? openProduct(e.shopId, e.productId)
-                        : nav.push("Shop", { shopId: e.shopId })
+                        : nav.push("Shop", {
+                            shopId: e.shopId,
+                            cover: e.cover,
+                            coverTone: e.coverTone,
+                          })
                   }
                 >
                   <View

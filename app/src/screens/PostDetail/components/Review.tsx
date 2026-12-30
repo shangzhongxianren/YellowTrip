@@ -1,3 +1,4 @@
+import { usePrimeCover } from "../../../components/CoverPanel";
 import { InlineVideo } from "./InlineVideo";
 import type { VideoViewport } from "../hooks/useVideoViewport";
 import { useTripNav } from "../../../navigation";
@@ -93,6 +94,7 @@ export function Review({
   changeSort: () => void;
   mediaStyle: { opacity: number };
 }) {
+  const prime = usePrimeCover();
   const nav = useTripNav();
   const city = useTrip((s) => s.city);
   const topics = p?.topics ?? post.topics ?? [];
@@ -276,14 +278,19 @@ export function Review({
               >
                 <Tap
                   accessibilityLabel={"进入店铺 " + m.name}
-                  onPress={() => nav.push("Shop", { shopId: m.id })}
+                  onPress={() =>
+                    nav.push("Shop", { shopId: m.id, cover: m.image.url })
+                  }
                   className="flex-row items-center gap-3"
                 >
                   <View
                     className="rounded-lg overflow-hidden"
                     style={{ width: size(62), height: size(62) }}
                   >
-                    <Photo uri={m.image.url} />
+                    <Photo
+                      uri={m.image.url}
+                      onDisplay={() => prime(m.image.url)}
+                    />
                   </View>
                   <View className="flex-1 gap-1">
                     <View className="flex-row items-center gap-1">

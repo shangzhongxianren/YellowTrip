@@ -12,7 +12,7 @@ export type Entry = {
   rating?: number | null;
 } & (
   | { kind: "content"; post: Card }
-  | { kind: "shop"; shopId: string }
+  | { kind: "shop"; shopId: string; coverTone?: string | null }
   | { kind: "product"; shopId: string; productId: string }
 );
 type Visit = Entry & { time: number };
@@ -70,6 +70,7 @@ export function useVisit(data: Store | Goods | Card | undefined) {
       "products" in data
         ? {
             kind: "shop",
+            coverTone: data.coverTone,
             shopId: data.shopId,
             name: data.name,
             cover: data.cover,

@@ -83,7 +83,7 @@ showcase.get(route("/api/v1/home/services"), async (c) => {
       const term = q.q?.toLowerCase() ?? "";
       const [result] = await sql`
  with shops as (
- select s.id,s.name,s.address,s.region,s.created_at,r.name area,d.design->>'cover' cover,coalesce(d.design->>'intro','') intro,coalesce(d.design->>'hours','') hours
+ select s.id,s.name,s.address,s.region,s.created_at,r.name area,d.design->>'cover' cover,d.design->>'coverTone' "coverTone",coalesce(d.design->>'intro','') intro,coalesce(d.design->>'hours','') hours
  from trip.shops s join trip.regions r on s.region=r.id left join trip.storefronts d on d.shop_id=s.id
  where s.active and s.category=${q.category}
  ${q.regionId ? sql`and r.city_id=(select city_id from trip.regions where id=${q.regionId})` : sql``}
@@ -108,7 +108,7 @@ showcase.get(route("/api/v1/home/services"), async (c) => {
  )
  select (select tabs from trip.service_tabs where category=${q.category}) tabs, (select jsonb_agg(distinct category order by category) from services) categories,
  (select jsonb_agg(distinct jsonb_build_object('id',region,'name',area)) from shops) areas,
- (select jsonb_agg(t) from (select id,name,address,area,cover,intro,hours,rating,reviews,coalesce(products,'[]'::jsonb) products from matches order by
+ (select jsonb_agg(t) from (select id,name,address,area,cover,"coverTone",intro,hours,rating,reviews,coalesce(products,'[]'::jsonb) products from matches order by
  ${q.sort === "price" ? sql`cheapest asc nulls last,` : q.sort === "new" ? sql`created_at desc,` : sql``} rating desc nulls last,reviews desc,id limit ${limit + 1} offset ${offset}) t) items`;
       return S.ServicesPage.parse({
         ...page(result.items ?? [], offset, limit),
@@ -393,7 +393,7 @@ showcase.get(route("/api/v1/me/store-favorites"), async (c) => {
     await withDatabase(dbUrl(c), async (sql) => {
       const rows =
         await sql`select f.shop_id "shopId",nullif(f.product_id,'') "productId",s.name "shopName",
- coalesce(p.item->'source'->>'name',s.name) "name",coalesce(p.item->>'cover',d.design->>'cover') cover
+ coalesce(p.item->'source'->>'name',s.name) "name",coalesce(p.item->>'cover',d.design->>'cover') cover,d.design->>'coverTone' "coverTone"
  from trip.store_favorites f join trip.shops s on s.id=f.shop_id and s.active
  left join trip.storefronts d on d.shop_id=s.id
  left join lateral (select item from jsonb_array_elements(d.design->'products') item where item->>'id'=f.product_id and item->>'active'='true' limit 1) p on f.product_id<>''

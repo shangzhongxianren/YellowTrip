@@ -66,7 +66,7 @@ feed.get(route("/api/v1/map/shops"), async (c) => {
    ${q.lat ? sql`and gis.st_dwithin(a.point,${point},20000)` : sql`and r.city_id=${region.city_id}`}
    order by s.id,a.published_at desc,a.id
   ), nearest as (select * from pins order by "distanceM",id limit 60)
-  select n.*,coalesce(d.design->>'hours','') hours,d.design->>'cover' cover,
+  select n.*,coalesce(d.design->>'hours','') hours,d.design->>'cover' cover,d.design->>'coverTone' "coverTone",
    (select jsonb_agg(img->>'value') from jsonb_array_elements(a.blocks) img where img->>'type'='image') photos,
    stats.rating,stats.reviews
   from nearest n join trip.articles a on a.id=n.post

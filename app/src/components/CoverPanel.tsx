@@ -1,7 +1,8 @@
 import React from "react";
 import { Platform, View } from "react-native";
 import { Image } from "expo-image";
-import { useQuery } from "@tanstack/react-query";
+import { imageTone } from "@yellow-trip/contract/schemas";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useUI } from "../hooks/useUI";
 import { Photo } from "./index";
@@ -47,37 +48,46 @@ async function sample(uri: string) {
 }
 async function tone(uri: string) {
   const rgb = await sample(uri);
-  const mean = (rgb[0] + rgb[1] + rgb[2]) / 3;
-  // Limit brightness for white labels, retaining the cover's hue.
-  const channels = rgb.map((v) =>
-    Math.min(
-      91,
-      Math.max(20, Math.round(20 + mean * 0.24 + (v - mean) * 1.25)),
-    ),
-  );
-  return "rgb(" + channels.join(",") + ")";
+  return imageTone(rgb);
+}
+function options(uri: string) {
+  return {
+    queryKey: ["cover-tone", uri],
+    queryFn: () => tone(uri),
+    staleTime: Infinity,
+    gcTime: 1800000,
+    retry: false as const,
+  };
+}
+// Older records may lack a stored tone. Sample their cached icon while the list is visible.
+export function usePrimeCover() {
+  const cache = useQueryClient();
+  return (uri?: string | null) => {
+    if (uri && !uri.startsWith("https://mock.yellowtrip.example/"))
+      void cache.prefetchQuery(options(uri));
+  };
 }
 export function CoverPanel({
   uri,
   children,
   ratio = 0.68,
   loading = false,
+  storedTone,
 }: {
   uri?: string | null;
   children: React.ReactNode;
   ratio?: number;
   loading?: boolean;
+  storedTone?: string | null;
 }) {
   const { width } = useUI();
   const [ready, setReady] = React.useState("");
-  const { data: color = fallback } = useQuery({
-    queryKey: ["cover-tone", uri],
-    queryFn: () => tone(uri!),
-    enabled: !!uri && ready === uri,
-    staleTime: Infinity,
-    gcTime: 1800000,
-    retry: false,
+  const { data: sampled } = useQuery({
+    ...options(uri ?? ""),
+    enabled: !storedTone && !!uri && ready === uri,
   });
+  const color =
+    storedTone ?? sampled ?? (loading || uri ? "#414853" : fallback);
   const h = uri || loading ? Math.round(width * ratio) : 88;
   return (
     <View style={{ backgroundColor: color }}>

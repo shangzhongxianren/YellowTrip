@@ -463,6 +463,13 @@
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
                           },
+                          "coverTone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^#[0-9a-f]{6}$/i"
+                          },
                           "productId": {
                             "type": [
                               "string",
@@ -1177,6 +1184,13 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,64}$"
                     },
+                    "coverTone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^#[0-9a-f]{6}$/i"
+                    },
                     "name": {
                       "type": "string",
                       "minLength": 1,
@@ -1629,6 +1643,13 @@
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,64}$"
                   },
+                  "coverTone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^#[0-9a-f]{6}$/i"
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 1,
@@ -2047,6 +2068,13 @@
                     "shopId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                    },
+                    "coverTone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^#[0-9a-f]{6}$/i"
                     },
                     "name": {
                       "type": "string",
@@ -3942,6 +3970,13 @@
                       ],
                       "minLength": 1
                     },
+                    "coverTone": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^#[0-9a-f]{6}$/i"
+                    },
                     "shopId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -4737,6 +4772,13 @@
                         "shopId": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "coverTone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^#[0-9a-f]{6}$/i"
                         }
                       },
                       "required": [
@@ -4812,6 +4854,13 @@
                         "shopId": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "coverTone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^#[0-9a-f]{6}$/i"
                         }
                       },
                       "required": [
@@ -4914,6 +4963,13 @@
                         "shopId": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "coverTone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^#[0-9a-f]{6}$/i"
                         }
                       },
                       "required": [
@@ -4989,6 +5045,13 @@
                         "shopId": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "coverTone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^#[0-9a-f]{6}$/i"
                         }
                       },
                       "required": [
@@ -5064,6 +5127,13 @@
                         "shopId": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "coverTone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^#[0-9a-f]{6}$/i"
                         }
                       },
                       "required": [
@@ -5166,6 +5236,13 @@
                         "shopId": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                        },
+                        "coverTone": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^#[0-9a-f]{6}$/i"
                         }
                       },
                       "required": [
@@ -11195,6 +11272,13 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "coverTone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^#[0-9a-f]{6}$/i"
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -11542,6 +11626,13 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "coverTone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^#[0-9a-f]{6}$/i"
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"

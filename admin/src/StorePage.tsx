@@ -29,16 +29,44 @@ import { languageLabel, useLanguages } from "./Languages";
 const select = "max-w-full rounded-lg border bg-white px-3 h-9 text-sm";
 const refresh = (key: string) =>
   queryClient.invalidateQueries({ queryKey: [key] });
+async function sampleCover(file: File) {
+  const bitmap = await createImageBitmap(file, {
+    resizeWidth: 32,
+    resizeHeight: 32,
+    resizeQuality: "high",
+  });
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 32;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(bitmap, 0, 0);
+    const pixels = ctx.getImageData(0, 0, 32, 32).data;
+    const sums = [0, 0, 0];
+    let weight = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const alpha = pixels[i + 3];
+      weight += alpha;
+      for (let j = 0; j < 3; j++) sums[j] += pixels[i + j] ** 2 * alpha;
+    }
+    return weight
+      ? S.imageTone(sums.map((s) => Math.sqrt(s / weight)))
+      : undefined;
+  } finally {
+    bitmap.close();
+  }
+}
 function Photo({
   url,
   label,
   avatar = false,
+  extractTone = false,
   change,
 }: {
   url: string | null;
   label: string;
   avatar?: boolean;
-  change: (value: string | null) => void;
+  extractTone?: boolean;
+  change: (value: string | null, tone?: string) => void;
 }) {
   const upload = useMutation({
     mutationKey: ["asset"],
@@ -46,9 +74,10 @@ function Photo({
       if (file.size > 5242880) throw Error("请选择不超过 5 MB 的图片");
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
         throw Error("请选择 JPG、PNG 或 WebP 图片");
-      return uploadMedia(file);
+      const tone = extractTone ? await sampleCover(file) : undefined;
+      return { ...(await uploadMedia(file)), tone };
     },
-    onSuccess: (data) => change(data.url),
+    onSuccess: (data) => change(data.url, data.tone),
   });
   return (
     <div className="grid gap-1 content-start">
@@ -383,7 +412,13 @@ function Designer({ initial }: { initial: S.Design }) {
             <Photo
               label="店铺封面"
               url={d.cover}
-              change={(url) => edit((v) => (v.cover = url))}
+              extractTone
+              change={(url, tone) =>
+                edit((v) => {
+                  v.cover = url;
+                  v.coverTone = tone;
+                })
+              }
             />
             <div className="grid sm:grid-cols-2 gap-3">
               {(

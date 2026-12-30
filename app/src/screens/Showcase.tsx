@@ -582,10 +582,17 @@ function SectionTitle({ text, count }: { text: string; count?: number }) {
     </View>
   );
 }
-function StoreHeader({ d }: { d?: S.Store }) {
+function StoreHeader({ d, preview }: { d?: S.Store; preview: Routes["Shop"] }) {
   return (
     <View>
-      <CoverPanel uri={d?.cover} loading={!d}>
+      <CoverPanel
+        uri={d ? d.cover : preview.cover}
+        storedTone={
+          d?.coverTone ??
+          (!d || d.cover === preview.cover ? preview.coverTone : undefined)
+        }
+        loading={!d}
+      >
         {d ? (
           <>
             <View className="flex-row items-center gap-3">
@@ -977,7 +984,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
       <Wait error={q.error} retry={q.refetch} />
     ) : (
       <View style={{ flex: 1, backgroundColor: c.card }}>
-        <StoreHeader />
+        <StoreHeader preview={route.params} />
         <Back />
         <View className="p-4 gap-4">
           <Skeleton immediate style={{ height: 19, width: 94 }} />
@@ -1019,7 +1026,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
           }}
           ListHeaderComponent={
             <View onLayout={(e) => setStart(e.nativeEvent.layout.height)}>
-              <StoreHeader d={d} />
+              <StoreHeader d={d} preview={route.params} />
             </View>
           }
           renderItem={({ item }) =>

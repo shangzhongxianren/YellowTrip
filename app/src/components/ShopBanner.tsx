@@ -47,7 +47,9 @@ export function ShopBanner({
     <Tap
       accessibilityLabel={home ? "首页广告，进入店铺" : "我的页广告，进入店铺"}
       disabled={!ready}
-      onPress={() => nav.push("Shop", { shopId: ad.shopId })}
+      onPress={() =>
+        nav.push("Shop", { shopId: ad.shopId, coverTone: ad.coverTone })
+      }
       style={{
         marginHorizontal: home ? 0 : 10,
         aspectRatio: 10 / 3,

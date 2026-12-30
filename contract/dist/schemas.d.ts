@@ -268,11 +268,13 @@ export declare const MineAd: z.ZodObject<{
     shopId: z.ZodString;
 }, z.core.$strip>;
 export type MineBanner = z.infer<typeof MineAd>;
+export declare function imageTone(rgb: number[]): string;
 export declare const MinePlacement: z.ZodObject<{
     ad: z.ZodNullable<z.ZodObject<{
         enabled: z.ZodBoolean;
         mediaUrl: z.ZodURL;
         shopId: z.ZodString;
+        coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     }, z.core.$strip>>;
 }, z.core.$strip>;
 export declare const Navigation: z.ZodObject<{
@@ -823,6 +825,7 @@ export declare const MapQuery: z.ZodObject<{
     lng: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 export declare const MapShop: z.ZodObject<{
+    coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     id: z.ZodString;
     name: z.ZodString;
     category: z.ZodString;
@@ -839,6 +842,7 @@ export type MapItem = z.infer<typeof MapShop>;
 export declare const MapPage: z.ZodObject<{
     browserKey: z.ZodOptional<z.ZodString>;
     items: z.ZodArray<z.ZodObject<{
+        coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         id: z.ZodString;
         name: z.ZodString;
         category: z.ZodString;
@@ -1244,6 +1248,7 @@ export declare const ServicesQuery: z.ZodObject<{
 }, z.core.$strip>;
 export type ServiceFilter = z.infer<typeof ServicesQuery>;
 export declare const ServiceShop: z.ZodObject<{
+    coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     id: z.ZodString;
     name: z.ZodString;
     area: z.ZodString;
@@ -1274,6 +1279,7 @@ export declare const ServiceShop: z.ZodObject<{
 export type Venue = z.infer<typeof ServiceShop>;
 export declare const ServicesPage: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
+        coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         id: z.ZodString;
         name: z.ZodString;
         area: z.ZodString;
@@ -1526,6 +1532,7 @@ export declare const SaveStore: z.ZodObject<{
 export declare const SavedStores: z.ZodObject<{
     items: z.ZodArray<z.ZodObject<{
         shopId: z.ZodString;
+        coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         productId: z.ZodNullable<z.ZodString>;
         name: z.ZodString;
         shopName: z.ZodString;
@@ -1542,6 +1549,7 @@ export type ReviewTarget = {
 };
 export declare const StoreDesign: z.ZodObject<{
     shopId: z.ZodString;
+    coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     name: z.ZodString;
     address: z.ZodString;
     category: z.ZodString;
@@ -1896,6 +1904,7 @@ export declare const StorePage: z.ZodObject<{
         }, z.core.$strip>>;
     }, z.core.$strip>>;
     nextCursor: z.ZodNullable<z.ZodString>;
+    coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     shopId: z.ZodString;
     name: z.ZodString;
     address: z.ZodString;

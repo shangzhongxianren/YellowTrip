@@ -146,7 +146,14 @@ export function NearbyMap({
     search("");
   };
   const expand = () =>
-    item ? nav.push("Shop", { shopId: item.id, fromMap: true }) : enlarge(true);
+    item
+      ? nav.push("Shop", {
+          shopId: item.id,
+          fromMap: true,
+          cover: item.images[0],
+          coverTone: item.coverTone,
+        })
+      : enlarge(true);
   const close = () => choose("");
   useEffect(() => {
     select("");

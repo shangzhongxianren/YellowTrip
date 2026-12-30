@@ -38,7 +38,12 @@ export type Routes = {
   WriteReview: { target: ReviewTarget; name: string };
   MessageGroup: { group: InboxCategory };
   Chat: { id: string; productId?: string };
-  Shop: { shopId: string; fromMap?: boolean };
+  Shop: {
+    shopId: string;
+    fromMap?: boolean;
+    cover?: string | null;
+    coverTone?: string | null;
+  };
   Block: { shopId: string; sectionId: string; itemId: string };
   Product: { shopId: string; productId: string };
   PostDetail: {

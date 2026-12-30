@@ -219,12 +219,14 @@ export function IconButton({
 // A single cached local atlas supplies the nine design fixtures.
 export function Photo({
   uri,
+  onDisplay,
   ratio = 1,
   onRatio,
   reveal,
   fallback,
 }: {
   fallback?: React.ReactNode;
+  onDisplay?: () => void;
   uri: string;
   reveal?: boolean;
   ratio?: number;
@@ -239,6 +241,7 @@ export function Photo({
         uri={uri}
         style={{ width: "100%", height: "100%" }}
         immediate={reveal}
+        onDisplay={onDisplay}
         fallback={
           fallback ?? (
             <Label muted size={12}>

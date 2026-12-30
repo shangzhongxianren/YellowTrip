@@ -38,6 +38,7 @@ import {
 } from "@yellow-trip/contract/schemas";
 import { api, regionLocale } from "../api/client";
 import { Tap, Label, Spinner } from "../components";
+import { usePrimeCover } from "../components/CoverPanel";
 import { NetworkImage } from "../components/NetworkImage";
 import { useUI } from "../hooks/useUI";
 import { useOpenProduct } from "../queries/store";
@@ -54,6 +55,7 @@ const price = (p: Venue["products"][number]) =>
     maximumFractionDigits: 2,
   }).format(p.priceMinor / 100);
 function StoreCard({ shop }: { shop: Venue }) {
+  const prime = usePrimeCover();
   const nav = useTripNav(),
     open = useOpenProduct(),
     { c, dark } = useUI();
@@ -69,12 +71,21 @@ function StoreCard({ shop }: { shop: Venue }) {
       }}
     >
       <Tap
-        onPress={() => nav.push("Shop", { shopId: shop.id })}
+        onPress={() =>
+          nav.push("Shop", {
+            shopId: shop.id,
+            cover: shop.cover,
+            coverTone: shop.coverTone,
+          })
+        }
         className="flex-row gap-3"
       >
         {shop.cover ? (
           <NetworkImage
             uri={shop.cover}
+            onDisplay={() => {
+              if (!shop.coverTone) prime(shop.cover);
+            }}
             style={{ width: 76, height: 76, borderRadius: 11 }}
           />
         ) : (

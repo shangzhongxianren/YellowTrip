@@ -6,6 +6,7 @@ exports.StaffInput = exports.StaffRole = exports.ChatResult = exports.Chats = ex
 exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = void 0;
 exports.serviceIcon = serviceIcon;
 exports.bannerPreset = bannerPreset;
+exports.imageTone = imageTone;
 exports.businessError = businessError;
 const zod_1 = require("zod");
 exports.Id = zod_1.z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
@@ -58,13 +59,34 @@ exports.Shortcut = exports.Section.extend({
     channelId: exports.Id.nullable(),
     category: zod_1.z.string().trim().min(1).max(80).nullable(),
 });
-exports.ServiceIcon = zod_1.z.enum(["foot", "hands", "flower", "leaf", "sun", "sparkles", "heart", "coffee", "scissors", "hotel", "food"]);
+exports.ServiceIcon = zod_1.z.enum([
+    "foot",
+    "hands",
+    "flower",
+    "leaf",
+    "sun",
+    "sparkles",
+    "heart",
+    "coffee",
+    "scissors",
+    "hotel",
+    "food",
+]);
 exports.ServiceTab = zod_1.z.object({
-    title: zod_1.z.string().trim().min(1).max(10).refine(v => v !== "推荐"),
+    title: zod_1.z
+        .string()
+        .trim()
+        .min(1)
+        .max(10)
+        .refine((v) => v !== "推荐"),
     source: zod_1.z.string().trim().min(1).max(40),
-    icon: exports.ServiceIcon
+    icon: exports.ServiceIcon,
 });
-exports.ServiceTabs = zod_1.z.array(exports.ServiceTab).max(30).refine(rows => new Set(rows.map(x => x.source)).size === rows.length && new Set(rows.map(x => x.title)).size === rows.length);
+exports.ServiceTabs = zod_1.z
+    .array(exports.ServiceTab)
+    .max(30)
+    .refine((rows) => new Set(rows.map((x) => x.source)).size === rows.length &&
+    new Set(rows.map((x) => x.title)).size === rows.length);
 function serviceIcon(source) {
     if (/足/.test(source))
         return "foot";
@@ -79,8 +101,14 @@ function serviceIcon(source) {
     return "sparkles";
 }
 exports.NavigationItem = zod_1.z.discriminatedUnion("kind", [
-    exports.Section.extend({ kind: zod_1.z.literal("channel"), serviceTabs: exports.ServiceTabs.nullish() }),
-    exports.Shortcut.extend({ kind: zod_1.z.literal("shortcut"), serviceTabs: exports.ServiceTabs.nullish() }),
+    exports.Section.extend({
+        kind: zod_1.z.literal("channel"),
+        serviceTabs: exports.ServiceTabs.nullish(),
+    }),
+    exports.Shortcut.extend({
+        kind: zod_1.z.literal("shortcut"),
+        serviceTabs: exports.ServiceTabs.nullish(),
+    }),
 ]);
 exports.NavigationKey = zod_1.z.object({
     kind: zod_1.z.enum(["channel", "shortcut"]),
@@ -130,7 +158,13 @@ exports.MineAd = exports.LaunchAd.pick({
     mediaUrl: true,
     shopId: true,
 });
-exports.MinePlacement = zod_1.z.object({ ad: exports.MineAd.nullable() });
+function imageTone(rgb) {
+    const mean = (rgb[0] + rgb[1] + rgb[2]) / 3;
+    // Keep the brand hue dark enough for white text.
+    return "#" + rgb.map(v => Math.min(91, Math.max(20, Math.round(20 + mean * 0.24 + (v - mean) * 1.25))).toString(16)).join("");
+}
+const coverTone = zod_1.z.string().regex(/^#[0-9a-f]{6}$/i).refine(color => [1, 3, 5].every(n => parseInt(color.slice(n, n + 2), 16) <= 91)).nullish();
+exports.MinePlacement = zod_1.z.object({ ad: exports.MineAd.extend({ coverTone }).nullable() });
 exports.Navigation = zod_1.z.object({
     channels: zod_1.z.array(exports.Section),
     shortcuts: zod_1.z.array(exports.Shortcut),
@@ -334,7 +368,7 @@ exports.MapQuery = zod_1.z
     lng: coord(180),
 })
     .refine((q) => !!q.lat === !!q.lng);
-exports.MapShop = zod_1.z.object({
+exports.MapShop = zod_1.z.object({ coverTone,
     id: exports.Id,
     name: Name,
     category: Name,
@@ -542,7 +576,7 @@ exports.ServicesQuery = exports.Paging.extend({
     sort: zod_1.z.enum(["rating", "price", "new"]).optional(),
     budget: zod_1.z.enum(["100", "200"]).optional(),
 });
-exports.ServiceShop = zod_1.z.object({
+exports.ServiceShop = zod_1.z.object({ coverTone,
     id: exports.Id,
     name: Name,
     area: Name,
@@ -554,7 +588,8 @@ exports.ServiceShop = zod_1.z.object({
     reviews: Count,
     products: zod_1.z.array(exports.ProductSummary),
 });
-exports.ServicesPage = (0, exports.Page)(exports.ServiceShop).extend({ serviceTabs: exports.ServiceTabs.nullish(),
+exports.ServicesPage = (0, exports.Page)(exports.ServiceShop).extend({
+    serviceTabs: exports.ServiceTabs.nullish(),
     categories: zod_1.z.array(Name),
     areas: zod_1.z.array(zod_1.z.object({ id: exports.Id, name: Name })),
 });
@@ -617,13 +652,13 @@ exports.AddItemComment = exports.NewComment.pick({ content: true }).extend({
 });
 exports.ShopReview = exports.AddItemComment.extend({ score: stars });
 exports.SaveStore = exports.Toggle.extend({ productId: exports.Id.optional() });
-exports.SavedStores = (0, exports.Page)(exports.StoreKey.extend({
+exports.SavedStores = (0, exports.Page)(exports.StoreKey.extend({ coverTone,
     productId: exports.Id.nullable(),
     name: Name,
     shopName: Name,
     cover: url.nullable(),
 }));
-exports.StoreDesign = exports.StoreKey.extend({
+exports.StoreDesign = exports.StoreKey.extend({ coverTone,
     name: zod_1.z.string().trim().min(1).max(80),
     address: zod_1.z.string().trim().max(250),
     category: zod_1.z.string().trim().min(1).max(80),
@@ -657,7 +692,7 @@ exports.ConnectionQuery = exports.Paging.extend({
     tab: zod_1.z.enum(["fans", "following"]),
 });
 exports.Connections = (0, exports.Page)(exports.Author);
-exports.StorePage = (0, exports.Page)(exports.ActivityEntry).extend({
+exports.StorePage = (0, exports.Page)(exports.ActivityEntry).extend({ coverTone,
     shopId: exports.Id,
     name: Name,
     address: zod_1.z.string(),

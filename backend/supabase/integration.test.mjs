@@ -977,6 +977,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const design = {
     ...base,
     cover: storePhoto.url,
+    coverTone: S.imageTone([67, 91, 75]),
     products: [item, { ...item, id: "secret", active: false }],
     sections: [
       {
@@ -1007,6 +1008,13 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     400,
     "PUT",
   );
+  await call(
+    "admin/store",
+    { ...design, coverTone: "#ffffff" },
+    session.token,
+    400,
+    "PUT",
+  );
   const savedDesign = await call(
     "admin/store",
     design,
@@ -1030,6 +1038,15 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     ["brew"],
   );
   assert.ok(listed.categories.includes(source.category));
+  assert.equal(savedDesign.coverTone, design.coverTone);
+  assert.equal(
+    listed.items.find((x) => x.id === design.shopId).coverTone,
+    design.coverTone,
+  );
+  assert.equal(
+    (await call("shops/" + design.shopId)).coverTone,
+    design.coverTone,
+  );
   assert.deepEqual((await call(servicePath + "&area=missing")).items, []);
   const consult = "me/chats",
     desk = "admin/chats";

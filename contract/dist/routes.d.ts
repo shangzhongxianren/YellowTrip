@@ -170,6 +170,7 @@ export declare const routes: (({
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
                             shopId: z.ZodString;
+                            coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                             productId: z.ZodNullable<z.ZodString>;
                             name: z.ZodString;
                             shopName: z.ZodString;
@@ -453,6 +454,7 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         shopId: z.ZodString;
+                        coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         name: z.ZodString;
                         address: z.ZodString;
                         category: z.ZodString;
@@ -578,6 +580,7 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         shopId: z.ZodString;
+                        coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         name: z.ZodString;
                         address: z.ZodString;
                         category: z.ZodString;
@@ -685,6 +688,7 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         shopId: z.ZodString;
+                        coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         name: z.ZodString;
                         address: z.ZodString;
                         category: z.ZodString;
@@ -1183,6 +1187,7 @@ export declare const routes: (({
                             }, z.core.$strip>>;
                         }, z.core.$strip>>;
                         nextCursor: z.ZodNullable<z.ZodString>;
+                        coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         shopId: z.ZodString;
                         name: z.ZodString;
                         address: z.ZodString;
@@ -1420,6 +1425,7 @@ export declare const routes: (({
                             enabled: z.ZodBoolean;
                             mediaUrl: z.ZodURL;
                             shopId: z.ZodString;
+                            coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         }, z.core.$strip>>;
                     }, z.core.$strip>;
                 };
@@ -1453,6 +1459,7 @@ export declare const routes: (({
                             enabled: z.ZodBoolean;
                             mediaUrl: z.ZodURL;
                             shopId: z.ZodString;
+                            coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         }, z.core.$strip>>;
                     }, z.core.$strip>;
                 };
@@ -1501,6 +1508,7 @@ export declare const routes: (({
                             enabled: z.ZodBoolean;
                             mediaUrl: z.ZodURL;
                             shopId: z.ZodString;
+                            coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         }, z.core.$strip>>;
                     }, z.core.$strip>;
                 };
@@ -1534,6 +1542,7 @@ export declare const routes: (({
                             enabled: z.ZodBoolean;
                             mediaUrl: z.ZodURL;
                             shopId: z.ZodString;
+                            coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         }, z.core.$strip>>;
                     }, z.core.$strip>;
                 };
@@ -1567,6 +1576,7 @@ export declare const routes: (({
                             enabled: z.ZodBoolean;
                             mediaUrl: z.ZodURL;
                             shopId: z.ZodString;
+                            coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         }, z.core.$strip>>;
                     }, z.core.$strip>;
                 };
@@ -1615,6 +1625,7 @@ export declare const routes: (({
                             enabled: z.ZodBoolean;
                             mediaUrl: z.ZodURL;
                             shopId: z.ZodString;
+                            coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         }, z.core.$strip>>;
                     }, z.core.$strip>;
                 };
@@ -4024,6 +4035,7 @@ export declare const routes: (({
                     schema: z.ZodObject<{
                         browserKey: z.ZodOptional<z.ZodString>;
                         items: z.ZodArray<z.ZodObject<{
+                            coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                             id: z.ZodString;
                             name: z.ZodString;
                             category: z.ZodString;
@@ -4130,6 +4142,7 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         items: z.ZodArray<z.ZodObject<{
+                            coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                             id: z.ZodString;
                             name: z.ZodString;
                             area: z.ZodString;

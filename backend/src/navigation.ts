@@ -52,9 +52,10 @@ export async function bannerPlacement(
   publicOnly: boolean,
 ) {
   const [ad] =
-    await sql`select a.enabled,coalesce(a.media_url,${artwork(slot)}) "mediaUrl",a.shop_id "shopId"
- from trip.banners a join trip.shops s on s.id=a.shop_id
+    await sql`select a.enabled,coalesce(a.media_url,${artwork(slot)}) "mediaUrl",a.shop_id "shopId",d.design->>'coverTone' "coverTone"
+ from trip.banners a join trip.shops s on s.id=a.shop_id left join trip.storefronts d on d.shop_id=s.id
  where a.placement=${slot} and (not ${publicOnly} or (a.enabled and s.active))`;
+  if (ad && !ad.coverTone) delete ad.coverTone;
   return S.MinePlacement.parse({ ad: ad ?? null });
 }
 for (const [slot, url] of [

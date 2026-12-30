@@ -546,7 +546,12 @@ export function VideoArticle({
             {merchant && (
               <Tap
                 accessibilityLabel={"进入店铺 " + merchant.name}
-                onPress={() => nav.push("Shop", { shopId: merchant.id })}
+                onPress={() =>
+                  nav.push("Shop", {
+                    shopId: merchant.id,
+                    cover: merchant.image.url,
+                  })
+                }
                 style={styles.shop}
               >
                 <MapPin size={15} color={yellow} />

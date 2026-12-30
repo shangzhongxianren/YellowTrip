@@ -150,7 +150,31 @@ export const MineAd = LaunchAd.pick({
   shopId: true,
 });
 export type MineBanner = z.infer<typeof MineAd>;
-export const MinePlacement = z.object({ ad: MineAd.nullable() });
+export function imageTone(rgb: number[]) {
+  const mean = (rgb[0] + rgb[1] + rgb[2]) / 3;
+  // Keep the brand hue dark enough for white text.
+  return (
+    "#" +
+    rgb
+      .map((v) =>
+        Math.min(
+          91,
+          Math.max(20, Math.round(20 + mean * 0.24 + (v - mean) * 1.25)),
+        ).toString(16),
+      )
+      .join("")
+  );
+}
+const coverTone = z
+  .string()
+  .regex(/^#[0-9a-f]{6}$/i)
+  .refine((color) =>
+    [1, 3, 5].every((n) => parseInt(color.slice(n, n + 2), 16) <= 91),
+  )
+  .nullish();
+export const MinePlacement = z.object({
+  ad: MineAd.extend({ coverTone }).nullable(),
+});
 export const Navigation = z.object({
   channels: z.array(Section),
   shortcuts: z.array(Shortcut),
@@ -366,6 +390,7 @@ export const MapQuery = z
   })
   .refine((q) => !!q.lat === !!q.lng);
 export const MapShop = z.object({
+  coverTone,
   id: Id,
   name: Name,
   category: Name,
@@ -591,6 +616,7 @@ export const ServicesQuery = Paging.extend({
 });
 export type ServiceFilter = z.infer<typeof ServicesQuery>;
 export const ServiceShop = z.object({
+  coverTone,
   id: Id,
   name: Name,
   area: Name,
@@ -671,6 +697,7 @@ export const ShopReview = AddItemComment.extend({ score: stars });
 export const SaveStore = Toggle.extend({ productId: Id.optional() });
 export const SavedStores = Page(
   StoreKey.extend({
+    coverTone,
     productId: Id.nullable(),
     name: Name,
     shopName: Name,
@@ -685,6 +712,7 @@ export type ReviewTarget = {
   sectionId?: string;
 };
 export const StoreDesign = StoreKey.extend({
+  coverTone,
   name: z.string().trim().min(1).max(80),
   address: z.string().trim().max(250),
   category: z.string().trim().min(1).max(80),
@@ -719,6 +747,7 @@ export const ConnectionQuery = Paging.extend({
 });
 export const Connections = Page(Author);
 export const StorePage = Page(ActivityEntry).extend({
+  coverTone,
   shopId: Id,
   name: Name,
   address: z.string(),

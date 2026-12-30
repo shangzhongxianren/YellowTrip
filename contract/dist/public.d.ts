@@ -1428,6 +1428,7 @@ export interface operations {
                     "application/json": {
                         items: {
                             shopId: string;
+                            coverTone?: string | null;
                             productId: string | null;
                             name: string;
                             shopName: string;
@@ -1723,6 +1724,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         shopId: string;
+                        coverTone?: string | null;
                         name: string;
                         address: string;
                         category: string;
@@ -1834,6 +1836,7 @@ export interface operations {
             content: {
                 "application/json": {
                     shopId: string;
+                    coverTone?: string | null;
                     name: string;
                     address: string;
                     category: string;
@@ -1927,6 +1930,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         shopId: string;
+                        coverTone?: string | null;
                         name: string;
                         address: string;
                         category: string;
@@ -2425,6 +2429,7 @@ export interface operations {
                             };
                         }[];
                         nextCursor: string | null;
+                        coverTone?: string | null;
                         shopId: string;
                         name: string;
                         address: string;
@@ -2661,6 +2666,7 @@ export interface operations {
                             /** Format: uri */
                             mediaUrl: string;
                             shopId: string;
+                            coverTone?: string | null;
                         } | null;
                     };
                 };
@@ -2701,6 +2707,7 @@ export interface operations {
                             /** Format: uri */
                             mediaUrl: string;
                             shopId: string;
+                            coverTone?: string | null;
                         } | null;
                     };
                 };
@@ -2751,6 +2758,7 @@ export interface operations {
                             /** Format: uri */
                             mediaUrl: string;
                             shopId: string;
+                            coverTone?: string | null;
                         } | null;
                     };
                 };
@@ -2791,6 +2799,7 @@ export interface operations {
                             /** Format: uri */
                             mediaUrl: string;
                             shopId: string;
+                            coverTone?: string | null;
                         } | null;
                     };
                 };
@@ -2831,6 +2840,7 @@ export interface operations {
                             /** Format: uri */
                             mediaUrl: string;
                             shopId: string;
+                            coverTone?: string | null;
                         } | null;
                     };
                 };
@@ -2881,6 +2891,7 @@ export interface operations {
                             /** Format: uri */
                             mediaUrl: string;
                             shopId: string;
+                            coverTone?: string | null;
                         } | null;
                     };
                 };
@@ -5319,6 +5330,7 @@ export interface operations {
                     "application/json": {
                         browserKey?: string;
                         items: {
+                            coverTone?: string | null;
                             id: string;
                             name: string;
                             category: string;
@@ -5424,6 +5436,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: {
+                            coverTone?: string | null;
                             id: string;
                             name: string;
                             area: string;
