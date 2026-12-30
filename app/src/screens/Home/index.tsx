@@ -33,7 +33,7 @@ import {
   yellow,
 } from "../../components";
 import { RegionPicker } from "./components/RegionPicker";
-import { ShopBanner } from "../../components/ShopBanner";
+import { ShopBanner, useWarmBanners } from "../../components/ShopBanner";
 import { Menu } from "./components/Menu";
 import { NearbyMap } from "../NearbyMap";
 import { BottomTabs, Secondary } from "./components/BottomTabs";
@@ -105,6 +105,7 @@ export default function Home() {
     staleTime: 60000,
   });
   usePush(setBottom);
+  useWarmBanners();
   const signedIn = useAuthStore((s) => !!s.session);
   React.useEffect(() => {
     if (!signedIn) {
@@ -724,7 +725,7 @@ function Feed({
                 {menu}
                 {!category && (
                   <View style={{ paddingTop: 8, paddingHorizontal: gap }}>
-                    <ShopBanner slot="home" />
+                    <ShopBanner slot="home" swipe={swipe} active={!!scroll} />
                   </View>
                 )}
               </>

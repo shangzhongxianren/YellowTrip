@@ -172,7 +172,7 @@ export const routes = [
   createRoute({
     method: "put",
     path: "/api/v1/admin/home-banner",
-    request: { body: { ...json(s.MineAd), required: true } },
+    request: { body: { ...json(s.HomeBannerInput), required: true } },
     responses: ok(s.MinePlacement),
   }),
   createRoute({

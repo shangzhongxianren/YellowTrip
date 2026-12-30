@@ -269,6 +269,29 @@ export declare const MineAd: z.ZodObject<{
 }, z.core.$strip>;
 export type MineBanner = z.infer<typeof MineAd>;
 export declare function imageTone(rgb: number[]): string;
+export declare const HomeSlides: z.ZodArray<z.ZodObject<{
+    enabled: z.ZodBoolean;
+    mediaUrl: z.ZodURL;
+    shopId: z.ZodString;
+}, z.core.$strip>>;
+export declare const HomeBannerInput: z.ZodUnion<readonly [z.ZodObject<{
+    ads: z.ZodArray<z.ZodObject<{
+        enabled: z.ZodBoolean;
+        mediaUrl: z.ZodURL;
+        shopId: z.ZodString;
+    }, z.core.$strip>>;
+}, z.core.$strip>, z.ZodObject<{
+    enabled: z.ZodBoolean;
+    mediaUrl: z.ZodURL;
+    shopId: z.ZodString;
+}, z.core.$strip>]>;
+declare const BannerSlide: z.ZodObject<{
+    enabled: z.ZodBoolean;
+    mediaUrl: z.ZodURL;
+    shopId: z.ZodString;
+    coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+}, z.core.$strip>;
+export type Slide = z.infer<typeof BannerSlide>;
 export declare const MinePlacement: z.ZodObject<{
     ad: z.ZodNullable<z.ZodObject<{
         enabled: z.ZodBoolean;
@@ -276,6 +299,12 @@ export declare const MinePlacement: z.ZodObject<{
         shopId: z.ZodString;
         coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     }, z.core.$strip>>;
+    ads: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        enabled: z.ZodBoolean;
+        mediaUrl: z.ZodURL;
+        shopId: z.ZodString;
+        coverTone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    }, z.core.$strip>>>;
 }, z.core.$strip>;
 export declare const Navigation: z.ZodObject<{
     channels: z.ZodArray<z.ZodObject<{

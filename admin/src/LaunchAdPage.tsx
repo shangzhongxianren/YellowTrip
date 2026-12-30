@@ -6,6 +6,7 @@ import { ArrowRight, ImagePlus, Save, Smartphone } from "lucide-react";
 import {
   bannerPreset,
   MinePlacement,
+  HomeSlides,
   MineAd,
   type MineBanner,
   LaunchPlacement,
@@ -56,7 +57,7 @@ function BannerCard({ shops, home = false }: { shops: Shops; home?: boolean }) {
   const bannerPath = home
     ? "/api/v1/admin/home-banner"
     : "/api/v1/admin/mine-ad";
-  const preset = bannerPreset(home ? "home" : "mine");
+
   const title = home ? "首页横幅" : "我的页横幅";
   const [crop, setCrop] = useState<File>();
   const [issue, warn] = useState("");
@@ -65,13 +66,24 @@ function BannerCard({ shops, home = false }: { shops: Shops; home?: boolean }) {
     queryKey: [bannerPath],
     queryFn: () => parse(client.GET(bannerPath), MinePlacement),
   });
-  const [draft, set] = useState<MineBanner>();
-  const ad = draft ??
-    query.data?.ad ?? { enabled: false, shopId: "", mediaUrl: "" };
+  const [draft, set] = useState<MineBanner[]>();
+  const [selected, select] = useState(0);
+  const rows =
+    draft ?? query.data?.ads ?? (query.data?.ad ? [query.data.ad] : []);
+  const index = Math.min(selected, Math.max(0, rows.length - 1));
+  const ad = rows[index] ?? { enabled: false, shopId: "", mediaUrl: "" };
+  const presets = home
+    ? [bannerPreset("home"), bannerPreset("mine")]
+    : [bannerPreset("mine")];
+  const bound = presets.find((x) => x.mediaUrl === ad.mediaUrl);
   const save = useMutation({
-    mutationFn: (body: MineBanner) =>
+    mutationFn: (ads: MineBanner[]) =>
       parse(
-        client.PUT(bannerPath, { body: MineAd.parse(body) }),
+        home
+          ? client.PUT("/api/v1/admin/home-banner", {
+              body: { ads: HomeSlides.parse(ads) },
+            })
+          : client.PUT("/api/v1/admin/mine-ad", { body: MineAd.parse(ads[0]) }),
         MinePlacement,
       ),
     onSuccess: (result) => {
@@ -81,7 +93,16 @@ function BannerCard({ shops, home = false }: { shops: Shops; home?: boolean }) {
   });
   function change(patch: Partial<MineBanner>) {
     save.reset();
-    set({ ...ad, ...patch });
+    const copy = [...rows];
+    copy[index] = { ...ad, ...patch };
+    set(copy);
+  }
+  function reorder(to: number) {
+    const copy = [...rows];
+    copy.splice(to, 0, ...copy.splice(index, 1));
+    set(copy);
+    select(to);
+    save.reset();
   }
   const upload = useMutation({
     mutationFn: (file: File) => uploadMedia(file),
@@ -94,134 +115,233 @@ function BannerCard({ shops, home = false }: { shops: Shops; home?: boolean }) {
     );
   const busy = save.isPending || upload.isPending;
   const shop = shops.find((s) => s.id === ad.shopId);
-  const valid = MineAd.safeParse(ad).success && (!ad.enabled || shop?.active);
+  const valid =
+    HomeSlides.safeParse(rows).success &&
+    rows.every(
+      (row) =>
+        !row.enabled || shops.some((s) => s.id === row.shopId && s.active),
+    );
+  const duplicate = rows.some(
+    (row, i) =>
+      row.mediaUrl && rows.findIndex((r) => r.mediaUrl === row.mediaUrl) !== i,
+  );
   return (
     <Card className="p-6 gap-5">
       <div className="flex items-center gap-3">
         <h2 className="font-bold text-xl">{title}</h2>
         <span className="text-xs px-2 py-1 rounded-full bg-muted">
-          {query.data.ad?.enabled ? "已启用" : "未启用"}
+          {home
+            ? "已启用 " +
+              (query.data.ads ?? (query.data.ad ? [query.data.ad] : [])).filter(
+                (x) => x.enabled,
+              ).length +
+              " 张"
+            : query.data.ad?.enabled
+              ? "已启用"
+              : "未启用"}
         </span>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <fieldset disabled={busy} className="grid gap-4 min-w-0">
-          <label className="flex items-center justify-between gap-3">
-            <span>
-              启用{title}
-              <small className="block mt-1 text-muted-foreground">
-                {home
-                  ? "显示在首页快捷入口下方，点击进入商家详情。"
-                  : "启用后替换「我的旅行足迹」，点击进入商家详情。关闭后恢复足迹卡片。"}
-              </small>
-            </span>
-            <input
-              type="checkbox"
-              role="switch"
-              className="size-5 accent-yellow-400"
-              checked={ad.enabled}
-              onChange={(e) => change({ enabled: e.target.checked })}
-            />
-          </label>
-          <label className="grid gap-2 text-sm">
-            {upload.isPending ? "上传中…" : "横幅图片"}
-            <input
-              type="file"
-              className="border rounded-lg p-3 w-full"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                upload.reset();
-                warn("");
-                if (
-                  !["image/jpeg", "image/png", "image/webp"].includes(
-                    file.type,
-                  ) ||
-                  file.size > 5 * 1024 ** 2
-                )
-                  warn("请选择不超过 5 MB 的 JPG、PNG 或 WebP 图片");
-                else setCrop(file);
-              }}
-            />
-            <small className="text-muted-foreground">
-              原图至少 1200 × 360 像素，上传前裁剪为 1200 × 360。支持
-              JPG、PNG、WebP，最大 5 MB。
-            </small>
-          </label>
-          {crop && (
-            <BannerCrop
-              file={crop}
-              onCancel={() => setCrop(undefined)}
-              onDone={(file) => {
-                setCrop(undefined);
-                upload.mutate(file);
-              }}
-            />
-          )}
-          {issue && (
-            <p role="alert" className="text-red-600">
-              {issue}
-            </p>
-          )}
-          {upload.error && (
-            <p role="alert" className="text-red-600">
-              {upload.error.message}
-            </p>
-          )}
-          {ad.mediaUrl === preset.mediaUrl ? (
-            <span className="text-sm text-muted-foreground">
-              默认图绑定对应店铺，换图后可更改商家。
-            </span>
-          ) : (
-            shops.some((s) => s.id === preset.shopId && s.active) && (
+      {home && (
+        <fieldset disabled={busy} className="grid gap-3">
+          <div className="flex gap-2 flex-wrap">
+            {rows.map((row, i) => (
               <Button
-                variant="outline"
+                type="button"
+                key={i}
+                variant={index === i ? "default" : "outline"}
+                aria-pressed={index === i}
                 onClick={() => {
+                  select(i);
                   warn("");
                   upload.reset();
-                  change(preset);
                 }}
               >
-                恢复默认图和商家
+                {i + 1} ·{" "}
+                {shops.find((s) => s.id === row.shopId)?.name ?? "待配置"}
+                {row.enabled ? "" : "（停用）"}
               </Button>
-            )
-          )}
-          <fieldset disabled={ad.mediaUrl === preset.mediaUrl}>
-            <ShopSelect
-              shops={shops}
-              value={ad.shopId}
-              onChange={(shopId) => change({ shopId })}
-            />
-          </fieldset>
-        </fieldset>
-        <div className="grid content-start gap-3">
-          <h3 className="font-semibold">横幅预览</h3>
-          <div className="relative aspect-[10/3] rounded-xl overflow-hidden bg-muted grid place-items-center text-sm">
-            {ad.mediaUrl ? (
-              <>
-                <img
-                  src={ad.mediaUrl}
-                  alt={title}
-                  className="absolute size-full object-cover"
-                />
-                <span className="absolute bottom-2 right-2 rounded bg-black/60 text-white px-1.5 text-xs">
-                  广告
-                </span>
-              </>
-            ) : (
-              "上传横图后预览"
-            )}
+            ))}
+            <Button
+              variant="outline"
+              disabled={rows.length >= 10}
+              onClick={() => {
+                select(rows.length);
+                set([...rows, { enabled: true, shopId: "", mediaUrl: "" }]);
+                save.reset();
+                warn("");
+                upload.reset();
+              }}
+            >
+              ＋ 添加轮播图
+            </Button>
           </div>
+          {rows.length > 0 && (
+            <div className="flex gap-2 items-center">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={index === 0}
+                onClick={() => reorder(index - 1)}
+              >
+                前移
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={index === rows.length - 1}
+                onClick={() => reorder(index + 1)}
+              >
+                后移
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  set(rows.filter((_, i) => i !== index));
+                  select(Math.max(0, index - 1));
+                  warn("");
+                  upload.reset();
+                  save.reset();
+                }}
+              >
+                移除当前图
+              </Button>
+            </div>
+          )}
           <small className="text-muted-foreground">
-            {shop?.name ?? "尚未选择商家"}
+            最多 10
+            张，每张单独设置图片和跳转商家。按顺序轮播，停用的图片自动跳过。
           </small>
+        </fieldset>
+      )}
+      {(!home || rows.length > 0 || !draft) && (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <fieldset disabled={busy} className="grid gap-4 min-w-0">
+            <label className="flex items-center justify-between gap-3">
+              <span>
+                启用{home ? "当前轮播图" : title}
+                <small className="block mt-1 text-muted-foreground">
+                  {home
+                    ? "显示在首页快捷入口下方，点击进入商家详情。"
+                    : "启用后替换「我的旅行足迹」，点击进入商家详情。关闭后恢复足迹卡片。"}
+                </small>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="size-5 accent-yellow-400"
+                checked={ad.enabled}
+                onChange={(e) => change({ enabled: e.target.checked })}
+              />
+            </label>
+            <label className="grid gap-2 text-sm">
+              {upload.isPending ? "上传中…" : "横幅图片"}
+              <input
+                type="file"
+                className="border rounded-lg p-3 w-full"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  upload.reset();
+                  warn("");
+                  if (
+                    !["image/jpeg", "image/png", "image/webp"].includes(
+                      file.type,
+                    ) ||
+                    file.size > 5 * 1024 ** 2
+                  )
+                    warn("请选择不超过 5 MB 的 JPG、PNG 或 WebP 图片");
+                  else setCrop(file);
+                }}
+              />
+              <small className="text-muted-foreground">
+                原图至少 1200 × 360 像素，上传前裁剪为 1200 × 360。支持
+                JPG、PNG、WebP，最大 5 MB。
+              </small>
+            </label>
+            {crop && (
+              <BannerCrop
+                file={crop}
+                onCancel={() => setCrop(undefined)}
+                onDone={(file) => {
+                  setCrop(undefined);
+                  upload.mutate(file);
+                }}
+              />
+            )}
+            {issue && (
+              <p role="alert" className="text-red-600">
+                {issue}
+              </p>
+            )}
+            {upload.error && (
+              <p role="alert" className="text-red-600">
+                {upload.error.message}
+              </p>
+            )}
+            {bound && <small>默认图绑定对应店铺，换图后可更改商家。</small>}
+            {presets.map(
+              (p) =>
+                shops.some((s) => s.id === p.shopId && s.active) &&
+                !rows.some((row) => row.mediaUrl === p.mediaUrl) && (
+                  <Button
+                    key={p.shopId}
+                    variant="outline"
+                    onClick={() => {
+                      warn("");
+                      upload.reset();
+                      change(p);
+                    }}
+                  >
+                    {home
+                      ? "使用默认图 · " +
+                        shops.find((s) => s.id === p.shopId)?.name
+                      : "恢复默认图和商家"}
+                  </Button>
+                ),
+            )}
+            <fieldset disabled={!!bound}>
+              <ShopSelect
+                shops={shops}
+                value={ad.shopId}
+                onChange={(shopId) => change({ shopId })}
+              />
+            </fieldset>
+          </fieldset>
+          <div className="grid content-start gap-3">
+            <h3 className="font-semibold">横幅预览</h3>
+            <div className="relative aspect-[10/3] rounded-xl overflow-hidden bg-muted grid place-items-center text-sm">
+              {ad.mediaUrl ? (
+                <>
+                  <img
+                    src={ad.mediaUrl}
+                    alt={title}
+                    className="absolute size-full object-cover"
+                  />
+                  <span className="absolute bottom-2 right-2 rounded bg-black/60 text-white px-1.5 text-xs">
+                    广告
+                  </span>
+                </>
+              ) : (
+                "上传横图后预览"
+              )}
+            </div>
+            <small className="text-muted-foreground">
+              {shop?.name ?? "尚未选择商家"}
+            </small>
+          </div>
         </div>
-      </div>
+      )}
+      {duplicate && <p role="alert">请为每一页选择不同的图片</p>}
+      {draft && !valid && !duplicate && (
+        <p role="alert">请为每张图片设置素材和有效商家</p>
+      )}
       <div className="flex items-center gap-3 border-t pt-5">
         <Button
           disabled={!draft || busy || !valid}
-          onClick={() => save.mutate(ad)}
+          onClick={() => save.mutate(rows)}
         >
           <Save size={16} />
           {save.isPending ? "保存中…" : "保存横幅"}
@@ -232,6 +352,7 @@ function BannerCard({ shops, home = false }: { shops: Shops; home?: boolean }) {
             disabled={busy}
             onClick={() => {
               set(undefined);
+              select(0);
               warn("");
               upload.reset();
               save.reset();

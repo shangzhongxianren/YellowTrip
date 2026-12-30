@@ -635,6 +635,27 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   );
   assert.deepEqual((await call(publicAd)).ad, imageAd);
   assert.deepEqual((await call("home/home-banner")).ad, banner);
+  const carousel = "admin/home-banner";
+  const saveSlides = (ads, status = 200) =>
+    call(carousel, { ads }, owner.token, status, "PUT");
+  await saveSlides([preset, banner]);
+  assert.deepEqual((await call("home/home-banner")).ads, [preset, banner]);
+  await saveSlides([banner, banner], 400);
+  await saveSlides(
+    [
+      { ...preset, enabled: false },
+      { ...banner, shopId: "missing" },
+    ],
+    400,
+  );
+  assert.deepEqual((await call("home/home-banner")).ads, [preset, banner]);
+  await saveSlides([banner, { ...preset, enabled: false }]);
+  assert.deepEqual((await call("home/home-banner")).ads, [banner]);
+  assert.equal((await call(carousel, undefined, owner.token)).ads.length, 2);
+  assert.equal((await call(minePublic)).ad, null);
+  await saveSlides([]);
+  assert.deepEqual(await call("home/home-banner"), { ad: null, ads: [] });
+  await saveSlides([banner]);
   const clipAd = {
     ...imageAd,
     kind: "video",

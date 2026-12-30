@@ -51,12 +51,15 @@ export async function bannerPlacement(
   slot: Slot,
   publicOnly: boolean,
 ) {
-  const [ad] =
-    await sql`select a.enabled,coalesce(a.media_url,${artwork(slot)}) "mediaUrl",a.shop_id "shopId",d.design->>'coverTone' "coverTone"
+  const rows =
+    await sql`select a.enabled,coalesce(a.media_url,case when a.shop_id='coffee' then ${artwork("mine")}::text else ${artwork("home")}::text end) "mediaUrl",a.shop_id "shopId",d.design->>'coverTone' "coverTone"
  from trip.banners a join trip.shops s on s.id=a.shop_id left join trip.storefronts d on d.shop_id=s.id
- where a.placement=${slot} and (not ${publicOnly} or (a.enabled and s.active))`;
-  if (ad && !ad.coverTone) delete ad.coverTone;
-  return S.MinePlacement.parse({ ad: ad ?? null });
+ where a.placement=${slot} and (not ${publicOnly} or (a.enabled and s.active)) order by a.position`;
+  for (const ad of rows) if (!ad.coverTone) delete ad.coverTone;
+  return S.MinePlacement.parse({
+    ad: rows[0] ?? null,
+    ...(slot === "home" ? { ads: rows } : {}),
+  });
 }
 for (const [slot, url] of [
   ["mine", "/api/v1/admin/mine-ad"],
@@ -69,24 +72,50 @@ for (const [slot, url] of [
     ),
   );
   navigation.put(endpoint, async (c) => {
-    const ad = await body(c, S.MineAd);
-    const media = ad.mediaUrl === artwork(slot) ? null : ad.mediaUrl;
-    if (!media && ad.shopId !== S.bannerPreset(slot).shopId)
-      throw new ApiFailure(400, "INVALID_INPUT");
-    const valid = !media || (await validBanner(c.env, media));
-    if (ad.enabled && !valid) throw new ApiFailure(400, "MEDIA");
-    await withDatabase(dbUrl(c), async (sql) => {
-      const rows =
-        await sql`insert into trip.banners(placement,enabled,media_url,shop_id)
- select ${slot},${ad.enabled},${media},s.id from trip.shops s
+    const input =
+      slot === "home"
+        ? await body(c, S.HomeBannerInput)
+        : await body(c, S.MineAd);
+    const ads = "ads" in input ? input.ads : [input];
+    const entries: {
+      ad: S.MineBanner;
+      media: string | null;
+      valid: boolean;
+    }[] = [];
+    for (const ad of ads) {
+      const preset =
+        ad.mediaUrl === artwork(slot)
+          ? slot
+          : slot === "home" && ad.mediaUrl === artwork("mine")
+            ? "mine"
+            : null;
+      if (preset && ad.shopId !== S.bannerPreset(preset).shopId)
+        throw new ApiFailure(400, "INVALID_INPUT");
+      const media = preset ? null : ad.mediaUrl;
+      const valid = !media || (await validBanner(c.env, media));
+      if (!valid && ad.enabled) throw new ApiFailure(400, "MEDIA");
+      entries.push({ ad, media, valid });
+    }
+    await withDatabase(dbUrl(c), async (sql) =>
+      sql.begin(async (tx) => {
+        // Serialize complete replacements, including a save with no slides.
+        await tx`select pg_advisory_xact_lock(792042,${slot === "home" ? 1 : 2})`;
+        for (const [position, { ad, media, valid }] of entries.entries()) {
+          const rows =
+            await tx`insert into trip.banners(placement,position,enabled,media_url,shop_id)
+ select ${slot},${position},${ad.enabled},${media},s.id from trip.shops s
  where s.id=${ad.shopId} and (s.active or not ${ad.enabled})
  and (${valid} or exists(select 1 from trip.banners b where b.placement=${slot} and b.media_url=${media}))
  and (${media}::text is null or exists(select 1 from trip.media m where m.url=${media} and m.shop_id is null and m.duration_ms is null))
- on conflict(placement) do update set enabled=excluded.enabled,media_url=excluded.media_url,shop_id=excluded.shop_id
+ on conflict(placement,position) do update set enabled=excluded.enabled,media_url=excluded.media_url,shop_id=excluded.shop_id
  returning placement`;
-      if (!rows.length) throw new ApiFailure(400, "INVALID_INPUT");
-    });
-    return c.json({ ad });
+          if (!rows.length) throw new ApiFailure(400, "INVALID_INPUT");
+        }
+        if ("ads" in input)
+          await tx`delete from trip.banners where placement=${slot} and position>=${entries.length}`;
+      }),
+    );
+    return c.json({ ad: ads[0] ?? null, ...("ads" in input ? { ads } : {}) });
   });
 }
 export async function readNavigation(sql: postgres.Sql) {

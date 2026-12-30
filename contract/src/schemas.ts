@@ -172,8 +172,16 @@ const coverTone = z
     [1, 3, 5].every((n) => parseInt(color.slice(n, n + 2), 16) <= 91),
   )
   .nullish();
+export const HomeSlides = z
+  .array(MineAd)
+  .max(10)
+  .refine((ads) => new Set(ads.map((x) => x.mediaUrl)).size === ads.length);
+export const HomeBannerInput = z.union([z.object({ ads: HomeSlides }), MineAd]);
+const BannerSlide = MineAd.extend({ coverTone });
+export type Slide = z.infer<typeof BannerSlide>;
 export const MinePlacement = z.object({
-  ad: MineAd.extend({ coverTone }).nullable(),
+  ad: BannerSlide.nullable(),
+  ads: z.array(BannerSlide).max(10).optional(),
 });
 export const Navigation = z.object({
   channels: z.array(Section),

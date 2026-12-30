@@ -4786,6 +4786,38 @@
                         "mediaUrl",
                         "shopId"
                       ]
+                    },
+                    "ads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "mediaUrl": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "shopId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "coverTone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^#[0-9a-f]{6}$/i"
+                          }
+                        },
+                        "required": [
+                          "enabled",
+                          "mediaUrl",
+                          "shopId"
+                        ]
+                      },
+                      "maxItems": 10
                     }
                   },
                   "required": [
@@ -4868,6 +4900,38 @@
                         "mediaUrl",
                         "shopId"
                       ]
+                    },
+                    "ads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "mediaUrl": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "shopId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "coverTone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^#[0-9a-f]{6}$/i"
+                          }
+                        },
+                        "required": [
+                          "enabled",
+                          "mediaUrl",
+                          "shopId"
+                        ]
+                      },
+                      "maxItems": 10
                     }
                   },
                   "required": [
@@ -4977,6 +5041,38 @@
                         "mediaUrl",
                         "shopId"
                       ]
+                    },
+                    "ads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "mediaUrl": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "shopId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "coverTone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^#[0-9a-f]{6}$/i"
+                          }
+                        },
+                        "required": [
+                          "enabled",
+                          "mediaUrl",
+                          "shopId"
+                        ]
+                      },
+                      "maxItems": 10
                     }
                   },
                   "required": [
@@ -5059,6 +5155,38 @@
                         "mediaUrl",
                         "shopId"
                       ]
+                    },
+                    "ads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "mediaUrl": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "shopId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "coverTone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^#[0-9a-f]{6}$/i"
+                          }
+                        },
+                        "required": [
+                          "enabled",
+                          "mediaUrl",
+                          "shopId"
+                        ]
+                      },
+                      "maxItems": 10
                     }
                   },
                   "required": [
@@ -5141,6 +5269,38 @@
                         "mediaUrl",
                         "shopId"
                       ]
+                    },
+                    "ads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "mediaUrl": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "shopId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "coverTone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^#[0-9a-f]{6}$/i"
+                          }
+                        },
+                        "required": [
+                          "enabled",
+                          "mediaUrl",
+                          "shopId"
+                        ]
+                      },
+                      "maxItems": 10
                     }
                   },
                   "required": [
@@ -5189,24 +5349,61 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "enabled": {
-                    "type": "boolean"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "ads": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "mediaUrl": {
+                              "type": "string",
+                              "format": "uri"
+                            },
+                            "shopId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "mediaUrl",
+                            "shopId"
+                          ]
+                        },
+                        "maxItems": 10
+                      }
+                    },
+                    "required": [
+                      "ads"
+                    ]
                   },
-                  "mediaUrl": {
-                    "type": "string",
-                    "format": "uri"
-                  },
-                  "shopId": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "mediaUrl": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "shopId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "mediaUrl",
+                      "shopId"
+                    ]
                   }
-                },
-                "required": [
-                  "enabled",
-                  "mediaUrl",
-                  "shopId"
                 ]
               }
             }
@@ -5250,6 +5447,38 @@
                         "mediaUrl",
                         "shopId"
                       ]
+                    },
+                    "ads": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "mediaUrl": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "shopId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "coverTone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^#[0-9a-f]{6}$/i"
+                          }
+                        },
+                        "required": [
+                          "enabled",
+                          "mediaUrl",
+                          "shopId"
+                        ]
+                      },
+                      "maxItems": 10
                     }
                   },
                   "required": [

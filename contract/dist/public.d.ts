@@ -2668,6 +2668,13 @@ export interface operations {
                             shopId: string;
                             coverTone?: string | null;
                         } | null;
+                        ads?: {
+                            enabled: boolean;
+                            /** Format: uri */
+                            mediaUrl: string;
+                            shopId: string;
+                            coverTone?: string | null;
+                        }[];
                     };
                 };
             };
@@ -2709,6 +2716,13 @@ export interface operations {
                             shopId: string;
                             coverTone?: string | null;
                         } | null;
+                        ads?: {
+                            enabled: boolean;
+                            /** Format: uri */
+                            mediaUrl: string;
+                            shopId: string;
+                            coverTone?: string | null;
+                        }[];
                     };
                 };
             };
@@ -2760,6 +2774,13 @@ export interface operations {
                             shopId: string;
                             coverTone?: string | null;
                         } | null;
+                        ads?: {
+                            enabled: boolean;
+                            /** Format: uri */
+                            mediaUrl: string;
+                            shopId: string;
+                            coverTone?: string | null;
+                        }[];
                     };
                 };
             };
@@ -2801,6 +2822,13 @@ export interface operations {
                             shopId: string;
                             coverTone?: string | null;
                         } | null;
+                        ads?: {
+                            enabled: boolean;
+                            /** Format: uri */
+                            mediaUrl: string;
+                            shopId: string;
+                            coverTone?: string | null;
+                        }[];
                     };
                 };
             };
@@ -2842,6 +2870,13 @@ export interface operations {
                             shopId: string;
                             coverTone?: string | null;
                         } | null;
+                        ads?: {
+                            enabled: boolean;
+                            /** Format: uri */
+                            mediaUrl: string;
+                            shopId: string;
+                            coverTone?: string | null;
+                        }[];
                     };
                 };
             };
@@ -2871,6 +2906,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    ads: {
+                        enabled: boolean;
+                        /** Format: uri */
+                        mediaUrl: string;
+                        shopId: string;
+                    }[];
+                } | {
                     enabled: boolean;
                     /** Format: uri */
                     mediaUrl: string;
@@ -2893,6 +2935,13 @@ export interface operations {
                             shopId: string;
                             coverTone?: string | null;
                         } | null;
+                        ads?: {
+                            enabled: boolean;
+                            /** Format: uri */
+                            mediaUrl: string;
+                            shopId: string;
+                            coverTone?: string | null;
+                        }[];
                     };
                 };
             };

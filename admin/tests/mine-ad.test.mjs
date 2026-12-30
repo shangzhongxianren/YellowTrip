@@ -46,6 +46,8 @@ test("Mine banner previews independently of the splash ad", async (t) => {
   });
   const html = render();
   assert.match(html, /首页横幅/);
+  assert.match(html, /添加轮播图/);
+  assert.match(html, /移除当前图/);
   assert.match(html, /home\.jpg/);
   assert.match(html, /裁剪为 1200 × 360/);
   assert.match(html, /已启用/);
