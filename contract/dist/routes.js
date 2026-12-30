@@ -526,6 +526,12 @@ exports.routes = [
     }),
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/home/services",
+        request: { query: s.ServicesQuery },
+        responses: ok(s.ServicesPage),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/home/config",
         request: { query: s.HomeQuery },
         responses: ok(s.HomeConfig),

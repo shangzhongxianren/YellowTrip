@@ -491,6 +491,12 @@ export const routes = [
   }),
   createRoute({
     method: "get",
+    path: "/api/v1/home/services",
+    request: { query: s.ServicesQuery },
+    responses: ok(s.ServicesPage),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/home/config",
     request: { query: s.HomeQuery },
     responses: ok(s.HomeConfig),

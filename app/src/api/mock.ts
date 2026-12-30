@@ -569,6 +569,13 @@ export async function mockRequest(request: Request): Promise<Response> {
       return response({
         items: cities.map((name, i) => ({ id: String(i), name })),
       });
+    if (path === "home/services")
+      return response({
+        items: [],
+        nextCursor: null,
+        categories: [],
+        areas: [],
+      });
     if (path === "home/home-banner" || path === "home/mine-ad")
       return response({ ad: null });
     if (path === "home/launch-ad") return response({ ad: null });

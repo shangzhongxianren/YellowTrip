@@ -76,6 +76,48 @@ function page<T>(items: T[], offset: number, limit: number) {
     nextCursor: items.length > limit ? String(offset + limit) : null,
   };
 }
+showcase.get(route("/api/v1/home/services"), async (c) => {
+  const { q, offset, limit } = read(c, S.ServicesQuery);
+  return c.json(
+    await withDatabase(dbUrl(c), async (sql) => {
+      const term = q.q?.toLowerCase() ?? "";
+      const [result] = await sql`
+ with shops as (
+ select s.id,s.name,s.address,s.region,s.created_at,r.name area,d.design->>'cover' cover,coalesce(d.design->>'intro','') intro,coalesce(d.design->>'hours','') hours
+ from trip.shops s join trip.regions r on s.region=r.id left join trip.storefronts d on d.shop_id=s.id
+ where s.active and s.category=${q.category}
+ ${q.regionId ? sql`and r.city_id=(select city_id from trip.regions where id=${q.regionId})` : sql``}
+ ), services as (
+ select s.id, p->>'id' pid,p->>'cover' cover,p->>'currency' currency,(p->>'priceMinor')::int price,
+ p->'source'->>'name' name,p->'source'->>'category' category,p->'source'->>'summary' summary,seq
+ from shops s join trip.storefronts d on d.shop_id=s.id
+ cross join lateral jsonb_array_elements(d.design->'products') with ordinality a(p,seq)
+ where p->'active'='true'::jsonb
+ ), matches as (
+ select s.*,stats.rating,stats.reviews,items.products,items.cheapest
+ from shops s
+ cross join lateral (select round(avg(m.score),1)::float8 rating,count(*)::int reviews from trip.item_comments m join trip.profiles u on u.id=m.user_id and u.enabled where m.shop_id=s.id and m.section_id='') stats
+ cross join lateral (select min(price) filter(where currency='CNY') cheapest,
+ jsonb_agg(jsonb_build_object('id',pid,'name',name,'category',category,'cover',cover,'priceMinor',price,'currency',currency,'summary',summary) order by seq) products
+ from services p where p.id=s.id
+ ${q.service ? sql`and p.category=${q.service}` : sql``}
+ ${q.budget ? sql`and currency='CNY' and price<=${Number(q.budget) * 100}` : sql``}
+ ${term ? sql`and strpos(lower(concat_ws(' ',s.name,s.address,p.name,p.category)),${term})>0` : sql``}) items
+ where true ${q.area ? sql`and s.region=${q.area}` : sql``}
+ ${q.service || q.budget ? sql`and items.products is not null` : term ? sql`and (items.products is not null or strpos(lower(concat_ws(' ',s.name,s.address)),${term})>0)` : sql``}
+ )
+ select (select jsonb_agg(distinct category order by category) from services) categories,
+ (select jsonb_agg(distinct jsonb_build_object('id',region,'name',area)) from shops) areas,
+ (select jsonb_agg(t) from (select id,name,address,area,cover,intro,hours,rating,reviews,coalesce(products,'[]'::jsonb) products from matches order by
+ ${q.sort === "price" ? sql`cheapest asc nulls last,` : q.sort === "new" ? sql`created_at desc,` : sql``} rating desc nulls last,reviews desc,id limit ${limit + 1} offset ${offset}) t) items`;
+      return S.ServicesPage.parse({
+        ...page(result.items ?? [], offset, limit),
+        areas: result.areas ?? [],
+        categories: result.categories ?? [],
+      });
+    }),
+  );
+});
 async function reviews(
   sql: postgres.Sql,
   user: string | undefined,

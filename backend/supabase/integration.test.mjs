@@ -676,7 +676,8 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     );
   await putNav(section);
   await putNav({ ...shortcut, iconUrl: video.url }, 409);
-  await putNav(shortcut);
+  await putNav({ ...shortcut, layout: "services" }, 400);
+  await putNav({ ...shortcut, layout: "card", iconStyle: "round" });
   await putNav({ ...shortcut, id: "conflict", title: "Other" }, 409);
   await putNav({
     ...shortcut,
@@ -689,6 +690,13 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     await call("home/config?regionId=sz&locale=en"),
   );
   assert.equal(home.channels[0].title, section.title);
+  assert.equal(home.shortcuts.find((x) => x.id === "parks").layout, "card");
+  assert.equal(home.shortcuts.find((x) => x.id === "parks").iconStyle, "round");
+  assert.ok(
+    home.shortcuts.some(
+      (x) => x.iconKey === "massage" && x.layout === "services",
+    ),
+  );
   assert.equal(home.shortcuts.find((x) => x.id === "parks").iconUrl, photo.url);
   assert.equal(home.shortcuts.find((x) => x.id === "parks").page, 2);
   assert.deepEqual(home.shortcuts.find((x) => x.id === "to-walk").target, {
@@ -988,6 +996,22 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     "PUT",
   );
   await call("admin/store", design, owner.token, 409, "PUT");
+  const servicePath =
+    "home/services?" +
+    new URLSearchParams({
+      category: design.category,
+      service: source.category,
+      q: source.name,
+      budget: "100",
+      sort: "price",
+    });
+  const listed = await call(servicePath);
+  assert.deepEqual(
+    listed.items.find((x) => x.id === design.shopId).products.map((p) => p.id),
+    ["brew"],
+  );
+  assert.ok(listed.categories.includes(source.category));
+  assert.deepEqual((await call(servicePath + "&area=missing")).items, []);
   const consult = "me/chats",
     desk = "admin/chats";
   const notices = [];

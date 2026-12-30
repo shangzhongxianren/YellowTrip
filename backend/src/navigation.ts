@@ -90,8 +90,8 @@ for (const [slot, url] of [
 }
 export async function readNavigation(sql: postgres.Sql) {
   const [{ channels, shortcuts }] = await sql`select
- coalesce((select jsonb_agg(c order by position,title,id) from (select id,title,position from trip.channels) c),'[]') channels,
- coalesce((select jsonb_agg(s order by page,position) from (select id,title,page,position,icon_key "iconKey",icon_url "iconUrl",category,channel_id "channelId" from trip.shortcuts) s),'[]') shortcuts`;
+ coalesce((select jsonb_agg(c order by position,title,id) from (select id,title,position,layout,service_category "serviceCategory" from trip.channels) c),'[]') channels,
+ coalesce((select jsonb_agg(s order by page,position) from (select id,title,page,position,layout,icon_style "iconStyle",icon_key "iconKey",icon_url "iconUrl",category,channel_id "channelId" from trip.shortcuts) s),'[]') shortcuts`;
   return S.Navigation.parse({ channels, shortcuts });
 }
 navigation.get(path, async (c) =>
@@ -99,11 +99,18 @@ navigation.get(path, async (c) =>
 );
 navigation.put(path, async (c) => {
   const item = await body(c, S.NavigationItem);
-  const { id, title, position } = item;
+  const { id, title, position, layout = "waterfall" } = item;
+  if (
+    layout === "services" &&
+    (item.kind === "shortcut"
+      ? !item.category || item.channelId
+      : !item.serviceCategory)
+  )
+    throw new ApiFailure(400, "INVALID_INPUT");
   await withDatabase(dbUrl(c), (sql) =>
     sql.begin(async (tx) => {
       if (item.kind === "channel") {
-        await tx`insert into trip.channels(id,title,position) values(${id},${title},${position}) on conflict(id) do update set title=excluded.title,position=excluded.position`;
+        await tx`insert into trip.channels(id,title,position,layout,service_category) values(${id},${title},${position},${layout},${item.serviceCategory ?? null}) on conflict(id) do update set title=excluded.title,position=excluded.position,layout=excluded.layout,service_category=excluded.service_category`;
         return;
       }
       if (
@@ -113,9 +120,9 @@ navigation.put(path, async (c) => {
         ).length
       )
         throw conflict();
-      await tx`insert into trip.shortcuts(id,title,page,position,icon_key,icon_url,category,channel_id)
- values(${id},${title},${item.page},${position},${item.iconKey},${item.iconUrl},${item.category},${item.channelId})
- on conflict(id) do update set title=excluded.title,page=excluded.page,position=excluded.position,icon_key=excluded.icon_key,icon_url=excluded.icon_url,category=excluded.category,channel_id=excluded.channel_id`;
+      await tx`insert into trip.shortcuts(id,title,page,position,icon_key,icon_url,category,channel_id,layout,icon_style)
+ values(${id},${title},${item.page},${position},${item.iconKey},${item.iconUrl},${item.category},${item.channelId},${layout},${item.iconStyle ?? "plain"})
+ on conflict(id) do update set title=excluded.title,page=excluded.page,position=excluded.position,icon_key=excluded.icon_key,icon_url=excluded.icon_url,category=excluded.category,channel_id=excluded.channel_id,layout=excluded.layout,icon_style=excluded.icon_style`;
       if (
         item.channelId &&
         (

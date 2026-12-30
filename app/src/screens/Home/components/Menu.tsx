@@ -153,11 +153,29 @@ export function Menu({
                       <View
                         className="rounded-xl"
                         style={{
-                          backgroundColor: selected ? yellow : "transparent",
-                          padding: 2,
+                          backgroundColor: selected
+                            ? yellow
+                            : item.iconStyle === "round"
+                              ? "#FFEAE0"
+                              : item.iconStyle === "tile"
+                                ? "#FFF2CF"
+                                : "transparent",
+                          borderRadius: item.iconStyle === "round" ? 99 : 12,
+                          overflow: "hidden",
+                          padding:
+                            item.iconStyle && item.iconStyle !== "plain"
+                              ? 5
+                              : 2,
                         }}
                       >
-                        <TileIcon item={item} size={size(36)} />
+                        <TileIcon
+                          item={item}
+                          size={size(
+                            item.iconStyle && item.iconStyle !== "plain"
+                              ? 29
+                              : 36,
+                          )}
+                        />
                       </View>
                       <Label lines={1} size={12} bold={selected}>
                         {item.label}

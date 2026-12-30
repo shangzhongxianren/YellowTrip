@@ -49,8 +49,7 @@ export function ShopBanner({
       disabled={!ready}
       onPress={() => nav.push("Shop", { shopId: ad.shopId })}
       style={{
-        marginHorizontal: home ? 8 : 10,
-        marginTop: home ? 8 : 0,
+        marginHorizontal: home ? 0 : 10,
         aspectRatio: 10 / 3,
         borderRadius: 13,
         overflow: "hidden",

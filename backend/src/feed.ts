@@ -139,6 +139,9 @@ feed.get(route("/api/v1/home/config"), async (c) => {
       shortcuts: shortcuts.map((x) => ({
         id: x.id,
         label: x.title,
+        layout: x.layout,
+        iconStyle: x.iconStyle,
+        serviceCategory: x.category,
         page: x.page,
         iconKey: x.iconKey,
         iconUrl: x.iconUrl,

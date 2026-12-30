@@ -16,12 +16,18 @@ export const Regions = z.object({
   items: z.array(Region),
   locatedId: Id.nullable().optional(),
 });
+const layout = z.enum(["waterfall", "card", "services"]).optional();
+const iconStyle = z.enum(["plain", "round", "tile"]).optional();
+const serviceCategory = z.string().trim().min(1).max(80).nullish();
 export const Section = z.object({
+  layout,
+  serviceCategory,
   id: Id,
   title: z.string().trim().min(1).max(16),
   position: Count.max(999),
 });
 export const Shortcut = Section.extend({
+  iconStyle,
   page: Count.min(1).max(20),
   position: Count.min(1).max(15),
   iconKey: z.enum([
@@ -33,6 +39,7 @@ export const Shortcut = Section.extend({
     "trips",
     "night",
     "gallery",
+    "massage",
     "ride",
     "mountain",
     "plane",
@@ -107,11 +114,14 @@ export const HomeConfig = z.object({
   regionId: Id,
   searchHint: z.string(),
   version: Count,
-  channels: z.array(z.object({ id: Id, title: Name })),
+  channels: z.array(z.object({ id: Id, title: Name, layout, serviceCategory })),
   shortcuts: z.array(
     z.object({
       id: Id,
       label: Name,
+      layout,
+      iconStyle,
+      serviceCategory,
       iconKey: Name,
       iconUrl: url.nullable().optional(),
       page: Count.optional(),
@@ -523,6 +533,33 @@ export const ProductSummary = z.object({
   priceMinor: Count.max(999999999),
   currency: z.enum(["CNY", "USD", "THB", "HKD", "EUR", "SGD", "MYR"]),
   ...ProductCopy.omit({ blocks: true }).shape,
+});
+export const ServicesQuery = Paging.extend({
+  category: Name.max(80),
+  regionId: Id.optional(),
+  area: Id.optional(),
+  service: Name.max(40).optional(),
+  q: Name.max(80).optional(),
+  sort: z.enum(["rating", "price", "new"]).optional(),
+  budget: z.enum(["100", "200"]).optional(),
+});
+export type ServiceFilter = z.infer<typeof ServicesQuery>;
+export const ServiceShop = z.object({
+  id: Id,
+  name: Name,
+  area: Name,
+  address: z.string(),
+  cover: url.nullable(),
+  intro: z.string(),
+  hours: z.string(),
+  rating: z.number().nullable(),
+  reviews: Count,
+  products: z.array(ProductSummary),
+});
+export type Venue = z.infer<typeof ServiceShop>;
+export const ServicesPage = Page(ServiceShop).extend({
+  categories: z.array(Name),
+  areas: z.array(z.object({ id: Id, name: Name })),
 });
 export const ProductDetail = ProductSummary.extend({
   blocks: ProductCopy.shape.blocks,

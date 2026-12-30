@@ -32,6 +32,7 @@ const icons = {
   trips: "旅行",
   night: "夜游",
   gallery: "展览",
+  massage: "按摩足疗",
   ride: "出行",
   mountain: "户外",
   plane: "机票",
@@ -201,7 +202,14 @@ export function NavigationPage({
                 className="flex min-w-0 flex-col items-center gap-1 text-xs"
               >
                 <img
-                  className="size-10 rounded-xl object-contain"
+                  className={
+                    "size-10 object-contain " +
+                    (x.iconStyle === "round"
+                      ? "bg-orange-50 rounded-full p-1"
+                      : x.iconStyle === "tile"
+                        ? "bg-amber-50 rounded-xl p-1"
+                        : "rounded-xl")
+                  }
                   src={x.iconUrl ?? icon(x.iconKey)}
                   alt=""
                 />
@@ -245,12 +253,23 @@ export function NavigationPage({
                   <td>{x.position}</td>
                   <td>
                     <b>{x.title}</b>
+                    <small className="block text-slate-500">
+                      {x.kind === "shortcut" && x.channelId
+                        ? "跟随专栏"
+                        : x.layout === "services"
+                          ? "商家服务列表"
+                          : x.layout === "card"
+                            ? "单列卡片"
+                            : "双列瀑布流"}
+                    </small>
                   </td>
                   <td>
                     {x.kind === "shortcut"
                       ? target(x)
-                      : articles.filter((p) => p.channelId === x.id).length +
-                        " 篇"}
+                      : x.layout === "services"
+                        ? x.serviceCategory
+                        : articles.filter((p) => p.channelId === x.id).length +
+                          " 篇"}
                   </td>
                   <td>
                     <div className="flex gap-2">
@@ -309,7 +328,7 @@ export function NavigationPage({
             </DialogTitle>
             <DialogDescription>
               {shortcut
-                ? "入口可以打开文章分类或跳转到指定专栏。"
+                ? "可展示文章、商家服务列表，或跳转到专栏。"
                 : "数字越小，专栏在首页的位置越靠前。"}
             </DialogDescription>
             <form
@@ -356,42 +375,120 @@ export function NavigationPage({
                   />
                 </label>
               </div>
-              {draft.kind === "shortcut" && (
-                <>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="grid gap-1">
+                  展示样式
+                  <select
+                    value={
+                      draft.kind === "shortcut" && draft.channelId
+                        ? "channel"
+                        : (draft.layout ?? "waterfall")
+                    }
+                    disabled={draft.kind === "shortcut" && !!draft.channelId}
+                    onChange={(e) => {
+                      const layout = e.target.value as NavItem["layout"];
+                      set({ ...draft, layout });
+                    }}
+                  >
+                    <option value="waterfall">双列瀑布流</option>
+                    <option value="card">单列卡片</option>
+                    <option value="services">商家服务列表</option>
+                    {draft.kind === "shortcut" && draft.channelId && (
+                      <option value="channel">跟随专栏</option>
+                    )}
+                  </select>
+                </label>
+                {draft.kind === "shortcut" && (
                   <label className="grid gap-1">
-                    打开内容
+                    图标样式
                     <select
-                      value={
-                        draft.channelId
-                          ? "c:" + draft.channelId
-                          : draft.category
-                            ? "s:" + draft.category
-                            : ""
-                      }
-                      onChange={(e) => {
-                        const v = e.target.value;
+                      value={draft.iconStyle ?? "plain"}
+                      onChange={(e) =>
                         set({
                           ...draft,
-                          channelId: v.startsWith("c:") ? v.slice(2) : null,
-                          category: v.startsWith("s:") ? v.slice(2) : null,
-                        });
-                      }}
+                          iconStyle: e.target.value as typeof draft.iconStyle,
+                        })
+                      }
                     >
-                      <option value="">手动关联文章</option>
-                      {channels.map((x) => (
-                        <option key={x.id} value={"c:" + x.id}>
-                          专栏 · {x.title}
-                        </option>
-                      ))}
-                      {Array.from(new Set(shops.map((x) => x.category))).map(
-                        (x) => (
-                          <option key={x} value={"s:" + x}>
-                            商户分类 · {x}
-                          </option>
-                        ),
-                      )}
+                      <option value="plain">原图</option>
+                      <option value="round">圆形底</option>
+                      <option value="tile">圆角方底</option>
                     </select>
                   </label>
+                )}
+              </div>
+              {draft.layout === "services" && (
+                <label className="grid gap-1">
+                  商户分类
+                  <select
+                    required
+                    value={
+                      (draft.kind === "channel"
+                        ? draft.serviceCategory
+                        : draft.category) ?? ""
+                    }
+                    onChange={(e) =>
+                      set(
+                        draft.kind === "channel"
+                          ? { ...draft, serviceCategory: e.target.value }
+                          : {
+                              ...draft,
+                              category: e.target.value,
+                              channelId: null,
+                            },
+                      )
+                    }
+                  >
+                    <option value="">请选择要展示的商户分类</option>
+                    {Array.from(new Set(shops.map((s) => s.category))).map(
+                      (x) => (
+                        <option key={x}>{x}</option>
+                      ),
+                    )}
+                  </select>
+                  <small className="text-muted-foreground">
+                    按商户分类展示店铺，服务分类与价格取自已上架的商品。
+                  </small>
+                </label>
+              )}
+              {draft.kind === "shortcut" && (
+                <>
+                  {draft.layout !== "services" && (
+                    <label className="grid gap-1">
+                      打开内容
+                      <select
+                        value={
+                          draft.channelId
+                            ? "c:" + draft.channelId
+                            : draft.category
+                              ? "s:" + draft.category
+                              : ""
+                        }
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          set({
+                            ...draft,
+                            channelId: v.startsWith("c:") ? v.slice(2) : null,
+                            category: v.startsWith("s:") ? v.slice(2) : null,
+                          });
+                        }}
+                      >
+                        <option value="">手动关联文章</option>
+                        {channels.map((x) => (
+                          <option key={x.id} value={"c:" + x.id}>
+                            专栏 · {x.title}
+                          </option>
+                        ))}
+                        {Array.from(new Set(shops.map((x) => x.category))).map(
+                          (x) => (
+                            <option key={x} value={"s:" + x}>
+                              商户分类 · {x}
+                            </option>
+                          ),
+                        )}
+                      </select>
+                    </label>
+                  )}
                   <b>入口图标</b>
                   <div className="grid grid-cols-6 gap-2">
                     {(Object.keys(icons) as (keyof typeof icons)[]).map((k) => (

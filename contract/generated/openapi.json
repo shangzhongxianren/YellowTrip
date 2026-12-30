@@ -5899,6 +5899,22 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "layout": {
+                            "type": "string",
+                            "enum": [
+                              "waterfall",
+                              "card",
+                              "services"
+                            ]
+                          },
+                          "serviceCategory": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -5926,6 +5942,22 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "layout": {
+                            "type": "string",
+                            "enum": [
+                              "waterfall",
+                              "card",
+                              "services"
+                            ]
+                          },
+                          "serviceCategory": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -5939,6 +5971,14 @@
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 15
+                          },
+                          "iconStyle": {
+                            "type": "string",
+                            "enum": [
+                              "plain",
+                              "round",
+                              "tile"
+                            ]
                           },
                           "page": {
                             "type": "integer",
@@ -5956,6 +5996,7 @@
                               "trips",
                               "night",
                               "gallery",
+                              "massage",
                               "ride",
                               "mountain",
                               "plane",
@@ -6049,6 +6090,22 @@
                   {
                     "type": "object",
                     "properties": {
+                      "layout": {
+                        "type": "string",
+                        "enum": [
+                          "waterfall",
+                          "card",
+                          "services"
+                        ]
+                      },
+                      "serviceCategory": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
                       "id": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -6080,6 +6137,22 @@
                   {
                     "type": "object",
                     "properties": {
+                      "layout": {
+                        "type": "string",
+                        "enum": [
+                          "waterfall",
+                          "card",
+                          "services"
+                        ]
+                      },
+                      "serviceCategory": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
                       "id": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,64}$"
@@ -6093,6 +6166,14 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 15
+                      },
+                      "iconStyle": {
+                        "type": "string",
+                        "enum": [
+                          "plain",
+                          "round",
+                          "tile"
+                        ]
                       },
                       "page": {
                         "type": "integer",
@@ -6110,6 +6191,7 @@
                           "trips",
                           "night",
                           "gallery",
+                          "massage",
                           "ride",
                           "mountain",
                           "plane",
@@ -11265,6 +11347,304 @@
         }
       }
     },
+    "/api/v1/home/services": {
+      "get": {
+        "operationId": "get_home_services",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]|[1-4][0-9]|50)$"
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": true,
+            "name": "category",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "required": false,
+            "name": "regionId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "required": false,
+            "name": "area",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "service",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "required": false,
+            "name": "q",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "rating",
+                "price",
+                "new"
+              ]
+            },
+            "required": false,
+            "name": "sort",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "100",
+                "200"
+              ]
+            },
+            "required": false,
+            "name": "budget",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "area": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "address": {
+                            "type": "string"
+                          },
+                          "cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "uri"
+                          },
+                          "intro": {
+                            "type": "string"
+                          },
+                          "hours": {
+                            "type": "string"
+                          },
+                          "rating": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "reviews": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "products": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                },
+                                "cover": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "uri"
+                                },
+                                "priceMinor": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 999999999
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "enum": [
+                                    "CNY",
+                                    "USD",
+                                    "THB",
+                                    "HKD",
+                                    "EUR",
+                                    "SGD",
+                                    "MYR"
+                                  ]
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 100
+                                },
+                                "category": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 40
+                                },
+                                "summary": {
+                                  "type": "string",
+                                  "maxLength": 240
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "cover",
+                                "priceMinor",
+                                "currency",
+                                "name",
+                                "category",
+                                "summary"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "area",
+                          "address",
+                          "cover",
+                          "intro",
+                          "hours",
+                          "rating",
+                          "reviews",
+                          "products"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "minLength": 1
+                    },
+                    "categories": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "areas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor",
+                    "categories",
+                    "areas"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/home/config": {
       "get": {
         "operationId": "get_home_config",
@@ -11319,6 +11699,22 @@
                           "title": {
                             "type": "string",
                             "minLength": 1
+                          },
+                          "layout": {
+                            "type": "string",
+                            "enum": [
+                              "waterfall",
+                              "card",
+                              "services"
+                            ]
+                          },
+                          "serviceCategory": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 80
                           }
                         },
                         "required": [
@@ -11339,6 +11735,30 @@
                           "label": {
                             "type": "string",
                             "minLength": 1
+                          },
+                          "layout": {
+                            "type": "string",
+                            "enum": [
+                              "waterfall",
+                              "card",
+                              "services"
+                            ]
+                          },
+                          "iconStyle": {
+                            "type": "string",
+                            "enum": [
+                              "plain",
+                              "round",
+                              "tile"
+                            ]
+                          },
+                          "serviceCategory": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "minLength": 1,
+                            "maxLength": 80
                           },
                           "iconKey": {
                             "type": "string",

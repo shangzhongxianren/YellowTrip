@@ -868,6 +868,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/home/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_home_services"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/home/config": {
         parameters: {
             query?: never;
@@ -3220,17 +3236,25 @@ export interface operations {
                 content: {
                     "application/json": {
                         channels: {
+                            /** @enum {string} */
+                            layout?: "waterfall" | "card" | "services";
+                            serviceCategory?: string | null;
                             id: string;
                             title: string;
                             position: number;
                         }[];
                         shortcuts: {
+                            /** @enum {string} */
+                            layout?: "waterfall" | "card" | "services";
+                            serviceCategory?: string | null;
                             id: string;
                             title: string;
                             position: number;
+                            /** @enum {string} */
+                            iconStyle?: "plain" | "round" | "tile";
                             page: number;
                             /** @enum {string} */
-                            iconKey: "food" | "fun" | "hotel" | "coast" | "cafe" | "trips" | "night" | "gallery" | "ride" | "mountain" | "plane" | "pin";
+                            iconKey: "food" | "fun" | "hotel" | "coast" | "cafe" | "trips" | "night" | "gallery" | "massage" | "ride" | "mountain" | "plane" | "pin";
                             /** Format: uri */
                             iconUrl: string | null;
                             channelId: string | null;
@@ -3265,18 +3289,26 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @enum {string} */
+                    layout?: "waterfall" | "card" | "services";
+                    serviceCategory?: string | null;
                     id: string;
                     title: string;
                     position: number;
                     /** @enum {string} */
                     kind: "channel";
                 } | {
+                    /** @enum {string} */
+                    layout?: "waterfall" | "card" | "services";
+                    serviceCategory?: string | null;
                     id: string;
                     title: string;
                     position: number;
+                    /** @enum {string} */
+                    iconStyle?: "plain" | "round" | "tile";
                     page: number;
                     /** @enum {string} */
-                    iconKey: "food" | "fun" | "hotel" | "coast" | "cafe" | "trips" | "night" | "gallery" | "ride" | "mountain" | "plane" | "pin";
+                    iconKey: "food" | "fun" | "hotel" | "coast" | "cafe" | "trips" | "night" | "gallery" | "massage" | "ride" | "mountain" | "plane" | "pin";
                     /** Format: uri */
                     iconUrl: string | null;
                     channelId: string | null;
@@ -5353,6 +5385,79 @@ export interface operations {
             };
         };
     };
+    get_home_services: {
+        parameters: {
+            query: {
+                cursor?: string;
+                limit?: string;
+                category: string;
+                regionId?: string;
+                area?: string;
+                service?: string;
+                q?: string;
+                sort?: "rating" | "price" | "new";
+                budget?: "100" | "200";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            id: string;
+                            name: string;
+                            area: string;
+                            address: string;
+                            /** Format: uri */
+                            cover: string | null;
+                            intro: string;
+                            hours: string;
+                            rating: number | null;
+                            reviews: number;
+                            products: {
+                                id: string;
+                                /** Format: uri */
+                                cover: string | null;
+                                priceMinor: number;
+                                /** @enum {string} */
+                                currency: "CNY" | "USD" | "THB" | "HKD" | "EUR" | "SGD" | "MYR";
+                                name: string;
+                                category: string;
+                                summary: string;
+                            }[];
+                        }[];
+                        nextCursor: string | null;
+                        categories: string[];
+                        areas: {
+                            id: string;
+                            name: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
     get_home_config: {
         parameters: {
             query: {
@@ -5378,10 +5483,18 @@ export interface operations {
                         channels: {
                             id: string;
                             title: string;
+                            /** @enum {string} */
+                            layout?: "waterfall" | "card" | "services";
+                            serviceCategory?: string | null;
                         }[];
                         shortcuts: {
                             id: string;
                             label: string;
+                            /** @enum {string} */
+                            layout?: "waterfall" | "card" | "services";
+                            /** @enum {string} */
+                            iconStyle?: "plain" | "round" | "tile";
+                            serviceCategory?: string | null;
                             iconKey: string;
                             /** Format: uri */
                             iconUrl?: string | null;

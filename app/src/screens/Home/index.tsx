@@ -2,7 +2,7 @@ import { useBodyPaint, Page, Active } from "../../monitoring/Page";
 import { NearbyLocation } from "./components/NearbyLocation";
 import { FeedSkeleton } from "../../components/Skeleton";
 import { usePush } from "../../usePush";
-import { homeRoot } from "../../navigation";
+import { homeRoot, useTripNav } from "../../navigation";
 import React, { useState, useRef } from "react";
 import { locate, usePosition, useForegroundLocation } from "../../location";
 import { View, TextInput, Keyboard, ScrollView, Platform } from "react-native";
@@ -53,6 +53,7 @@ function useRegions() {
   });
 }
 export default function Home() {
+  const nav = useTripNav();
   useForegroundLocation();
   const { c, width, size, fontScale } = useUI(),
     city = useTrip((s) => s.city),
@@ -164,6 +165,15 @@ export default function Home() {
     }
   }, [index, channels.length, bottom, width, reduced]);
   async function switchChannel(id: string) {
+    const channel = home.data?.channels.find((x) => x.id === id);
+    if (channel?.layout === "services" && channel.serviceCategory) {
+      position.value = withTiming(index, { duration: 140 });
+      nav.push("Services", {
+        category: channel.serviceCategory,
+        regionId: market?.id,
+      });
+      return;
+    }
     if (id === "following" && !(await guard())) return;
     if (id === "nearby") void locate(true);
     select(id);
@@ -521,6 +531,7 @@ function Feed({
   onScroll?: ReturnType<typeof useSearchBar>["onScroll"];
   scroll?: React.RefObject<LegendListRef | null>;
 }) {
+  const nav = useTripNav();
   const { width, height, fontScale, c } = useUI(),
     city = useTrip((s) => s.city),
     config = useConfig((s) => s.config);
@@ -545,7 +556,10 @@ function Feed({
     !!regions.data && !!scroll,
     marketId,
   );
-  const single = tab === "following" || fontScale > 1.35;
+  const layout = category
+    ? home.data?.shortcuts.find((x) => x.id === category)?.layout
+    : home.data?.channels.find((x) => x.id === tab)?.layout;
+  const single = layout === "card" || tab === "following" || fontScale > 1.35;
   const rowHeight = single ? width + 125 : (width - 24) / 2 + 100;
   useBodyPaint("Home", feed.dataUpdatedAt, !!scroll);
   const layoutKey = JSON.stringify([
@@ -641,23 +655,31 @@ function Feed({
             home.data &&
             regions.data?.items.some((r) => r.id === city) ? (
               <>
-                {" "}
                 <Menu
                   key={city}
                   parent={swipe}
                   items={home.data.shortcuts}
                   active={category}
-                  onSelect={({ target }) =>
-                    target.kind === "channel"
-                      ? switchChannel(target.targetId)
-                      : setCategory(
-                          category === target.targetId
-                            ? undefined
-                            : target.targetId,
-                        )
+                  onSelect={({ target, layout, serviceCategory }) =>
+                    layout === "services" && serviceCategory
+                      ? nav.push("Services", {
+                          category: serviceCategory,
+                          regionId: marketId,
+                        })
+                      : target.kind === "channel"
+                        ? switchChannel(target.targetId)
+                        : setCategory(
+                            category === target.targetId
+                              ? undefined
+                              : target.targetId,
+                          )
                   }
                 />
-                {!category && <ShopBanner slot="home" />}
+                {!category && (
+                  <View style={{ paddingTop: 8, paddingHorizontal: gap }}>
+                    <ShopBanner slot="home" />
+                  </View>
+                )}
               </>
             ) : query ? (
               <Label bold style={{ padding: 12 }}>

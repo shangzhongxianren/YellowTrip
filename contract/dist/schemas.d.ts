@@ -22,13 +22,30 @@ export declare const Regions: z.ZodObject<{
     locatedId: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, z.core.$strip>;
 export declare const Section: z.ZodObject<{
+    layout: z.ZodOptional<z.ZodEnum<{
+        waterfall: "waterfall";
+        card: "card";
+        services: "services";
+    }>>;
+    serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     id: z.ZodString;
     title: z.ZodString;
     position: z.ZodNumber;
 }, z.core.$strip>;
 export declare const Shortcut: z.ZodObject<{
+    layout: z.ZodOptional<z.ZodEnum<{
+        waterfall: "waterfall";
+        card: "card";
+        services: "services";
+    }>>;
+    serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     id: z.ZodString;
     title: z.ZodString;
+    iconStyle: z.ZodOptional<z.ZodEnum<{
+        plain: "plain";
+        round: "round";
+        tile: "tile";
+    }>>;
     page: z.ZodNumber;
     position: z.ZodNumber;
     iconKey: z.ZodEnum<{
@@ -40,6 +57,7 @@ export declare const Shortcut: z.ZodObject<{
         trips: "trips";
         night: "night";
         gallery: "gallery";
+        massage: "massage";
         ride: "ride";
         mountain: "mountain";
         plane: "plane";
@@ -50,13 +68,30 @@ export declare const Shortcut: z.ZodObject<{
     category: z.ZodNullable<z.ZodString>;
 }, z.core.$strip>;
 export declare const NavigationItem: z.ZodDiscriminatedUnion<[z.ZodObject<{
+    layout: z.ZodOptional<z.ZodEnum<{
+        waterfall: "waterfall";
+        card: "card";
+        services: "services";
+    }>>;
+    serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     id: z.ZodString;
     title: z.ZodString;
     position: z.ZodNumber;
     kind: z.ZodLiteral<"channel">;
 }, z.core.$strip>, z.ZodObject<{
+    layout: z.ZodOptional<z.ZodEnum<{
+        waterfall: "waterfall";
+        card: "card";
+        services: "services";
+    }>>;
+    serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     id: z.ZodString;
     title: z.ZodString;
+    iconStyle: z.ZodOptional<z.ZodEnum<{
+        plain: "plain";
+        round: "round";
+        tile: "tile";
+    }>>;
     page: z.ZodNumber;
     position: z.ZodNumber;
     iconKey: z.ZodEnum<{
@@ -68,6 +103,7 @@ export declare const NavigationItem: z.ZodDiscriminatedUnion<[z.ZodObject<{
         trips: "trips";
         night: "night";
         gallery: "gallery";
+        massage: "massage";
         ride: "ride";
         mountain: "mountain";
         plane: "plane";
@@ -158,13 +194,30 @@ export declare const MinePlacement: z.ZodObject<{
 }, z.core.$strip>;
 export declare const Navigation: z.ZodObject<{
     channels: z.ZodArray<z.ZodObject<{
+        layout: z.ZodOptional<z.ZodEnum<{
+            waterfall: "waterfall";
+            card: "card";
+            services: "services";
+        }>>;
+        serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         id: z.ZodString;
         title: z.ZodString;
         position: z.ZodNumber;
     }, z.core.$strip>>;
     shortcuts: z.ZodArray<z.ZodObject<{
+        layout: z.ZodOptional<z.ZodEnum<{
+            waterfall: "waterfall";
+            card: "card";
+            services: "services";
+        }>>;
+        serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         id: z.ZodString;
         title: z.ZodString;
+        iconStyle: z.ZodOptional<z.ZodEnum<{
+            plain: "plain";
+            round: "round";
+            tile: "tile";
+        }>>;
         page: z.ZodNumber;
         position: z.ZodNumber;
         iconKey: z.ZodEnum<{
@@ -176,6 +229,7 @@ export declare const Navigation: z.ZodObject<{
             trips: "trips";
             night: "night";
             gallery: "gallery";
+            massage: "massage";
             ride: "ride";
             mountain: "mountain";
             plane: "plane";
@@ -194,10 +248,27 @@ export declare const HomeConfig: z.ZodObject<{
     channels: z.ZodArray<z.ZodObject<{
         id: z.ZodString;
         title: z.ZodString;
+        layout: z.ZodOptional<z.ZodEnum<{
+            waterfall: "waterfall";
+            card: "card";
+            services: "services";
+        }>>;
+        serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     }, z.core.$strip>>;
     shortcuts: z.ZodArray<z.ZodObject<{
         id: z.ZodString;
         label: z.ZodString;
+        layout: z.ZodOptional<z.ZodEnum<{
+            waterfall: "waterfall";
+            card: "card";
+            services: "services";
+        }>>;
+        iconStyle: z.ZodOptional<z.ZodEnum<{
+            plain: "plain";
+            round: "round";
+            tile: "tile";
+        }>>;
+        serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         iconKey: z.ZodString;
         iconUrl: z.ZodOptional<z.ZodNullable<z.ZodURL>>;
         page: z.ZodOptional<z.ZodNumber>;
@@ -1069,6 +1140,90 @@ export declare const ProductSummary: z.ZodObject<{
         SGD: "SGD";
         MYR: "MYR";
     }>;
+}, z.core.$strip>;
+export declare const ServicesQuery: z.ZodObject<{
+    cursor: z.ZodOptional<z.ZodString>;
+    limit: z.ZodOptional<z.ZodString>;
+    category: z.ZodString;
+    regionId: z.ZodOptional<z.ZodString>;
+    area: z.ZodOptional<z.ZodString>;
+    service: z.ZodOptional<z.ZodString>;
+    q: z.ZodOptional<z.ZodString>;
+    sort: z.ZodOptional<z.ZodEnum<{
+        rating: "rating";
+        price: "price";
+        new: "new";
+    }>>;
+    budget: z.ZodOptional<z.ZodEnum<{
+        100: "100";
+        200: "200";
+    }>>;
+}, z.core.$strip>;
+export type ServiceFilter = z.infer<typeof ServicesQuery>;
+export declare const ServiceShop: z.ZodObject<{
+    id: z.ZodString;
+    name: z.ZodString;
+    area: z.ZodString;
+    address: z.ZodString;
+    cover: z.ZodNullable<z.ZodURL>;
+    intro: z.ZodString;
+    hours: z.ZodString;
+    rating: z.ZodNullable<z.ZodNumber>;
+    reviews: z.ZodNumber;
+    products: z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+        category: z.ZodString;
+        summary: z.ZodString;
+        id: z.ZodString;
+        cover: z.ZodNullable<z.ZodURL>;
+        priceMinor: z.ZodNumber;
+        currency: z.ZodEnum<{
+            CNY: "CNY";
+            USD: "USD";
+            THB: "THB";
+            HKD: "HKD";
+            EUR: "EUR";
+            SGD: "SGD";
+            MYR: "MYR";
+        }>;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
+export type Venue = z.infer<typeof ServiceShop>;
+export declare const ServicesPage: z.ZodObject<{
+    items: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        name: z.ZodString;
+        area: z.ZodString;
+        address: z.ZodString;
+        cover: z.ZodNullable<z.ZodURL>;
+        intro: z.ZodString;
+        hours: z.ZodString;
+        rating: z.ZodNullable<z.ZodNumber>;
+        reviews: z.ZodNumber;
+        products: z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            category: z.ZodString;
+            summary: z.ZodString;
+            id: z.ZodString;
+            cover: z.ZodNullable<z.ZodURL>;
+            priceMinor: z.ZodNumber;
+            currency: z.ZodEnum<{
+                CNY: "CNY";
+                USD: "USD";
+                THB: "THB";
+                HKD: "HKD";
+                EUR: "EUR";
+                SGD: "SGD";
+                MYR: "MYR";
+            }>;
+        }, z.core.$strip>>;
+    }, z.core.$strip>>;
+    nextCursor: z.ZodNullable<z.ZodString>;
+    categories: z.ZodArray<z.ZodString>;
+    areas: z.ZodArray<z.ZodObject<{
+        id: z.ZodString;
+        name: z.ZodString;
+    }, z.core.$strip>>;
 }, z.core.$strip>;
 export declare const ProductDetail: z.ZodObject<{
     name: z.ZodString;

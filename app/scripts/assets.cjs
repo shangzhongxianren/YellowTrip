@@ -13,6 +13,7 @@ const icons = [
   "trips",
   "night",
   "gallery",
+  "massage",
   "ride",
   "mountain",
   "plane",

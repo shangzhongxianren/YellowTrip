@@ -1953,13 +1953,30 @@ export declare const routes: (({
                 "application/json": {
                     schema: z.ZodObject<{
                         channels: z.ZodArray<z.ZodObject<{
+                            layout: z.ZodOptional<z.ZodEnum<{
+                                waterfall: "waterfall";
+                                card: "card";
+                                services: "services";
+                            }>>;
+                            serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                             id: z.ZodString;
                             title: z.ZodString;
                             position: z.ZodNumber;
                         }, z.core.$strip>>;
                         shortcuts: z.ZodArray<z.ZodObject<{
+                            layout: z.ZodOptional<z.ZodEnum<{
+                                waterfall: "waterfall";
+                                card: "card";
+                                services: "services";
+                            }>>;
+                            serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                             id: z.ZodString;
                             title: z.ZodString;
+                            iconStyle: z.ZodOptional<z.ZodEnum<{
+                                plain: "plain";
+                                round: "round";
+                                tile: "tile";
+                            }>>;
                             page: z.ZodNumber;
                             position: z.ZodNumber;
                             iconKey: z.ZodEnum<{
@@ -1971,6 +1988,7 @@ export declare const routes: (({
                                 trips: "trips";
                                 night: "night";
                                 gallery: "gallery";
+                                massage: "massage";
                                 ride: "ride";
                                 mountain: "mountain";
                                 plane: "plane";
@@ -2009,13 +2027,30 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodDiscriminatedUnion<[z.ZodObject<{
+                        layout: z.ZodOptional<z.ZodEnum<{
+                            waterfall: "waterfall";
+                            card: "card";
+                            services: "services";
+                        }>>;
+                        serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         id: z.ZodString;
                         title: z.ZodString;
                         position: z.ZodNumber;
                         kind: z.ZodLiteral<"channel">;
                     }, z.core.$strip>, z.ZodObject<{
+                        layout: z.ZodOptional<z.ZodEnum<{
+                            waterfall: "waterfall";
+                            card: "card";
+                            services: "services";
+                        }>>;
+                        serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         id: z.ZodString;
                         title: z.ZodString;
+                        iconStyle: z.ZodOptional<z.ZodEnum<{
+                            plain: "plain";
+                            round: "round";
+                            tile: "tile";
+                        }>>;
                         page: z.ZodNumber;
                         position: z.ZodNumber;
                         iconKey: z.ZodEnum<{
@@ -2027,6 +2062,7 @@ export declare const routes: (({
                             trips: "trips";
                             night: "night";
                             gallery: "gallery";
+                            massage: "massage";
                             ride: "ride";
                             mountain: "mountain";
                             plane: "plane";
@@ -4033,6 +4069,88 @@ export declare const routes: (({
     getRoutingPath(): "/api/v1/regions";
 }) | ({
     method: "get";
+    path: "/api/v1/home/services";
+    request: {
+        query: z.ZodObject<{
+            cursor: z.ZodOptional<z.ZodString>;
+            limit: z.ZodOptional<z.ZodString>;
+            category: z.ZodString;
+            regionId: z.ZodOptional<z.ZodString>;
+            area: z.ZodOptional<z.ZodString>;
+            service: z.ZodOptional<z.ZodString>;
+            q: z.ZodOptional<z.ZodString>;
+            sort: z.ZodOptional<z.ZodEnum<{
+                rating: "rating";
+                price: "price";
+                new: "new";
+            }>>;
+            budget: z.ZodOptional<z.ZodEnum<{
+                100: "100";
+                200: "200";
+            }>>;
+        }, z.core.$strip>;
+    };
+    responses: {
+        200: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        items: z.ZodArray<z.ZodObject<{
+                            id: z.ZodString;
+                            name: z.ZodString;
+                            area: z.ZodString;
+                            address: z.ZodString;
+                            cover: z.ZodNullable<z.ZodURL>;
+                            intro: z.ZodString;
+                            hours: z.ZodString;
+                            rating: z.ZodNullable<z.ZodNumber>;
+                            reviews: z.ZodNumber;
+                            products: z.ZodArray<z.ZodObject<{
+                                name: z.ZodString;
+                                category: z.ZodString;
+                                summary: z.ZodString;
+                                id: z.ZodString;
+                                cover: z.ZodNullable<z.ZodURL>;
+                                priceMinor: z.ZodNumber;
+                                currency: z.ZodEnum<{
+                                    CNY: "CNY";
+                                    USD: "USD";
+                                    THB: "THB";
+                                    HKD: "HKD";
+                                    EUR: "EUR";
+                                    SGD: "SGD";
+                                    MYR: "MYR";
+                                }>;
+                            }, z.core.$strip>>;
+                        }, z.core.$strip>>;
+                        nextCursor: z.ZodNullable<z.ZodString>;
+                        categories: z.ZodArray<z.ZodString>;
+                        areas: z.ZodArray<z.ZodObject<{
+                            id: z.ZodString;
+                            name: z.ZodString;
+                        }, z.core.$strip>>;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+        default: {
+            content: {
+                "application/json": {
+                    schema: z.ZodObject<{
+                        code: z.ZodString;
+                        message: z.ZodString;
+                        requestId: z.ZodString;
+                    }, z.core.$strip>;
+                };
+            };
+            description: string;
+        };
+    };
+} & {
+    getRoutingPath(): "/api/v1/home/services";
+}) | ({
+    method: "get";
     path: "/api/v1/home/config";
     request: {
         query: z.ZodObject<{
@@ -4051,10 +4169,27 @@ export declare const routes: (({
                         channels: z.ZodArray<z.ZodObject<{
                             id: z.ZodString;
                             title: z.ZodString;
+                            layout: z.ZodOptional<z.ZodEnum<{
+                                waterfall: "waterfall";
+                                card: "card";
+                                services: "services";
+                            }>>;
+                            serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                         }, z.core.$strip>>;
                         shortcuts: z.ZodArray<z.ZodObject<{
                             id: z.ZodString;
                             label: z.ZodString;
+                            layout: z.ZodOptional<z.ZodEnum<{
+                                waterfall: "waterfall";
+                                card: "card";
+                                services: "services";
+                            }>>;
+                            iconStyle: z.ZodOptional<z.ZodEnum<{
+                                plain: "plain";
+                                round: "round";
+                                tile: "tile";
+                            }>>;
+                            serviceCategory: z.ZodOptional<z.ZodNullable<z.ZodString>>;
                             iconKey: z.ZodString;
                             iconUrl: z.ZodOptional<z.ZodNullable<z.ZodURL>>;
                             page: z.ZodOptional<z.ZodNumber>;

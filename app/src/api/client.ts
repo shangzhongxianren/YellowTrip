@@ -311,6 +311,11 @@ export const api = {
       }),
       S.Regions,
     ),
+  services: (query: S.ServiceFilter, signal: AbortSignal) =>
+    parse(
+      client.GET("/api/v1/home/services", { params: { query }, signal }),
+      S.ServicesPage,
+    ),
   config: (regionId: string) =>
     parse(
       client.GET("/api/v1/home/config", {
