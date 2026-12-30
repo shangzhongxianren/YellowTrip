@@ -2,7 +2,6 @@ import { AdLabel } from "./AdLabel";
 import { FullscreenIcon } from "./FullscreenIcon";
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   AppState,
   useWindowDimensions,
   BackHandler,
@@ -39,6 +38,7 @@ import { useAuthStore } from "../../../auth/store";
 
 import { useUI } from "../../../hooks/useUI";
 import { Label, Portrait, Tap, Button, yellow } from "../../../components";
+import { BufferStatus } from "./BufferStatus";
 import { Timeline } from "./Timeline";
 import { FullscreenVideo } from "./FullscreenVideo";
 
@@ -348,14 +348,17 @@ export function VideoArticle({
                     .catch(() => pause(true));
                 }}
               />
-            ) : status === "loading" ? (
-              <ActivityIndicator color={yellow} />
+            ) : status === "loading" && !paused ? (
+              <BufferStatus />
             ) : paused ? (
               <Animated.View
                 pointerEvents="none"
-                style={[styles.play, playPosition]}
+                style={[StyleSheet.absoluteFill, styles.center, playPosition]}
               >
-                <Play fill="white" color="white" size={24} />
+                <View style={styles.play}>
+                  <Play fill="white" color="white" size={24} />
+                </View>
+                <BufferStatus player={player} paused />
               </Animated.View>
             ) : null}
           </Pressable>

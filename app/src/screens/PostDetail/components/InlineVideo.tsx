@@ -8,6 +8,7 @@ import { useClip } from "../hooks/useClip";
 import { VideoView } from "expo-video";
 import { useEvent } from "expo";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { BufferStatus } from "./BufferStatus";
 import { Timeline } from "./Timeline";
 import { FullscreenVideo } from "./FullscreenVideo";
 import type { Detail } from "@yellow-trip/contract/schemas";
@@ -127,6 +128,7 @@ export function InlineVideo({
         style={StyleSheet.absoluteFill}
         onPress={() => (shown ? setShown(false) : reveal())}
       />
+      {active && !full && !denied && status === "loading" && <BufferStatus />}
       {ad && !full && <AdLabel player={player} ad={ad} />}
       {load && (denied || (hls && status === "error")) && (
         <View

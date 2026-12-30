@@ -39,8 +39,10 @@ export function useCoverTransition(
   const [entered, setEntered] = React.useState(
     slide || !video || reduced || paged || !origin.width || !origin.height,
   );
+  const [waitingForFrame, setWaitingForFrame] = React.useState(!!video);
   const posterOpacity = useSharedValue(video ? 1 : 0);
   const revealPlayer = React.useCallback(() => {
+    setWaitingForFrame(false);
     if (!exiting.current)
       posterOpacity.value = withTiming(0, { duration: reduced ? 0 : 90 });
   }, [posterOpacity, reduced]);
@@ -207,6 +209,7 @@ export function useCoverTransition(
     viewport,
     measureViewport,
     entered,
+    waitingForFrame,
     revealPlayer,
     mediaStyle,
     sheet,

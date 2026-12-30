@@ -25,6 +25,8 @@ import {
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import type { Detail } from "@yellow-trip/contract/schemas";
 import { Tap, Label, Portrait, yellow } from "../../../components";
+import { useEvent } from "expo";
+import { BufferStatus } from "./BufferStatus";
 import { Timeline } from "./Timeline";
 
 type Props = {
@@ -131,6 +133,10 @@ export function FullscreenVideo({
   useEffect(() => {
     visibility.value = withTiming(shown ? 1 : 0, { duration: 150 });
   }, [shown, visibility]);
+  const { status } = useEvent(player, "statusChange", {
+    status: player.status,
+  });
+  const buffering = status === "loading" && !paused;
   const [locked, lock] = useState(false);
   const [speedMenu, menu] = useState(false);
   const [speed, setSpeed] = useState(player.playbackRate);
@@ -196,6 +202,7 @@ export function FullscreenVideo({
             </Animated.View>
           </>
         )}
+
         {ad && <AdLabel player={player} ad={ad} />}
         {/* Draw in window coordinates so Android never clips a rotated SVG. */}
         <Animated.View style={[StyleSheet.absoluteFill, controls]}>
@@ -295,7 +302,7 @@ export function FullscreenVideo({
                   >
                     <Tap
                       accessibilityLabel={paused ? "播放视频" : "暂停视频"}
-                      style={styles.play}
+                      style={[styles.play, buffering && { opacity: 0 }]}
                       onPress={() => pause(!paused)}
                     >
                       {paused ? (
@@ -413,6 +420,14 @@ export function FullscreenVideo({
             </View>
           </View>
         </Animated.View>
+        {(buffering ||
+          (paused &&
+            status === "readyToPlay" &&
+            shown &&
+            !locked &&
+            !speedMenu)) && (
+          <BufferStatus player={player} paused={paused} rotate={rotate} />
+        )}
       </View>
     </VideoWindow>
   );

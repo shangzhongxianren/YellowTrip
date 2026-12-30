@@ -31,24 +31,42 @@ export function Timeline({
   const progress = useSharedValue(
     duration > 0 ? player.currentTime / duration : 0,
   );
+  const buffered = useSharedValue(0);
   const emphasis = useSharedValue(0);
   const preview = useSharedValue(-1);
   const dragging = useRef(false);
 
-  useEventListener(player, "timeUpdate", ({ currentTime }) => {
-    if (activePlayer.current !== player || dragging.current) return;
-    if (player.duration > 0)
-      progress.value = Math.min(1, currentTime / player.duration);
-    setTime(Math.floor(currentTime));
-  });
+  useEventListener(
+    player,
+    "timeUpdate",
+    ({ currentTime, bufferedPosition }) => {
+      if (activePlayer.current !== player || dragging.current) return;
+      const total = player.duration;
+      if (Number.isFinite(total) && total > 0) {
+        progress.value = Math.min(1, currentTime / total);
+        buffered.value =
+          Number.isFinite(bufferedPosition) && bufferedPosition > currentTime
+            ? Math.min(1, bufferedPosition / total)
+            : 0;
+      } else {
+        buffered.value = progress.value = 0;
+      }
+      setTime(Math.floor(currentTime));
+    },
+  );
   // Gesture callbacks may arrive on JS after the screen or source has changed.
   const activePlayer = useRef<VideoPlayer | null>(null);
   React.useLayoutEffect(() => {
     activePlayer.current = player;
+    dragging.current = false;
+    buffered.value = 0;
+    progress.value =
+      player.duration > 0 ? player.currentTime / player.duration : 0;
+    setTime(Math.floor(player.currentTime));
     return () => {
       activePlayer.current = null;
     };
-  }, [player]);
+  }, [player, buffered, progress]);
 
   function start() {
     if (activePlayer.current !== player) return;
@@ -59,6 +77,7 @@ export function Timeline({
     if (activePlayer.current !== player) return;
     dragging.current = false;
     if (fraction >= 0 && duration > 0) {
+      buffered.value = 0;
       progress.value = fraction;
       player.currentTime = duration * fraction;
       setTime(Math.floor(duration * fraction));
@@ -107,6 +126,10 @@ export function Timeline({
     });
   const track = useAnimatedStyle(() => ({
     height: (compact ? 2 : 3) + 4 * emphasis.value,
+  }));
+  const bufferStyle = useAnimatedStyle(() => ({
+    width: width.value * buffered.value,
+    opacity: 1 - emphasis.value,
   }));
   const fill = useAnimatedStyle(() => ({
     width: width.value * progress.value,
@@ -168,6 +191,7 @@ export function Timeline({
           }}
         >
           <Animated.View pointerEvents="none" style={[styles.track, track]}>
+            <Animated.View style={[styles.buffer, bufferStyle]} />
             <Animated.View style={[styles.fill, fill]} />
           </Animated.View>
           <Animated.View pointerEvents="none" style={[styles.thumb, thumb]} />
@@ -209,6 +233,13 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   track: { borderRadius: 4, backgroundColor: "#FFFFFF52" },
+  buffer: {
+    position: "absolute",
+    left: 0,
+    height: "100%",
+    borderRadius: 4,
+    backgroundColor: "#FFFFFFAD",
+  },
   fill: { height: "100%", borderRadius: 4, backgroundColor: yellow },
   thumb: {
     position: "absolute",

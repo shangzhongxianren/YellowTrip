@@ -36,6 +36,7 @@ import {
 import { useCoverTransition } from "./hooks/useCoverTransition";
 import { useComments } from "./hooks/useComments";
 import { useVideoViewport } from "./hooks/useVideoViewport";
+import { BufferStatus } from "./components/BufferStatus";
 import { PrepareVideo, VideoArticle } from "./components/VideoArticle";
 import { Review } from "./components/Review";
 import { CommentRow } from "./components/CommentRow";
@@ -64,6 +65,7 @@ function Detail(
     viewport,
     measureViewport,
     entered,
+    waitingForFrame,
     revealPlayer,
     mediaStyle,
     sheet,
@@ -321,6 +323,9 @@ function Detail(
       >
         <Photo uri={post.cover.url} />
       </Animated.View>
+      {isVideo && waitingForFrame && entered && focused && !fullscreen && (
+        <BufferStatus />
+      )}
     </Animated.View>
   );
   if (isVideo) {
