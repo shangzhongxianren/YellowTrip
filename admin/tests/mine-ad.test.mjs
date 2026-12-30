@@ -37,7 +37,17 @@ test("Mine banner previews independently of the splash ad", async (t) => {
       mediaUrl: "https://example.org/banner.jpg",
     },
   });
+  client.setQueryData(["/api/v1/admin/home-banner"], {
+    ad: {
+      enabled: true,
+      shopId: "coffee",
+      mediaUrl: "https://example.org/home.jpg",
+    },
+  });
   const html = render();
+  assert.match(html, /首页横幅/);
+  assert.match(html, /home\.jpg/);
+  assert.match(html, /裁剪为 1200 × 360/);
   assert.match(html, /已启用/);
   assert.match(html, /src="https:\/\/example.org\/banner.jpg"/);
   assert.match(html, /橙光咖啡/);

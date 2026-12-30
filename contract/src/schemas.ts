@@ -84,6 +84,13 @@ export const LaunchAd = z.object({
 });
 export type SplashAd = z.infer<typeof LaunchAd>;
 export const LaunchPlacement = z.object({ ad: LaunchAd.nullable() });
+export function bannerPreset(slot: "home" | "mine") {
+  return {
+    shopId: slot === "home" ? "sea" : "coffee",
+    mediaUrl:
+      "https://yellow-trip-admin-dev.pages.dev/banner-" + slot + "-v1.jpg",
+  };
+}
 export const MineAd = LaunchAd.pick({
   enabled: true,
   mediaUrl: true,

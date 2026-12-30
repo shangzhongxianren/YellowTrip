@@ -139,6 +139,10 @@ export declare const LaunchPlacement: z.ZodObject<{
         seconds: z.ZodNumber;
     }, z.core.$strip>>;
 }, z.core.$strip>;
+export declare function bannerPreset(slot: "home" | "mine"): {
+    shopId: string;
+    mediaUrl: string;
+};
 export declare const MineAd: z.ZodObject<{
     enabled: z.ZodBoolean;
     mediaUrl: z.ZodURL;

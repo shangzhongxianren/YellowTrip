@@ -32,6 +32,7 @@ import {
   yellow,
 } from "../../components";
 import { RegionPicker } from "./components/RegionPicker";
+import { ShopBanner } from "../../components/ShopBanner";
 import { Menu } from "./components/Menu";
 import { NearbyMap } from "../NearbyMap";
 import { BottomTabs, Secondary } from "./components/BottomTabs";
@@ -639,21 +640,25 @@ function Feed({
             !query &&
             home.data &&
             regions.data?.items.some((r) => r.id === city) ? (
-              <Menu
-                key={city}
-                parent={swipe}
-                items={home.data.shortcuts}
-                active={category}
-                onSelect={({ target }) =>
-                  target.kind === "channel"
-                    ? switchChannel(target.targetId)
-                    : setCategory(
-                        category === target.targetId
-                          ? undefined
-                          : target.targetId,
-                      )
-                }
-              />
+              <>
+                {" "}
+                <Menu
+                  key={city}
+                  parent={swipe}
+                  items={home.data.shortcuts}
+                  active={category}
+                  onSelect={({ target }) =>
+                    target.kind === "channel"
+                      ? switchChannel(target.targetId)
+                      : setCategory(
+                          category === target.targetId
+                            ? undefined
+                            : target.targetId,
+                        )
+                  }
+                />
+                {!category && <ShopBanner slot="home" />}
+              </>
             ) : query ? (
               <Label bold style={{ padding: 12 }}>
                 “{query}” 相关结果

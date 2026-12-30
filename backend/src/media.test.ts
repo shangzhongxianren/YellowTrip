@@ -2,8 +2,28 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { partReader } from "./videoParts.ts";
+import { bannerSize } from "./banner.ts";
 import { duration } from "./media.ts";
 import { ApiFailure } from "./http.ts";
+
+test("banners require a complete 1200 by 360 JPEG frame", () => {
+  for (const slot of ["home", "mine"]) {
+    const file = readFileSync(
+      new URL("../../admin/public/banner-" + slot + "-v1.jpg", import.meta.url),
+    );
+    assert.ok(bannerSize(Uint8Array.from(file).buffer));
+    assert.ok(!bannerSize(Uint8Array.from(file.subarray(0, 32)).buffer));
+  }
+  assert.ok(
+    !bannerSize(
+      Uint8Array.from(
+        readFileSync(
+          new URL("../../admin/public/sample.v1.poster.jpg", import.meta.url),
+        ),
+      ).buffer,
+    ),
+  );
+});
 
 function atom(name: string, body: Buffer, wide = false) {
   const header = Buffer.alloc(wide ? 16 : 8);

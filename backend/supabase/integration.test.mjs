@@ -426,7 +426,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     assert.ok(object.bytes.equals(bytes));
     assert.equal(
       object.contentType,
-      file.endsWith(".mp4") ? "video/mp4" : "image/png",
+      file.endsWith(".jpg") ? "image/jpeg" : "image/png",
     );
     assert.match(object.cacheControl, /immutable/);
     return saved;
@@ -594,7 +594,28 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   assert.deepEqual((await call(publicAd)).ad, imageAd);
   const minePath = "admin/mine-ad",
     minePublic = "home/mine-ad";
-  const banner = { enabled: true, shopId: "coffee", mediaUrl: photo.url };
+  const preset = { enabled: true, ...S.bannerPreset("home") };
+  await call("admin/home-banner", preset, owner.token, 200, "PUT");
+  assert.deepEqual((await call("home/home-banner")).ad, preset);
+  await call(
+    "admin/home-banner",
+    { ...preset, shopId: "coffee" },
+    owner.token,
+    400,
+    "PUT",
+  );
+  const cropped = await upload("banner-mine-v1.jpg", owner.token);
+  const banner = { enabled: true, shopId: "coffee", mediaUrl: cropped.url };
+  await call(
+    minePath,
+    { ...banner, mediaUrl: photo.url },
+    owner.token,
+    400,
+    "PUT",
+  );
+  await call("admin/home-banner", banner, session.token, 403, "PUT");
+  await call("admin/home-banner", banner, owner.token, 200, "PUT");
+  assert.deepEqual((await call("home/home-banner")).ad, banner);
   assert.equal((await call(minePublic)).ad, null);
   await call(minePath, undefined, session.token, 403);
   await call(minePath, banner, session.token, 403, "PUT");
@@ -613,6 +634,7 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     false,
   );
   assert.deepEqual((await call(publicAd)).ad, imageAd);
+  assert.deepEqual((await call("home/home-banner")).ad, banner);
   const clipAd = {
     ...imageAd,
     kind: "video",

@@ -10,7 +10,7 @@ import {
 } from "./http.ts";
 import {
   launchPlacement,
-  minePlacement,
+  bannerPlacement,
   readNavigation,
 } from "./navigation.ts";
 import { regionList } from "./places.ts";
@@ -110,8 +110,15 @@ feed.get(route("/api/v1/regions"), async (c) => {
   }
   return c.json(page);
 });
+feed.get(route("/api/v1/home/home-banner"), async (c) =>
+  c.json(
+    await withDatabase(dbUrl(c), (sql) => bannerPlacement(sql, "home", true)),
+  ),
+);
 feed.get(route("/api/v1/home/mine-ad"), async (c) =>
-  c.json(await withDatabase(dbUrl(c), (sql) => minePlacement(sql, true))),
+  c.json(
+    await withDatabase(dbUrl(c), (sql) => bannerPlacement(sql, "mine", true)),
+  ),
 );
 feed.get(route("/api/v1/home/launch-ad"), async (c) =>
   c.json(await withDatabase(dbUrl(c), (sql) => launchPlacement(sql, true))),

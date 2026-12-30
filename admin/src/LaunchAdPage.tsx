@@ -1,8 +1,10 @@
+import { BannerCrop } from "./BannerCrop";
 import { VideoSettings, VideoAsset, Watermark } from "./VideoSettings";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, ImagePlus, Save, Smartphone } from "lucide-react";
 import {
+  bannerPreset,
   MinePlacement,
   MineAd,
   type MineBanner,
@@ -50,21 +52,30 @@ function ShopSelect({
   );
 }
 
-const minePath = "/api/v1/admin/mine-ad";
-function MineAdCard({ shops }: { shops: Shops }) {
+function BannerCard({ shops, home = false }: { shops: Shops; home?: boolean }) {
+  const bannerPath = home
+    ? "/api/v1/admin/home-banner"
+    : "/api/v1/admin/mine-ad";
+  const preset = bannerPreset(home ? "home" : "mine");
+  const title = home ? "首页横幅" : "我的页横幅";
+  const [crop, setCrop] = useState<File>();
+  const [issue, warn] = useState("");
   const cache = useQueryClient();
   const query = useQuery({
-    queryKey: [minePath],
-    queryFn: () => parse(client.GET(minePath), MinePlacement),
+    queryKey: [bannerPath],
+    queryFn: () => parse(client.GET(bannerPath), MinePlacement),
   });
   const [draft, set] = useState<MineBanner>();
   const ad = draft ??
     query.data?.ad ?? { enabled: false, shopId: "", mediaUrl: "" };
   const save = useMutation({
     mutationFn: (body: MineBanner) =>
-      parse(client.PUT(minePath, { body: MineAd.parse(body) }), MinePlacement),
+      parse(
+        client.PUT(bannerPath, { body: MineAd.parse(body) }),
+        MinePlacement,
+      ),
     onSuccess: (result) => {
-      cache.setQueryData([minePath], result);
+      cache.setQueryData([bannerPath], result);
       set(undefined);
     },
   });
@@ -73,20 +84,13 @@ function MineAdCard({ shops }: { shops: Shops }) {
     set({ ...ad, ...patch });
   }
   const upload = useMutation({
-    mutationFn: async (file: File) => {
-      if (
-        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-        file.size > 5 * 1024 * 1024
-      )
-        throw Error("请选择不超过 5 MB 的 JPG、PNG 或 WebP 横图");
-      return uploadMedia(file);
-    },
+    mutationFn: (file: File) => uploadMedia(file),
     onSuccess: (media) => change({ mediaUrl: media.url }),
   });
   if (query.isPending) return <Skeleton className="h-48" />;
   if (!query.data)
     return (
-      <Button onClick={() => void query.refetch()}>重新加载我的页横幅</Button>
+      <Button onClick={() => void query.refetch()}>重新加载{title}</Button>
     );
   const busy = save.isPending || upload.isPending;
   const shop = shops.find((s) => s.id === ad.shopId);
@@ -94,7 +98,7 @@ function MineAdCard({ shops }: { shops: Shops }) {
   return (
     <Card className="p-6 gap-5">
       <div className="flex items-center gap-3">
-        <h2 className="font-bold text-xl">我的页横幅</h2>
+        <h2 className="font-bold text-xl">{title}</h2>
         <span className="text-xs px-2 py-1 rounded-full bg-muted">
           {query.data.ad?.enabled ? "已启用" : "未启用"}
         </span>
@@ -103,9 +107,11 @@ function MineAdCard({ shops }: { shops: Shops }) {
         <fieldset disabled={busy} className="grid gap-4 min-w-0">
           <label className="flex items-center justify-between gap-3">
             <span>
-              启用我的页横幅
+              启用{title}
               <small className="block mt-1 text-muted-foreground">
-                启用后替换「我的旅行足迹」，点击进入商家详情。关闭后恢复足迹卡片。
+                {home
+                  ? "显示在首页快捷入口下方，点击进入商家详情。"
+                  : "启用后替换「我的旅行足迹」，点击进入商家详情。关闭后恢复足迹卡片。"}
               </small>
             </span>
             <input
@@ -125,24 +131,69 @@ function MineAdCard({ shops }: { shops: Shops }) {
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";
-                if (file) upload.mutate(file);
+                if (!file) return;
+                upload.reset();
+                warn("");
+                if (
+                  !["image/jpeg", "image/png", "image/webp"].includes(
+                    file.type,
+                  ) ||
+                  file.size > 5 * 1024 ** 2
+                )
+                  warn("请选择不超过 5 MB 的 JPG、PNG 或 WebP 图片");
+                else setCrop(file);
               }}
             />
             <small className="text-muted-foreground">
-              建议 1200 × 360 像素，文字放在中央。支持 JPG、PNG、WebP，最大 5
-              MB。
+              原图至少 1200 × 360 像素，上传前裁剪为 1200 × 360。支持
+              JPG、PNG、WebP，最大 5 MB。
             </small>
           </label>
+          {crop && (
+            <BannerCrop
+              file={crop}
+              onCancel={() => setCrop(undefined)}
+              onDone={(file) => {
+                setCrop(undefined);
+                upload.mutate(file);
+              }}
+            />
+          )}
+          {issue && (
+            <p role="alert" className="text-red-600">
+              {issue}
+            </p>
+          )}
           {upload.error && (
             <p role="alert" className="text-red-600">
               {upload.error.message}
             </p>
           )}
-          <ShopSelect
-            shops={shops}
-            value={ad.shopId}
-            onChange={(shopId) => change({ shopId })}
-          />
+          {ad.mediaUrl === preset.mediaUrl ? (
+            <span className="text-sm text-muted-foreground">
+              默认图绑定对应店铺，换图后可更改商家。
+            </span>
+          ) : (
+            shops.some((s) => s.id === preset.shopId && s.active) && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  warn("");
+                  upload.reset();
+                  change(preset);
+                }}
+              >
+                恢复默认图和商家
+              </Button>
+            )
+          )}
+          <fieldset disabled={ad.mediaUrl === preset.mediaUrl}>
+            <ShopSelect
+              shops={shops}
+              value={ad.shopId}
+              onChange={(shopId) => change({ shopId })}
+            />
+          </fieldset>
         </fieldset>
         <div className="grid content-start gap-3">
           <h3 className="font-semibold">横幅预览</h3>
@@ -151,7 +202,7 @@ function MineAdCard({ shops }: { shops: Shops }) {
               <>
                 <img
                   src={ad.mediaUrl}
-                  alt="我的页横幅"
+                  alt={title}
                   className="absolute size-full object-cover"
                 />
                 <span className="absolute bottom-2 right-2 rounded bg-black/60 text-white px-1.5 text-xs">
@@ -181,6 +232,7 @@ function MineAdCard({ shops }: { shops: Shops }) {
             disabled={busy}
             onClick={() => {
               set(undefined);
+              warn("");
               upload.reset();
               save.reset();
             }}
@@ -207,7 +259,8 @@ const empty: SplashAd = {
 export function LaunchAdPage({ shops }: { shops: Shops }) {
   return (
     <div className="grid gap-5">
-      <MineAdCard shops={shops} />
+      <BannerCard shops={shops} home />
+      <BannerCard shops={shops} />
       <LaunchCard shops={shops} />
       <VideoSettings />
     </div>
