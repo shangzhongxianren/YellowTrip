@@ -31,7 +31,9 @@ export function Timeline({
   const progress = useSharedValue(
     duration > 0 ? player.currentTime / duration : 0,
   );
-  const buffered = useSharedValue(0);
+  const buffered = useSharedValue({ from: 0, to: 0 });
+  const rangeStart = useRef(player.currentTime);
+  const pendingSeek = useRef<{ target: number; at: number } | null>(null);
   const emphasis = useSharedValue(0);
   const preview = useSharedValue(-1);
   const dragging = useRef(false);
@@ -42,14 +44,32 @@ export function Timeline({
     ({ currentTime, bufferedPosition }) => {
       if (activePlayer.current !== player || dragging.current) return;
       const total = player.duration;
+      if (!Number.isFinite(currentTime)) return;
+      const seek = pendingSeek.current;
+      if (seek) {
+        // Native events queued before the seek can arrive after release.
+        // Allow a bounded delay for keyframe rounding and end-of-clip loops.
+        const elapsed = Date.now() - seek.at;
+        if (elapsed < 1200 && Math.abs(currentTime - seek.target) > 0.75)
+          return;
+        // ExoPlayer briefly reports zero even for a fully loaded clip.
+        if (elapsed < 500 && !(bufferedPosition > currentTime)) return;
+        pendingSeek.current = null;
+      }
       if (Number.isFinite(total) && total > 0) {
-        progress.value = Math.min(1, currentTime / total);
-        buffered.value =
+        const end =
           Number.isFinite(bufferedPosition) && bufferedPosition > currentTime
-            ? Math.min(1, bufferedPosition / total)
-            : 0;
+            ? Math.min(total, bufferedPosition)
+            : currentTime;
+        rangeStart.current = Math.min(rangeStart.current, currentTime);
+        // A sliding stream only confirms data ahead of the playhead.
+        // Keep the known span when the entire clip has already loaded.
+        const from = end === total ? rangeStart.current : currentTime;
+        buffered.value = { from: from / total, to: end / total };
+        progress.value = Math.min(1, currentTime / total);
       } else {
-        buffered.value = progress.value = 0;
+        buffered.value = { from: 0, to: 0 };
+        progress.value = 0;
       }
       setTime(Math.floor(currentTime));
     },
@@ -59,7 +79,9 @@ export function Timeline({
   React.useLayoutEffect(() => {
     activePlayer.current = player;
     dragging.current = false;
-    buffered.value = 0;
+    pendingSeek.current = null;
+    rangeStart.current = player.currentTime;
+    buffered.value = { from: 0, to: 0 };
     progress.value =
       player.duration > 0 ? player.currentTime / player.duration : 0;
     setTime(Math.floor(player.currentTime));
@@ -78,10 +100,16 @@ export function Timeline({
     dragging.current = false;
     const total = player.duration;
     if (fraction >= 0 && Number.isFinite(total) && total > 0) {
-      buffered.value = 0;
+      const target = total * fraction;
+      pendingSeek.current = { target, at: Date.now() };
+      const range = buffered.value;
+      if (fraction < range.from || fraction > range.to) {
+        rangeStart.current = target;
+        buffered.value = { from: fraction, to: fraction };
+      }
       progress.value = fraction;
-      player.currentTime = total * fraction;
-      setTime(Math.floor(total * fraction));
+      player.currentTime = target;
+      setTime(Math.floor(target));
     } else {
       progress.value = duration > 0 ? player.currentTime / duration : 0;
       setTime(Math.floor(player.currentTime));
@@ -132,10 +160,10 @@ export function Timeline({
   const track = useAnimatedStyle(() => ({
     height: (compact ? 2 : 3) + 4 * emphasis.value,
   }));
-  const bufferStyle = useAnimatedStyle(() => ({
-    width: width.value * buffered.value,
-    opacity: 1 - emphasis.value,
-  }));
+  const bufferStyle = useAnimatedStyle(() => {
+    const { from, to } = buffered.value;
+    return { width: progress.value >= from ? width.value * to : 0 };
+  });
   const fill = useAnimatedStyle(() => ({
     width: width.value * progress.value,
   }));
