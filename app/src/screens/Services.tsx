@@ -1,5 +1,12 @@
 import React, { useState } from "react";
-import { View, TextInput, FlatList, ScrollView, Keyboard } from "react-native";
+import {
+  View,
+  Pressable,
+  TextInput,
+  FlatList,
+  ScrollView,
+  Keyboard,
+} from "react-native";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import {
   ChevronRight,
@@ -165,6 +172,111 @@ const symbol = (s?: string) =>
             : /SPA/i.test(s)
               ? Flower2
               : Sparkles;
+type ServiceRow = "categories" | "filters" | Venue;
+const colors = [
+  ["#FF8641", "#FFE7CF"],
+  ["#DC7354", "#FFE4D9"],
+  ["#DF8650", "#FFECD8"],
+  ["#D86577", "#FFE2EA"],
+  ["#689B7E", "#DFF3E6"],
+  ["#D38A32", "#FFF0C7"],
+] as const;
+
+function CategoryRail({
+  categories,
+  selected,
+  onSelect,
+  swipe,
+}: {
+  categories: string[];
+  selected?: string;
+  onSelect: (value?: string) => void;
+  swipe: ReturnType<typeof horizontalPager>;
+}) {
+  const { c, dark, size } = useUI();
+  const gesture = React.useMemo(
+    () => Gesture.Native().blocksExternalGesture(swipe),
+    [swipe],
+  );
+  return (
+    <View
+      style={{
+        backgroundColor: c.page,
+        borderBottomWidth: 0.5,
+        borderColor: c.line,
+      }}
+    >
+      <GestureDetector gesture={gesture}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            paddingTop: 15,
+            paddingBottom: 14,
+            paddingHorizontal: 7,
+            gap: 3,
+          }}
+        >
+          {[undefined, ...categories].map((value, index) => {
+            const Glyph = symbol(value),
+              active = value === selected;
+            const [ink, tint] = colors[index % colors.length];
+            return (
+              <Pressable
+                key={value ?? ""}
+                accessibilityRole="button"
+                accessibilityLabel={value ?? "推荐"}
+                accessibilityState={{ selected: active }}
+                onPress={() => onSelect(value)}
+                style={{ alignItems: "center", minWidth: size(74), gap: 7 }}
+              >
+                <View
+                  className="items-center justify-center"
+                  style={{
+                    height: size(54),
+                    width: size(54),
+                    borderRadius: 20,
+                    borderWidth: 1.5,
+                    borderColor: active ? "#FF8D53" : dark ? c.line : "#FFFFFF",
+                    backgroundColor: active
+                      ? dark
+                        ? "#512D21"
+                        : "#FFEBDD"
+                      : c.card,
+                  }}
+                >
+                  <Glyph
+                    size={size(31)}
+                    strokeWidth={1.65}
+                    color={active ? orange : ink}
+                    fill={active ? "#FFCA9E" : tint}
+                  />
+                </View>
+                <View
+                  style={{
+                    borderRadius: 14,
+                    paddingHorizontal: 6,
+                    paddingVertical: 2,
+                    backgroundColor: active ? orange : "transparent",
+                  }}
+                >
+                  <Label
+                    bold={active}
+                    size={13}
+                    color={active ? "white" : c.ink}
+                  >
+                    {value ?? "推荐"}
+                  </Label>
+                </View>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </GestureDetector>
+    </View>
+  );
+}
 export function ServiceList({
   inline,
   category,
@@ -183,16 +295,28 @@ export function ServiceList({
   regionId?: string;
   active: boolean;
   swipe: ReturnType<typeof horizontalPager>;
-  ref?: React.Ref<FlatList<Venue>>;
+  ref?: React.Ref<Pick<FlatList<ServiceRow>, "scrollToOffset">>;
 }) {
   const { c, dark } = useUI(),
     open = useOpenProduct();
   const [local, set] = useState<ServiceFilter>({ category, regionId });
   const filter = inline ? { ...local, q: inline.query || undefined } : local;
-  const serviceGesture = React.useMemo(
-    () => Gesture.Native().blocksExternalGesture(swipe),
-    [swipe],
+  const list = React.useRef<FlatList<ServiceRow>>(null);
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      scrollToOffset: (params) => list.current?.scrollToOffset(params),
+    }),
+    [],
   );
+  const [height, setHeight] = useState(0),
+    [menuHeight, setMenuHeight] = useState(0);
+  const offset = React.useRef(0);
+  const filterKey = JSON.stringify(filter);
+  React.useLayoutEffect(() => {
+    if (offset.current > menuHeight)
+      list.current?.scrollToOffset({ offset: menuHeight, animated: false });
+  }, [filterKey, menuHeight]);
   const [input, type] = useState(""),
     [choose, pick] = useState(false),
     [panel, toggle] = useState("");
@@ -213,8 +337,23 @@ export function ServiceList({
     staleTime: 60000,
   });
   useBodyPaint("Home", result.dataUpdatedAt, active);
-  const items = result.data?.pages.flatMap((p) => p.items) ?? [],
-    facets = result.data?.pages[0];
+  // Keep the rail mounted across filter changes, even if a request fails.
+  // Reuse the last page only within the same market until new rows arrive.
+  const page = result.data?.pages[0];
+  const [saved, save] = useState<{
+    page: NonNullable<typeof page>;
+    regionId?: string;
+    showPromo: boolean;
+  }>();
+  const showPromo = !filter.q && !filter.service;
+  React.useEffect(() => {
+    if (page) save({ page, regionId: filter.regionId, showPromo });
+  }, [page, filter.regionId, showPromo]);
+  const previous = saved?.regionId === filter.regionId ? saved : undefined;
+  const facets = page ?? previous?.page;
+  const pending = result.isPending ? previous : undefined;
+  const items =
+    result.data?.pages.flatMap((p) => p.items) ?? pending?.page.items ?? [];
   const categories = [...(facets?.categories ?? [])].sort((a, b) => {
     const rank = (s: string) =>
       ["休闲足浴", "推拿养生", "按摩 SPA", "肩颈放松", "头部护理"].indexOf(s);
@@ -323,193 +462,193 @@ export function ServiceList({
           </Tap>
         </View>
       )}
-      <FlatList
-        ref={ref}
-        key={JSON.stringify(filter)}
-        data={items}
-        keyExtractor={(item) => item.id}
+      <FlatList<ServiceRow>
+        ref={list}
+        data={["categories", "filters", ...items]}
+        keyExtractor={(item) =>
+          typeof item === "string" ? item : "shop-" + item.id
+        }
+        stickyHeaderIndices={inline ? [1] : [0]}
+        removeClippedSubviews={false}
+        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+        onScroll={(event) => {
+          offset.current = event.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingHorizontal: 9,
+          minHeight: height + menuHeight,
           paddingBottom: 18,
         }}
         onEndReached={() => {
           if (result.hasNextPage && !result.isFetching && !result.isError)
             void result.fetchNextPage();
         }}
-        renderItem={({ item }) => <StoreCard shop={item} />}
         ListHeaderComponent={
-          <View>
-            {inline && (
-              <View style={{ marginHorizontal: -9 }}>{inline.menu}</View>
-            )}
-            <GestureDetector gesture={serviceGesture}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingVertical: 6, gap: 4 }}
-              >
-                {[undefined, ...categories].map((value) => {
-                  const Glyph = symbol(value),
-                    selected = value === filter.service;
-                  return (
-                    <Tap
-                      key={value ?? ""}
-                      accessibilityState={{ selected }}
-                      onPress={() => apply({ service: value })}
-                      style={{ alignItems: "center", minWidth: 66, gap: 4 }}
-                    >
-                      <View
-                        className="items-center justify-center"
-                        style={{
-                          height: 47,
-                          width: 49,
-                          borderRadius: 19,
-                          backgroundColor: selected ? "#FFE3CC" : c.card,
-                          borderWidth: 1.5,
-                          borderColor: selected ? "#FF9551" : "transparent",
-                        }}
-                      >
-                        <Glyph
-                          size={29}
-                          strokeWidth={1.55}
-                          color={selected ? orange : "#E48665"}
-                          fill={selected ? "#FFC29C" : "#FFE3D6"}
-                        />
-                      </View>
-                      <View
-                        style={{
-                          backgroundColor: selected ? orange : "transparent",
-                          borderRadius: 13,
-                          paddingHorizontal: 6,
-                          paddingVertical: 1,
-                        }}
-                      >
-                        <Label
-                          bold={selected}
-                          size={13}
-                          color={selected ? "white" : c.ink}
-                        >
-                          {value ?? "推荐"}
-                        </Label>
-                      </View>
-                    </Tap>
-                  );
-                })}
-              </ScrollView>
-            </GestureDetector>
-            {promo.length === 2 && !filter.q && !filter.service && (
-              <View className="flex-row gap-2" style={{ marginVertical: 6 }}>
-                {promo.map((s, i) => {
-                  const p = s.products[0];
-                  return (
-                    <Tap
-                      key={s.id}
-                      onPress={() => open(s.id, p.id)}
-                      style={{
-                        flex: 1,
-                        backgroundColor: dark
-                          ? c.card
-                          : i
-                            ? "#FFF4EA"
-                            : "#FFF7E3",
-                        padding: 10,
-                        borderRadius: 14,
-                        borderWidth: 1,
-                        borderColor: c.card,
-                      }}
-                    >
-                      <View className="flex-row items-center justify-between">
-                        <Label
-                          bold
-                          size={16}
-                          color={dark ? c.ink : i ? "#853D24" : "#593D17"}
-                        >
-                          {i ? "到店体验" : "精选项目"}
-                        </Label>
-                        <ChevronRight size={16} color={c.sub} />
-                      </View>
-                      <View
-                        className="flex-row gap-2 items-center"
-                        style={{ marginTop: 8 }}
-                      >
-                        {s.cover ? (
-                          <NetworkImage
-                            uri={s.cover}
-                            style={{ height: 42, width: 42, borderRadius: 10 }}
-                          />
-                        ) : (
-                          <Clock3 color={orange} />
-                        )}
-                        <View className="flex-1">
-                          <Label size={13} bold lines={1}>
-                            {p.category}
-                          </Label>
-                          <Label size={13} color={orange} bold>
-                            {price(p)}
-                          </Label>
-                        </View>
-                      </View>
-                    </Tap>
-                  );
-                })}
-              </View>
-            )}
-            <View className="flex-row gap-2" style={{ marginVertical: 8 }}>
-              {filters.map(([id, title]) => (
-                <Tap
-                  key={id}
-                  className="flex-row items-center justify-center gap-1"
-                  style={{
-                    flex: 1,
-                    backgroundColor: c.card,
-                    borderRadius: 10,
-                    minHeight: 39,
-                  }}
-                  onPress={() => toggle(panel === id ? "" : id)}
-                >
-                  <Label
-                    size={13}
-                    lines={1}
-                    style={{ flexShrink: 1 }}
-                    color={
-                      panel === id || filter[id as keyof ServiceFilter]
-                        ? orange
-                        : c.ink
-                    }
-                  >
-                    {title}
-                  </Label>
-                  <ChevronDown size={14} color={c.sub} />
-                </Tap>
-              ))}
+          inline ? (
+            <View
+              onLayout={(event) =>
+                setMenuHeight(event.nativeEvent.layout.height)
+              }
+            >
+              {inline.menu}
             </View>
-            {!!panel && (
+          ) : null
+        }
+        renderItem={({ item }) => {
+          if (item === "categories")
+            return (
+              <CategoryRail
+                categories={categories}
+                selected={filter.service}
+                swipe={swipe}
+                onSelect={(service) => apply({ service })}
+              />
+            );
+          if (item !== "filters")
+            return (
               <View
-                className="flex-row flex-wrap gap-2"
-                style={{ marginBottom: 10 }}
+                pointerEvents={pending ? "none" : "auto"}
+                accessibilityElementsHidden={!!pending}
+                importantForAccessibility={
+                  pending ? "no-hide-descendants" : "auto"
+                }
+                style={{ paddingHorizontal: 9, opacity: pending ? 0.65 : 1 }}
               >
-                {options.map(([value, title]) => (
+                <StoreCard shop={item} />
+              </View>
+            );
+          return (
+            <View style={{ paddingHorizontal: 9 }}>
+              {promo.length === 2 && (pending?.showPromo ?? showPromo) && (
+                <View className="flex-row gap-2" style={{ marginVertical: 6 }}>
+                  {promo.map((s, i) => {
+                    const p = s.products[0];
+                    return (
+                      <Tap
+                        key={s.id}
+                        disabled={!!pending}
+                        onPress={() => open(s.id, p.id)}
+                        style={{
+                          flex: 1,
+                          backgroundColor: dark
+                            ? c.card
+                            : i
+                              ? "#FFF4EA"
+                              : "#FFF7E3",
+                          padding: 10,
+                          borderRadius: 14,
+                          borderWidth: 1,
+                          borderColor: c.card,
+                        }}
+                      >
+                        <View className="flex-row items-center justify-between">
+                          <Label
+                            bold
+                            size={16}
+                            color={dark ? c.ink : i ? "#853D24" : "#593D17"}
+                          >
+                            {i ? "到店体验" : "精选项目"}
+                          </Label>
+                          <ChevronRight size={16} color={c.sub} />
+                        </View>
+                        <View
+                          className="flex-row gap-2 items-center"
+                          style={{ marginTop: 8 }}
+                        >
+                          {s.cover ? (
+                            <NetworkImage
+                              uri={s.cover}
+                              style={{
+                                height: 42,
+                                width: 42,
+                                borderRadius: 10,
+                              }}
+                            />
+                          ) : (
+                            <Clock3 color={orange} />
+                          )}
+                          <View className="flex-1">
+                            <Label size={13} bold lines={1}>
+                              {p.category}
+                            </Label>
+                            <Label size={13} color={orange} bold>
+                              {price(p)}
+                            </Label>
+                          </View>
+                        </View>
+                      </Tap>
+                    );
+                  })}
+                </View>
+              )}
+              <View className="flex-row gap-2" style={{ marginVertical: 8 }}>
+                {filters.map(([id, title]) => (
                   <Tap
-                    key={value}
-                    onPress={() => apply({ [panel]: value || undefined })}
+                    key={id}
+                    className="flex-row items-center justify-center gap-1"
                     style={{
+                      flex: 1,
                       backgroundColor: c.card,
-                      padding: 10,
-                      borderRadius: 9,
+                      borderRadius: 10,
+                      minHeight: 39,
                     }}
+                    onPress={() => toggle(panel === id ? "" : id)}
                   >
-                    <Label size={14}>{title}</Label>
+                    <Label
+                      size={13}
+                      lines={1}
+                      style={{ flexShrink: 1 }}
+                      color={
+                        panel === id || filter[id as keyof ServiceFilter]
+                          ? orange
+                          : c.ink
+                      }
+                    >
+                      {title}
+                    </Label>
+                    <ChevronDown size={14} color={c.sub} />
                   </Tap>
                 ))}
               </View>
-            )}
-          </View>
-        }
-        ListEmptyComponent={
-          result.isPending ? (
+              {!!panel && (
+                <View
+                  className="flex-row flex-wrap gap-2"
+                  style={{ marginBottom: 10 }}
+                >
+                  {options.map(([value, title]) => (
+                    <Tap
+                      key={value}
+                      onPress={() => apply({ [panel]: value || undefined })}
+                      style={{
+                        backgroundColor: c.card,
+                        padding: 10,
+                        borderRadius: 9,
+                      }}
+                    >
+                      <Label size={14}>{title}</Label>
+                    </Tap>
+                  ))}
+                </View>
+              )}
+            </View>
+          );
+        }}
+        ListFooterComponent={
+          result.isError ? (
+            <Tap
+              style={{ alignItems: "center", padding: 18 }}
+              onPress={() =>
+                void (result.isFetchNextPageError
+                  ? result.fetchNextPage()
+                  : result.refetch())
+              }
+            >
+              <Label color={orange}>加载失败，点击重试</Label>
+            </Tap>
+          ) : result.isPending || result.isFetchingNextPage ? (
             <Spinner />
-          ) : result.isError ? null : (
+          ) : items.length ? null : (
             <Tap
               style={{ padding: 30, alignItems: "center", gap: 10 }}
               onPress={() => {
@@ -523,22 +662,6 @@ export function ServiceList({
               <Label color={orange}>清空筛选</Label>
             </Tap>
           )
-        }
-        ListFooterComponent={
-          result.isError ? (
-            <Tap
-              style={{ alignItems: "center", padding: 18 }}
-              onPress={() =>
-                void (result.isFetchNextPageError
-                  ? result.fetchNextPage()
-                  : result.refetch())
-              }
-            >
-              <Label color={orange}>加载失败，点击重试</Label>
-            </Tap>
-          ) : result.isFetchingNextPage ? (
-            <Spinner />
-          ) : null
         }
       />
       {choose && regions.data && (
