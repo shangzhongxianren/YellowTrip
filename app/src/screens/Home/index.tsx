@@ -235,7 +235,18 @@ export default function Home() {
     setQuery(text);
     Keyboard.dismiss();
   }
+  const inlineService = tab === "city" && !!serviceFor(tab);
+  const clearServiceSearch = () => {
+    setInput("");
+    setQuery("");
+    Keyboard.dismiss();
+  };
   const search = () => {
+    if (inlineService) {
+      setQuery(input.trim());
+      Keyboard.dismiss();
+      return;
+    }
     select("city", input.trim());
     setChoose(false);
   };
@@ -312,6 +323,28 @@ export default function Home() {
               if (Math.abs(i - index) > 1) return null;
               const active = i === index;
               const service = serviceFor(id);
+              const menu =
+                id === "city" &&
+                home.data &&
+                selected &&
+                (!active || !query || inlineService) ? (
+                  <Menu
+                    key={city}
+                    parent={swipe}
+                    items={home.data.shortcuts}
+                    active={category}
+                    onSelect={({ target }) => {
+                      if (target.kind === "channel")
+                        return switchChannel(target.targetId);
+                      clearServiceSearch();
+                      setCategory(
+                        category === target.targetId
+                          ? undefined
+                          : target.targetId,
+                      );
+                    }}
+                  />
+                ) : null;
               return (
                 <ChannelPage
                   key={id}
@@ -324,6 +357,16 @@ export default function Home() {
                       key={JSON.stringify([service, market?.id])}
                       ref={active ? serviceScroll : undefined}
                       category={service}
+                      inline={
+                        id === "city"
+                          ? {
+                              menu,
+                              searchHeight: bar.height,
+                              query,
+                              clear: clearServiceSearch,
+                            }
+                          : undefined
+                      }
                       regionId={market?.id}
                       active={active && bottom === 0}
                       swipe={swipe}
@@ -334,6 +377,7 @@ export default function Home() {
                     </View>
                   ) : (
                     <Feed
+                      menu={menu}
                       marketId={market?.id}
                       searchHeight={bar.height}
                       swipe={swipe}
@@ -349,7 +393,7 @@ export default function Home() {
                 </ChannelPage>
               );
             })}
-            {!serviceFor(channels[index].id) && (
+            {(inlineService || !serviceFor(channels[index].id)) && (
               <View
                 style={{
                   position: "absolute",
@@ -385,7 +429,11 @@ export default function Home() {
                       returnKeyType="search"
                       onSubmitEditing={search}
                       maxLength={80}
-                      placeholder={home.data?.searchHint}
+                      placeholder={
+                        inlineService
+                          ? "搜索商家或服务项目"
+                          : home.data?.searchHint
+                      }
                       placeholderTextColor={c.sub}
                       style={{
                         fontSize: size(14),
@@ -401,6 +449,7 @@ export default function Home() {
                         size="sm"
                         variant="text"
                         onPress={() => {
+                          if (inlineService) return clearServiceSearch();
                           select("city");
                           setChoose(false);
                         }}
@@ -528,6 +577,7 @@ function CardMeasures({
 }
 
 function Feed({
+  menu,
   marketId,
   searchHeight,
   swipe,
@@ -539,6 +589,7 @@ function Feed({
   scroll,
   onScroll,
 }: {
+  menu: React.ReactNode;
   marketId?: string;
   searchHeight: number;
   swipe: ReturnType<typeof horizontalPager>;
@@ -668,34 +719,9 @@ function Feed({
                 <Label bold>其他地区推荐</Label>
               </View>
             )}
-            {tab === "city" &&
-            !query &&
-            home.data &&
-            regions.data?.items.some((r) => r.id === city) ? (
+            {menu ? (
               <>
-                <Menu
-                  key={city}
-                  parent={swipe}
-                  items={home.data.shortcuts}
-                  active={category}
-                  onSelect={({ target, layout, serviceCategory }) => {
-                    if (target.kind === "channel")
-                      return switchChannel(target.targetId);
-                    if (layout === "services" && serviceCategory) {
-                      const match = home.data?.channels.find(
-                        (x) =>
-                          x.layout === "services" &&
-                          x.serviceCategory === serviceCategory,
-                      );
-                      if (match) return switchChannel(match.id);
-                    }
-                    setCategory(
-                      category === target.targetId
-                        ? undefined
-                        : target.targetId,
-                    );
-                  }}
-                />
+                {menu}
                 {!category && (
                   <View style={{ paddingTop: 8, paddingHorizontal: gap }}>
                     <ShopBanner slot="home" />

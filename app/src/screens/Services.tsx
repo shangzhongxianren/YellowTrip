@@ -166,12 +166,19 @@ const symbol = (s?: string) =>
               ? Flower2
               : Sparkles;
 export function ServiceList({
+  inline,
   category,
   regionId,
   active,
   swipe,
   ref,
 }: {
+  inline?: {
+    menu: React.ReactNode;
+    searchHeight: number;
+    query: string;
+    clear: () => void;
+  };
   category: string;
   regionId?: string;
   active: boolean;
@@ -180,7 +187,8 @@ export function ServiceList({
 }) {
   const { c, dark } = useUI(),
     open = useOpenProduct();
-  const [filter, set] = useState<ServiceFilter>({ category, regionId });
+  const [local, set] = useState<ServiceFilter>({ category, regionId });
+  const filter = inline ? { ...local, q: inline.query || undefined } : local;
   const serviceGesture = React.useMemo(
     () => Gesture.Native().blocksExternalGesture(swipe),
     [swipe],
@@ -190,7 +198,7 @@ export function ServiceList({
     [panel, toggle] = useState("");
   const regions = useQuery({
     queryKey: ["regions", regionLocale, undefined],
-    enabled: active,
+    enabled: active && !inline,
     queryFn: () => api.regions(),
     staleTime: 60000,
   });
@@ -213,7 +221,7 @@ export function ServiceList({
     return rank(a) - rank(b);
   });
   const apply = (patch: Partial<ServiceFilter>) => {
-    set({ ...filter, ...patch });
+    set({ ...local, ...patch });
     toggle("");
     Keyboard.dismiss();
   };
@@ -240,75 +248,81 @@ export function ServiceList({
   const promo = items.filter((s) => s.products.length).slice(0, 2);
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <View
-        className="flex-row items-center gap-2"
-        style={{
-          marginHorizontal: 12,
-          marginTop: 8,
-          marginBottom: 8,
-          paddingLeft: 13,
-          paddingRight: 4,
-          borderRadius: 30,
-          minHeight: 44,
-          backgroundColor: c.card,
-        }}
-      >
-        <Tap
-          accessibilityLabel="选择服务城市"
-          className="flex-row items-center gap-1"
-          onPress={() => {
-            Keyboard.dismiss();
-            pick(true);
-          }}
+      {inline ? (
+        <View
+          style={{ height: inline.searchHeight, backgroundColor: c.card }}
+        />
+      ) : (
+        <View
+          className="flex-row items-center gap-2"
           style={{
-            maxWidth: "30%",
-            paddingVertical: 9,
-            borderRightWidth: 1,
-            borderColor: c.line,
-            paddingRight: 6,
+            marginHorizontal: 12,
+            marginTop: 8,
+            marginBottom: 8,
+            paddingLeft: 13,
+            paddingRight: 4,
+            borderRadius: 30,
+            minHeight: 44,
+            backgroundColor: c.card,
           }}
         >
-          <Label lines={1} size={14} style={{ flexShrink: 1 }}>
-            {region?.city ?? region?.name ?? "全球"}
-          </Label>
-          <ChevronDown color={c.sub} size={13} />
-        </Tap>
-        <Search color={c.sub} size={15} />
-        <TextInput
-          value={input}
-          onChangeText={type}
-          placeholder="搜商家或项目"
-          placeholderTextColor={c.sub}
-          maxLength={80}
-          style={{ flex: 1, color: c.ink, fontSize: 15, padding: 0 }}
-          returnKeyType="search"
-          onSubmitEditing={search}
-        />
-        {!!(input || filter.q) && (
           <Tap
-            accessibilityLabel="清除搜索"
+            accessibilityLabel="选择服务城市"
+            className="flex-row items-center gap-1"
             onPress={() => {
-              type("");
-              apply({ q: undefined });
+              Keyboard.dismiss();
+              pick(true);
+            }}
+            style={{
+              maxWidth: "30%",
+              paddingVertical: 9,
+              borderRightWidth: 1,
+              borderColor: c.line,
+              paddingRight: 6,
             }}
           >
-            <X color={c.sub} size={18} />
+            <Label lines={1} size={14} style={{ flexShrink: 1 }}>
+              {region?.city ?? region?.name ?? "全球"}
+            </Label>
+            <ChevronDown color={c.sub} size={13} />
           </Tap>
-        )}
-        <Tap
-          onPress={search}
-          style={{
-            backgroundColor: orange,
-            borderRadius: 24,
-            paddingHorizontal: 16,
-            paddingVertical: 7,
-          }}
-        >
-          <Label bold color="white">
-            搜索
-          </Label>
-        </Tap>
-      </View>
+          <Search color={c.sub} size={15} />
+          <TextInput
+            value={input}
+            onChangeText={type}
+            placeholder="搜商家或项目"
+            placeholderTextColor={c.sub}
+            maxLength={80}
+            style={{ flex: 1, color: c.ink, fontSize: 15, padding: 0 }}
+            returnKeyType="search"
+            onSubmitEditing={search}
+          />
+          {!!(input || filter.q) && (
+            <Tap
+              accessibilityLabel="清除搜索"
+              onPress={() => {
+                type("");
+                apply({ q: undefined });
+              }}
+            >
+              <X color={c.sub} size={18} />
+            </Tap>
+          )}
+          <Tap
+            onPress={search}
+            style={{
+              backgroundColor: orange,
+              borderRadius: 24,
+              paddingHorizontal: 16,
+              paddingVertical: 7,
+            }}
+          >
+            <Label bold color="white">
+              搜索
+            </Label>
+          </Tap>
+        </View>
+      )}
       <FlatList
         ref={ref}
         key={JSON.stringify(filter)}
@@ -326,6 +340,9 @@ export function ServiceList({
         renderItem={({ item }) => <StoreCard shop={item} />}
         ListHeaderComponent={
           <View>
+            {inline && (
+              <View style={{ marginHorizontal: -9 }}>{inline.menu}</View>
+            )}
             <GestureDetector gesture={serviceGesture}>
               <ScrollView
                 horizontal
@@ -496,6 +513,7 @@ export function ServiceList({
             <Tap
               style={{ padding: 30, alignItems: "center", gap: 10 }}
               onPress={() => {
+                inline?.clear();
                 set({ category: filter.category, regionId: filter.regionId });
                 type("");
                 toggle("");

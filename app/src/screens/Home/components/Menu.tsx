@@ -56,8 +56,18 @@ export function Menu({
   }
   const pages = [...grouped.values()];
   const last = pages.length - 1;
-  const [current, setCurrent] = useState(0);
-  const position = useSharedValue(0);
+  const [current, setCurrent] = useState(() =>
+    Math.max(
+      0,
+      pages.findIndex((page) =>
+        page.some(
+          (item) =>
+            item.target.kind === "category" && item.target.targetId === active,
+        ),
+      ),
+    ),
+  );
+  const position = useSharedValue(current);
   const reduce = useReducedMotion();
   const h = size(46) + Math.ceil(size(13) * 1.5 * fontScale);
   const heights = pages.map((list) => Math.ceil(list.length / 5) * h);
