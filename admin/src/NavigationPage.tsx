@@ -1,8 +1,10 @@
+import { ServiceTabsEditor } from "./ServiceTabsEditor";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import {
   NavigationItem,
+  ServiceTabs,
   type NavItem,
   type AdminSnapshot,
 } from "@yellow-trip/contract/schemas";
@@ -84,7 +86,10 @@ export function NavigationPage({
       return saveNavigation(NavigationItem.parse(item));
     },
     onSuccess: async (_, input) => {
-      await cache.invalidateQueries({ queryKey: ["navigation"] });
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ["navigation"] }),
+        cache.invalidateQueries({ queryKey: ["service-tabs"] }),
+      ]);
       if (!input.remove && input.item.kind === "shortcut")
         show(input.item.page);
       set(undefined);
@@ -104,6 +109,14 @@ export function NavigationPage({
         current?.kind === "shortcut" ? { ...current, iconUrl: url } : current,
       ),
   });
+  const group =
+    draft?.layout === "services"
+      ? draft.kind === "shortcut"
+        ? draft.category
+        : draft.serviceCategory
+      : null;
+  const invalidTabs =
+    !!draft?.serviceTabs && !ServiceTabs.safeParse(draft.serviceTabs).success;
   const busy = mutation.isPending || upload.isPending;
   const rows: NavItem[] = shortcut
     ? slots.map((x) => ({ ...x, kind: "shortcut" }))
@@ -335,7 +348,7 @@ export function NavigationPage({
               className="grid gap-4"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (!busy) mutation.mutate({ item: draft });
+                if (!busy && !invalidTabs) mutation.mutate({ item: draft });
               }}
             >
               <label className="grid gap-1">
@@ -387,7 +400,7 @@ export function NavigationPage({
                     disabled={draft.kind === "shortcut" && !!draft.channelId}
                     onChange={(e) => {
                       const layout = e.target.value as NavItem["layout"];
-                      set({ ...draft, layout });
+                      set({ ...draft, layout, serviceTabs: undefined });
                     }}
                   >
                     <option value="waterfall">双列瀑布流</option>
@@ -430,9 +443,14 @@ export function NavigationPage({
                     onChange={(e) =>
                       set(
                         draft.kind === "channel"
-                          ? { ...draft, serviceCategory: e.target.value }
+                          ? {
+                              ...draft,
+                              serviceTabs: undefined,
+                              serviceCategory: e.target.value,
+                            }
                           : {
                               ...draft,
+                              serviceTabs: undefined,
                               category: e.target.value,
                               channelId: null,
                             },
@@ -450,6 +468,14 @@ export function NavigationPage({
                     按商户分类展示店铺，服务分类与价格取自已上架的商品。
                   </small>
                 </label>
+              )}
+              {group && (
+                <ServiceTabsEditor
+                  key={group}
+                  category={group}
+                  value={draft.serviceTabs}
+                  onChange={(serviceTabs) => set({ ...draft, serviceTabs })}
+                />
               )}
               {draft.kind === "shortcut" && (
                 <>
@@ -536,7 +562,7 @@ export function NavigationPage({
                   {(mutation.error ?? upload.error)?.message}
                 </p>
               )}
-              <Button disabled={busy || !draft.title.trim()}>
+              <Button disabled={busy || invalidTabs || !draft.title.trim()}>
                 {upload.isPending ? "上传中…" : "保存" + name}
               </Button>
             </form>

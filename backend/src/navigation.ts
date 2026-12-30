@@ -100,6 +100,8 @@ navigation.get(path, async (c) =>
 navigation.put(path, async (c) => {
   const item = await body(c, S.NavigationItem);
   const { id, title, position, layout = "waterfall" } = item;
+  if (item.serviceTabs !== undefined && layout !== "services")
+    throw new ApiFailure(400, "INVALID_INPUT");
   if (
     layout === "services" &&
     (item.kind === "shortcut"
@@ -109,6 +111,15 @@ navigation.put(path, async (c) => {
     throw new ApiFailure(400, "INVALID_INPUT");
   await withDatabase(dbUrl(c), (sql) =>
     sql.begin(async (tx) => {
+      if (item.serviceTabs !== undefined) {
+        const category =
+          item.kind === "channel" ? item.serviceCategory : item.category;
+        if (!category) throw new ApiFailure(400, "INVALID_INPUT");
+        if (item.serviceTabs === null)
+          await tx`delete from trip.service_tabs where category=${category}`;
+        else
+          await tx`insert into trip.service_tabs(category,tabs) values(${category},${JSON.stringify(item.serviceTabs)}::text::jsonb) on conflict(category) do update set tabs=excluded.tabs`;
+      }
       if (item.kind === "channel") {
         await tx`insert into trip.channels(id,title,position,layout,service_category) values(${id},${title},${position},${layout},${item.serviceCategory ?? null}) on conflict(id) do update set title=excluded.title,position=excluded.position,layout=excluded.layout,service_category=excluded.service_category`;
         return;

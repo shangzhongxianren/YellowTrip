@@ -22,10 +22,20 @@ import {
   Leaf,
   Sun,
   Clock3,
+  Heart,
+  Coffee,
+  Scissors,
+  Hotel,
+  Utensils,
 } from "lucide-react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import type { horizontalPager } from "./Home/helpers/pager";
-import type { ServiceFilter, Venue } from "@yellow-trip/contract/schemas";
+import {
+  serviceIcon,
+  type ServiceLabel,
+  type ServiceFilter,
+  type Venue,
+} from "@yellow-trip/contract/schemas";
 import { api, regionLocale } from "../api/client";
 import { Tap, Label, Spinner } from "../components";
 import { NetworkImage } from "../components/NetworkImage";
@@ -158,20 +168,19 @@ const sorts = {
   new: "新店优先",
 } as const;
 const budgets = { "100": "¥100 内", "200": "¥200 内" };
-const symbol = (s?: string) =>
-  !s
-    ? ThumbsUp
-    : /足/.test(s)
-      ? Footprints
-      : /推拿/.test(s)
-        ? HandHeart
-        : /肩/.test(s)
-          ? Leaf
-          : /头/.test(s)
-            ? Sun
-            : /SPA/i.test(s)
-              ? Flower2
-              : Sparkles;
+const icons = {
+  foot: Footprints,
+  hands: HandHeart,
+  flower: Flower2,
+  leaf: Leaf,
+  sun: Sun,
+  sparkles: Sparkles,
+  heart: Heart,
+  coffee: Coffee,
+  scissors: Scissors,
+  hotel: Hotel,
+  food: Utensils,
+};
 type ServiceRow = "categories" | "filters" | Venue;
 const colors = [
   ["#FF8641", "#FFE7CF"],
@@ -188,7 +197,7 @@ function CategoryRail({
   onSelect,
   swipe,
 }: {
-  categories: string[];
+  categories: ServiceLabel[];
   selected?: string;
   onSelect: (value?: string) => void;
   swipe: ReturnType<typeof horizontalPager>;
@@ -212,32 +221,34 @@ function CategoryRail({
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
-            paddingTop: 15,
-            paddingBottom: 14,
-            paddingHorizontal: 7,
-            gap: 3,
+            paddingTop: 11,
+            paddingBottom: 10,
+            paddingHorizontal: 6,
+            gap: 2,
           }}
         >
-          {[undefined, ...categories].map((value, index) => {
-            const Glyph = symbol(value),
+          {[undefined, ...categories].map((item, index) => {
+            const value = item?.source,
+              title = item?.title ?? "推荐",
+              Glyph = item ? icons[item.icon] : ThumbsUp,
               active = value === selected;
             const [ink, tint] = colors[index % colors.length];
             return (
               <Pressable
                 key={value ?? ""}
                 accessibilityRole="button"
-                accessibilityLabel={value ?? "推荐"}
+                accessibilityLabel={title}
                 accessibilityState={{ selected: active }}
                 onPress={() => onSelect(value)}
-                style={{ alignItems: "center", minWidth: size(74), gap: 7 }}
+                style={{ alignItems: "center", minWidth: size(62), gap: 5 }}
               >
                 <View
                   className="items-center justify-center"
                   style={{
-                    height: size(54),
-                    width: size(54),
-                    borderRadius: 20,
-                    borderWidth: 1.5,
+                    height: size(41),
+                    width: size(41),
+                    borderRadius: 15,
+                    borderWidth: 1,
                     borderColor: active ? "#FF8D53" : dark ? c.line : "#FFFFFF",
                     backgroundColor: active
                       ? dark
@@ -247,28 +258,29 @@ function CategoryRail({
                   }}
                 >
                   <Glyph
-                    size={size(31)}
-                    strokeWidth={1.65}
+                    size={size(24)}
+                    strokeWidth={1.7}
                     color={active ? orange : ink}
                     fill={active ? "#FFCA9E" : tint}
                   />
                 </View>
+                <Label
+                  bold={active}
+                  size={12}
+                  color={active ? (dark ? "#FFAA80" : "#D94C19") : c.ink}
+                  style={{ paddingHorizontal: 3 }}
+                >
+                  {title}
+                </Label>
                 <View
                   style={{
-                    borderRadius: 14,
-                    paddingHorizontal: 6,
-                    paddingVertical: 2,
+                    width: 14,
+                    height: 2,
+                    borderRadius: 2,
+                    marginTop: -3,
                     backgroundColor: active ? orange : "transparent",
                   }}
-                >
-                  <Label
-                    bold={active}
-                    size={13}
-                    color={active ? "white" : c.ink}
-                  >
-                    {value ?? "推荐"}
-                  </Label>
-                </View>
+                />
               </Pressable>
             );
           })}
@@ -354,11 +366,21 @@ export function ServiceList({
   const pending = result.isPending ? previous : undefined;
   const items =
     result.data?.pages.flatMap((p) => p.items) ?? pending?.page.items ?? [];
-  const categories = [...(facets?.categories ?? [])].sort((a, b) => {
-    const rank = (s: string) =>
-      ["休闲足浴", "推拿养生", "按摩 SPA", "肩颈放松", "头部护理"].indexOf(s);
-    return rank(a) - rank(b);
-  });
+  const categories =
+    facets?.serviceTabs ??
+    (facets?.categories ?? []).map((source) => ({
+      source,
+      title: source,
+      icon: serviceIcon(source),
+    }));
+  React.useEffect(() => {
+    if (
+      page?.serviceTabs &&
+      local.service &&
+      !page.serviceTabs.some((row) => row.source === local.service)
+    )
+      set((prev) => ({ ...prev, service: undefined }));
+  }, [page, local.service]);
   const apply = (patch: Partial<ServiceFilter>) => {
     set({ ...local, ...patch });
     toggle("");

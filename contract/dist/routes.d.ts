@@ -2037,6 +2037,23 @@ export declare const routes: (({
                         title: z.ZodString;
                         position: z.ZodNumber;
                         kind: z.ZodLiteral<"channel">;
+                        serviceTabs: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodObject<{
+                            title: z.ZodString;
+                            source: z.ZodString;
+                            icon: z.ZodEnum<{
+                                food: "food";
+                                hotel: "hotel";
+                                foot: "foot";
+                                hands: "hands";
+                                flower: "flower";
+                                leaf: "leaf";
+                                sun: "sun";
+                                sparkles: "sparkles";
+                                heart: "heart";
+                                coffee: "coffee";
+                                scissors: "scissors";
+                            }>;
+                        }, z.core.$strip>>>>;
                     }, z.core.$strip>, z.ZodObject<{
                         layout: z.ZodOptional<z.ZodEnum<{
                             waterfall: "waterfall";
@@ -2072,6 +2089,23 @@ export declare const routes: (({
                         channelId: z.ZodNullable<z.ZodString>;
                         category: z.ZodNullable<z.ZodString>;
                         kind: z.ZodLiteral<"shortcut">;
+                        serviceTabs: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodObject<{
+                            title: z.ZodString;
+                            source: z.ZodString;
+                            icon: z.ZodEnum<{
+                                food: "food";
+                                hotel: "hotel";
+                                foot: "foot";
+                                hands: "hands";
+                                flower: "flower";
+                                leaf: "leaf";
+                                sun: "sun";
+                                sparkles: "sparkles";
+                                heart: "heart";
+                                coffee: "coffee";
+                                scissors: "scissors";
+                            }>;
+                        }, z.core.$strip>>>>;
                     }, z.core.$strip>], "kind">;
                 };
             };
@@ -4124,6 +4158,23 @@ export declare const routes: (({
                             }, z.core.$strip>>;
                         }, z.core.$strip>>;
                         nextCursor: z.ZodNullable<z.ZodString>;
+                        serviceTabs: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodObject<{
+                            title: z.ZodString;
+                            source: z.ZodString;
+                            icon: z.ZodEnum<{
+                                food: "food";
+                                hotel: "hotel";
+                                foot: "foot";
+                                hands: "hands";
+                                flower: "flower";
+                                leaf: "leaf";
+                                sun: "sun";
+                                sparkles: "sparkles";
+                                heart: "heart";
+                                coffee: "coffee";
+                                scissors: "scissors";
+                            }>;
+                        }, z.core.$strip>>>>;
                         categories: z.ZodArray<z.ZodString>;
                         areas: z.ZodArray<z.ZodObject<{
                             id: z.ZodString;

@@ -49,9 +49,55 @@ export const Shortcut = Section.extend({
   channelId: Id.nullable(),
   category: z.string().trim().min(1).max(80).nullable(),
 });
+export const ServiceIcon = z.enum([
+  "foot",
+  "hands",
+  "flower",
+  "leaf",
+  "sun",
+  "sparkles",
+  "heart",
+  "coffee",
+  "scissors",
+  "hotel",
+  "food",
+]);
+export const ServiceTab = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1)
+    .max(10)
+    .refine((v) => v !== "推荐"),
+  source: z.string().trim().min(1).max(40),
+  icon: ServiceIcon,
+});
+export type ServiceLabel = z.infer<typeof ServiceTab>;
+export const ServiceTabs = z
+  .array(ServiceTab)
+  .max(30)
+  .refine(
+    (rows) =>
+      new Set(rows.map((x) => x.source)).size === rows.length &&
+      new Set(rows.map((x) => x.title)).size === rows.length,
+  );
+export function serviceIcon(source: string): ServiceLabel["icon"] {
+  if (/足/.test(source)) return "foot";
+  if (/推拿/.test(source)) return "hands";
+  if (/肩/.test(source)) return "leaf";
+  if (/头/.test(source)) return "sun";
+  if (/SPA/i.test(source)) return "flower";
+  return "sparkles";
+}
 export const NavigationItem = z.discriminatedUnion("kind", [
-  Section.extend({ kind: z.literal("channel") }),
-  Shortcut.extend({ kind: z.literal("shortcut") }),
+  Section.extend({
+    kind: z.literal("channel"),
+    serviceTabs: ServiceTabs.nullish(),
+  }),
+  Shortcut.extend({
+    kind: z.literal("shortcut"),
+    serviceTabs: ServiceTabs.nullish(),
+  }),
 ]);
 export const NavigationKey = z.object({
   kind: z.enum(["channel", "shortcut"]),
@@ -558,6 +604,7 @@ export const ServiceShop = z.object({
 });
 export type Venue = z.infer<typeof ServiceShop>;
 export const ServicesPage = Page(ServiceShop).extend({
+  serviceTabs: ServiceTabs.nullish(),
   categories: z.array(Name),
   areas: z.array(z.object({ id: Id, name: Name })),
 });

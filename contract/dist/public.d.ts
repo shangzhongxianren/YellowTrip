@@ -3297,6 +3297,12 @@ export interface operations {
                     position: number;
                     /** @enum {string} */
                     kind: "channel";
+                    serviceTabs?: {
+                        title: string;
+                        source: string;
+                        /** @enum {string} */
+                        icon: "foot" | "hands" | "flower" | "leaf" | "sun" | "sparkles" | "heart" | "coffee" | "scissors" | "hotel" | "food";
+                    }[] | null;
                 } | {
                     /** @enum {string} */
                     layout?: "waterfall" | "card" | "services";
@@ -3315,6 +3321,12 @@ export interface operations {
                     category: string | null;
                     /** @enum {string} */
                     kind: "shortcut";
+                    serviceTabs?: {
+                        title: string;
+                        source: string;
+                        /** @enum {string} */
+                        icon: "foot" | "hands" | "flower" | "leaf" | "sun" | "sparkles" | "heart" | "coffee" | "scissors" | "hotel" | "food";
+                    }[] | null;
                 };
             };
         };
@@ -5435,6 +5447,12 @@ export interface operations {
                             }[];
                         }[];
                         nextCursor: string | null;
+                        serviceTabs?: {
+                            title: string;
+                            source: string;
+                            /** @enum {string} */
+                            icon: "foot" | "hands" | "flower" | "leaf" | "sun" | "sparkles" | "heart" | "coffee" | "scissors" | "hotel" | "food";
+                        }[] | null;
                         categories: string[];
                         areas: {
                             id: string;

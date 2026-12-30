@@ -674,6 +674,25 @@ test("email registration, Google sign-in, admin isolation and publishing", async
       status,
       "PUT",
     );
+  const serviceSection = {
+    ...section,
+    layout: "services",
+    serviceCategory: "按摩足疗",
+  };
+  const sublist = "home/services?category=" + encodeURIComponent("按摩足疗");
+  const originalTabs = (await call(sublist)).serviceTabs;
+  assert.equal(originalTabs.length, 5);
+  const foot = { title: "足浴", source: "休闲足浴", icon: "foot" };
+  await putNav({ ...serviceSection, serviceTabs: [foot, foot] }, 400);
+  await putNav(
+    { ...serviceSection, serviceTabs: [{ ...foot, icon: "unknown" }] },
+    400,
+  );
+  await putNav({ ...serviceSection, serviceTabs: [originalTabs[1], foot] });
+  assert.deepEqual((await call(sublist)).serviceTabs, [originalTabs[1], foot]);
+  await putNav({ ...serviceSection, serviceTabs: null });
+  assert.equal((await call(sublist)).serviceTabs, null);
+  await putNav({ ...serviceSection, serviceTabs: originalTabs });
   await putNav(section);
   await putNav({ ...shortcut, iconUrl: video.url }, 409);
   await putNav({ ...shortcut, layout: "services" }, 400);

@@ -67,6 +67,55 @@ export declare const Shortcut: z.ZodObject<{
     channelId: z.ZodNullable<z.ZodString>;
     category: z.ZodNullable<z.ZodString>;
 }, z.core.$strip>;
+export declare const ServiceIcon: z.ZodEnum<{
+    food: "food";
+    hotel: "hotel";
+    foot: "foot";
+    hands: "hands";
+    flower: "flower";
+    leaf: "leaf";
+    sun: "sun";
+    sparkles: "sparkles";
+    heart: "heart";
+    coffee: "coffee";
+    scissors: "scissors";
+}>;
+export declare const ServiceTab: z.ZodObject<{
+    title: z.ZodString;
+    source: z.ZodString;
+    icon: z.ZodEnum<{
+        food: "food";
+        hotel: "hotel";
+        foot: "foot";
+        hands: "hands";
+        flower: "flower";
+        leaf: "leaf";
+        sun: "sun";
+        sparkles: "sparkles";
+        heart: "heart";
+        coffee: "coffee";
+        scissors: "scissors";
+    }>;
+}, z.core.$strip>;
+export type ServiceLabel = z.infer<typeof ServiceTab>;
+export declare const ServiceTabs: z.ZodArray<z.ZodObject<{
+    title: z.ZodString;
+    source: z.ZodString;
+    icon: z.ZodEnum<{
+        food: "food";
+        hotel: "hotel";
+        foot: "foot";
+        hands: "hands";
+        flower: "flower";
+        leaf: "leaf";
+        sun: "sun";
+        sparkles: "sparkles";
+        heart: "heart";
+        coffee: "coffee";
+        scissors: "scissors";
+    }>;
+}, z.core.$strip>>;
+export declare function serviceIcon(source: string): ServiceLabel["icon"];
 export declare const NavigationItem: z.ZodDiscriminatedUnion<[z.ZodObject<{
     layout: z.ZodOptional<z.ZodEnum<{
         waterfall: "waterfall";
@@ -78,6 +127,23 @@ export declare const NavigationItem: z.ZodDiscriminatedUnion<[z.ZodObject<{
     title: z.ZodString;
     position: z.ZodNumber;
     kind: z.ZodLiteral<"channel">;
+    serviceTabs: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodObject<{
+        title: z.ZodString;
+        source: z.ZodString;
+        icon: z.ZodEnum<{
+            food: "food";
+            hotel: "hotel";
+            foot: "foot";
+            hands: "hands";
+            flower: "flower";
+            leaf: "leaf";
+            sun: "sun";
+            sparkles: "sparkles";
+            heart: "heart";
+            coffee: "coffee";
+            scissors: "scissors";
+        }>;
+    }, z.core.$strip>>>>;
 }, z.core.$strip>, z.ZodObject<{
     layout: z.ZodOptional<z.ZodEnum<{
         waterfall: "waterfall";
@@ -113,6 +179,23 @@ export declare const NavigationItem: z.ZodDiscriminatedUnion<[z.ZodObject<{
     channelId: z.ZodNullable<z.ZodString>;
     category: z.ZodNullable<z.ZodString>;
     kind: z.ZodLiteral<"shortcut">;
+    serviceTabs: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodObject<{
+        title: z.ZodString;
+        source: z.ZodString;
+        icon: z.ZodEnum<{
+            food: "food";
+            hotel: "hotel";
+            foot: "foot";
+            hands: "hands";
+            flower: "flower";
+            leaf: "leaf";
+            sun: "sun";
+            sparkles: "sparkles";
+            heart: "heart";
+            coffee: "coffee";
+            scissors: "scissors";
+        }>;
+    }, z.core.$strip>>>>;
 }, z.core.$strip>], "kind">;
 export declare const NavigationKey: z.ZodObject<{
     kind: z.ZodEnum<{
@@ -1219,6 +1302,23 @@ export declare const ServicesPage: z.ZodObject<{
         }, z.core.$strip>>;
     }, z.core.$strip>>;
     nextCursor: z.ZodNullable<z.ZodString>;
+    serviceTabs: z.ZodOptional<z.ZodNullable<z.ZodArray<z.ZodObject<{
+        title: z.ZodString;
+        source: z.ZodString;
+        icon: z.ZodEnum<{
+            food: "food";
+            hotel: "hotel";
+            foot: "foot";
+            hands: "hands";
+            flower: "flower";
+            leaf: "leaf";
+            sun: "sun";
+            sparkles: "sparkles";
+            heart: "heart";
+            coffee: "coffee";
+            scissors: "scissors";
+        }>;
+    }, z.core.$strip>>>>;
     categories: z.ZodArray<z.ZodString>;
     areas: z.ZodArray<z.ZodObject<{
         id: z.ZodString;

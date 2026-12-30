@@ -6125,6 +6125,49 @@
                         "enum": [
                           "channel"
                         ]
+                      },
+                      "serviceTabs": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 10
+                            },
+                            "source": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            "icon": {
+                              "type": "string",
+                              "enum": [
+                                "foot",
+                                "hands",
+                                "flower",
+                                "leaf",
+                                "sun",
+                                "sparkles",
+                                "heart",
+                                "coffee",
+                                "scissors",
+                                "hotel",
+                                "food"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "source",
+                            "icon"
+                          ]
+                        },
+                        "maxItems": 30
                       }
                     },
                     "required": [
@@ -6225,6 +6268,49 @@
                         "enum": [
                           "shortcut"
                         ]
+                      },
+                      "serviceTabs": {
+                        "type": [
+                          "array",
+                          "null"
+                        ],
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "title": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 10
+                            },
+                            "source": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            "icon": {
+                              "type": "string",
+                              "enum": [
+                                "foot",
+                                "hands",
+                                "flower",
+                                "leaf",
+                                "sun",
+                                "sparkles",
+                                "heart",
+                                "coffee",
+                                "scissors",
+                                "hotel",
+                                "food"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "title",
+                            "source",
+                            "icon"
+                          ]
+                        },
+                        "maxItems": 30
                       }
                     },
                     "required": [
@@ -11574,6 +11660,49 @@
                         "null"
                       ],
                       "minLength": 1
+                    },
+                    "serviceTabs": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 10
+                          },
+                          "source": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40
+                          },
+                          "icon": {
+                            "type": "string",
+                            "enum": [
+                              "foot",
+                              "hands",
+                              "flower",
+                              "leaf",
+                              "sun",
+                              "sparkles",
+                              "heart",
+                              "coffee",
+                              "scissors",
+                              "hotel",
+                              "food"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "source",
+                          "icon"
+                        ]
+                      },
+                      "maxItems": 30
                     },
                     "categories": {
                       "type": "array",

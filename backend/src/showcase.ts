@@ -106,7 +106,7 @@ showcase.get(route("/api/v1/home/services"), async (c) => {
  where true ${q.area ? sql`and s.region=${q.area}` : sql``}
  ${q.service || q.budget ? sql`and items.products is not null` : term ? sql`and (items.products is not null or strpos(lower(concat_ws(' ',s.name,s.address)),${term})>0)` : sql``}
  )
- select (select jsonb_agg(distinct category order by category) from services) categories,
+ select (select tabs from trip.service_tabs where category=${q.category}) tabs, (select jsonb_agg(distinct category order by category) from services) categories,
  (select jsonb_agg(distinct jsonb_build_object('id',region,'name',area)) from shops) areas,
  (select jsonb_agg(t) from (select id,name,address,area,cover,intro,hours,rating,reviews,coalesce(products,'[]'::jsonb) products from matches order by
  ${q.sort === "price" ? sql`cheapest asc nulls last,` : q.sort === "new" ? sql`created_at desc,` : sql``} rating desc nulls last,reviews desc,id limit ${limit + 1} offset ${offset}) t) items`;
@@ -114,6 +114,7 @@ showcase.get(route("/api/v1/home/services"), async (c) => {
         ...page(result.items ?? [], offset, limit),
         areas: result.areas ?? [],
         categories: result.categories ?? [],
+        serviceTabs: result.tabs,
       });
     }),
   );
