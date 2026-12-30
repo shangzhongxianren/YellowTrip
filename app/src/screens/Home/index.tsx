@@ -11,6 +11,9 @@ import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useSharedValue,
+  measure,
+  useAnimatedRef,
+  type AnimatedRef,
   useAnimatedStyle,
   withTiming,
   runOnJS,
@@ -179,10 +182,28 @@ export default function Home() {
     select(id);
   }
   const navHeight = Math.max(46, size(28) * fontScale + 18);
+  const bannerRef = useAnimatedRef<View>();
   const swipe = horizontalPager()
     .enabled(!choose && bottom === 0)
     .onTouchesDown((event, manager) => {
-      if (event.allTouches[0]?.y < navHeight) manager.fail();
+      const touch = event.allTouches[0];
+      if (!touch || touch.y < navHeight) {
+        manager.fail();
+        return;
+      }
+      // Decide ownership at touch-down, before a fast flick can activate the
+      // channel pan. Measure in window coordinates after any feed scrolling.
+      if (tab !== "city" || category || query || !bannerRef()) return;
+      const rect = measure(bannerRef);
+      if (
+        rect &&
+        rect.height > 0 &&
+        touch.absoluteX >= rect.pageX &&
+        touch.absoluteX <= rect.pageX + rect.width &&
+        touch.absoluteY >= rect.pageY &&
+        touch.absoluteY <= rect.pageY + rect.height
+      )
+        manager.fail();
     })
     .onStart(() => {
       vertical.value = false;
@@ -378,6 +399,7 @@ export default function Home() {
                     </View>
                   ) : (
                     <Feed
+                      bannerRef={bannerRef}
                       menu={menu}
                       marketId={market?.id}
                       searchHeight={bar.height}
@@ -578,6 +600,7 @@ function CardMeasures({
 }
 
 function Feed({
+  bannerRef,
   menu,
   marketId,
   searchHeight,
@@ -590,6 +613,7 @@ function Feed({
   scroll,
   onScroll,
 }: {
+  bannerRef: AnimatedRef<View>;
   menu: React.ReactNode;
   marketId?: string;
   searchHeight: number;
@@ -724,7 +748,11 @@ function Feed({
               <>
                 {menu}
                 {!category && (
-                  <View style={{ paddingTop: 8, paddingHorizontal: gap }}>
+                  <View
+                    ref={bannerRef}
+                    collapsable={false}
+                    style={{ marginTop: 8, marginHorizontal: gap }}
+                  >
                     <ShopBanner slot="home" swipe={swipe} active={!!scroll} />
                   </View>
                 )}
