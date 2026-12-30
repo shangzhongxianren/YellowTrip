@@ -76,11 +76,12 @@ export function Timeline({
   function finish(fraction: number) {
     if (activePlayer.current !== player) return;
     dragging.current = false;
-    if (fraction >= 0 && duration > 0) {
+    const total = player.duration;
+    if (fraction >= 0 && Number.isFinite(total) && total > 0) {
       buffered.value = 0;
       progress.value = fraction;
-      player.currentTime = duration * fraction;
-      setTime(Math.floor(duration * fraction));
+      player.currentTime = total * fraction;
+      setTime(Math.floor(total * fraction));
     } else {
       progress.value = duration > 0 ? player.currentTime / duration : 0;
       setTime(Math.floor(player.currentTime));
@@ -89,40 +90,44 @@ export function Timeline({
   }
 
   // Move the handle on the UI thread. Only seek the native decoder on release.
+  function fractionAt(x: number) {
+    "worklet";
+    if (width.value <= 0 || !Number.isFinite(x)) return -1;
+    return Math.max(0, Math.min(1, x / width.value));
+  }
   function move(x: number) {
     "worklet";
-    if (width.value <= 0 || !Number.isFinite(x)) return;
-    progress.value = Math.max(0, Math.min(1, x / width.value));
+    const fraction = fractionAt(x);
+    if (fraction < 0) return;
+    progress.value = fraction;
     const seconds = Math.floor(progress.value * duration);
     if (seconds !== preview.value) {
       preview.value = seconds;
       scheduleOnRN(setTime, seconds);
     }
   }
+  // Only an activated drag owns the preview. A failed pan must not undo a tap.
   const pan = (
     compact
-      ? Gesture.Pan().minDistance(0)
+      ? Gesture.Pan().minDistance(4)
       : Gesture.Pan().activeOffsetX([-3, 3]).failOffsetY([-8, 8])
   )
-    .onBegin((e) => {
+    .onStart((e) => {
       emphasis.value = withTiming(1, { duration: 100 });
       scheduleOnRN(start);
       move(e.x);
     })
     .onUpdate((e) => move(e.x))
-    .onFinalize((_, success) => {
+    .onEnd((e, success) => {
       emphasis.value = withTiming(0, { duration: 150 });
       preview.value = -1;
-      scheduleOnRN(finish, success ? progress.value : -1);
+      scheduleOnRN(finish, success ? fractionAt(e.x) : -1);
     });
   const tap = Gesture.Tap()
     .maxDuration(60000)
     .maxDistance(8)
     .onEnd((e, ok) => {
-      if (ok && width.value > 0) {
-        move(e.x);
-        scheduleOnRN(finish, progress.value);
-      }
+      if (ok) scheduleOnRN(finish, fractionAt(e.x));
     });
   const track = useAnimatedStyle(() => ({
     height: (compact ? 2 : 3) + 4 * emphasis.value,
@@ -164,10 +169,7 @@ export function Timeline({
           </Label>
         </Animated.View>
       )}
-      <GestureDetector
-        gesture={compact ? pan : Gesture.Race(pan, tap)}
-        touchAction="pan-y"
-      >
+      <GestureDetector gesture={Gesture.Race(pan, tap)} touchAction="pan-y">
         <View
           accessibilityRole="adjustable"
           accessibilityLabel="播放进度"
