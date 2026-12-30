@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { View, TextInput, FlatList, ScrollView, Keyboard } from "react-native";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import {
-  ChevronLeft,
   ChevronRight,
   ChevronDown,
   MapPin,
@@ -17,15 +16,15 @@ import {
   Sun,
   Clock3,
 } from "lucide-react-native";
-import type { StackScreenProps } from "@react-navigation/stack";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import type { horizontalPager } from "./Home/helpers/pager";
 import type { ServiceFilter, Venue } from "@yellow-trip/contract/schemas";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api, regionLocale } from "../api/client";
 import { Tap, Label, Spinner } from "../components";
 import { NetworkImage } from "../components/NetworkImage";
 import { useUI } from "../hooks/useUI";
 import { useOpenProduct } from "../queries/store";
-import { useTripNav, type Routes } from "../navigation";
+import { useTripNav } from "../navigation";
 import { RegionPicker } from "./Home/components/RegionPicker";
 import { useBodyPaint } from "../monitoring/Page";
 
@@ -166,32 +165,46 @@ const symbol = (s?: string) =>
             : /SPA/i.test(s)
               ? Flower2
               : Sparkles;
-export function Services({
-  route,
-  navigation: nav,
-}: StackScreenProps<Routes, "Services">) {
+export function ServiceList({
+  category,
+  regionId,
+  active,
+  swipe,
+  ref,
+}: {
+  category: string;
+  regionId?: string;
+  active: boolean;
+  swipe: ReturnType<typeof horizontalPager>;
+  ref?: React.Ref<FlatList<Venue>>;
+}) {
   const { c, dark } = useUI(),
-    insets = useSafeAreaInsets(),
     open = useOpenProduct();
-  const [filter, set] = useState<ServiceFilter>(route.params);
+  const [filter, set] = useState<ServiceFilter>({ category, regionId });
+  const serviceGesture = React.useMemo(
+    () => Gesture.Native().blocksExternalGesture(swipe),
+    [swipe],
+  );
   const [input, type] = useState(""),
     [choose, pick] = useState(false),
     [panel, toggle] = useState("");
   const regions = useQuery({
     queryKey: ["regions", regionLocale, undefined],
+    enabled: active,
     queryFn: () => api.regions(),
     staleTime: 60000,
   });
   const region = regions.data?.items.find((x) => x.id === filter.regionId);
   const result = useInfiniteQuery({
     queryKey: ["services", filter],
+    enabled: active,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam, signal }) =>
       api.services({ ...filter, cursor: pageParam }, signal),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     staleTime: 60000,
   });
-  useBodyPaint("Services", result.dataUpdatedAt);
+  useBodyPaint("Home", result.dataUpdatedAt, active);
   const items = result.data?.pages.flatMap((p) => p.items) ?? [],
     facets = result.data?.pages[0];
   const categories = [...(facets?.categories ?? [])].sort((a, b) => {
@@ -228,38 +241,10 @@ export function Services({
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
       <View
-        className="flex-row items-center gap-1"
-        style={{ paddingHorizontal: 8, minHeight: 50 }}
-      >
-        <Tap
-          accessibilityLabel="返回"
-          onPress={() => nav.goBack()}
-          style={{ paddingVertical: 9 }}
-        >
-          <ChevronLeft size={28} color={c.ink} />
-        </Tap>
-        <Label bold size={22} lines={1} style={{ flexShrink: 1 }}>
-          {filter.category}
-        </Label>
-        <Tap
-          className="flex-row gap-1 items-center"
-          onPress={() => {
-            Keyboard.dismiss();
-            pick(true);
-          }}
-          style={{ padding: 7, maxWidth: "48%" }}
-        >
-          <MapPin size={15} color={c.ink} />
-          <Label size={14} lines={1} style={{ flexShrink: 1 }}>
-            {region?.city ?? region?.name ?? "全球"}
-          </Label>
-          <ChevronDown color={c.sub} size={14} />
-        </Tap>
-      </View>
-      <View
         className="flex-row items-center gap-2"
         style={{
           marginHorizontal: 12,
+          marginTop: 8,
           marginBottom: 8,
           paddingLeft: 13,
           paddingRight: 4,
@@ -268,11 +253,31 @@ export function Services({
           backgroundColor: c.card,
         }}
       >
-        <Search color={c.sub} size={17} />
+        <Tap
+          accessibilityLabel="选择服务城市"
+          className="flex-row items-center gap-1"
+          onPress={() => {
+            Keyboard.dismiss();
+            pick(true);
+          }}
+          style={{
+            maxWidth: "30%",
+            paddingVertical: 9,
+            borderRightWidth: 1,
+            borderColor: c.line,
+            paddingRight: 6,
+          }}
+        >
+          <Label lines={1} size={14} style={{ flexShrink: 1 }}>
+            {region?.city ?? region?.name ?? "全球"}
+          </Label>
+          <ChevronDown color={c.sub} size={13} />
+        </Tap>
+        <Search color={c.sub} size={15} />
         <TextInput
           value={input}
           onChangeText={type}
-          placeholder="搜索商家 / 服务项目"
+          placeholder="搜商家或项目"
           placeholderTextColor={c.sub}
           maxLength={80}
           style={{ flex: 1, color: c.ink, fontSize: 15, padding: 0 }}
@@ -305,13 +310,14 @@ export function Services({
         </Tap>
       </View>
       <FlatList
+        ref={ref}
         key={JSON.stringify(filter)}
         data={items}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: 9,
-          paddingBottom: insets.bottom + 20,
+          paddingBottom: 18,
         }}
         onEndReached={() => {
           if (result.hasNextPage && !result.isFetching && !result.isError)
@@ -320,59 +326,61 @@ export function Services({
         renderItem={({ item }) => <StoreCard shop={item} />}
         ListHeaderComponent={
           <View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingVertical: 6, gap: 4 }}
-            >
-              {[undefined, ...categories].map((value) => {
-                const Glyph = symbol(value),
-                  selected = value === filter.service;
-                return (
-                  <Tap
-                    key={value ?? ""}
-                    accessibilityState={{ selected }}
-                    onPress={() => apply({ service: value })}
-                    style={{ alignItems: "center", minWidth: 66, gap: 4 }}
-                  >
-                    <View
-                      className="items-center justify-center"
-                      style={{
-                        height: 47,
-                        width: 49,
-                        borderRadius: 19,
-                        backgroundColor: selected ? "#FFE3CC" : c.card,
-                        borderWidth: 1.5,
-                        borderColor: selected ? "#FF9551" : "transparent",
-                      }}
+            <GestureDetector gesture={serviceGesture}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingVertical: 6, gap: 4 }}
+              >
+                {[undefined, ...categories].map((value) => {
+                  const Glyph = symbol(value),
+                    selected = value === filter.service;
+                  return (
+                    <Tap
+                      key={value ?? ""}
+                      accessibilityState={{ selected }}
+                      onPress={() => apply({ service: value })}
+                      style={{ alignItems: "center", minWidth: 66, gap: 4 }}
                     >
-                      <Glyph
-                        size={29}
-                        strokeWidth={1.55}
-                        color={selected ? orange : "#E48665"}
-                        fill={selected ? "#FFC29C" : "#FFE3D6"}
-                      />
-                    </View>
-                    <View
-                      style={{
-                        backgroundColor: selected ? orange : "transparent",
-                        borderRadius: 13,
-                        paddingHorizontal: 6,
-                        paddingVertical: 1,
-                      }}
-                    >
-                      <Label
-                        bold={selected}
-                        size={13}
-                        color={selected ? "white" : c.ink}
+                      <View
+                        className="items-center justify-center"
+                        style={{
+                          height: 47,
+                          width: 49,
+                          borderRadius: 19,
+                          backgroundColor: selected ? "#FFE3CC" : c.card,
+                          borderWidth: 1.5,
+                          borderColor: selected ? "#FF9551" : "transparent",
+                        }}
                       >
-                        {value ?? "推荐"}
-                      </Label>
-                    </View>
-                  </Tap>
-                );
-              })}
-            </ScrollView>
+                        <Glyph
+                          size={29}
+                          strokeWidth={1.55}
+                          color={selected ? orange : "#E48665"}
+                          fill={selected ? "#FFC29C" : "#FFE3D6"}
+                        />
+                      </View>
+                      <View
+                        style={{
+                          backgroundColor: selected ? orange : "transparent",
+                          borderRadius: 13,
+                          paddingHorizontal: 6,
+                          paddingVertical: 1,
+                        }}
+                      >
+                        <Label
+                          bold={selected}
+                          size={13}
+                          color={selected ? "white" : c.ink}
+                        >
+                          {value ?? "推荐"}
+                        </Label>
+                      </View>
+                    </Tap>
+                  );
+                })}
+              </ScrollView>
+            </GestureDetector>
             {promo.length === 2 && !filter.q && !filter.service && (
               <View className="flex-row gap-2" style={{ marginVertical: 6 }}>
                 {promo.map((s, i) => {

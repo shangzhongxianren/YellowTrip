@@ -2,7 +2,8 @@ import { useBodyPaint, Page, Active } from "../../monitoring/Page";
 import { NearbyLocation } from "./components/NearbyLocation";
 import { FeedSkeleton } from "../../components/Skeleton";
 import { usePush } from "../../usePush";
-import { homeRoot, useTripNav } from "../../navigation";
+import { ServiceList } from "../Services";
+import { homeRoot } from "../../navigation";
 import React, { useState, useRef } from "react";
 import { locate, usePosition, useForegroundLocation } from "../../location";
 import { View, TextInput, Keyboard, ScrollView, Platform } from "react-native";
@@ -53,7 +54,6 @@ function useRegions() {
   });
 }
 export default function Home() {
-  const nav = useTripNav();
   useForegroundLocation();
   const { c, width, size, fontScale } = useUI(),
     city = useTrip((s) => s.city),
@@ -122,6 +122,14 @@ export default function Home() {
     { id: "nearby", title: "附近" },
     ...(selected ? (home.data?.channels ?? []) : []),
   ];
+  const serviceScroll = useRef<React.ElementRef<typeof ServiceList>>(null);
+  function serviceFor(id: string) {
+    const entry =
+      id === "city"
+        ? home.data?.shortcuts.find((x) => x.id === category)
+        : home.data?.channels.find((x) => x.id === id);
+    return entry?.layout === "services" ? entry.serviceCategory : undefined;
+  }
   const strip = useRef<LegendListRef>(null);
   const found = channels.findIndex((item) => item.id === tab);
   const index = found < 0 ? 1 : found;
@@ -165,15 +173,6 @@ export default function Home() {
     }
   }, [index, channels.length, bottom, width, reduced]);
   async function switchChannel(id: string) {
-    const channel = home.data?.channels.find((x) => x.id === id);
-    if (channel?.layout === "services" && channel.serviceCategory) {
-      position.value = withTiming(index, { duration: 140 });
-      nav.push("Services", {
-        category: channel.serviceCategory,
-        regionId: market?.id,
-      });
-      return;
-    }
     if (id === "following" && !(await guard())) return;
     if (id === "nearby") void locate(true);
     select(id);
@@ -225,7 +224,9 @@ export default function Home() {
       });
     });
   function select(id: string, text = "") {
-    setChoose(id === "city" && tab === id && !choose && !text);
+    setChoose(
+      id === "city" && tab === id && !serviceFor(id) && !choose && !text,
+    );
 
     motion.select(channels.findIndex((item) => item.id === id));
     setTab(id);
@@ -310,6 +311,7 @@ export default function Home() {
             {channels.map(({ id }, i) => {
               if (Math.abs(i - index) > 1) return null;
               const active = i === index;
+              const service = serviceFor(id);
               return (
                 <ChannelPage
                   key={id}
@@ -317,7 +319,16 @@ export default function Home() {
                   page={i}
                   active={active}
                 >
-                  {id === "following" && !signedIn ? (
+                  {service ? (
+                    <ServiceList
+                      key={JSON.stringify([service, market?.id])}
+                      ref={active ? serviceScroll : undefined}
+                      category={service}
+                      regionId={market?.id}
+                      active={active && bottom === 0}
+                      swipe={swipe}
+                    />
+                  ) : id === "following" && !signedIn ? (
                     <View style={{ paddingTop: bar.height }}>
                       <ListEnd label="登录后查看关注动态" />
                     </View>
@@ -338,64 +349,70 @@ export default function Home() {
                 </ChannelPage>
               );
             })}
-            <View
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                overflow: "hidden",
-              }}
-              pointerEvents={bar.hidden ? "none" : "box-none"}
-              accessibilityElementsHidden={bar.hidden}
-              importantForAccessibility={
-                bar.hidden ? "no-hide-descendants" : "auto"
-              }
-            >
-              <Animated.View
-                style={[{ backgroundColor: c.card }, bar.style]}
-                onLayout={bar.measure}
+            {!serviceFor(channels[index].id) && (
+              <View
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  overflow: "hidden",
+                }}
+                pointerEvents={bar.hidden ? "none" : "box-none"}
+                accessibilityElementsHidden={bar.hidden}
+                importantForAccessibility={
+                  bar.hidden ? "no-hide-descendants" : "auto"
+                }
               >
-                <View
-                  className="mx-3 my-1 flex-row items-center rounded-full pl-4"
-                  style={{ borderWidth: 2, borderColor: yellow, minHeight: 40 }}
+                <Animated.View
+                  style={[{ backgroundColor: c.card }, bar.style]}
+                  onLayout={bar.measure}
                 >
-                  <TextInput
-                    accessibilityLabel="搜索内容"
-                    onFocus={bar.focus}
-                    onBlur={bar.blur}
-                    value={input}
-                    onChangeText={setInput}
-                    returnKeyType="search"
-                    onSubmitEditing={search}
-                    maxLength={80}
-                    placeholder={home.data?.searchHint}
-                    placeholderTextColor={c.sub}
+                  <View
+                    className="mx-3 my-1 flex-row items-center rounded-full pl-4"
                     style={{
-                      fontSize: size(14),
-                      flex: 1,
-                      minWidth: 0,
-                      color: c.ink,
-                      padding: 0,
+                      borderWidth: 2,
+                      borderColor: yellow,
+                      minHeight: 40,
                     }}
-                  />
-                  {!!query && (
-                    <Button
-                      label="清除"
-                      size="sm"
-                      variant="text"
-                      onPress={() => {
-                        select("city");
-                        setChoose(false);
+                  >
+                    <TextInput
+                      accessibilityLabel="搜索内容"
+                      onFocus={bar.focus}
+                      onBlur={bar.blur}
+                      value={input}
+                      onChangeText={setInput}
+                      returnKeyType="search"
+                      onSubmitEditing={search}
+                      maxLength={80}
+                      placeholder={home.data?.searchHint}
+                      placeholderTextColor={c.sub}
+                      style={{
+                        fontSize: size(14),
+                        flex: 1,
+                        minWidth: 0,
+                        color: c.ink,
+                        padding: 0,
                       }}
                     />
-                  )}
-                  <View style={{ marginVertical: -4, marginRight: 1 }}>
-                    <Button label="搜索" onPress={search} />
+                    {!!query && (
+                      <Button
+                        label="清除"
+                        size="sm"
+                        variant="text"
+                        onPress={() => {
+                          select("city");
+                          setChoose(false);
+                        }}
+                      />
+                    )}
+                    <View style={{ marginVertical: -4, marginRight: 1 }}>
+                      <Button label="搜索" onPress={search} />
+                    </View>
                   </View>
-                </View>
-              </Animated.View>
-            </View>
+                </Animated.View>
+              </View>
+            )}
           </View>
         </View>
       </GestureDetector>
@@ -431,8 +448,10 @@ export default function Home() {
           if ((i === 1 || i === 2) && !(await guard())) return;
           if (i === 3 && !point && usePosition.getState().status === "idle")
             void locate(true);
-          if (i === 0 && bottom === 0)
+          if (i === 0 && bottom === 0) {
+            serviceScroll.current?.scrollToOffset({ offset: 0 });
             void scroll.current?.scrollToOffset({ offset: 0 });
+          }
           setBottom(i);
         }}
       />
@@ -531,7 +550,6 @@ function Feed({
   onScroll?: ReturnType<typeof useSearchBar>["onScroll"];
   scroll?: React.RefObject<LegendListRef | null>;
 }) {
-  const nav = useTripNav();
   const { width, height, fontScale, c } = useUI(),
     city = useTrip((s) => s.city),
     config = useConfig((s) => s.config);
@@ -660,20 +678,23 @@ function Feed({
                   parent={swipe}
                   items={home.data.shortcuts}
                   active={category}
-                  onSelect={({ target, layout, serviceCategory }) =>
-                    layout === "services" && serviceCategory
-                      ? nav.push("Services", {
-                          category: serviceCategory,
-                          regionId: marketId,
-                        })
-                      : target.kind === "channel"
-                        ? switchChannel(target.targetId)
-                        : setCategory(
-                            category === target.targetId
-                              ? undefined
-                              : target.targetId,
-                          )
-                  }
+                  onSelect={({ target, layout, serviceCategory }) => {
+                    if (target.kind === "channel")
+                      return switchChannel(target.targetId);
+                    if (layout === "services" && serviceCategory) {
+                      const match = home.data?.channels.find(
+                        (x) =>
+                          x.layout === "services" &&
+                          x.serviceCategory === serviceCategory,
+                      );
+                      if (match) return switchChannel(match.id);
+                    }
+                    setCategory(
+                      category === target.targetId
+                        ? undefined
+                        : target.targetId,
+                    );
+                  }}
                 />
                 {!category && (
                   <View style={{ paddingTop: 8, paddingHorizontal: gap }}>

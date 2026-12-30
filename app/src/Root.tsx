@@ -35,7 +35,6 @@ import Launch from "./screens/Launch";
 import Home from "./screens/Home";
 import { SlidePage } from "./components/SlidePage";
 import { Person } from "./screens/Profile";
-import { Services } from "./screens/Services";
 import { StoreFavorites } from "./screens/Library";
 import { WriteReview } from "./screens/WriteReview";
 import { Settings } from "./screens/Settings";
@@ -234,7 +233,6 @@ function Shell({
                 />
                 <Stack.Screen name="MessageGroup" component={MessageGroup} />
                 <Stack.Screen name="Chat" component={Chat} />
-                <Stack.Screen name="Services" component={Services} />
                 <Stack.Screen name="Shop" component={Shop} />
                 <Stack.Screen name="Block" component={Block} />
                 <Stack.Screen name="Product" component={Product} />
