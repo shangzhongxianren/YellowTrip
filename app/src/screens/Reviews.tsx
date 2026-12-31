@@ -9,7 +9,7 @@ import Animated, {
 import React from "react";
 import { View, Alert } from "react-native";
 import { CommentMedia, MentionText } from "../components/CommentMedia";
-import { Star, Bookmark, Headset, PenLine } from "lucide-react-native";
+import { Star, Heart, Bookmark, Headset, PenLine } from "lucide-react-native";
 import {
   useInfiniteQuery,
   useMutation,
@@ -33,10 +33,13 @@ type ReviewQuery = ReturnType<typeof useReviews>;
 export function Favorite({
   target,
   saved,
+  heart = false,
 }: {
+  heart?: boolean;
   target: S.ReviewTarget;
   saved?: boolean;
 }) {
+  const Glyph = heart ? Heart : Bookmark;
   const cache = useQueryClient();
   const toggle = useMutation({
     mutationFn: () => api.favorite(target.shopId, target.itemId, !saved),
@@ -71,7 +74,7 @@ export function Favorite({
         borderRadius: 20,
       }}
     >
-      <Bookmark
+      <Glyph
         size={20}
         color={saved ? yellow : "white"}
         fill={saved ? yellow : "transparent"}

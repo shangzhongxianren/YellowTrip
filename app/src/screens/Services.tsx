@@ -44,6 +44,7 @@ import { useUI, yellow, onYellow } from "../hooks/useUI";
 import { useOpenProduct } from "../queries/store";
 import { useTripNav } from "../navigation";
 import { RegionPicker } from "./Home/components/RegionPicker";
+import { MassageSearch, MassageCard, massageCategory } from "./Massage";
 import { useBodyPaint } from "../monitoring/Page";
 
 const price = (p: Venue["products"][number]) =>
@@ -298,12 +299,14 @@ function CategoryRail({
 }
 export function ServiceList({
   inline,
+  showMap,
   category,
   regionId,
   active,
   swipe,
   ref,
 }: {
+  showMap?: (regionId?: string) => void;
   inline?: {
     menu: React.ReactNode;
     searchHeight: number;
@@ -318,6 +321,7 @@ export function ServiceList({
 }) {
   const { c } = useUI(),
     open = useOpenProduct();
+  const massage = category === massageCategory;
   const [local, set] = useState<ServiceFilter>({ category, regionId });
   const filter = inline ? { ...local, q: inline.query || undefined } : local;
   const list = React.useRef<FlatList<ServiceRow>>(null);
@@ -415,8 +419,21 @@ export function ServiceList({
         : [["", "不限价格"], ...Object.entries(budgets)];
   const promo = items.filter((s) => s.products.length).slice(0, 2);
   return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
-      {inline ? (
+    <View style={{ flex: 1, backgroundColor: massage ? c.card : c.page }}>
+      {massage ? (
+        <MassageSearch
+          filter={filter}
+          categories={categories}
+          areas={facets?.areas ?? []}
+          city={region?.city ?? region?.name ?? "全球"}
+          chooseCity={regions.data ? () => pick(true) : undefined}
+          input={input}
+          type={type}
+          apply={apply}
+          sorts={sorts}
+          budgets={budgets}
+        />
+      ) : inline ? (
         <View
           style={{ height: inline.searchHeight, backgroundColor: c.card }}
         />
@@ -495,11 +512,11 @@ export function ServiceList({
       )}
       <FlatList<ServiceRow>
         ref={list}
-        data={["categories", "filters", ...items]}
+        data={massage ? items : ["categories", "filters", ...items]}
         keyExtractor={(item) =>
           typeof item === "string" ? item : "shop-" + item.id
         }
-        stickyHeaderIndices={inline ? [1] : [0]}
+        stickyHeaderIndices={massage ? undefined : inline ? [1] : [0]}
         removeClippedSubviews={false}
         onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
         onScroll={(event) => {
@@ -509,7 +526,7 @@ export function ServiceList({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           minHeight: height + menuHeight,
-          paddingBottom: 18,
+          paddingBottom: massage ? 68 : 18,
         }}
         onEndReached={() => {
           if (result.hasNextPage && !result.isFetching && !result.isError)
@@ -544,9 +561,16 @@ export function ServiceList({
                 importantForAccessibility={
                   pending ? "no-hide-descendants" : "auto"
                 }
-                style={{ paddingHorizontal: 9, opacity: pending ? 0.65 : 1 }}
+                style={{
+                  paddingHorizontal: massage ? 0 : 9,
+                  opacity: pending ? 0.65 : 1,
+                }}
               >
-                <StoreCard shop={item} />
+                {massage ? (
+                  <MassageCard shop={item} categories={categories} />
+                ) : (
+                  <StoreCard shop={item} />
+                )}
               </View>
             );
           return (
@@ -687,6 +711,32 @@ export function ServiceList({
           )
         }
       />
+      {showMap && !!items.length && (
+        <Tap
+          onPress={() => {
+            Keyboard.dismiss();
+            showMap(filter.regionId);
+          }}
+          accessibilityLabel="按摩地图"
+          className="flex-row items-center"
+          style={{
+            position: "absolute",
+            bottom: 13,
+            alignSelf: "center",
+            gap: 5,
+            paddingHorizontal: 19,
+            paddingVertical: 11,
+            backgroundColor: "#171614",
+            borderRadius: 24,
+            boxShadow: c.shadow,
+          }}
+        >
+          <MapPin size={18} color="white" />
+          <Label color="white" bold>
+            地图
+          </Label>
+        </Tap>
+      )}
       {choose && regions.data && (
         <RegionPicker
           regions={regions.data}

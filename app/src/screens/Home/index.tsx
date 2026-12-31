@@ -2,6 +2,7 @@ import { useBodyPaint, Page, Active } from "../../monitoring/Page";
 import { NearbyLocation } from "./components/NearbyLocation";
 import { FeedSkeleton } from "../../components/Skeleton";
 import { usePush } from "../../usePush";
+import { MassageTitle, massageCategory } from "../Massage";
 import { ServiceList } from "../Services";
 import { homeRoot } from "../../navigation";
 import React, { useState, useRef } from "react";
@@ -258,7 +259,9 @@ export default function Home() {
     setQuery(text);
     Keyboard.dismiss();
   }
-  const inlineService = tab === "city" && !!serviceFor(tab);
+  const massage = serviceFor(tab) === massageCategory;
+  const [massageMap, setMassageMap] = useState<{ regionId?: string }>();
+  const inlineService = tab === "city" && !!serviceFor(tab) && !massage;
   const clearServiceSearch = () => {
     setInput("");
     setQuery("");
@@ -286,60 +289,80 @@ export default function Home() {
           style={{ display: bottom === 0 ? "flex" : "none" }}
         >
           <View style={{ backgroundColor: c.card }}>
-            <Daylight />
+            {!massage && <Daylight />}
             <View testID="channels" style={{ height: navHeight }}>
-              <LegendList
-                ref={strip}
-                onScroll={motion.onScroll}
-                scrollEventThrottle={16}
-                scrollEnabled
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                data={channels}
-                keyExtractor={(x) => x.id}
-                extraData={tab}
-                estimatedItemSize={80}
-                renderItem={({ item, index: i }) => {
-                  const active = tab === item.id,
-                    local = item.id === "city";
-                  return (
-                    <Tap
-                      onLayout={(e) =>
-                        motion.measure(i, e.nativeEvent.layout.width)
-                      }
-                      onPress={() => switchChannel(item.id)}
-                      android_ripple={{ color: "transparent" }}
-                      accessibilityState={{ selected: active }}
-                      style={{ height: navHeight, paddingHorizontal: size(10) }}
-                      className="flex-row items-center gap-0.5"
-                    >
-                      {local && <Icon name="pin" size={16} />}
-                      <ChannelTitle
-                        index={i}
-                        progress={motion.progress}
-                        title={item.title}
-                      />
-                      {local && <Icon name="down" size={13} />}
-                    </Tap>
-                  );
-                }}
-              />
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  {
-                    position: "absolute",
-                    bottom: 3,
-                    zIndex: 2,
-                    left: 0,
-                    height: 4,
-                    width: 26,
-                    borderRadius: 2,
-                    backgroundColor: yellow,
-                  },
-                  motion.line,
-                ]}
-              />
+              <View
+                style={{ flex: 1, opacity: massage ? 0 : 1 }}
+                pointerEvents={massage ? "none" : "auto"}
+                accessibilityElementsHidden={massage}
+                importantForAccessibility={
+                  massage ? "no-hide-descendants" : "auto"
+                }
+              >
+                <LegendList
+                  ref={strip}
+                  onScroll={motion.onScroll}
+                  scrollEventThrottle={16}
+                  scrollEnabled
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  data={channels}
+                  keyExtractor={(x) => x.id}
+                  extraData={tab}
+                  estimatedItemSize={80}
+                  renderItem={({ item, index: i }) => {
+                    const active = tab === item.id,
+                      local = item.id === "city";
+                    return (
+                      <Tap
+                        onLayout={(e) =>
+                          motion.measure(i, e.nativeEvent.layout.width)
+                        }
+                        onPress={() => switchChannel(item.id)}
+                        android_ripple={{ color: "transparent" }}
+                        accessibilityState={{ selected: active }}
+                        style={{
+                          height: navHeight,
+                          paddingHorizontal: size(10),
+                        }}
+                        className="flex-row items-center gap-0.5"
+                      >
+                        {local && <Icon name="pin" size={16} />}
+                        <ChannelTitle
+                          index={i}
+                          progress={motion.progress}
+                          title={item.title}
+                        />
+                        {local && <Icon name="down" size={13} />}
+                      </Tap>
+                    );
+                  }}
+                />
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    {
+                      position: "absolute",
+                      bottom: 3,
+                      zIndex: 2,
+                      left: 0,
+                      height: 4,
+                      width: 26,
+                      borderRadius: 2,
+                      backgroundColor: yellow,
+                    },
+                    motion.line,
+                  ]}
+                />
+              </View>
+              {massage && bottom === 0 && (
+                <MassageTitle
+                  back={() => {
+                    select("city");
+                    setChoose(false);
+                  }}
+                />
+              )}
             </View>
           </View>
           <View style={{ flex: 1, overflow: "hidden" }}>
@@ -381,8 +404,16 @@ export default function Home() {
                       key={JSON.stringify([service, market?.id])}
                       ref={active ? serviceScroll : undefined}
                       category={service}
+                      showMap={
+                        service === massageCategory
+                          ? (regionId) => {
+                              setMassageMap({ regionId });
+                              setBottom(3);
+                            }
+                          : undefined
+                      }
                       inline={
-                        id === "city"
+                        id === "city" && service !== massageCategory
                           ? {
                               menu,
                               searchHeight: bar.height,
@@ -507,7 +538,16 @@ export default function Home() {
       )}
       {bottom === 3 && (
         <Page name="Map">
-          <NearbyMap regionId={city} city={selected?.city ?? selected?.name} />
+          <NearbyMap
+            regionId={massageMap?.regionId ?? city}
+            city={
+              massageMap?.regionId
+                ? regions.data?.items.find((r) => r.id === massageMap.regionId)
+                    ?.name
+                : (selected?.city ?? selected?.name)
+            }
+            initialCategory={massageMap ? massageCategory : undefined}
+          />
         </Page>
       )}
       {(bottom === 1 || bottom === 2) && (
@@ -528,6 +568,7 @@ export default function Home() {
             serviceScroll.current?.scrollToOffset({ offset: 0 });
             void scroll.current?.scrollToOffset({ offset: 0 });
           }
+          if (i !== 3) setMassageMap(undefined);
           setBottom(i);
         }}
       />

@@ -96,7 +96,9 @@ function Directions({ item }: { item: MapItem }) {
 export function NearbyMap({
   regionId,
   city,
+  initialCategory,
 }: {
+  initialCategory?: string;
   regionId: string;
   city?: string;
 }) {
@@ -106,7 +108,7 @@ export function NearbyMap({
   const { point, status, canAsk } = usePosition(),
     uid = useAuthStore((s) => s.session?.userId);
   const [query, search] = useState(""),
-    [category, filter] = useState(""),
+    [category, filter] = useState(initialCategory ?? ""),
     [selected, select] = useState(""),
     [reset, recenter] = useState(0);
   const [large, enlarge] = useState(false),
@@ -134,7 +136,12 @@ export function NearbyMap({
     [all, category, query],
   );
   const item = items.find((s) => s.id === selected);
-  const categories = [...new Set(all?.map((s) => s.category))];
+  const categories = [
+    ...new Set([
+      ...(initialCategory ? [initialCategory] : []),
+      ...(all?.map((s) => s.category) ?? []),
+    ]),
+  ];
   const choose = (id: string) => {
     Keyboard.dismiss();
     select(id);
@@ -157,9 +164,9 @@ export function NearbyMap({
   const close = () => choose("");
   useEffect(() => {
     select("");
-    filter("");
+    filter(initialCategory ?? "");
     enlarge(false);
-  }, [regionId, center?.lat, center?.lng]);
+  }, [regionId, center?.lat, center?.lng, initialCategory]);
   useEffect(() => {
     if (!focused || (!selected && !large)) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -433,9 +440,11 @@ export function NearbyMap({
                 style={{ alignItems: "center", paddingVertical: 15, gap: 9 }}
               >
                 <Label muted>
-                  {all?.length
-                    ? "没有符合条件的商家"
-                    : "该范围内暂无已标注商家"}
+                  {initialCategory && category === initialCategory && !query
+                    ? "该范围内暂无已标注位置的按摩商家"
+                    : all?.length
+                      ? "没有符合条件的商家"
+                      : "该范围内暂无已标注商家"}
                 </Label>
                 {all?.length ? (
                   <Button label="清空筛选" onPress={clear} />
