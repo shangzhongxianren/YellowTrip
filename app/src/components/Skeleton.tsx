@@ -80,7 +80,7 @@ function FeedSkeletonRow({ single }: { single: boolean }) {
           key={i}
           style={{
             flex: 1,
-            borderRadius: 12,
+            borderRadius: 18,
             backgroundColor: c.card,
             overflow: "hidden",
           }}
@@ -92,7 +92,7 @@ function FeedSkeletonRow({ single }: { single: boolean }) {
             </View>
           )}
           <Skeleton
-            style={{ width: "100%", aspectRatio: 1, borderRadius: 9 }}
+            style={{ width: "100%", aspectRatio: 1, borderRadius: 14 }}
           />
           <View
             style={{

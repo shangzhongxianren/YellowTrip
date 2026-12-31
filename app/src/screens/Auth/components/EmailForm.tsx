@@ -90,15 +90,18 @@ export function EmailForm({
     }
   }
   const input = { fontSize: 16, color: c.ink, flex: 1, paddingVertical: 13 };
-  const row = {
+  type Field = "address" | "password" | "repeat";
+  const [focused, setFocused] = useState<Field>();
+  const row = (field: Field) => ({
     borderWidth: 1,
-    borderColor: c.line,
+    borderColor: focused === field ? c.gold : c.line,
     backgroundColor: c.card,
-    borderRadius: 12,
+    borderRadius: 17,
+    boxShadow: focused === field ? c.glow : c.shadow,
     paddingHorizontal: 14,
     flexDirection: "row" as const,
     alignItems: "center" as const,
-  };
+  });
   if (request && mode !== "login")
     return (
       <>
@@ -163,7 +166,7 @@ export function EmailForm({
             ，验证后修改密码，其他设备需重新登录。
           </Label>
         ) : (
-          <View style={row}>
+          <View style={row("address")}>
             <TextInput
               accessibilityLabel="邮箱地址"
               placeholder="请输入邮箱地址"
@@ -175,6 +178,8 @@ export function EmailForm({
               autoCapitalize="none"
               maxLength={254}
               editable={!pending}
+              onFocus={() => setFocused("address")}
+              onBlur={() => setFocused(undefined)}
               value={address}
               onChangeText={(v) => {
                 setAddress(v);
@@ -183,7 +188,7 @@ export function EmailForm({
             />
           </View>
         )}
-        <View style={row}>
+        <View style={row("password")}>
           <TextInput
             accessibilityLabel={login ? "密码" : "新密码"}
             placeholder={login ? "请输入密码" : "新密码，至少 8 个字符"}
@@ -195,6 +200,8 @@ export function EmailForm({
             autoComplete={login ? "current-password" : "new-password"}
             maxLength={128}
             editable={!pending}
+            onFocus={() => setFocused("password")}
+            onBlur={() => setFocused(undefined)}
             value={password}
             onChangeText={(v) => {
               setPassword(v);
@@ -215,7 +222,7 @@ export function EmailForm({
           </Tap>
         </View>
         {!login && (
-          <View style={row}>
+          <View style={row("repeat")}>
             <TextInput
               accessibilityLabel="确认密码"
               placeholder="请再次输入新密码"
@@ -227,6 +234,8 @@ export function EmailForm({
               autoComplete="new-password"
               maxLength={128}
               editable={!pending}
+              onFocus={() => setFocused("repeat")}
+              onBlur={() => setFocused(undefined)}
               value={repeat}
               onChangeText={(v) => {
                 setRepeat(v);

@@ -20,7 +20,7 @@ import type {
 } from "@yellow-trip/contract/schemas";
 import { guard, useAuthStore } from "../auth/store";
 import { useTripNav } from "../navigation";
-import { useUI } from "../hooks/useUI";
+import { useUI, yellow, onYellow } from "../hooks/useUI";
 
 import { useBodyPaint } from "../monitoring/Page";
 import { Label, Tap, Portrait, Button } from "../components";
@@ -51,7 +51,7 @@ function sameRow(a: Row, b: Row) {
 }
 
 export function Mine({ session, onMessages }: MineProps) {
-  const { c, dark, fontScale } = useUI();
+  const { c, fontScale } = useUI();
   const list = React.useRef<LegendListRef>(null);
   const [height, setHeight] = useState(0);
   const [profileHeight, setProfileHeight] = useState(0);
@@ -67,7 +67,7 @@ export function Mine({ session, onMessages }: MineProps) {
   const person = posts.data?.pages[0];
 
   useBodyPaint("Mine", activity.dataUpdatedAt);
-  const background = dark ? c.page : "#F7F8FA";
+  const background = c.page;
   const rows = React.useMemo(() => {
     const result: Row[] = ["profile", tab];
     let pair: Activity[] | undefined;
@@ -156,7 +156,7 @@ export function Mine({ session, onMessages }: MineProps) {
                     width: 21,
                     height: 3,
                     borderRadius: 2,
-                    backgroundColor: key === tab ? "#FF703D" : "transparent",
+                    backgroundColor: key === tab ? yellow : "transparent",
                   }}
                 />
               </Tap>
@@ -215,7 +215,7 @@ const Overview = React.memo(function Overview({
   person?: Person;
   select: (tab: Section) => void;
 }) {
-  const { c, dark } = useUI(),
+  const { c } = useUI(),
     nav = useTripNav();
   const uid = session.userId;
   const visits = useHistory(uid);
@@ -244,7 +244,7 @@ const Overview = React.memo(function Overview({
     },
     { name: "最近浏览", Icon: Clock3, open: history },
   ];
-  const background = dark ? c.page : "#F7F8FA";
+  const background = c.page;
   return (
     <View>
       <View
@@ -254,7 +254,7 @@ const Overview = React.memo(function Overview({
         <Svg width="100%" height="100%">
           <Defs>
             <LinearGradient id="mineSky" x1="0%" y1="0%" x2="0%" y2="100%">
-              <Stop offset="0%" stopColor={dark ? "#1C2939" : "#EAF4FF"} />
+              <Stop offset="0%" stopColor={c.honey} />
               <Stop offset="100%" stopColor={background} />
             </LinearGradient>
           </Defs>
@@ -315,8 +315,8 @@ const Overview = React.memo(function Overview({
           <Svg width="100%" height="100%">
             <Defs>
               <LinearGradient id="travel" x1="0%" y1="0%" x2="100%" y2="100%">
-                <Stop offset="0%" stopColor={dark ? "#492E28" : "#FFF7EE"} />
-                <Stop offset="100%" stopColor={dark ? "#36241C" : "#FFE1CB"} />
+                <Stop offset="0%" stopColor={c.sage} />
+                <Stop offset="100%" stopColor={c.honey} />
               </LinearGradient>
             </Defs>
             <Rect width="100%" height="100%" fill="url(#travel)" />
@@ -330,14 +330,14 @@ const Overview = React.memo(function Overview({
             transform: [{ rotate: "30deg" }],
           }}
         >
-          <Footprints size={126} color="#FC783517" strokeWidth={1.4} />
+          <Footprints size={126} color="#5A93612A" strokeWidth={1.4} />
         </View>
         <View className="flex-row items-center gap-2">
           <View className="flex-1 gap-1">
-            <Label bold size={23} color={dark ? "#FFA877" : "#DF5925"}>
+            <Label bold size={23} color={c.leaf}>
               我的旅行足迹
             </Label>
-            <Label size={13} lines={1} color={dark ? "#FFCBAC" : "#A7502B"}>
+            <Label size={13} lines={1} color={c.leaf}>
               {visits.length
                 ? "上次浏览 · " + visits[0].name
                 : "回顾最近看过的商户、商品和内容"}
@@ -345,13 +345,13 @@ const Overview = React.memo(function Overview({
           </View>
           <View
             style={{
-              backgroundColor: "#F86D36",
+              backgroundColor: yellow,
               borderRadius: 20,
               paddingHorizontal: 12,
               paddingVertical: 7,
             }}
           >
-            <Label color="white" size={13} bold>
+            <Label color={onYellow} size={13} bold>
               查看足迹
             </Label>
           </View>
@@ -363,7 +363,8 @@ const Overview = React.memo(function Overview({
           marginHorizontal: 10,
           marginVertical: 8,
           backgroundColor: c.card,
-          borderRadius: 12,
+          borderRadius: 18,
+          boxShadow: c.shadow,
           paddingVertical: 13,
         }}
       >
@@ -411,19 +412,24 @@ const Overview = React.memo(function Overview({
         className="flex-row items-center"
         style={{
           marginHorizontal: 10,
-          borderRadius: 14,
+          borderRadius: 18,
+          boxShadow: c.shadow,
           backgroundColor: c.card,
           paddingVertical: 4,
         }}
       >
-        {shortcuts.map(({ Icon, name, open }) => (
+        {shortcuts.map(({ Icon, name, open }, index) => (
           <Tap
             key={name}
             className="items-center gap-2"
             style={{ flex: 1, paddingVertical: 13 }}
             onPress={open}
           >
-            <Icon size={26} color={c.ink} strokeWidth={1.65} />
+            <Icon
+              size={26}
+              color={[c.gold, c.leaf, c.rose][index % 3]}
+              strokeWidth={1.65}
+            />
             <Label size={13} style={{ textAlign: "center" }}>
               {name}
             </Label>

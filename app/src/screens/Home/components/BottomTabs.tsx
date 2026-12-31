@@ -36,6 +36,7 @@ export function BottomTabs({
     <View
       style={{
         backgroundColor: c.card,
+        boxShadow: c.lift,
         borderTopWidth: 1,
         borderColor: c.line,
         height: h + insets.bottom + 1,
@@ -59,12 +60,28 @@ export function BottomTabs({
               style={{ width: width / tabs.length, height: h }}
             >
               <View>
-                <Icon
-                  name={(["home", "message", "user", "pin"] as const)[i]}
-                  size={23}
-                  color={i === active ? c.ink : c.sub}
-                  fill={i === active ? yellow : "none"}
-                />
+                {i === active && (
+                  <View
+                    pointerEvents="none"
+                    style={{
+                      position: "absolute",
+                      left: -11,
+                      right: -11,
+                      top: -2,
+                      bottom: -2,
+                      borderRadius: 16,
+                      backgroundColor: c.honey,
+                    }}
+                  />
+                )}
+                <View>
+                  <Icon
+                    name={(["home", "message", "user", "pin"] as const)[i]}
+                    size={23}
+                    color={i === active ? c.ink : c.sub}
+                    fill={i === active ? yellow : "none"}
+                  />
+                </View>
                 {i === 1 && count > 0 && (
                   <View
                     className="absolute rounded-full px-1 items-center"

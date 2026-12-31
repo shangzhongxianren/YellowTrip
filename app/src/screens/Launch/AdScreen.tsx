@@ -141,7 +141,7 @@ export function AdScreen({ ad, visible, loaded, close, open }: Props) {
     <View
       accessibilityViewIsModal
       pointerEvents={visible ? "auto" : "none"}
-      style={[StyleSheet.absoluteFill, { backgroundColor: "#161616" }]}
+      style={[StyleSheet.absoluteFill, { backgroundColor: "#1F1B17" }]}
     >
       {ad.kind === "video" ? (
         <Clip url={ad.mediaUrl} visible={visible} loaded={loaded} />
@@ -169,10 +169,10 @@ export function AdScreen({ ad, visible, loaded, close, open }: Props) {
             position: "absolute",
             top: top + 16,
             left: 18,
-            backgroundColor: "#0008",
+            backgroundColor: "#261D16B8",
             paddingVertical: 4,
             paddingHorizontal: 8,
-            borderRadius: 6,
+            borderRadius: 12,
           }}
         >
           <Label color="white" size={12}>
@@ -191,7 +191,7 @@ export function AdScreen({ ad, visible, loaded, close, open }: Props) {
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
-            backgroundColor: "#FFFFFFF2",
+            backgroundColor: "#FFF8DFF7",
           }}
         >
           <Label color="#181818" bold size={16}>
@@ -210,7 +210,7 @@ export function AdScreen({ ad, visible, loaded, close, open }: Props) {
           paddingVertical: 9,
           paddingHorizontal: 16,
           borderRadius: 24,
-          backgroundColor: "#0009",
+          backgroundColor: "#261D16B8",
         }}
       >
         <Label size={13} color="white">

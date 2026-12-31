@@ -49,7 +49,6 @@ import {
 } from "../components";
 import { Skeleton } from "../components/Skeleton";
 
-const orange = "#E85725";
 export function Back() {
   const nav = useTripNav();
   return (
@@ -141,7 +140,7 @@ export function Tile({
         margin: 4,
         flex: 1,
         overflow: "hidden",
-        borderRadius: 13,
+        borderRadius: 18,
         backgroundColor: c.soft,
       }}
     >
@@ -150,7 +149,7 @@ export function Tile({
         {location && post.placeName && (
           <View
             className="absolute bottom-2 left-2 rounded-full px-2 py-1 flex-row items-center gap-1"
-            style={{ backgroundColor: "#12121299", maxWidth: "55%" }}
+            style={{ backgroundColor: "#251C16BA", maxWidth: "55%" }}
           >
             <Icon name="pin" size={12} color="white" />
             <Label size={11} lines={1} color="white" style={{ flexShrink: 1 }}>
@@ -160,7 +159,7 @@ export function Tile({
         )}
         <View
           className="absolute bottom-2 right-2 rounded-full px-2 py-1 flex-row items-center gap-1"
-          style={{ backgroundColor: "#12121299" }}
+          style={{ backgroundColor: "#251C16BA" }}
         >
           <Icon
             name="heart"
@@ -258,7 +257,7 @@ export function ReviewRow({ item }: { item: S.Activity }) {
           </Label>
         </View>
         <View
-          className="rounded-lg overflow-hidden"
+          className="rounded-2xl overflow-hidden"
           style={{ width: 62, height: 62 }}
         >
           <Photo uri={post.cover.url} />
@@ -369,7 +368,7 @@ function ProductLine({
               single
                 ? {
                     backgroundColor: c.soft,
-                    borderRadius: 14,
+                    borderRadius: 18,
                     padding: 10,
                     marginHorizontal: 4,
                     alignItems: "center",
@@ -379,7 +378,7 @@ function ProductLine({
             onPress={() => openProduct(shop.shopId, p.id)}
           >
             <View
-              className="overflow-hidden rounded-xl items-center justify-center"
+              className="overflow-hidden rounded-2xl items-center justify-center"
               style={{
                 width: single ? 86 : "34%",
                 aspectRatio: 1,
@@ -413,7 +412,7 @@ function ProductLine({
                   {p.summary}
                 </Label>
               )}
-              <Label color={orange} size={17} bold>
+              <Label color={c.gold} size={17} bold>
                 {price(p)}
               </Label>
             </View>
@@ -465,7 +464,7 @@ function SectionTile({
                 : gallery
                   ? 1.45
                   : 1.18,
-          backgroundColor: portrait ? "#EFE4D6" : "#FDEACC",
+          backgroundColor: portrait ? c.sage : c.honey,
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -478,7 +477,7 @@ function SectionTile({
             }
           />
         ) : (
-          <Label bold color="#774D2E" size={30}>
+          <Label bold color={portrait ? c.leaf : c.gold} size={30}>
             {i.name.slice(0, 1)}
           </Label>
         )}
@@ -486,7 +485,7 @@ function SectionTile({
           <View
             className="absolute top-2 left-2 rounded-full px-2 py-1"
             style={{
-              backgroundColor: portrait ? "#382619CC" : "#FFE289",
+              backgroundColor: portrait ? "#253D32DE" : "#FFF0BB",
               maxWidth: "90%",
             }}
           >
@@ -713,9 +712,9 @@ function Related({ d }: { d: S.Store }) {
                 flexDirection: "row",
                 gap: 13,
                 marginHorizontal: 16,
-                backgroundColor: c.soft,
+                backgroundColor: c.sage,
                 padding: 10,
-                borderRadius: 15,
+                borderRadius: 19,
                 alignItems: "center",
               }}
               onPress={() => read(first)}
@@ -724,7 +723,7 @@ function Related({ d }: { d: S.Store }) {
                 style={{
                   width: 88,
                   height: 88,
-                  borderRadius: 11,
+                  borderRadius: 14,
                   overflow: "hidden",
                 }}
               >
@@ -767,7 +766,7 @@ function Related({ d }: { d: S.Store }) {
                   <View
                     style={{
                       height: 113,
-                      borderRadius: 13,
+                      borderRadius: 18,
                       overflow: "hidden",
                     }}
                   >
@@ -900,7 +899,7 @@ function CategoryRail({
               justifyContent: "center",
               borderLeftWidth: 3,
               borderColor: index === selected ? yellow : "transparent",
-              backgroundColor: index === selected ? c.card : c.soft,
+              backgroundColor: index === selected ? c.honey : c.soft,
             }}
             onPress={() => {
               void list.current?.scrollToOffset({
@@ -1085,7 +1084,7 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
           <CoverPanel uri={p.cover} ratio={0.8}>
             <View style={{ gap: 8 }}>
               <View className="flex-row items-center gap-2">
-                <Label bold size={12} color="#FFDA95">
+                <Label bold size={12} color="#FFE9AC">
                   {p.category}
                 </Label>
                 <Label
@@ -1100,7 +1099,7 @@ export function Product({ route }: StackScreenProps<Routes, "Product">) {
               <Label color="white" variant="headline">
                 {p.name}
               </Label>
-              <Label variant="price" color="#FFCF82">
+              <Label variant="price" color="#FFE290">
                 {price(p)}
               </Label>
               {!!p.summary && (
@@ -1185,7 +1184,7 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
           ) : (
             <CoverPanel uri={i.image} ratio={0.83}>
               <View className="gap-2">
-                <Label size={12} color="#FFE2A8">
+                <Label size={12} color="#FFF0BD">
                   {shop.name} · {section.title}
                 </Label>
                 <View className="flex-row items-center gap-3">
@@ -1193,7 +1192,7 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
                     {i.name}
                   </Label>
                   {!!i.tag && (
-                    <Label bold color="#FFDA86">
+                    <Label bold color="#FFE290">
                       {i.tag}
                     </Label>
                   )}

@@ -91,9 +91,9 @@ export function InlineVideo({
             ? dimensions.width / dimensions.height
             : ratio,
         maxHeight: videos.height ? Math.max(1, videos.height - 8) : undefined,
-        backgroundColor: "#101113",
+        backgroundColor: "#1C1916",
         overflow: "hidden",
-        borderRadius: 10,
+        borderRadius: 16,
       }}
     >
       {full && (
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   },
   solo: {
     borderRadius: 22,
-    backgroundColor: "#10131A99",
+    backgroundColor: "#211D17B8",
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "#FFFFFF33",
   },
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     right: 0,
     top: 4,
     height: 36,
-    backgroundColor: "rgba(14, 17, 24, 0.72)",
+    backgroundColor: "rgba(32, 26, 19, 0.78)",
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: "#FFFFFF2B",
     borderRadius: 18,

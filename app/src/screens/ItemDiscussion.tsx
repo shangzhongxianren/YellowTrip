@@ -17,7 +17,7 @@ function RichPhoto({ uri }: { uri: string }) {
   const [ratio, set] = React.useState(1);
   return (
     <View
-      className="overflow-hidden rounded-xl"
+      className="overflow-hidden rounded-2xl"
       style={{ aspectRatio: 1 / ratio }}
     >
       <Photo uri={uri} onRatio={set} reveal />
@@ -50,7 +50,7 @@ function BodyPlaceholder({ first }: { first: boolean }) {
       ) : (
         <Skeleton
           immediate
-          style={{ width: "100%", aspectRatio: 1, borderRadius: 12 }}
+          style={{ width: "100%", aspectRatio: 1, borderRadius: 17 }}
         />
       )}
     </View>
@@ -87,7 +87,8 @@ function RichBody({
               borderLeftColor: yellow,
               paddingVertical: 12,
               paddingHorizontal: 14,
-              backgroundColor: c.soft,
+              backgroundColor: c.honey,
+              borderRadius: 13,
             },
           ]}
         >

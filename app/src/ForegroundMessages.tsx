@@ -109,9 +109,9 @@ function Monitor({ nav, uid }: Props & { uid: string }) {
         zIndex: 1000,
         backgroundColor: c.card,
         elevation: 9,
-        shadowColor: "#101420",
+        shadowColor: "#473723",
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
+        shadowOpacity: 0.13,
         shadowRadius: 12,
         borderRadius: 18,
       }}
@@ -133,12 +133,12 @@ function Monitor({ nav, uid }: Props & { uid: string }) {
               width: 42,
               height: 42,
               borderRadius: 21,
-              backgroundColor: notice.chat ? "#FFF1C4" : "#FFE8EB",
+              backgroundColor: notice.chat ? c.honey : c.blush,
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Icon size={21} color={notice.chat ? "#9B6800" : "#F4526D"} />
+            <Icon size={21} color={notice.chat ? c.gold : c.rose} />
           </View>
         )}
         <View style={{ flex: 1, gap: 3 }}>

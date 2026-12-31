@@ -12,7 +12,7 @@ import { useClip } from "../hooks/useClip";
 import { VideoView } from "expo-video";
 import { Tap, Button, Photo, Icon, Label } from "../../../components";
 import { useTrip } from "../../../store";
-import { useUI } from "../../../hooks/useUI";
+import { useUI, yellow } from "../../../hooks/useUI";
 import type { Card, Detail } from "@yellow-trip/contract/schemas";
 
 function Stars({ value }: { value: number }) {
@@ -29,7 +29,7 @@ function Stars({ value }: { value: number }) {
             width: 15,
             height: 15,
             overflow: "hidden",
-            borderRadius: 3,
+            borderRadius: 5,
             backgroundColor: c.line,
           }}
         >
@@ -37,11 +37,11 @@ function Stars({ value }: { value: number }) {
             style={{
               width: 15 * Math.min(1, Math.max(0, value - i)),
               height: 15,
-              backgroundColor: "#FF713B",
+              backgroundColor: yellow,
             }}
           />
           <Label
-            color="white"
+            color={i < value ? "#432C0C" : c.sub}
             size={11}
             style={{
               position: "absolute",
@@ -54,7 +54,7 @@ function Stars({ value }: { value: number }) {
           </Label>
         </View>
       ))}
-      <Label color="#ED632E" size={13} bold>
+      <Label color={c.gold} size={13} bold>
         {" "}
         {value.toFixed(1)}
       </Label>
@@ -162,7 +162,7 @@ export function Review({
         {count > 1 && (
           <View
             className="absolute top-3 right-3 rounded-full px-3 py-1"
-            style={{ backgroundColor: "#0008" }}
+            style={{ backgroundColor: "#281F18B8" }}
           >
             <Label color="white" size={12}>
               {Math.min(index + 1, count)}/{count}
@@ -204,7 +204,7 @@ export function Review({
                   nav.push("Topic", { topic: t, regionId: p?.regionId ?? city })
                 }
                 className="rounded-full px-3 py-1"
-                style={{ backgroundColor: c.soft }}
+                style={{ backgroundColor: c.honey }}
               >
                 <Label size={13} bold color={c.gold}>
                   #{t}
@@ -259,7 +259,7 @@ export function Review({
             {p.authorRating != null && (
               <View className="flex-row flex-wrap items-center gap-2">
                 <Label muted>TA 的评价</Label>
-                <Label bold color="#EC632D">
+                <Label bold color={c.gold}>
                   {p.authorRating >= 4.5
                     ? "超预期"
                     : p.authorRating >= 4

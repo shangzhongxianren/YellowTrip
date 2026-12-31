@@ -114,7 +114,7 @@ function Creative({
             borderRadius: 4,
             paddingHorizontal: 5,
             paddingVertical: 1,
-            backgroundColor: "#0009",
+            backgroundColor: "#271C14BA",
           }}
         >
           <Label size={10} color="white">
@@ -222,7 +222,7 @@ function Carousel({
               width: i === index ? 13 : 5,
               height: 5,
               borderRadius: 4,
-              backgroundColor: i === index ? "white" : "#FFFFFF85",
+              backgroundColor: i === index ? "#FDD803" : "#FFFFFF85",
             }}
           />
         ))}
@@ -262,7 +262,7 @@ export function ShopBanner({
         onPress={() => nav.push("StoreFavorites", { history: true })}
         style={{
           marginHorizontal: 10,
-          borderRadius: 13,
+          borderRadius: 19,
           overflow: "hidden",
           padding: 18,
           minHeight: 108,
@@ -277,7 +277,7 @@ export function ShopBanner({
       style={{
         marginHorizontal: home ? 0 : 10,
         aspectRatio: 10 / 3,
-        borderRadius: 13,
+        borderRadius: 19,
         overflow: "hidden",
         alignSelf: "stretch",
       }}

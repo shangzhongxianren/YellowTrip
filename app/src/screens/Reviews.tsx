@@ -24,7 +24,7 @@ import { reviewOptions } from "../queries/store";
 import { api } from "../api/client";
 import { Tap, Label, Avatar, yellow } from "../components";
 import { Skeleton } from "../components/Skeleton";
-const accent = "#F0B500";
+const accent = "#E9AB00";
 export function useReviews(target: S.ReviewTarget) {
   const uid = useAuthStore((s) => s.session?.userId);
   return useInfiniteQuery(reviewOptions(target, uid));
@@ -89,7 +89,7 @@ export function Stars({ value }: { value: number }) {
         <Star
           key={star}
           size={14}
-          fill={star <= Math.round(value) ? accent : "#D6D5D4"}
+          fill={star <= Math.round(value) ? accent : "#D9D2C4"}
           color="transparent"
         />
       ))}
@@ -188,7 +188,7 @@ function ReviewPlaceholder({ photos = false }: { photos?: boolean }) {
                 style={{
                   width: photoSide(width),
                   aspectRatio: 1,
-                  borderRadius: 10,
+                  borderRadius: 15,
                 }}
               />
             ))}
@@ -304,7 +304,12 @@ export function ReviewBar({
       <Tap
         onPress={write}
         className="flex-1 flex-row gap-2 items-center justify-center"
-        style={{ height: 44, borderRadius: 24, backgroundColor: yellow }}
+        style={{
+          height: 44,
+          borderRadius: 24,
+          backgroundColor: yellow,
+          boxShadow: c.glow,
+        }}
       >
         <PenLine size={17} color="#201A0C" />
         <Label bold color="#201A0C">
@@ -331,10 +336,10 @@ export function ReviewCard({ item }: { item: S.Review }) {
         {!!item.score && <Stars value={item.score} />}
         {!!item.productName && (
           <View
-            className="self-start px-2 py-1 rounded-md"
-            style={{ backgroundColor: c.soft }}
+            className="self-start px-2 py-1 rounded-full"
+            style={{ backgroundColor: c.sage }}
           >
-            <Label size={12} muted lines={1}>
+            <Label size={12} color={c.leaf} lines={1}>
               商品 · {item.productName}
             </Label>
           </View>

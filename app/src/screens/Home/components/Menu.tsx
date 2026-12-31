@@ -13,12 +13,21 @@ import Animated, {
 import { Icon, Label, Tap, yellow, type IconName } from "../../../components";
 import { artwork } from "../../../artwork";
 import { horizontalPager } from "../helpers/pager";
-import { useUI } from "../../../hooks/useUI";
+import { useUI, onYellow } from "../../../hooks/useUI";
 import type { api } from "../../../api/client";
 type Items = Awaited<ReturnType<typeof api.config>>["shortcuts"];
-function TileIcon({ item, size }: { item: Items[number]; size: number }) {
+function TileIcon({
+  item,
+  size,
+  color,
+}: {
+  item: Items[number];
+  size: number;
+  color: string;
+}) {
   const fallback = (
     <Icon
+      color={color}
       name={
         "icons/" + item.iconKey in artwork ? (item.iconKey as IconName) : "pin"
       }
@@ -48,6 +57,13 @@ export function Menu({
   parent: ReturnType<typeof horizontalPager>;
 }) {
   const { c, width, size, fontScale } = useUI();
+  const swatches = [
+    [c.honey, c.gold],
+    [c.sage, c.leaf],
+    [c.blush, c.rose],
+    [c.sage, c.leaf],
+    [c.honey, c.gold],
+  ] as const;
   const grouped = new Map<number, Items>();
   for (const item of items) {
     const page = item.page ?? 1;
@@ -147,8 +163,9 @@ export function Menu({
                 scrollEnabled={false}
                 estimatedItemSize={h}
                 keyExtractor={(item) => item.id}
-                extraData={active}
-                renderItem={({ item }) => {
+                extraData={`${active}:${c.card}`}
+                renderItem={({ item, index: tile }) => {
+                  const [tint, ink] = swatches[tile % swatches.length]!;
                   const selected =
                     item.target.kind === "category" &&
                     item.target.targetId === active;
@@ -161,16 +178,9 @@ export function Menu({
                       style={{ height: h }}
                     >
                       <View
-                        className="rounded-xl"
                         style={{
-                          backgroundColor: selected
-                            ? yellow
-                            : item.iconStyle === "round"
-                              ? "#FFEAE0"
-                              : item.iconStyle === "tile"
-                                ? "#FFF2CF"
-                                : "transparent",
-                          borderRadius: item.iconStyle === "round" ? 99 : 12,
+                          backgroundColor: selected ? yellow : tint,
+                          borderRadius: item.iconStyle === "round" ? 99 : 14,
                           overflow: "hidden",
                           padding:
                             item.iconStyle && item.iconStyle !== "plain"
@@ -180,6 +190,7 @@ export function Menu({
                       >
                         <TileIcon
                           item={item}
+                          color={selected ? onYellow : ink}
                           size={size(
                             item.iconStyle && item.iconStyle !== "plain"
                               ? 29

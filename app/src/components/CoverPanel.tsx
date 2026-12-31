@@ -87,7 +87,7 @@ export function CoverPanel({
     enabled: !storedTone && !!uri && ready === uri,
   });
   const color =
-    storedTone ?? sampled ?? (loading || uri ? "#414853" : fallback);
+    storedTone ?? sampled ?? (loading || uri ? "#3D4640" : fallback);
   const h = uri || loading ? Math.round(width * ratio) : 88;
   return (
     <View style={{ backgroundColor: color }}>
@@ -128,8 +128,8 @@ export function CoverPanel({
         style={{
           backgroundColor: color,
           marginTop: -24,
-          borderTopLeftRadius: 22,
-          borderTopRightRadius: 22,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
           paddingHorizontal: 18,
           paddingTop: 17,
           paddingBottom: 16,

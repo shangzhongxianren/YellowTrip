@@ -86,7 +86,7 @@ export function useBodyPaint(name: string, updated: number, enabled = true) {
 }
 const keys: Record<string, string[]> = {
   Home: ["home", "feed", "regions", "unread", "saved", "messages"],
-  Map:["map-shops"],
+  Map: ["map-shops"],
   Messages: ["messages", "unread"],
   MessageGroup: ["messages", "unread"],
   Mine: ["saved", "person"],
@@ -121,18 +121,18 @@ class Boundary extends React.Component<
           zIndex: 999,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: "white",
+          backgroundColor: "#FFFDF9",
           gap: 18,
         }}
       >
-        <Text style={{ color: "#252525" }}>页面加载遇到问题</Text>
+        <Text style={{ color: "#302A23" }}>页面加载遇到问题</Text>
         <Pressable
           accessibilityRole="button"
           disabled={this.state.busy}
           style={{
             paddingHorizontal: 30,
             paddingVertical: 12,
-            backgroundColor: "#ffd700",
+            backgroundColor: "#FDD803",
             borderRadius: 24,
           }}
           onPress={async () => {
@@ -147,7 +147,7 @@ class Boundary extends React.Component<
             }
           }}
         >
-          <Text style={{ color: "#141414" }}>
+          <Text style={{ color: "#34270F" }}>
             {this.state.busy ? "加载中…" : "重试"}
           </Text>
         </Pressable>

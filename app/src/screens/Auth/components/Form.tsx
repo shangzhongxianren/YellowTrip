@@ -9,7 +9,7 @@ import { useUI } from "../../../hooks/useUI";
 import { Button, Label, Tap } from "../../../components";
 
 export function ErrorLine({ message }: { message?: string }) {
-  const { dark } = useUI();
+  const { c } = useUI();
   return (
     <View
       style={{ minHeight: 39, paddingTop: 7 }}
@@ -23,7 +23,7 @@ export function ErrorLine({ message }: { message?: string }) {
           })}
           exiting={FadeOut.duration(110)}
         >
-          <Label size={13} color={dark ? "#FF9197" : "#BD2633"}>
+          <Label size={13} color={c.danger}>
             {message}
           </Label>
         </Animated.View>

@@ -16,10 +16,10 @@ import { Spinner } from "./Spinner";
 export { Spinner };
 import { artwork } from "../artwork";
 import { typography, type TextVariant } from "../typography";
-import { useUI } from "../hooks/useUI";
+import { useUI, yellow, onYellow } from "../hooks/useUI";
 
-export const yellow = "#FDD803",
-  red = "#F0444B";
+export { yellow };
+export const red = "#C13450";
 export function Label({
   children,
   size = 14,
@@ -39,14 +39,14 @@ export function Label({
   lines?: number;
   style?: StyleProp<TextStyle>;
 }) {
-  const { c, dark, size: adapt } = useUI();
+  const { c, size: adapt } = useUI();
   const preset = variant && typography[variant];
   const large = useTrip((s) => s.large);
   const scale = large ? 1.2 : 1;
   const fontSize = adapt((preset?.[0] ?? size) * scale);
   const secondary =
     variant === "lead" || variant === "excerpt" || variant === "summary";
-  const ink = secondary ? (dark ? "#DFE1E6" : "#383B42") : c.ink;
+  const ink = secondary ? c.body : c.ink;
   return (
     <Text
       numberOfLines={lines}
@@ -108,7 +108,7 @@ export function Tap({ style, disabled, children, ...props }: TapProps) {
             : disabled
               ? 0.55
               : pressed
-                ? 0.65
+                ? 0.76
                 : 1,
         },
       ]}
@@ -134,7 +134,7 @@ export function Button({
   const { c, size: adapt } = useUI(),
     primary = variant === "primary",
     font = { sm: 12, md: 14, lg: 16 }[size];
-  const ink = primary ? "#121316" : c.ink;
+  const ink = primary ? onYellow : c.ink;
   return (
     <Tap
       accessibilityLabel={label}
@@ -151,6 +151,7 @@ export function Button({
           gap: 8,
           paddingVertical: 4,
           paddingHorizontal: adapt(font + 3),
+          boxShadow: primary && size === "lg" ? c.glow : undefined,
           backgroundColor: primary
             ? yellow
             : variant === "text"

@@ -55,7 +55,7 @@ function Preview({
   return (
     <Modal visible onRequestClose={close} animationType="fade">
       <View
-        style={{ flex: 1, backgroundColor: "#101114", paddingVertical: 48 }}
+        style={{ flex: 1, backgroundColor: "#1E1B17", paddingVertical: 48 }}
       >
         <NetworkImage
           uri={uri}
@@ -201,7 +201,7 @@ export function ChatPhoto({
         style={{
           width: 156,
           height: 156,
-          borderRadius: 14,
+          borderRadius: 19,
           overflow: "hidden",
         }}
       >
@@ -215,7 +215,7 @@ export function ChatPhoto({
           uri={q.data}
           imageId={imageId}
           fallback={<Label muted>图片暂不可用</Label>}
-          style={{ width: 156, height: 156, borderRadius: 14 }}
+          style={{ width: 156, height: 156, borderRadius: 19 }}
         />
       </Tap>
       {open && (

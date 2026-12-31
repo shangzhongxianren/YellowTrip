@@ -155,9 +155,12 @@ export function Verify({
                             className="flex-1 items-center justify-center"
                             style={{
                               height: 56,
+                              borderRadius: 13,
+                              backgroundColor:
+                                focus && digits.length === i ? c.honey : c.card,
                               borderBottomWidth: 2,
                               borderBottomColor: error
-                                ? "#DD5050"
+                                ? c.danger
                                 : focus && digits.length === i
                                   ? yellow
                                   : c.line,

@@ -404,7 +404,7 @@ function Detail(
                   width: 38,
                   height: 38,
                   borderRadius: 19,
-                  backgroundColor: "#0005",
+                  backgroundColor: "#261E1799",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
@@ -487,6 +487,7 @@ function Detail(
               className="flex-row items-center gap-2 px-3 pt-1"
               style={{
                 borderTopWidth: 1,
+                boxShadow: c.lift,
                 borderColor: c.line,
                 paddingBottom: insets.bottom + 5,
               }}

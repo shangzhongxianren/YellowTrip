@@ -30,7 +30,7 @@ import {
   updateNickname,
   useAuthStore,
 } from "../auth/store";
-import { useUI } from "../hooks/useUI";
+import { useUI, yellow } from "../hooks/useUI";
 import { uploadImage } from "../hooks/useCommentImages";
 import { useTrip } from "../store";
 import { useTripNav, type Routes } from "../navigation";
@@ -56,7 +56,8 @@ function Group({ children }: { children: React.ReactNode }) {
     <View
       style={{
         backgroundColor: c.card,
-        borderRadius: 13,
+        borderRadius: 19,
+        boxShadow: c.shadow,
         paddingHorizontal: 15,
       }}
     >
@@ -287,6 +288,7 @@ function Feedback() {
   );
 }
 function General() {
+  const { c } = useUI();
   const { theme, setTheme } = useTrip();
   return (
     <>
@@ -301,10 +303,7 @@ function General() {
             divider={i > 0}
             onPress={() => setTheme(mode)}
           >
-            <Check
-              color={theme === mode ? "#F36A2E" : "transparent"}
-              size={20}
-            />
+            <Check color={theme === mode ? c.gold : "transparent"} size={20} />
           </Row>
         ))}
       </Group>
@@ -401,7 +400,7 @@ function ProfileEditor({ data, uid }: { data: Data; uid: string }) {
       <Label muted size={12} style={{ paddingHorizontal: 14 }}>
         点击头像从相册选择图片，昵称最多 20 个字符。
       </Label>
-      {save.error && <Label color="#DF4949">{save.error.message}</Label>}
+      {save.error && <Label color={c.danger}>{save.error.message}</Label>}
       <Button
         label="保存"
         loading={save.isPending}
@@ -412,6 +411,7 @@ function ProfileEditor({ data, uid }: { data: Data; uid: string }) {
   );
 }
 function Notifications({ data, uid }: { data: Data; uid: string }) {
+  const { c } = useUI();
   const cache = useQueryClient();
   const toggle = useMutation({
     mutationFn: api.commentNotifications,
@@ -421,26 +421,27 @@ function Notifications({ data, uid }: { data: Data; uid: string }) {
         (old) => old && { ...old, commentNotifications: active },
       ),
   });
+  const enabled = toggle.isPending
+    ? toggle.variables
+    : data.commentNotifications;
   return (
     <>
       <Group>
         <Row name="评论通知">
           <Switch
             accessibilityLabel="评论通知"
-            value={
-              toggle.isPending ? toggle.variables : data.commentNotifications
-            }
+            value={enabled}
             disabled={toggle.isPending}
             onValueChange={(v) => toggle.mutate(v)}
-            trackColor={{ true: "#FA783F", false: "#BFC3CB" }}
-            thumbColor="#FFFFFF"
+            trackColor={{ true: yellow, false: c.line }}
+            thumbColor={enabled ? "#59431E" : c.sub}
           />
         </Row>
       </Group>
       <Label muted size={13} style={{ paddingHorizontal: 14 }}>
         关闭后，不再接收新评论、回复和评论中 @ 你的提醒。已有消息不受影响。
       </Label>
-      {toggle.error && <Label color="#DF4949">{toggle.error.message}</Label>}
+      {toggle.error && <Label color={c.danger}>{toggle.error.message}</Label>}
     </>
   );
 }
@@ -463,7 +464,7 @@ export function Settings({
   route,
 }: StackScreenProps<Routes, "Settings">) {
   const section = route.params?.section;
-  const { c, dark } = useUI(),
+  const { c } = useUI(),
     insets = useSafeAreaInsets(),
     cache = useQueryClient();
   const session = useAuthStore((s) => s.session);
@@ -513,7 +514,7 @@ export function Settings({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1, backgroundColor: dark ? c.page : "#F6F6F6" }}
+      style={{ flex: 1, backgroundColor: c.page }}
     >
       <View
         style={{ height: 48, justifyContent: "center", alignItems: "center" }}
@@ -604,7 +605,7 @@ export function Settings({
                   }}
                   onPress={uid ? exit : () => void guard()}
                 >
-                  <Label size={16} color={uid ? "#E95336" : c.ink}>
+                  <Label size={16} color={uid ? c.danger : c.ink}>
                     {uid ? "退出登录" : "登录 / 注册"}
                   </Label>
                 </Tap>

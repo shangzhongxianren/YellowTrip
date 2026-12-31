@@ -40,13 +40,12 @@ import { api, regionLocale } from "../api/client";
 import { Tap, Label, Spinner } from "../components";
 import { usePrimeCover } from "../components/CoverPanel";
 import { NetworkImage } from "../components/NetworkImage";
-import { useUI } from "../hooks/useUI";
+import { useUI, yellow, onYellow } from "../hooks/useUI";
 import { useOpenProduct } from "../queries/store";
 import { useTripNav } from "../navigation";
 import { RegionPicker } from "./Home/components/RegionPicker";
 import { useBodyPaint } from "../monitoring/Page";
 
-const orange = "#F55B29";
 const price = (p: Venue["products"][number]) =>
   new Intl.NumberFormat("zh-CN", {
     style: "currency",
@@ -58,14 +57,15 @@ function StoreCard({ shop }: { shop: Venue }) {
   const prime = usePrimeCover();
   const nav = useTripNav(),
     open = useOpenProduct(),
-    { c, dark } = useUI();
-  const tint = dark ? "#422D26" : "#FFF1E7",
-    accent = dark ? "#FFAB82" : "#C94915";
+    { c } = useUI();
+  const tint = c.sage,
+    accent = c.leaf;
   return (
     <View
       style={{
         padding: 11,
-        borderRadius: 15,
+        boxShadow: c.shadow,
+        borderRadius: 19,
         backgroundColor: c.card,
         marginBottom: 10,
       }}
@@ -86,7 +86,7 @@ function StoreCard({ shop }: { shop: Venue }) {
             onDisplay={() => {
               if (!shop.coverTone) prime(shop.cover);
             }}
-            style={{ width: 76, height: 76, borderRadius: 11 }}
+            style={{ width: 76, height: 76, borderRadius: 14 }}
           />
         ) : (
           <View
@@ -94,7 +94,7 @@ function StoreCard({ shop }: { shop: Venue }) {
             style={{
               height: 76,
               width: 76,
-              borderRadius: 11,
+              borderRadius: 14,
               backgroundColor: tint,
             }}
           >
@@ -151,7 +151,7 @@ function StoreCard({ shop }: { shop: Venue }) {
                 style={{
                   backgroundColor: tint,
                   paddingHorizontal: 5,
-                  borderRadius: 5,
+                  borderRadius: 16,
                   paddingVertical: 2,
                 }}
               >
@@ -159,7 +159,7 @@ function StoreCard({ shop }: { shop: Venue }) {
                   {p.category.slice(0, 5)}
                 </Label>
               </View>
-              <Label bold color={orange} size={16}>
+              <Label bold color={c.gold} size={16}>
                 {price(p)}
               </Label>
               <Label lines={1} style={{ flex: 1 }} size={13}>
@@ -194,12 +194,12 @@ const icons = {
 };
 type ServiceRow = "categories" | "filters" | Venue;
 const colors = [
-  ["#FF8641", "#FFE7CF"],
-  ["#DC7354", "#FFE4D9"],
-  ["#DF8650", "#FFECD8"],
-  ["#D86577", "#FFE2EA"],
-  ["#689B7E", "#DFF3E6"],
-  ["#D38A32", "#FFF0C7"],
+  ["#A2690C", "#FFE7CF"],
+  ["#A65F51", "#FFE4D9"],
+  ["#497F71", "#DFF1E8"],
+  ["#A4526C", "#FFE2EA"],
+  ["#46745B", "#DFF3E6"],
+  ["#935E1C", "#FFF0C7"],
 ] as const;
 
 function CategoryRail({
@@ -213,7 +213,7 @@ function CategoryRail({
   onSelect: (value?: string) => void;
   swipe: ReturnType<typeof horizontalPager>;
 }) {
-  const { c, dark, size } = useUI();
+  const { c, size } = useUI();
   const gesture = React.useMemo(
     () => Gesture.Native().blocksExternalGesture(swipe),
     [swipe],
@@ -258,27 +258,23 @@ function CategoryRail({
                   style={{
                     height: size(41),
                     width: size(41),
-                    borderRadius: 15,
+                    borderRadius: 19,
                     borderWidth: 1,
-                    borderColor: active ? "#FF8D53" : dark ? c.line : "#FFFFFF",
-                    backgroundColor: active
-                      ? dark
-                        ? "#512D21"
-                        : "#FFEBDD"
-                      : c.card,
+                    borderColor: active ? yellow : c.line,
+                    backgroundColor: active ? c.honey : c.card,
                   }}
                 >
                   <Glyph
                     size={size(24)}
                     strokeWidth={1.7}
-                    color={active ? orange : ink}
-                    fill={active ? "#FFCA9E" : tint}
+                    color={active ? c.gold : ink}
+                    fill={active ? yellow : tint}
                   />
                 </View>
                 <Label
                   bold={active}
                   size={12}
-                  color={active ? (dark ? "#FFAA80" : "#D94C19") : c.ink}
+                  color={active ? c.gold : c.ink}
                   style={{ paddingHorizontal: 3 }}
                 >
                   {title}
@@ -289,7 +285,7 @@ function CategoryRail({
                     height: 2,
                     borderRadius: 2,
                     marginTop: -3,
-                    backgroundColor: active ? orange : "transparent",
+                    backgroundColor: active ? yellow : "transparent",
                   }}
                 />
               </Pressable>
@@ -320,7 +316,7 @@ export function ServiceList({
   swipe: ReturnType<typeof horizontalPager>;
   ref?: React.Ref<Pick<FlatList<ServiceRow>, "scrollToOffset">>;
 }) {
-  const { c, dark } = useUI(),
+  const { c } = useUI(),
     open = useOpenProduct();
   const [local, set] = useState<ServiceFilter>({ category, regionId });
   const filter = inline ? { ...local, q: inline.query || undefined } : local;
@@ -435,6 +431,7 @@ export function ServiceList({
             paddingRight: 4,
             borderRadius: 30,
             minHeight: 44,
+            boxShadow: c.shadow,
             backgroundColor: c.card,
           }}
         >
@@ -483,13 +480,14 @@ export function ServiceList({
           <Tap
             onPress={search}
             style={{
-              backgroundColor: orange,
+              backgroundColor: yellow,
+              boxShadow: c.glow,
               borderRadius: 24,
               paddingHorizontal: 16,
               paddingVertical: 7,
             }}
           >
-            <Label bold color="white">
+            <Label bold color={onYellow}>
               搜索
             </Label>
           </Tap>
@@ -564,23 +562,15 @@ export function ServiceList({
                         onPress={() => open(s.id, p.id)}
                         style={{
                           flex: 1,
-                          backgroundColor: dark
-                            ? c.card
-                            : i
-                              ? "#FFF4EA"
-                              : "#FFF7E3",
+                          backgroundColor: i ? c.sage : c.honey,
                           padding: 10,
-                          borderRadius: 14,
+                          borderRadius: 18,
                           borderWidth: 1,
                           borderColor: c.card,
                         }}
                       >
                         <View className="flex-row items-center justify-between">
-                          <Label
-                            bold
-                            size={16}
-                            color={dark ? c.ink : i ? "#853D24" : "#593D17"}
-                          >
+                          <Label bold size={16} color={i ? c.leaf : c.gold}>
                             {i ? "到店体验" : "精选项目"}
                           </Label>
                           <ChevronRight size={16} color={c.sub} />
@@ -595,17 +585,17 @@ export function ServiceList({
                               style={{
                                 height: 42,
                                 width: 42,
-                                borderRadius: 10,
+                                borderRadius: 16,
                               }}
                             />
                           ) : (
-                            <Clock3 color={orange} />
+                            <Clock3 color={c.gold} />
                           )}
                           <View className="flex-1">
                             <Label size={13} bold lines={1}>
                               {p.category}
                             </Label>
-                            <Label size={13} color={orange} bold>
+                            <Label size={13} color={c.gold} bold>
                               {price(p)}
                             </Label>
                           </View>
@@ -623,7 +613,7 @@ export function ServiceList({
                     style={{
                       flex: 1,
                       backgroundColor: c.card,
-                      borderRadius: 10,
+                      borderRadius: 16,
                       minHeight: 39,
                     }}
                     onPress={() => toggle(panel === id ? "" : id)}
@@ -634,7 +624,7 @@ export function ServiceList({
                       style={{ flexShrink: 1 }}
                       color={
                         panel === id || filter[id as keyof ServiceFilter]
-                          ? orange
+                          ? c.gold
                           : c.ink
                       }
                     >
@@ -656,7 +646,7 @@ export function ServiceList({
                       style={{
                         backgroundColor: c.card,
                         padding: 10,
-                        borderRadius: 9,
+                        borderRadius: 16,
                       }}
                     >
                       <Label size={14}>{title}</Label>
@@ -677,7 +667,7 @@ export function ServiceList({
                   : result.refetch())
               }
             >
-              <Label color={orange}>加载失败，点击重试</Label>
+              <Label color={c.gold}>加载失败，点击重试</Label>
             </Tap>
           ) : result.isPending || result.isFetchingNextPage ? (
             <Spinner />
@@ -692,7 +682,7 @@ export function ServiceList({
               }}
             >
               <Label muted>暂无符合条件的商家</Label>
-              <Label color={orange}>清空筛选</Label>
+              <Label color={c.gold}>清空筛选</Label>
             </Tap>
           )
         }

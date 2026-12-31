@@ -30,14 +30,14 @@ export function mapDocument(browserKey?: string) {
   return `<!DOCTYPE html><html lang="zh"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>
 html,body,#map,#grid{height:100%;margin:0;overflow:hidden}
-body{background:#eef2ee;font:12px system-ui}
+body{background:#eef3e9;font:12px system-ui}
 #grid{position:absolute;inset:0;background:linear-gradient(#b9c9be44 1px,transparent 1px),linear-gradient(90deg,#b9c9be44 1px,transparent 1px);background-size:32px 32px}
 #notice{position:absolute;bottom:8px;left:10px;color:#485f58;background:#fffe;border-radius:8px;padding:4px 9px}
-.pin{position:absolute;transform:translate(-50%,-100%);border:2px solid white;background:white;color:#252620;border-radius:18px;padding:6px 9px;white-space:nowrap;font:600 12px system-ui;box-shadow:0 2px 7px #24342c38;cursor:pointer}
+.pin{position:absolute;transform:translate(-50%,-100%);border:2px solid white;background:#fffdf9;color:#302a23;border-radius:18px;padding:6px 9px;white-space:nowrap;font:600 12px system-ui;box-shadow:0 3px 10px #4a3e2330;cursor:pointer}
 .pin:after{content:'';position:absolute;bottom:-6px;left:calc(50% - 5px);border:5px solid transparent;border-top:6px solid white;border-bottom:none}
 .pin span{display:inline-block;max-width:76px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
-.pin b{color:#c24c12}
-.pin.active{background:#ffda15;border-color:#292413;z-index:100}
+.pin b{color:#74470A}
+.pin.active{background:#FDD803;border-color:#292413;z-index:100}
 .pin.active:after{border-top-color:#292413}
 .me{position:absolute;width:14px;height:14px;border-radius:50%;border:3px solid white;background:#287afa;box-shadow:0 0 0 10px #287afa25;transform:translate(-50%,-50%)}
 </style>

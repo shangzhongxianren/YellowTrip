@@ -132,8 +132,8 @@ export function CommentRow({
             {item.author.nickname}
           </Label>
           {item.author.id === authorId && (
-            <View className="rounded bg-brand px-1">
-              <Label color="#17191d" size={11}>
+            <View className="rounded-full bg-brand px-1">
+              <Label color="#34270F" size={11}>
                 作者
               </Label>
             </View>

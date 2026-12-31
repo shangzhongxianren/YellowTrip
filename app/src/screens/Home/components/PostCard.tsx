@@ -94,8 +94,8 @@ function PostCard({
     <View
       ref={ref}
       collapsable={false}
-      className="rounded-xl overflow-hidden"
-      style={{ backgroundColor: c.card }}
+      className="overflow-hidden"
+      style={{ backgroundColor: c.card, borderRadius: 18, boxShadow: c.shadow }}
     >
       <Tap
         onPress={() => open(p, key)}
@@ -117,7 +117,7 @@ function PostCard({
             width: "100%",
             aspectRatio: 1,
             overflow: "hidden",
-            borderRadius: 9,
+            borderRadius: 14,
           }}
         >
           <Photo uri={p.cover.url} />
@@ -125,7 +125,7 @@ function PostCard({
             <View
               pointerEvents="none"
               className="absolute top-2 right-2 rounded-md px-1.5 py-0.5"
-              style={{ backgroundColor: "#0008" }}
+              style={{ backgroundColor: "#281E17BA" }}
             >
               <Label
                 size={11}
@@ -139,7 +139,7 @@ function PostCard({
           {(p.placeName || p.locationLabel || p.promoted) && (
             <View
               className="absolute bottom-2 left-2 flex-row items-center rounded-full px-2 py-1 gap-1"
-              style={{ backgroundColor: "#0009", maxWidth: "92%" }}
+              style={{ backgroundColor: "#281E17BA", maxWidth: "92%" }}
             >
               <Icon name="pin" color="#fff" size={12} />
               <Label color="#fff" lines={1} style={{ flexShrink: 1 }} size={11}>

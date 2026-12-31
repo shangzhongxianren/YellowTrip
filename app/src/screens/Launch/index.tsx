@@ -4,6 +4,7 @@ import { View, StyleSheet } from "react-native";
 import type { UpdateStatus } from "../../ota";
 import { SvgXml } from "react-native-svg";
 import { artwork } from "../../artwork";
+import { Daylight } from "../../components/Daylight";
 import { useUI } from "../../hooks/useUI";
 import { Icon, yellow } from "../../components";
 export default function Launch({
@@ -28,6 +29,7 @@ export default function Launch({
         { backgroundColor: c.card, alignItems: "center" },
       ]}
     >
+      <Daylight sprig />
       <View
         accessible
         accessibilityLabel="Yellow Trip"

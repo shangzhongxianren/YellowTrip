@@ -91,7 +91,7 @@ export function Placeholder({ comments }: { comments: boolean }) {
                 </View>
                 <Skeleton
                   immediate
-                  style={{ width: 62, height: 62, borderRadius: 10 }}
+                  style={{ width: 62, height: 62, borderRadius: 14 }}
                 />
               </View>
             </View>
@@ -104,7 +104,7 @@ export function Placeholder({ comments }: { comments: boolean }) {
                   style={{
                     margin: 4,
                     flex: 1,
-                    borderRadius: 13,
+                    borderRadius: 18,
                     overflow: "hidden",
                     backgroundColor: c.soft,
                   }}
@@ -318,7 +318,7 @@ export function Person({
             top: 0,
             width: "100%",
             overflow: "hidden",
-            backgroundColor: d ? "#39322D" : "#C3C7CD",
+            backgroundColor: d ? "#39322D" : "#B7B19F",
           },
           cover,
         ]}
@@ -329,7 +329,7 @@ export function Person({
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            { backgroundColor: "#100E10" },
+            { backgroundColor: "#201A13" },
             shade,
           ]}
         />
@@ -346,7 +346,7 @@ export function Person({
             height: 66,
             borderRadius: 33,
             padding: 2,
-            backgroundColor: "#FFFFFFDA",
+            backgroundColor: "#FFF5D9ED",
           },
           portrait,
         ]}

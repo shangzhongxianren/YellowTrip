@@ -120,7 +120,7 @@ export function Threads({ header }: { header: React.ReactElement }) {
                 overflow: "hidden",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: "#FFF2CC",
+                backgroundColor: "#FFF0BB",
               }}
             >
               {t.cover ? (
@@ -136,7 +136,7 @@ export function Threads({ header }: { header: React.ReactElement }) {
                 position: "absolute",
                 bottom: -1,
                 right: -2,
-                backgroundColor: "#478DEF",
+                backgroundColor: "#457969",
                 borderWidth: 1.5,
                 borderColor: c.card,
                 borderRadius: 10,
@@ -185,7 +185,8 @@ function ProductLink({ p, shop }: { p: Goods; shop: string }) {
         gap: 10,
         backgroundColor: c.card,
         padding: 10,
-        borderRadius: 14,
+        borderRadius: 19,
+        boxShadow: c.shadow,
       }}
     >
       {p.cover && (
@@ -227,7 +228,8 @@ function Offer({
       style={{
         margin: 10,
         padding: 6,
-        borderRadius: 16,
+        borderRadius: 20,
+        boxShadow: c.shadow,
         backgroundColor: c.card,
       }}
     >
@@ -447,11 +449,11 @@ function ConversationScreen({
                 ) : (
                   <Label
                     size={15}
-                    color={l.staff ? c.ink : "#191919"}
+                    color={l.staff ? c.ink : "#34270F"}
                     style={{
-                      borderRadius: 15,
-                      borderTopRightRadius: l.staff ? 15 : 4,
-                      borderTopLeftRadius: l.staff ? 4 : 15,
+                      borderRadius: 18,
+                      borderTopRightRadius: l.staff ? 18 : 7,
+                      borderTopLeftRadius: l.staff ? 7 : 18,
                       paddingHorizontal: 14,
                       paddingVertical: 10,
                       backgroundColor: l.staff ? c.card : yellow,

@@ -21,6 +21,7 @@ import Animated, {
   useReducedMotion,
 } from "react-native-reanimated";
 import { useQuery } from "@tanstack/react-query";
+import { Daylight } from "../../components/Daylight";
 import { useUI } from "../../hooks/useUI";
 import { useTrip } from "../../store";
 import { api, regionLocale } from "../../api/client";
@@ -285,6 +286,7 @@ export default function Home() {
           style={{ display: bottom === 0 ? "flex" : "none" }}
         >
           <View style={{ backgroundColor: c.card }}>
+            <Daylight />
             <View testID="channels" style={{ height: navHeight }}>
               <LegendList
                 ref={strip}
@@ -440,6 +442,8 @@ export default function Home() {
                     style={{
                       borderWidth: 2,
                       borderColor: yellow,
+                      backgroundColor: c.card,
+                      boxShadow: c.glow,
                       minHeight: 40,
                     }}
                   >

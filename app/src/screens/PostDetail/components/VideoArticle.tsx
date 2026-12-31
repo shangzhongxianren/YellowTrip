@@ -405,7 +405,7 @@ export function VideoArticle({
                 horizontal
                 label="点赞"
                 icon="heart"
-                active={viewer.liked ? "#FF405C" : undefined}
+                active={viewer.liked ? "#FF7588" : undefined}
                 count={post.likeCount}
                 onPress={like}
               />
@@ -514,7 +514,7 @@ export function VideoArticle({
             </View>
             <Action
               label="点赞"
-              active={viewer.liked ? "#FF405C" : undefined}
+              active={viewer.liked ? "#FF7588" : undefined}
               count={post.likeCount}
               icon="heart"
               onPress={like}
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#0005",
+    backgroundColor: "#241E18A3",
   },
   play: {
     width: 62,
@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
     borderRadius: 31,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#0005",
+    backgroundColor: "#241E18A3",
   },
   fullFollow: {
     width: 21,
@@ -746,8 +746,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 9,
     gap: 5,
-    borderRadius: 9,
-    backgroundColor: "#242424B0",
+    borderRadius: 14,
+    backgroundColor: "#2C251ECD",
   },
   sheet: {
     position: "absolute",

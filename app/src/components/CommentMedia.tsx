@@ -90,7 +90,7 @@ export function CommentMedia({
           <View
             style={{
               flex: 1,
-              backgroundColor: "#0A0909",
+              backgroundColor: "#171411",
               justifyContent: "center",
             }}
           >
@@ -111,7 +111,7 @@ export function CommentMedia({
                 position: "absolute",
                 top: 48,
                 right: 20,
-                backgroundColor: "#222B",
+                backgroundColor: "#2B251EC9",
                 padding: 10,
                 borderRadius: 30,
               }}

@@ -30,7 +30,7 @@ function Pulse() {
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
-          { backgroundColor: dark ? "#444852" : "#D5D9DF" },
+          { backgroundColor: dark ? "#514A40" : "#E7DFD1" },
           style,
         ]}
       />

@@ -87,13 +87,13 @@ export function RegionPicker({
           accessibilityState={{ selected: current }}
           style={{
             borderRadius: 24,
-            backgroundColor: current ? "#FFF1A5" : c.soft,
+            backgroundColor: current ? c.honey : c.soft,
             alignItems: "center",
             paddingVertical: 9,
             paddingHorizontal: 4,
           }}
         >
-          <Label lines={1} bold={current} color={current ? "#442F00" : c.ink}>
+          <Label lines={1} bold={current} color={current ? c.gold : c.ink}>
             {title(item)}
           </Label>
         </Tap>

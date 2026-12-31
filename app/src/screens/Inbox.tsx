@@ -34,27 +34,27 @@ const groups = [
     key: "likes",
     name: "收到的赞",
     Icon: ThumbsUp,
-    color: "#F68B1A",
-    bg: "#FFF0DD",
+    color: "#A16A0C",
+    bg: "#FFF0BB",
   },
   {
     key: "comments",
     name: "评论和 @",
     Icon: MessageSquare,
-    color: "#FF6179",
-    bg: "#FFE8EB",
+    color: "#BD5762",
+    bg: "#FBE4E1",
   },
   {
     key: "fans",
     name: "新增粉丝",
     Icon: UserPlus,
-    color: "#398FF3",
-    bg: "#E1F1FF",
+    color: "#437963",
+    bg: "#DFF0E6",
   },
 ] as const;
 
 function EnableNotifications() {
-  const { dark } = useUI();
+  const { c } = useUI();
   const [dismiss, setDismiss] = useState(false);
   const { data: granted, refetch } = useNotificationAccess(!dismiss);
   const enable = useMutation({
@@ -70,14 +70,14 @@ function EnableNotifications() {
       Alert.alert("无法开启通知", "请在系统设置中允许本应用发送通知。"),
   });
   if (dismiss || granted !== false) return null;
-  const action = dark ? "#A4D7FF" : "#426589";
+  const action = c.leaf;
   return (
     <View
       style={{
-        backgroundColor: dark ? "#42351B" : "#FFEDBF",
+        backgroundColor: c.honey,
         minHeight: 40,
         flexDirection: "row",
-        borderRadius: 10,
+        borderRadius: 17,
         alignItems: "center",
         marginHorizontal: 12,
         marginTop: 6,
@@ -96,11 +96,7 @@ function EnableNotifications() {
           gap: 4,
         }}
       >
-        <Label
-          color={dark ? "#FFDA99" : "#956022"}
-          size={13}
-          style={{ flexShrink: 1 }}
-        >
+        <Label color={c.gold} size={13} style={{ flexShrink: 1 }}>
           开启系统通知，不错过评论和私信
         </Label>
         <View className="flex-row items-center">
@@ -115,7 +111,7 @@ function EnableNotifications() {
         onPress={() => setDismiss(true)}
         style={{ padding: 12 }}
       >
-        <X color={dark ? "#FFDA99" : "#B07833"} size={16} />
+        <X color={c.gold} size={16} />
       </Tap>
     </View>
   );
@@ -327,7 +323,7 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
                     width: 8,
                     height: 8,
                     borderRadius: 4,
-                    backgroundColor: "#FF4657",
+                    backgroundColor: "#C13450",
                   }}
                 />
               )}

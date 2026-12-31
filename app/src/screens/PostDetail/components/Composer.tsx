@@ -71,6 +71,7 @@ export function Composer({
           width,
           paddingBottom: insets.bottom + 10,
           backgroundColor: c.card,
+          boxShadow: c.lift,
         }}
       >
         <View className="flex-row items-center justify-between">
@@ -102,7 +103,7 @@ export function Composer({
               padding: 12,
               backgroundColor: c.soft,
               color: c.ink,
-              borderRadius: 12,
+              borderRadius: 17,
             }}
           />
           {!!photos.length && (
@@ -116,7 +117,7 @@ export function Composer({
                 <View key={p.uri}>
                   <NetworkImage
                     uri={p.uri}
-                    style={{ width: 62, height: 62, borderRadius: 9 }}
+                    style={{ width: 62, height: 62, borderRadius: 13 }}
                   />
                   <Tap
                     accessibilityLabel={"移除图片" + (i + 1)}
@@ -144,7 +145,8 @@ export function Composer({
                     width: 62,
                     height: 62,
                     backgroundColor: c.card,
-                    borderRadius: 9,
+                    boxShadow: c.lift,
+                    borderRadius: 13,
                     alignItems: "center",
                     justifyContent: "center",
                   }}

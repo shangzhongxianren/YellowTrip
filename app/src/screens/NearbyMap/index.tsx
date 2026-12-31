@@ -210,6 +210,7 @@ export function NearbyMap({
           style={{
             backgroundColor: c.card,
             borderRadius: 24,
+            boxShadow: c.shadow,
             flexDirection: "row",
             alignItems: "center",
             paddingHorizontal: 14,
@@ -255,6 +256,7 @@ export function NearbyMap({
                 paddingVertical: 7,
                 backgroundColor: category === cat ? yellow : c.card,
                 borderRadius: 20,
+                boxShadow: c.shadow,
               }}
             >
               <Label
@@ -300,8 +302,9 @@ export function NearbyMap({
       <Animated.View
         style={{
           backgroundColor: c.card,
-          borderTopLeftRadius: 22,
-          borderTopRightRadius: 22,
+          borderTopLeftRadius: 28,
+          boxShadow: c.lift,
+          borderTopRightRadius: 28,
           maxHeight: "68%",
           transform: [{ translateY: drag }],
         }}
@@ -465,7 +468,7 @@ export function NearbyMap({
                     style={{
                       width: 70,
                       height: 70,
-                      borderRadius: 12,
+                      borderRadius: 16,
                       overflow: "hidden",
                       alignItems: "center",
                       justifyContent: "center",

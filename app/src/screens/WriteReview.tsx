@@ -66,12 +66,7 @@ export function WriteReview({
   if (!user) return null;
   const side = Math.floor((width - 76) / 3);
   return (
-    <Animated.View
-      style={[
-        { flex: 1, backgroundColor: dark ? c.page : "#FFF6CD" },
-        keyboard,
-      ]}
-    >
+    <Animated.View style={[{ flex: 1, backgroundColor: c.honey }, keyboard]}>
       <View className="flex-row p-4 gap-4 items-center">
         <Tap disabled={send.isPending} onPress={() => navigation.goBack()}>
           <Label>取消</Label>
@@ -96,7 +91,7 @@ export function WriteReview({
           <View
             className="flex-row justify-between items-center"
             style={{
-              backgroundColor: dark ? c.page : "#FFF6CD",
+              backgroundColor: c.honey,
               paddingHorizontal: 12,
               paddingTop: 16,
               paddingBottom: 44,
@@ -122,7 +117,7 @@ export function WriteReview({
                     padding: 5,
                     backgroundColor:
                       i < score ? accent : dark ? "#514B48" : "#CFC4BE",
-                    borderRadius: 7,
+                    borderRadius: 11,
                   }}
                 >
                   <Star
@@ -139,7 +134,8 @@ export function WriteReview({
               marginHorizontal: 12,
               marginTop: -22,
               backgroundColor: c.card,
-              borderRadius: 18,
+              borderRadius: 22,
+              boxShadow: c.shadow,
               padding: 16,
               gap: 12,
             }}
@@ -176,7 +172,7 @@ export function WriteReview({
                   style={{
                     width: side,
                     height: side,
-                    borderRadius: 10,
+                    borderRadius: 15,
                     overflow: "hidden",
                   }}
                 >
@@ -205,7 +201,7 @@ export function WriteReview({
                   style={{
                     width: side,
                     height: side,
-                    borderRadius: 10,
+                    borderRadius: 15,
                     backgroundColor: c.soft,
                   }}
                 >
@@ -221,7 +217,8 @@ export function WriteReview({
             className="flex-row items-center gap-3"
             style={{
               backgroundColor: c.card,
-              borderRadius: 16,
+              borderRadius: 19,
+              boxShadow: c.shadow,
               margin: 12,
               padding: 16,
             }}
@@ -255,6 +252,7 @@ export function WriteReview({
             justifyContent: "center",
             backgroundColor: accent,
             borderRadius: 26,
+            boxShadow: c.glow,
           }}
         >
           <Label bold size={16} color="#231B00">

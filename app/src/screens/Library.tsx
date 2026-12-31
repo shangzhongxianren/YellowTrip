@@ -13,7 +13,7 @@ import { useAuthStore } from "../auth/store";
 import { type Routes, useOpenPost } from "../navigation";
 import { useOpenProduct } from "../queries/store";
 import { Tap, Photo, Label, Spinner } from "../components";
-import { useUI } from "../hooks/useUI";
+import { useUI, yellow } from "../hooks/useUI";
 import {
   confirmClear,
   contentEntry,
@@ -24,7 +24,6 @@ import {
 } from "../history";
 import { useBodyPaint } from "../monitoring/Page";
 
-const accent = "#FF753D";
 function day(time: number) {
   const date = new Date(time),
     now = new Date();
@@ -207,7 +206,7 @@ export function StoreFavorites({
               style={{
                 height: 3,
                 borderRadius: 2,
-                backgroundColor: tab === k ? accent : "transparent",
+                backgroundColor: tab === k ? yellow : "transparent",
               }}
             />
           </Tap>
@@ -227,10 +226,10 @@ export function StoreFavorites({
                   paddingHorizontal: 12,
                   paddingVertical: 5,
                   borderRadius: 16,
-                  backgroundColor: alphabetical === !!i ? "#FF75221A" : c.soft,
+                  backgroundColor: alphabetical === !!i ? c.honey : c.soft,
                 }}
               >
-                <Label size={12} color={alphabetical === !!i ? accent : c.sub}>
+                <Label size={12} color={alphabetical === !!i ? c.gold : c.sub}>
                   {t}
                 </Label>
               </Tap>
@@ -293,7 +292,7 @@ export function StoreFavorites({
                     style={{
                       width: size,
                       height: size,
-                      borderRadius: history ? 5 : 9,
+                      borderRadius: history ? 10 : 14,
                       overflow: "hidden",
                       backgroundColor: c.soft,
                     }}
@@ -317,15 +316,15 @@ export function StoreFavorites({
                           <Star
                             key={i}
                             size={13}
-                            color={accent}
+                            color={c.gold}
                             fill={
                               i <= Math.round(e.rating!)
-                                ? accent
+                                ? c.gold
                                 : "transparent"
                             }
                           />
                         ))}
-                        <Label size={12} color={accent}>
+                        <Label size={12} color={c.gold}>
                           {" "}
                           {e.rating.toFixed(1)}
                         </Label>
@@ -350,7 +349,7 @@ export function StoreFavorites({
                       ])
                     }
                   >
-                    <Label color={accent} size={13}>
+                    <Label color={c.gold} size={13}>
                       取消收藏
                     </Label>
                   </Tap>

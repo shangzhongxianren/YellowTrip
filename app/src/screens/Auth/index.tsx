@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, X } from "lucide-react-native";
 import type { CountryCode } from "libphonenumber-js";
 import { Button, Tap, Label, Icon, Avatar, yellow } from "../../components";
+import { Daylight } from "../../components/Daylight";
 import { useUI } from "../../hooks/useUI";
 import { closeAuth, useAuthStore } from "../../auth/store";
 import { googleLogin } from "../../auth/google";
@@ -261,6 +262,7 @@ export default function Auth() {
               : undefined,
         ]}
       >
+        <Daylight sprig={welcome} />
         <View style={{ height: compact ? 46 : 56, justifyContent: "center" }}>
           <Tap
             disabled={busy}
@@ -273,6 +275,7 @@ export default function Auth() {
               borderColor: c.line,
               borderWidth: 1,
               marginLeft: -6,
+              backgroundColor: c.card,
             }}
           >
             {welcome ? (
@@ -470,7 +473,8 @@ export default function Auth() {
             <View
               style={{
                 backgroundColor: c.card,
-                borderRadius: 22,
+                borderRadius: 26,
+                boxShadow: c.shadow,
                 padding: 20,
                 gap: 16,
               }}
