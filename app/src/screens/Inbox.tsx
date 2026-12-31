@@ -77,7 +77,7 @@ function EnableNotifications() {
         backgroundColor: c.honey,
         minHeight: 40,
         flexDirection: "row",
-        borderRadius: 17,
+        borderRadius: 19,
         alignItems: "center",
         marginHorizontal: 12,
         marginTop: 6,
@@ -161,7 +161,7 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
     <View style={{ flex: 1, backgroundColor: c.card }}>
       <View
         style={{
-          height: 52,
+          height: 60,
           alignItems: "center",
           justifyContent: "center",
           flexDirection: "row",
@@ -176,7 +176,7 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
             <ChevronLeft color={c.ink} size={22} />
           </Tap>
         )}
-        <Label bold size={19}>
+        <Label variant="heading">
           {groups.find((g) => g.key === group)?.name ?? "消息"}
         </Label>
         <Tap
@@ -196,7 +196,7 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
               <View
                 style={{
                   flexDirection: "row",
-                  paddingVertical: 20,
+                  paddingVertical: 28,
                   paddingHorizontal: 10,
                 }}
               >
@@ -210,14 +210,14 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
                       style={{
                         alignItems: "center",
                         justifyContent: "center",
-                        width: 46,
-                        height: 46,
-                        borderRadius: 23,
+                        width: 54,
+                        height: 54,
+                        borderRadius: 19,
                         backgroundColor: bg,
                       }}
                     >
                       <Icon
-                        size={24}
+                        size={27}
                         strokeWidth={1.6}
                         color={color}
                         fill={color}
@@ -254,7 +254,7 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
                     key={i}
                     style={{
                       flexDirection: "row",
-                      gap: 12,
+                      gap: 16,
                       alignItems: "center",
                     }}
                   >
@@ -280,7 +280,7 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                gap: 12,
+                gap: 16,
                 padding: 16,
               }}
               onPress={async () => {
@@ -304,7 +304,7 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
               <Avatar size={44} uri={item.author.avatarUrl} />
               <View style={{ flex: 1, gap: 4 }}>
                 <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <Label bold size={16} lines={1} style={{ flex: 1 }}>
+                  <Label bold size={17} lines={1} style={{ flex: 1 }}>
                     {item.author.nickname}
                   </Label>
                   {item.created && (

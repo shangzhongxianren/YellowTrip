@@ -4,7 +4,7 @@ import { useTrip } from "../store";
 export const yellow = "#FDD803";
 export const onYellow = "#34270F";
 const light = {
-  page: "#F8F5ED",
+  page: "#F7F3E9",
   card: "#FFFDF9",
   ink: "#302A23",
   body: "#51483F",
@@ -18,7 +18,7 @@ const light = {
   blush: "#FBE7DD",
   rose: "#914737",
   danger: "#B03146",
-  shadow: "0 3px 10px rgba(91, 64, 20, 0.08)",
+  shadow: "0 4px 14px rgba(91, 64, 20, 0.09)",
   lift: "0 -3px 14px rgba(91, 64, 20, 0.07)",
   glow: "0 3px 8px rgba(195, 139, 0, 0.19)",
 };

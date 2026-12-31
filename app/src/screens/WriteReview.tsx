@@ -76,7 +76,7 @@ export function WriteReview({
           lines={1}
           style={{ flex: 1, textAlign: "center" }}
           bold
-          size={17}
+          variant="heading"
         >
           {name}
         </Label>
@@ -118,7 +118,7 @@ export function WriteReview({
                     padding: 5,
                     backgroundColor:
                       i < score ? accent : dark ? "#514B48" : "#CFC4BE",
-                    borderRadius: 11,
+                    borderRadius: 14,
                   }}
                 >
                   <Star
@@ -133,12 +133,12 @@ export function WriteReview({
           <View
             style={{
               marginHorizontal: 12,
-              marginTop: -22,
+              marginTop: -28,
               backgroundColor: c.card,
-              borderRadius: 22,
+              borderRadius: 28,
               boxShadow: c.shadow,
               padding: 16,
-              gap: 12,
+              gap: 16,
             }}
           >
             <MentionInput
@@ -149,8 +149,8 @@ export function WriteReview({
                 height: 166,
                 textAlignVertical: "top",
                 color: c.ink,
-                fontSize: 16,
-                lineHeight: 25,
+                fontSize: 17,
+                lineHeight: 29,
                 padding: 0,
               }}
               multiline
@@ -173,7 +173,7 @@ export function WriteReview({
                   style={{
                     width: side,
                     height: side,
-                    borderRadius: 15,
+                    borderRadius: 19,
                     overflow: "hidden",
                   }}
                 >
@@ -202,7 +202,7 @@ export function WriteReview({
                   style={{
                     width: side,
                     height: side,
-                    borderRadius: 15,
+                    borderRadius: 19,
                     backgroundColor: c.soft,
                   }}
                 >
@@ -218,7 +218,7 @@ export function WriteReview({
             className="flex-row items-center gap-3"
             style={{
               backgroundColor: c.card,
-              borderRadius: 19,
+              borderRadius: 24,
               boxShadow: c.shadow,
               margin: 12,
               padding: 16,
@@ -250,11 +250,11 @@ export function WriteReview({
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: accent,
-            borderRadius: 26,
+            borderRadius: 18,
             boxShadow: c.glow,
           }}
         >
-          <Label bold size={16} color="#231B00">
+          <Label bold size={17} color="#231B00">
             {send.isPending
               ? progress
                 ? "上传照片 " + progress + "/" + photos.length

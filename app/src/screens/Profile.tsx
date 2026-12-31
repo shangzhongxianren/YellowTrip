@@ -19,6 +19,7 @@ import Animated, {
   cancelAnimation,
 } from "react-native-reanimated";
 import type * as S from "@yellow-trip/contract/schemas";
+import { useTrip } from "../store";
 import { useUI } from "../hooks/useUI";
 import { api, regionLocale } from "../api/client";
 import { guard, useAuthStore } from "../auth/store";
@@ -52,14 +53,14 @@ export function Placeholder({ comments }: { comments: boolean }) {
   return (
     <Animated.View
       testID="activity-loading"
-      style={[{ paddingHorizontal: comments ? 16 : 8 }, pulse]}
+      style={[{ paddingHorizontal: comments ? 20 : 10 }, pulse]}
     >
       {comments
         ? [0, 1, 2, 3, 4].map((i) => (
             <View
               key={i}
               style={{
-                paddingVertical: 16,
+                paddingVertical: 20,
                 borderBottomWidth: 1,
                 borderColor: c.line,
                 gap: 12,
@@ -91,7 +92,7 @@ export function Placeholder({ comments }: { comments: boolean }) {
                 </View>
                 <Skeleton
                   immediate
-                  style={{ width: 62, height: 62, borderRadius: 14 }}
+                  style={{ width: 62, height: 62, borderRadius: 18 }}
                 />
               </View>
             </View>
@@ -104,7 +105,7 @@ export function Placeholder({ comments }: { comments: boolean }) {
                   style={{
                     margin: 4,
                     flex: 1,
-                    borderRadius: 18,
+                    borderRadius: 23,
                     overflow: "hidden",
                     backgroundColor: c.soft,
                   }}
@@ -175,9 +176,10 @@ export function Person({
       ),
   });
   const list = useRef<LegendListRef>(null);
+  const large = useTrip((s) => s.large);
+  const textScale = fontScale * (large ? 1.2 : 1);
   const expanded = Math.round(
-    Math.min(248, Math.max(212, width * 0.56)) +
-      Math.max(0, fontScale - 1) * 42,
+    Math.min(264, Math.max(232, width * 0.6)) + Math.max(0, textScale - 1) * 58,
   );
   const range = expanded - navHeight,
     scroll = useSharedValue(0),
@@ -223,8 +225,8 @@ export function Person({
   }));
   const strip = useAnimatedStyle(() => ({
     transform: [{ translateY: -range * collapse.value }],
-    borderTopLeftRadius: 20 * (1 - collapse.value),
-    borderTopRightRadius: 20 * (1 - collapse.value),
+    borderTopLeftRadius: 30 * (1 - collapse.value),
+    borderTopRightRadius: 30 * (1 - collapse.value),
   }));
   const active = useSharedValue(0);
   const indicator = useAnimatedStyle(() => ({
@@ -281,7 +283,7 @@ export function Person({
               {item.map((x) => (
                 <Tile post={x.post} key={x.post.id} />
               ))}
-              {item.length === 1 && <View style={{ flex: 1, margin: 4 }} />}
+              {item.length === 1 && <View style={{ flex: 1, margin: 6 }} />}
             </View>
           )
         }
@@ -375,7 +377,7 @@ export function Person({
       >
         {a ? (
           <Label
-            size={21}
+            variant="headline"
             color="white"
             bold
             lines={1}
@@ -396,7 +398,7 @@ export function Person({
           {
             position: "absolute",
             left: 100,
-            top: 107 + Math.max(0, fontScale - 1) * 26,
+            top: 116 + Math.max(0, textScale - 1) * 40,
           },
           badge,
         ]}
@@ -426,7 +428,7 @@ export function Person({
         {(["fans", "following", "likes"] as const).map((k, i) => {
           const val = d ? (
             <>
-              <Label bold size={17} color="white">
+              <Label bold size={19} color="white">
                 {d[k]}
               </Label>
               <Label size={11} color="#FFFAF1">

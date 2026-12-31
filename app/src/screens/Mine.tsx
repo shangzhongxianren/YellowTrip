@@ -133,8 +133,8 @@ export function Mine({ session, onMessages }: MineProps) {
           <View
             className="flex-row"
             style={{
-              paddingHorizontal: 12,
-              paddingTop: 12,
+              paddingHorizontal: 18,
+              paddingTop: 16,
               backgroundColor: background,
               gap: fontScale > 1.3 ? 12 : 22,
               flexWrap: "wrap",
@@ -148,7 +148,7 @@ export function Mine({ session, onMessages }: MineProps) {
                 onPress={() => changeTab(key)}
                 style={{ paddingVertical: 9, alignItems: "center", gap: 5 }}
               >
-                <Label size={15} bold={key === tab} muted={key !== tab}>
+                <Label size={17} bold={key === tab} muted={key !== tab}>
                   {sections[key]}
                 </Label>
                 <View
@@ -169,7 +169,7 @@ export function Mine({ session, onMessages }: MineProps) {
             {item.map(({ post }) => (
               <Tile key={post.id} post={post} location />
             ))}
-            {item.length === 1 && <View style={{ flex: 1, margin: 4 }} />}
+            {item.length === 1 && <View style={{ flex: 1, margin: 6 }} />}
           </View>
         )
       }
@@ -249,7 +249,7 @@ const Overview = React.memo(function Overview({
     <View>
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { height: 176 }]}
+        style={[StyleSheet.absoluteFill, { height: 220 }]}
       >
         <Svg width="100%" height="100%">
           <Defs>
@@ -263,18 +263,18 @@ const Overview = React.memo(function Overview({
       </View>
       <View
         className="flex-row items-center gap-3"
-        style={{ paddingLeft: 16, paddingRight: 6, paddingVertical: 13 }}
+        style={{ paddingLeft: 20, paddingRight: 10, paddingVertical: 21 }}
       >
         <Tap accessibilityLabel="查看个人主页" onPress={openProfile}>
           <Portrait
             uri={person?.author.avatarUrl ?? null}
             name={session.nickname}
-            size={44}
+            size={54}
           />
         </Tap>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flex: 1, gap: 6 }}>
           <Tap className="flex-row items-center gap-1" onPress={openProfile}>
-            <Label size={17} bold lines={1} style={{ flexShrink: 1 }}>
+            <Label variant="heading" lines={1} style={{ flexShrink: 1 }}>
               {session.nickname}
             </Label>
             <ChevronRight size={15} color={c.sub} />
@@ -282,7 +282,7 @@ const Overview = React.memo(function Overview({
           <View className="flex-row flex-wrap" style={{ columnGap: 12 }}>
             {(["fans", "following", "likes"] as const).map((key, i) => {
               const value = (
-                <Label size={12}>
+                <Label size={13}>
                   {["粉丝", "关注", "获赞"][i]} {person?.[key] ?? "—"}
                 </Label>
               );
@@ -334,10 +334,10 @@ const Overview = React.memo(function Overview({
         </View>
         <View className="flex-row items-center gap-2">
           <View className="flex-1 gap-1">
-            <Label bold size={23} color={c.leaf}>
+            <Label variant="headline" color={c.leaf}>
               我的旅行足迹
             </Label>
-            <Label size={13} lines={1} color={c.leaf}>
+            <Label size={14} lines={1} color={c.leaf}>
               {visits.length
                 ? "上次浏览 · " + visits[0].name
                 : "回顾最近看过的商户、商品和内容"}
@@ -346,9 +346,9 @@ const Overview = React.memo(function Overview({
           <View
             style={{
               backgroundColor: yellow,
-              borderRadius: 20,
+              borderRadius: 14,
               paddingHorizontal: 12,
-              paddingVertical: 7,
+              paddingVertical: 10,
             }}
           >
             <Label color={onYellow} size={13} bold>
@@ -360,12 +360,12 @@ const Overview = React.memo(function Overview({
       <View
         className="flex-row"
         style={{
-          marginHorizontal: 10,
-          marginVertical: 8,
+          marginHorizontal: 16,
+          marginVertical: 14,
           backgroundColor: c.card,
-          borderRadius: 18,
+          borderRadius: 25,
           boxShadow: c.shadow,
-          paddingVertical: 13,
+          paddingVertical: 19,
         }}
       >
         {[
@@ -388,17 +388,19 @@ const Overview = React.memo(function Overview({
             style={{
               flex: 1,
               gap: 5,
-              paddingHorizontal: 15,
+              paddingHorizontal: 18,
               borderLeftWidth: i ? StyleSheet.hairlineWidth : 0,
               borderColor: c.line,
             }}
           >
             <View className="flex-row items-center gap-1">
-              <Label bold>{name}</Label>
+              <Label size={16} bold>
+                {name}
+              </Label>
               <ChevronRight size={14} color={c.sub} />
             </View>
             <View className="flex-row items-center gap-2">
-              <Label bold size={17}>
+              <Label bold size={22}>
                 {value}
               </Label>
               <Label muted size={12}>
@@ -411,8 +413,8 @@ const Overview = React.memo(function Overview({
       <View
         className="flex-row items-center"
         style={{
-          marginHorizontal: 10,
-          borderRadius: 18,
+          marginHorizontal: 16,
+          borderRadius: 25,
           boxShadow: c.shadow,
           backgroundColor: c.card,
           paddingVertical: 4,
@@ -422,15 +424,15 @@ const Overview = React.memo(function Overview({
           <Tap
             key={name}
             className="items-center gap-2"
-            style={{ flex: 1, paddingVertical: 13 }}
+            style={{ flex: 1, paddingVertical: 19 }}
             onPress={open}
           >
             <Icon
-              size={26}
+              size={28}
               color={[c.gold, c.leaf, c.rose][index % 3]}
               strokeWidth={1.65}
             />
-            <Label size={13} style={{ textAlign: "center" }}>
+            <Label size={14} style={{ textAlign: "center" }}>
               {name}
             </Label>
           </Tap>

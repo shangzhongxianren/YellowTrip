@@ -56,9 +56,9 @@ function Group({ children }: { children: React.ReactNode }) {
     <View
       style={{
         backgroundColor: c.card,
-        borderRadius: 19,
+        borderRadius: 25,
         boxShadow: c.shadow,
-        paddingHorizontal: 15,
+        paddingHorizontal: 18,
       }}
     >
       {children}
@@ -82,8 +82,8 @@ function Row({
   const line = (
     <View
       style={{
-        minHeight: 49,
-        paddingVertical: 10,
+        minHeight: 60,
+        paddingVertical: 14,
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
@@ -91,10 +91,10 @@ function Row({
         borderColor: c.line,
       }}
     >
-      <View style={{ flex: 1, gap: 3 }}>
-        <Label size={15}>{name}</Label>
+      <View style={{ flex: 1, gap: 6 }}>
+        <Label size={16}>{name}</Label>
         {hint && (
-          <Label size={12} muted>
+          <Label size={13} muted>
             {hint}
           </Label>
         )}
@@ -515,7 +515,7 @@ export function Settings({
       style={{ flex: 1, backgroundColor: c.page }}
     >
       <View
-        style={{ height: 48, justifyContent: "center", alignItems: "center" }}
+        style={{ height: 60, justifyContent: "center", alignItems: "center" }}
       >
         <Tap
           accessibilityLabel="返回"
@@ -525,9 +525,7 @@ export function Settings({
         >
           <ChevronLeft size={24} color={c.ink} />
         </Tap>
-        <Label size={18} bold>
-          {section ? titles[section] : "设置"}
-        </Label>
+        <Label variant="heading">{section ? titles[section] : "设置"}</Label>
       </View>
       {section === "password" && session && !session.googleLogin ? (
         <View style={{ flex: 1, paddingHorizontal: 20 }}>
@@ -556,10 +554,10 @@ export function Settings({
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
-            paddingHorizontal: 13,
-            paddingTop: 6,
+            paddingHorizontal: 16,
+            paddingTop: 10,
             paddingBottom: insets.bottom + 24,
-            gap: 10,
+            gap: 16,
           }}
         >
           {!section ? (

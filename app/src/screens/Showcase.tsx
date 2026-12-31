@@ -33,6 +33,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StackScreenProps } from "@react-navigation/stack";
 import type * as S from "@yellow-trip/contract/schemas";
 import { useTripNav, type Routes } from "../navigation";
+import { typography } from "../typography";
+import { useTrip } from "../store";
 import { useUI } from "../hooks/useUI";
 import { useAuthStore } from "../auth/store";
 import { api, regionLocale } from "../api/client";
@@ -137,10 +139,10 @@ export function Tile({
       accessibilityLabel={location ? (post.placeName ?? post.title) : undefined}
       onPress={() => open(post)}
       style={{
-        margin: 4,
+        margin: 6,
         flex: 1,
         overflow: "hidden",
-        borderRadius: 18,
+        borderRadius: 24,
         backgroundColor: c.soft,
       }}
     >
@@ -172,7 +174,7 @@ export function Tile({
           </Label>
         </View>
       </View>
-      <Label size={14} lines={2} bold style={{ margin: 10 }}>
+      <Label variant="card" lines={2} style={{ margin: 14 }}>
         {post.title}
       </Label>
     </Tap>
@@ -330,6 +332,7 @@ function price(p: Pick<S.Goods, "priceMinor" | "currency">) {
     maximumFractionDigits: 2,
   }).format(p.priceMinor / 100);
 }
+
 type ProductRow = {
   kind: "product";
   p: S.Store["products"][number];
@@ -337,11 +340,12 @@ type ProductRow = {
   id: string;
 };
 function ProductLine({
+  categoryHeight,
   single,
   shop,
   p,
   first,
-}: { single: boolean; shop: S.Store } & ProductRow) {
+}: { categoryHeight: number; single: boolean; shop: S.Store } & ProductRow) {
   const { c } = useUI(),
     openProduct = useOpenProduct();
   return (
@@ -349,17 +353,17 @@ function ProductLine({
       {!single && first && (
         <View
           style={{
-            height: 35,
+            height: categoryHeight,
             paddingHorizontal: 12,
             justifyContent: "center",
           }}
         >
-          <Label lines={1} size={14} bold>
+          <Label lines={1} size={16} bold>
             {p.category}
           </Label>
         </View>
       )}
-      <View className="px-3 pb-4">
+      <View className="px-4 pb-5">
         {p && (
           <Tap
             key={p.id}
@@ -368,8 +372,8 @@ function ProductLine({
               single
                 ? {
                     backgroundColor: c.soft,
-                    borderRadius: 18,
-                    padding: 10,
+                    borderRadius: 24,
+                    padding: 14,
                     marginHorizontal: 4,
                     alignItems: "center",
                   }
@@ -378,7 +382,7 @@ function ProductLine({
             onPress={() => openProduct(shop.shopId, p.id)}
           >
             <View
-              className="overflow-hidden rounded-2xl items-center justify-center"
+              className="overflow-hidden rounded-[20px] items-center justify-center"
               style={{
                 width: single ? 86 : "34%",
                 aspectRatio: 1,
@@ -412,7 +416,7 @@ function ProductLine({
                   {p.summary}
                 </Label>
               )}
-              <Label color={c.gold} size={17} bold>
+              <Label color={c.gold} size={20} bold>
                 {price(p)}
               </Label>
             </View>
@@ -548,22 +552,20 @@ function SectionTitle({ text, count }: { text: string; count?: number }) {
         flexDirection: "row",
         alignItems: "center",
         gap: 8,
-        marginHorizontal: 18,
-        marginTop: 20,
-        marginBottom: 14,
+        marginHorizontal: 20,
+        marginTop: 26,
+        marginBottom: 18,
       }}
     >
       <View
         style={{
-          height: 15,
-          width: 4,
+          height: 20,
+          width: 5,
           borderRadius: 2,
           backgroundColor: yellow,
         }}
       />
-      <Label bold size={17}>
-        {text}
-      </Label>
+      <Label variant="heading">{text}</Label>
       {count !== undefined && (
         <View
           style={{
@@ -614,7 +616,7 @@ function StoreHeader({ d, preview }: { d?: S.Store; preview: Routes["Shop"] }) {
             </View>
             <View
               className="flex-row items-center flex-wrap gap-2"
-              style={{ marginTop: 7, marginBottom: 12 }}
+              style={{ marginTop: 12, marginBottom: 16 }}
             >
               {d.rating !== null && (
                 <Label bold size={14} color="#FFCB79">
@@ -622,16 +624,16 @@ function StoreHeader({ d, preview }: { d?: S.Store; preview: Routes["Shop"] }) {
                 </Label>
               )}
               {!!d.hours && (
-                <Label color="#FFFFFFCC" size={12}>
+                <Label color="#FFFFFFCC" size={13}>
                   {d.hours}
                 </Label>
               )}
               {d.rating === null && !d.hours && !!d.posts.length && (
-                <Label color="#FFFFFFCC" size={12}>
+                <Label color="#FFFFFFCC" size={13}>
                   {d.posts.length} 篇相关动态
                 </Label>
               )}
-              <Label color="#FFFFFFCC" size={12}>
+              <Label color="#FFFFFFCC" size={13}>
                 · {d.comments} 条评价
               </Label>
             </View>
@@ -713,8 +715,8 @@ function Related({ d }: { d: S.Store }) {
                 gap: 13,
                 marginHorizontal: 16,
                 backgroundColor: c.sage,
-                padding: 10,
-                borderRadius: 19,
+                padding: 14,
+                borderRadius: 24,
                 alignItems: "center",
               }}
               onPress={() => read(first)}
@@ -723,7 +725,7 @@ function Related({ d }: { d: S.Store }) {
                 style={{
                   width: 88,
                   height: 88,
-                  borderRadius: 14,
+                  borderRadius: 18,
                   overflow: "hidden",
                 }}
               >
@@ -766,7 +768,7 @@ function Related({ d }: { d: S.Store }) {
                   <View
                     style={{
                       height: 113,
-                      borderRadius: 18,
+                      borderRadius: 24,
                       overflow: "hidden",
                     }}
                   >
@@ -874,8 +876,8 @@ function CategoryRail({
           width: "23%",
           height: railH,
           backgroundColor: c.soft,
-          borderTopRightRadius: 12,
-          borderBottomRightRadius: 12,
+          borderTopRightRadius: 18,
+          borderBottomRightRadius: 18,
           overflow: "hidden",
         },
         railStyle,
@@ -932,7 +934,17 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
     [scroll, atEnd],
   );
   const { height, size, fontScale } = useUI();
-  const rowH = Math.max(112, size(118) * Math.max(1, fontScale));
+  const large = useTrip((s) => s.large);
+  // The pinned rail and the list must agree on the height of every row.
+  const scale = large ? 1.2 : 1;
+  const line = (height: number) =>
+    Math.ceil(size(height * scale) * Math.max(1, fontScale));
+  const categoryHeight = Math.max(42, line(23) + 16);
+  const rowH =
+    2 * line(typography.card[1]) +
+    2 * line(typography.excerpt[1]) +
+    line(29) +
+    32;
   const { shopId } = route.params,
     { c } = useUI(),
     uid = useAuthStore((s) => s.session?.userId);
@@ -956,7 +968,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
       | { kind: "comment"; review: S.Review; id: string }
     )[] = [];
     for (const items of grouped.values()) {
-      offsets.push(rows.length * rowH + offsets.length * 35);
+      offsets.push(rows.length * rowH + offsets.length * categoryHeight);
       items.forEach((p, i) =>
         rows.push({ kind: "product", p, first: i === 0, id: "p:" + p.id }),
       );
@@ -969,7 +981,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
         rows.push({ kind: "comment", review, id: "m:" + review.id });
 
     return { rows, groups: [...grouped.keys()], positions: offsets };
-  }, [d, comments.data, rowH]);
+  }, [d, comments.data, rowH, categoryHeight]);
   const offsets = React.useMemo(
     () => positions.map((y) => start + y),
     [positions, start],
@@ -977,7 +989,9 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
   const count = groups.length;
   const railH = Math.min(count * 46, Math.max(92, height * 0.56));
   const end =
-    start + rowH * (q.data?.pages[0].products.length ?? 0) + 35 * count;
+    start +
+    rowH * (q.data?.pages[0].products.length ?? 0) +
+    categoryHeight * count;
   if (!d)
     return q.error ? (
       <Wait error={q.error} retry={q.refetch} />
@@ -1008,7 +1022,7 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
           renderScrollComponent={(props) => <CatalogScroll {...props} />}
           getFixedItemSize={(r) =>
             r.kind === "product" && count > 1
-              ? rowH + (r.first ? 35 : 0)
+              ? rowH + (r.first ? categoryHeight : 0)
               : undefined
           }
           extraData={comments.data}
@@ -1030,7 +1044,12 @@ export function Shop({ route }: StackScreenProps<Routes, "Shop">) {
           }
           renderItem={({ item }) =>
             item.kind === "product" ? (
-              <ProductLine single={groups.length === 1} {...item} shop={d} />
+              <ProductLine
+                categoryHeight={categoryHeight}
+                single={groups.length === 1}
+                {...item}
+                shop={d}
+              />
             ) : item.kind === "section" ? (
               <Section s={item.s} shopId={shopId} />
             ) : item.kind === "related" ? (
@@ -1143,7 +1162,7 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
             <View
               style={{
                 paddingTop: 62,
-                paddingHorizontal: 18,
+                paddingHorizontal: 22,
                 paddingBottom: 8,
               }}
             >
@@ -1160,11 +1179,11 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
                   {shop.name} · {section.title}
                 </Label>
               </View>
-              <Label variant="title" style={{ marginTop: 10 }}>
+              <Label variant="title" style={{ marginTop: 16 }}>
                 {i.name}
               </Label>
               {!!i.description && (
-                <Label variant="lead" style={{ marginTop: 10 }}>
+                <Label variant="lead" style={{ marginTop: 16 }}>
                   {i.description}
                 </Label>
               )}
@@ -1174,7 +1193,7 @@ export function Block({ route }: StackScreenProps<Routes, "Block">) {
                     marginTop: 18,
                     aspectRatio: 1.72,
                     overflow: "hidden",
-                    borderRadius: 12,
+                    borderRadius: 22,
                   }}
                 >
                   <Photo uri={i.image} ratio={1 / 1.72} />

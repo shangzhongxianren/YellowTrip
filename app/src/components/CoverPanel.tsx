@@ -127,12 +127,12 @@ export function CoverPanel({
       <View
         style={{
           backgroundColor: color,
-          marginTop: -24,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          paddingHorizontal: 18,
-          paddingTop: 17,
-          paddingBottom: 16,
+          marginTop: -32,
+          borderTopLeftRadius: 36,
+          borderTopRightRadius: 36,
+          paddingHorizontal: 22,
+          paddingTop: 24,
+          paddingBottom: 22,
         }}
       >
         {children}

@@ -1,4 +1,5 @@
 import React from "react";
+import { feedCard, gap } from "../screens/Home/helpers/layout";
 import { typography } from "../typography";
 import { View, type ViewStyle } from "react-native";
 import { useUI } from "../hooks/useUI";
@@ -63,7 +64,7 @@ export function FeedSkeleton({
   rows?: number;
 }) {
   return (
-    <View style={{ padding: 8, gap: 8 }}>
+    <View style={{ padding: gap, gap }}>
       {Array.from({ length: rows }, (_, index) => (
         <FeedSkeletonRow key={index} single={single} />
       ))}
@@ -74,13 +75,13 @@ export function FeedSkeleton({
 function FeedSkeletonRow({ single }: { single: boolean }) {
   const { c, size, fontScale } = useUI();
   return (
-    <View style={{ flexDirection: "row", gap: 8 }}>
+    <View style={{ flexDirection: "row", gap }}>
       {Array.from({ length: single ? 1 : 2 }, (_, i) => (
         <View
           key={i}
           style={{
             flex: 1,
-            borderRadius: 18,
+            borderRadius: feedCard.radius,
             backgroundColor: c.card,
             overflow: "hidden",
           }}
@@ -92,12 +93,15 @@ function FeedSkeletonRow({ single }: { single: boolean }) {
             </View>
           )}
           <Skeleton
-            style={{ width: "100%", aspectRatio: 1, borderRadius: 14 }}
+            style={{
+              width: "100%",
+              aspectRatio: 1,
+              borderRadius: feedCard.coverRadius,
+            }}
           />
           <View
             style={{
-              marginHorizontal: 9,
-              marginTop: 6,
+              ...feedCard.titleInset,
               height:
                 Math.ceil(size(typography.card[1]) * fontScale) *
                 (single ? 1 : 2),
@@ -109,8 +113,8 @@ function FeedSkeletonRow({ single }: { single: boolean }) {
             {!single && <Skeleton style={{ height: size(14), width: "60%" }} />}
           </View>
           <View
-            className="flex-row gap-1 items-center px-2"
-            style={{ height: 44 }}
+            className="flex-row gap-1 items-center px-3"
+            style={{ height: feedCard.footerHeight }}
           >
             <Skeleton style={{ height: 20, width: 20, borderRadius: 10 }} />
             <Skeleton style={{ width: "48%", height: 12 }} />

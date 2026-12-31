@@ -15,7 +15,7 @@ import { scrollIntent } from "../helpers/layout";
 export function useSearchBar() {
   const [hidden, setHidden] = useState(false);
   const state = useRef({ hidden: false, anchor: 0, focused: false });
-  const [height, setHeight] = useState(48);
+  const [height, setHeight] = useState(64);
   const progress = useSharedValue(0);
   const change = useCallback(
     (hide: boolean, y: number) => {

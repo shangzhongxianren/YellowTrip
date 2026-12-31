@@ -15,7 +15,7 @@ import { NetworkImage } from "./NetworkImage";
 import { Spinner } from "./Spinner";
 export { Spinner };
 import { artwork } from "../artwork";
-import { typography, type TextVariant } from "../typography";
+import { displayStyle, typography, type TextVariant } from "../typography";
 import { useUI, yellow, onYellow } from "../hooks/useUI";
 
 export { yellow };
@@ -44,20 +44,27 @@ export function Label({
   const large = useTrip((s) => s.large);
   const scale = large ? 1.2 : 1;
   const fontSize = adapt((preset?.[0] ?? size) * scale);
+  const display =
+    variant === "title" ||
+    variant === "headline" ||
+    variant === "heading" ||
+    variant === "quote";
   const secondary =
     variant === "lead" || variant === "excerpt" || variant === "summary";
   const ink = secondary ? c.body : c.ink;
   return (
     <Text
       numberOfLines={lines}
+      textBreakStrategy={display ? "balanced" : undefined}
       style={[
+        display && displayStyle,
         {
           fontSize,
           lineHeight: preset
             ? adapt(preset[1] * scale)
             : Math.round(fontSize * 1.42),
           fontWeight: bold ? "700" : (preset?.[2] ?? "400"),
-          letterSpacing: preset?.[3],
+          letterSpacing: preset?.[3] ?? (size >= 15 ? 0.15 : 0),
           fontVariant: variant === "price" ? ["tabular-nums"] : undefined,
           color: color ?? (muted ? c.sub : ink),
         },
@@ -133,7 +140,7 @@ export function Button({
 }: { label: string; variant?: "primary" | "secondary" | "text" } & Common) {
   const { c, size: adapt } = useUI(),
     primary = variant === "primary",
-    font = { sm: 12, md: 14, lg: 16 }[size];
+    font = { sm: 13, md: 15, lg: 17 }[size];
   const ink = primary ? onYellow : c.ink;
   return (
     <Tap
@@ -144,9 +151,10 @@ export function Button({
       style={{ minHeight: 44, justifyContent: "center" }}
     >
       <View
-        className="rounded-full items-center justify-center"
+        className="items-center justify-center"
         style={{
-          minHeight: size === "lg" ? adapt(52) : adapt(font * 2 + 6),
+          borderRadius: { sm: 12, md: 14, lg: 18 }[size],
+          minHeight: size === "lg" ? adapt(56) : adapt(font * 2 + 8),
           flexDirection: "row",
           gap: 8,
           paddingVertical: 4,

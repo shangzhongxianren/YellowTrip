@@ -122,9 +122,7 @@ export function ReviewTitle({
       className="flex-row items-center gap-2 px-4 py-5"
       style={{ borderTopWidth: 8, borderColor: c.soft, marginTop: 16 }}
     >
-      <Label bold size={17}>
-        评价{p?.total ? " · " + p.total : ""}
-      </Label>
+      <Label variant="heading">评价{p?.total ? " · " + p.total : ""}</Label>
       <View style={{ flex: 1 }} />
       {!!p?.rating && (
         <>
@@ -270,10 +268,10 @@ export function ReviewBar({
     <View
       style={{
         flexDirection: "row",
-        gap: 10,
+        gap: 12,
         paddingHorizontal: 16,
-        paddingTop: 9,
-        paddingBottom: bottom + 9,
+        paddingTop: 12,
+        paddingBottom: bottom + 12,
         backgroundColor: c.card,
         borderTopWidth: 1,
         borderColor: c.line,
@@ -284,10 +282,10 @@ export function ReviewBar({
           accessibilityLabel="在线咨询"
           disabled={open.isPending}
           style={{
-            height: 44,
+            minHeight: 50,
             flex: 1,
             backgroundColor: c.soft,
-            borderRadius: 22,
+            borderRadius: 17,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "center",
@@ -298,21 +296,23 @@ export function ReviewBar({
           }}
         >
           <Headset size={18} color={c.ink} />
-          <Label bold>在线咨询</Label>
+          <Label size={16} bold>
+            在线咨询
+          </Label>
         </Tap>
       )}
       <Tap
         onPress={write}
         className="flex-1 flex-row gap-2 items-center justify-center"
         style={{
-          height: 44,
-          borderRadius: 24,
+          minHeight: 50,
+          borderRadius: 17,
           backgroundColor: yellow,
           boxShadow: c.glow,
         }}
       >
         <PenLine size={17} color="#201A0C" />
-        <Label bold color="#201A0C">
+        <Label size={16} bold color="#201A0C">
           写评价
         </Label>
       </Tap>

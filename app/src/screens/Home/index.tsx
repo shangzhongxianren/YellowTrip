@@ -41,13 +41,13 @@ import { ShopBanner, useWarmBanners } from "../../components/ShopBanner";
 import { Menu } from "./components/Menu";
 import { NearbyMap } from "../NearbyMap";
 import { BottomTabs, Secondary } from "./components/BottomTabs";
-import PostCard, { CardTitle, cardFooterHeight } from "./components/PostCard";
+import PostCard, { CardTitle } from "./components/PostCard";
 import { horizontalPager } from "./helpers/pager";
 import { useFeedPagination } from "./hooks/useFeedPagination";
 import { useFeed } from "./hooks/useFeed";
 import { useSearchBar } from "./hooks/useSearchBar";
 import { useChannelMotion, ChannelTitle } from "./components/ChannelTitle";
-import { measuredFeed, blockSize, gap } from "./helpers/layout";
+import { measuredFeed, blockSize, gap, feedCard } from "./helpers/layout";
 
 function useRegions() {
   const point = usePosition((s) => s.point);
@@ -182,7 +182,7 @@ export default function Home() {
     if (id === "nearby") void locate(true);
     select(id);
   }
-  const navHeight = Math.max(46, size(28) * fontScale + 18);
+  const navHeight = Math.max(54, size(30) * fontScale + 22);
   const bannerRef = useAnimatedRef<View>();
   const swipe = horizontalPager()
     .enabled(!choose && bottom === 0)
@@ -310,7 +310,7 @@ export default function Home() {
                       onPress={() => switchChannel(item.id)}
                       android_ripple={{ color: "transparent" }}
                       accessibilityState={{ selected: active }}
-                      style={{ height: navHeight, paddingHorizontal: size(10) }}
+                      style={{ height: navHeight, paddingHorizontal: size(9) }}
                       className="flex-row items-center gap-0.5"
                     >
                       {local && <Icon name="pin" size={16} />}
@@ -329,10 +329,10 @@ export default function Home() {
                 style={[
                   {
                     position: "absolute",
-                    bottom: 3,
+                    bottom: 5,
                     zIndex: 2,
                     left: 0,
-                    height: 4,
+                    height: 5,
                     width: 26,
                     borderRadius: 2,
                     backgroundColor: yellow,
@@ -438,13 +438,14 @@ export default function Home() {
                   onLayout={bar.measure}
                 >
                   <View
-                    className="mx-3 my-1 flex-row items-center rounded-full pl-4"
+                    className="mx-4 my-2 flex-row items-center pl-4"
                     style={{
                       borderWidth: 2,
+                      borderRadius: 20,
                       borderColor: yellow,
                       backgroundColor: c.card,
                       boxShadow: c.glow,
-                      minHeight: 40,
+                      minHeight: 48,
                     }}
                   >
                     <TextInput
@@ -463,7 +464,7 @@ export default function Home() {
                       }
                       placeholderTextColor={c.sub}
                       style={{
-                        fontSize: size(14),
+                        fontSize: size(15),
                         flex: 1,
                         minWidth: 0,
                         color: c.ink,
@@ -482,7 +483,7 @@ export default function Home() {
                         }}
                       />
                     )}
-                    <View style={{ marginVertical: -4, marginRight: 1 }}>
+                    <View style={{ marginVertical: -2, marginRight: 3 }}>
                       <Button label="搜索" onPress={search} />
                     </View>
                   </View>
@@ -587,7 +588,7 @@ function CardMeasures({
             position: "absolute",
             width,
             paddingTop: width,
-            paddingBottom: cardFooterHeight,
+            paddingBottom: feedCard.footerHeight,
           }}
           onLayout={(e) => {
             const h = e.nativeEvent.layout.height;
@@ -658,7 +659,9 @@ function Feed({
     ? home.data?.shortcuts.find((x) => x.id === category)?.layout
     : home.data?.channels.find((x) => x.id === tab)?.layout;
   const single = layout === "card" || tab === "following" || fontScale > 1.35;
-  const rowHeight = single ? width + 125 : (width - 24) / 2 + 100;
+  const large = useTrip((s) => s.large);
+  const columnWidth = (width - 3 * gap) / 2;
+  const rowHeight = single ? width + 144 : columnWidth + 120;
   useBodyPaint("Home", feed.dataUpdatedAt, !!scroll);
   const layoutKey = JSON.stringify([
     city,
@@ -667,6 +670,7 @@ function Feed({
     query,
     width,
     fontScale,
+    large,
     single,
   ]);
   const [measured, setMeasured] = useState(() => ({
@@ -702,7 +706,7 @@ function Feed({
         <CardMeasures
           key={JSON.stringify([layoutKey, missing])}
           titles={missing}
-          width={(width - 3 * gap) / 2}
+          width={columnWidth}
           onReady={(values) => {
             setMeasured((old) => ({
               key: layoutKey,
@@ -755,7 +759,7 @@ function Feed({
                   <View
                     ref={bannerRef}
                     collapsable={false}
-                    style={{ marginTop: 8, marginHorizontal: gap }}
+                    style={{ marginTop: gap, marginHorizontal: gap }}
                   >
                     <ShopBanner slot="home" swipe={swipe} active={!!scroll} />
                   </View>

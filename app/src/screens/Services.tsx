@@ -63,11 +63,11 @@ function StoreCard({ shop }: { shop: Venue }) {
   return (
     <View
       style={{
-        padding: 11,
+        padding: 16,
         boxShadow: c.shadow,
-        borderRadius: 19,
+        borderRadius: 26,
         backgroundColor: c.card,
-        marginBottom: 10,
+        marginBottom: 16,
       }}
     >
       <Tap
@@ -86,7 +86,7 @@ function StoreCard({ shop }: { shop: Venue }) {
             onDisplay={() => {
               if (!shop.coverTone) prime(shop.cover);
             }}
-            style={{ width: 76, height: 76, borderRadius: 14 }}
+            style={{ width: 76, height: 76, borderRadius: 20 }}
           />
         ) : (
           <View
@@ -94,16 +94,16 @@ function StoreCard({ shop }: { shop: Venue }) {
             style={{
               height: 76,
               width: 76,
-              borderRadius: 14,
+              borderRadius: 20,
               backgroundColor: tint,
             }}
           >
             <Flower2 size={34} color={accent} />
           </View>
         )}
-        <View className="flex-1 gap-1">
+        <View className="flex-1 gap-1.5">
           <View className="flex-row items-center">
-            <Label bold size={18} lines={1} style={{ flex: 1 }}>
+            <Label variant="heading" lines={2} style={{ flex: 1 }}>
               {shop.name}
             </Label>
             <ChevronRight size={16} color={c.sub} />
@@ -127,17 +127,17 @@ function StoreCard({ shop }: { shop: Venue }) {
         </View>
       </Tap>
       {!!shop.intro && (
-        <Label muted size={13} lines={1} style={{ marginTop: 8 }}>
+        <Label muted size={14} lines={2} style={{ marginTop: 14 }}>
           {shop.intro}
         </Label>
       )}
       {!!shop.products.length && (
         <View
           style={{
-            marginTop: 9,
+            marginTop: 14,
             borderTopWidth: 1,
             borderColor: c.line,
-            paddingTop: 5,
+            paddingTop: 8,
           }}
         >
           {shop.products.slice(0, 2).map((p) => (
@@ -145,24 +145,24 @@ function StoreCard({ shop }: { shop: Venue }) {
               key={p.id}
               onPress={() => open(shop.id, p.id)}
               className="flex-row items-center gap-2"
-              style={{ minHeight: 37 }}
+              style={{ minHeight: 46 }}
             >
               <View
                 style={{
                   backgroundColor: tint,
-                  paddingHorizontal: 5,
+                  paddingHorizontal: 7,
                   borderRadius: 16,
-                  paddingVertical: 2,
+                  paddingVertical: 4,
                 }}
               >
-                <Label size={11} color={accent}>
+                <Label size={12} color={accent}>
                   {p.category.slice(0, 5)}
                 </Label>
               </View>
-              <Label bold color={c.gold} size={16}>
+              <Label bold color={c.gold} size={18}>
                 {price(p)}
               </Label>
-              <Label lines={1} style={{ flex: 1 }} size={13}>
+              <Label lines={1} style={{ flex: 1 }} size={14}>
                 {p.name}
               </Label>
               <ChevronRight size={14} color={c.sub} />
@@ -232,8 +232,8 @@ function CategoryRail({
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
-            paddingTop: 11,
-            paddingBottom: 10,
+            paddingTop: 16,
+            paddingBottom: 14,
             paddingHorizontal: 6,
             gap: 2,
           }}
@@ -251,21 +251,21 @@ function CategoryRail({
                 accessibilityLabel={title}
                 accessibilityState={{ selected: active }}
                 onPress={() => onSelect(value)}
-                style={{ alignItems: "center", minWidth: size(62), gap: 5 }}
+                style={{ alignItems: "center", minWidth: size(68), gap: 7 }}
               >
                 <View
                   className="items-center justify-center"
                   style={{
-                    height: size(41),
-                    width: size(41),
-                    borderRadius: 19,
+                    height: size(46),
+                    width: size(46),
+                    borderRadius: 16,
                     borderWidth: 1,
                     borderColor: active ? yellow : c.line,
                     backgroundColor: active ? c.honey : c.card,
                   }}
                 >
                   <Glyph
-                    size={size(24)}
+                    size={size(26)}
                     strokeWidth={1.7}
                     color={active ? c.gold : ink}
                     fill={active ? yellow : tint}
@@ -273,7 +273,7 @@ function CategoryRail({
                 </View>
                 <Label
                   bold={active}
-                  size={12}
+                  size={13}
                   color={active ? c.gold : c.ink}
                   style={{ paddingHorizontal: 3 }}
                 >
@@ -316,8 +316,9 @@ export function ServiceList({
   swipe: ReturnType<typeof horizontalPager>;
   ref?: React.Ref<Pick<FlatList<ServiceRow>, "scrollToOffset">>;
 }) {
-  const { c } = useUI(),
+  const { c, width, fontScale } = useUI(),
     open = useOpenProduct();
+  const compact = width < 360 || fontScale > 1.1;
   const [local, set] = useState<ServiceFilter>({ category, regionId });
   const filter = inline ? { ...local, q: inline.query || undefined } : local;
   const list = React.useRef<FlatList<ServiceRow>>(null);
@@ -424,13 +425,13 @@ export function ServiceList({
         <View
           className="flex-row items-center gap-2"
           style={{
-            marginHorizontal: 12,
-            marginTop: 8,
+            marginHorizontal: 16,
+            marginTop: 12,
             marginBottom: 8,
             paddingLeft: 13,
             paddingRight: 4,
-            borderRadius: 30,
-            minHeight: 44,
+            borderRadius: 20,
+            minHeight: 50,
             boxShadow: c.shadow,
             backgroundColor: c.card,
           }}
@@ -482,9 +483,9 @@ export function ServiceList({
             style={{
               backgroundColor: yellow,
               boxShadow: c.glow,
-              borderRadius: 24,
+              borderRadius: 15,
               paddingHorizontal: 16,
-              paddingVertical: 7,
+              paddingVertical: 9,
             }}
           >
             <Label bold color={onYellow}>
@@ -544,15 +545,15 @@ export function ServiceList({
                 importantForAccessibility={
                   pending ? "no-hide-descendants" : "auto"
                 }
-                style={{ paddingHorizontal: 9, opacity: pending ? 0.65 : 1 }}
+                style={{ paddingHorizontal: 14, opacity: pending ? 0.65 : 1 }}
               >
                 <StoreCard shop={item} />
               </View>
             );
           return (
-            <View style={{ paddingHorizontal: 9 }}>
+            <View style={{ paddingHorizontal: 14 }}>
               {promo.length === 2 && (pending?.showPromo ?? showPromo) && (
-                <View className="flex-row gap-2" style={{ marginVertical: 6 }}>
+                <View className="flex-row gap-3" style={{ marginVertical: 12 }}>
                   {promo.map((s, i) => {
                     const p = s.products[0];
                     return (
@@ -563,28 +564,33 @@ export function ServiceList({
                         style={{
                           flex: 1,
                           backgroundColor: i ? c.sage : c.honey,
-                          padding: 10,
-                          borderRadius: 18,
+                          padding: compact ? 10 : 14,
+                          borderRadius: 23,
                           borderWidth: 1,
                           borderColor: c.card,
                         }}
                       >
                         <View className="flex-row items-center justify-between">
-                          <Label bold size={16} color={i ? c.leaf : c.gold}>
+                          <Label
+                            variant="heading"
+                            lines={1}
+                            style={{ flexShrink: 1 }}
+                            color={i ? c.leaf : c.gold}
+                          >
                             {i ? "到店体验" : "精选项目"}
                           </Label>
                           <ChevronRight size={16} color={c.sub} />
                         </View>
                         <View
                           className="flex-row gap-2 items-center"
-                          style={{ marginTop: 8 }}
+                          style={{ marginTop: 12 }}
                         >
                           {s.cover ? (
                             <NetworkImage
                               uri={s.cover}
                               style={{
-                                height: 42,
-                                width: 42,
+                                height: compact ? 36 : 46,
+                                width: compact ? 36 : 46,
                                 borderRadius: 16,
                               }}
                             />
@@ -595,7 +601,7 @@ export function ServiceList({
                             <Label size={13} bold lines={1}>
                               {p.category}
                             </Label>
-                            <Label size={13} color={c.gold} bold>
+                            <Label size={compact ? 13 : 15} color={c.gold} bold>
                               {price(p)}
                             </Label>
                           </View>
@@ -605,7 +611,10 @@ export function ServiceList({
                   })}
                 </View>
               )}
-              <View className="flex-row gap-2" style={{ marginVertical: 8 }}>
+              <View
+                className="flex-row gap-2"
+                style={{ marginTop: 2, marginBottom: 16 }}
+              >
                 {filters.map(([id, title]) => (
                   <Tap
                     key={id}
@@ -614,7 +623,7 @@ export function ServiceList({
                       flex: 1,
                       backgroundColor: c.card,
                       borderRadius: 16,
-                      minHeight: 39,
+                      minHeight: 44,
                     }}
                     onPress={() => toggle(panel === id ? "" : id)}
                   >

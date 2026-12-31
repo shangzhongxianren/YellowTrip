@@ -127,7 +127,7 @@ export function StoreFavorites({
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
       <View
-        style={{ height: 52, alignItems: "center", justifyContent: "center" }}
+        style={{ height: 60, alignItems: "center", justifyContent: "center" }}
       >
         <Tap
           accessibilityLabel="返回"
@@ -136,9 +136,7 @@ export function StoreFavorites({
         >
           <ChevronLeft color={c.ink} />
         </Tap>
-        <Label bold={!history} size={17}>
-          {history ? "最近浏览" : "收藏"}
-        </Label>
+        <Label variant="heading">{history ? "最近浏览" : "收藏"}</Label>
         <View
           className="flex-row items-center"
           style={{ position: "absolute", right: 10, gap: 14 }}
@@ -196,7 +194,7 @@ export function StoreFavorites({
             key={k}
             accessibilityRole="tab"
             accessibilityState={{ selected: tab === k }}
-            style={{ paddingVertical: 10 }}
+            style={{ paddingVertical: 14 }}
             onPress={() => select(k)}
           >
             <Label size={15} bold={tab === k}>
@@ -215,7 +213,7 @@ export function StoreFavorites({
       {!history && (
         <View
           className="flex-row"
-          style={{ paddingHorizontal: 12, gap: 8, paddingBottom: 6 }}
+          style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 12 }}
         >
           {[tab === "content" ? "默认排序" : "收藏时间", "名称排序"].map(
             (t, i) => (
@@ -224,7 +222,7 @@ export function StoreFavorites({
                 onPress={() => sort(!!i)}
                 style={{
                   paddingHorizontal: 12,
-                  paddingVertical: 5,
+                  paddingVertical: 8,
                   borderRadius: 16,
                   backgroundColor: alphabetical === !!i ? c.honey : c.soft,
                 }}
@@ -257,7 +255,7 @@ export function StoreFavorites({
                   muted
                   style={{
                     backgroundColor: c.soft,
-                    paddingVertical: 5,
+                    paddingVertical: 8,
                     paddingHorizontal: 13,
                   }}
                 >
@@ -267,14 +265,14 @@ export function StoreFavorites({
               <View
                 className="flex-row items-center"
                 style={{
-                  paddingHorizontal: 10,
+                  paddingHorizontal: 16,
                   borderBottomWidth: 0.5,
                   borderColor: c.line,
                 }}
               >
                 <Tap
                   className="flex-1 flex-row items-center"
-                  style={{ gap: 10, paddingVertical: 11 }}
+                  style={{ gap: 14, paddingVertical: 16 }}
                   onPress={() =>
                     e.kind === "content"
                       ? openPost(e.post, entryKey(e))
@@ -292,7 +290,7 @@ export function StoreFavorites({
                     style={{
                       width: size,
                       height: size,
-                      borderRadius: history ? 10 : 14,
+                      borderRadius: history ? 16 : 22,
                       overflow: "hidden",
                       backgroundColor: c.soft,
                     }}

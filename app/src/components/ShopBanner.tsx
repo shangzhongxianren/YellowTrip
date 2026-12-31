@@ -261,11 +261,11 @@ export function ShopBanner({
         accessibilityLabel="查看足迹"
         onPress={() => nav.push("StoreFavorites", { history: true })}
         style={{
-          marginHorizontal: 10,
-          borderRadius: 19,
+          marginHorizontal: 16,
+          borderRadius: 25,
           overflow: "hidden",
           padding: 18,
-          minHeight: 108,
+          minHeight: 128,
           justifyContent: "center",
         }}
       >
@@ -275,9 +275,9 @@ export function ShopBanner({
   return (
     <View
       style={{
-        marginHorizontal: home ? 0 : 10,
+        marginHorizontal: home ? 0 : 16,
         aspectRatio: 10 / 3,
-        borderRadius: 19,
+        borderRadius: 25,
         overflow: "hidden",
         alignSelf: "stretch",
       }}

@@ -64,7 +64,7 @@ async function test() {
       }
     });
   }
-  assert.equal(gap, 8);
+  assert.equal(gap, 12);
   assert.deepEqual(
     placed.sort((a, b) => a.y - b.y).map((p) => p.id),
     cards.map((p) => p.id),
