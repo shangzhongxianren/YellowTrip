@@ -417,7 +417,7 @@ function Console({
       )}
       <aside className={collapsed ? "compact" : ""}>
         <div className="brand">
-          <img width="35" src="/yellow-trip.svg" />
+          <img alt="" width="35" src="/yellow-trip.svg" />
           <b>Yellow Trip</b>
         </div>
         <nav>
@@ -458,6 +458,7 @@ function Console({
                       )}
                       <button
                         title={p}
+                        aria-label={p}
                         aria-current={
                           page === i || (page === 11 && i === 6)
                             ? "page"
@@ -488,13 +489,14 @@ function Console({
         </button>
       </aside>
       <div className="min-w-0 flex-1">
-        <header>
+        <header className="topbar">
           <Button
             size="icon"
             variant="ghost"
             className="hidden md:inline-flex"
             onClick={toggle}
             aria-label="切换侧栏"
+            aria-expanded={!collapsed}
           >
             <PanelLeft />
           </Button>
@@ -519,7 +521,7 @@ function Console({
             </div>
           )}
         </header>
-        <main className="mx-auto grid max-w-[1600px] gap-5 p-4 md:p-7">
+        <main className="workspace mx-auto grid max-w-[1600px] gap-5">
           {!data || data.shops !== shops ? (
             <PageSkeleton
               columns={
@@ -620,7 +622,7 @@ function Console({
                   )}
                 </div>
               )}
-              <Card className="overflow-hidden !p-0">
+              <Card className="overflow-hidden !p-0 gap-0">
                 <div className="flex items-center justify-between gap-3 px-5 py-4">
                   <h2 className="shrink-0">
                     {
@@ -648,7 +650,7 @@ function Console({
                   )}
                 </div>
                 {page === 1 && (
-                  <div className="flex gap-2 px-5 pb-4">
+                  <div className="flex flex-wrap gap-2 px-5 pb-4">
                     {["全部", "已发布", "待发布", "草稿"].map((v) => (
                       <Button
                         size="sm"
