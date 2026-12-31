@@ -24,26 +24,26 @@ export function Login({ enter }: { enter: () => void }) {
     }
   }, [time]);
   return (
-    <main className="login grid min-h-screen grid-cols-1 items-center lg:grid-cols-2 mx-auto max-w-[1480px]">
-      <div className="hidden lg:grid justify-items-center gap-12 pl-10">
-        <div className="flex items-center gap-3 text-3xl font-extrabold tracking-tight">
-          <img alt="" width="48" src="/yellow-trip.svg" />
+    <main className="login grid min-h-screen bg-white lg:grid-cols-2">
+      <div className="relative hidden overflow-hidden bg-gradient-to-b from-[#fff6c8] to-white lg:block">
+        <div className="absolute left-[10%] top-[9%] z-10 flex items-center gap-3 text-2xl font-bold">
+          <img width="44" src="/yellow-trip.svg" />
           Yellow Trip
         </div>
-        <div className="postcards" aria-hidden="true">
-          <div className="coast"></div>
-          <div className="city"></div>
-          <div className="cafe"></div>
-        </div>
+        <img
+          className="absolute bottom-0 w-full max-h-[80vh] object-contain object-bottom mix-blend-multiply"
+          src="/shenzhen-light.svg"
+          alt="深圳城市插画"
+        />
       </div>
       <div className="grid place-items-center p-5">
-        <Card className="w-full max-w-[460px] gap-6 p-6 md:p-10">
+        <Card className="w-full max-w-[460px] !border-0 !shadow-none">
           <div className="flex items-center gap-2 text-xl font-bold lg:hidden">
-            <img alt="" width="34" src="/yellow-trip.svg" /> Yellow Trip
+            <img width="34" src="/yellow-trip.svg" /> Yellow Trip
           </div>
           <div>
             <h1 className="text-3xl">登录管理后台</h1>
-            <p className="mt-2 text-muted-foreground">
+            <p className="mt-2 text-slate-500">
               使用管理员邮箱或 Google 账号继续
             </p>
           </div>
@@ -125,7 +125,7 @@ export function Login({ enter }: { enter: () => void }) {
               登录
             </Button>
           </form>
-          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-3 text-xs text-slate-400">
             <hr className="flex-1" />或<hr className="flex-1" />
           </div>
           <Button

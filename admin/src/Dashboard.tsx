@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { useState } from "react";
 import type { AdminSnapshot } from "@yellow-trip/contract/schemas";
-const colors = ["#ffbf17", "#7363ec", "#12b59b", "#ff7866", "#5094f6"];
+const colors = ["#ffcf16", "#5786f7", "#39c7a3", "#a184f8", "#e4e8ef"];
 const metrics = ["活跃用户人次", "内容浏览量", "新增文章", "新增评论"];
 const icons = [Users, Eye, FileText, MessageCircle];
 export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
@@ -90,25 +90,22 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
           />
         </label>
       </div>
-      <div className="metrics grid grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {metrics.map((name, i) => {
           const Icon = icons[i];
-          const color = colors[i];
+          const color = ["#5084f7", "#e9ac00", "#8965ef", "#17b08c"][i];
           return (
-            <Card key={name} className="relative gap-0 overflow-hidden">
-              <div className="flex items-center gap-2 font-semibold text-xs sm:text-sm">
+            <Card key={name} className="relative overflow-hidden">
+              <div className="flex items-center gap-2 text-gray-600">
                 <span
-                  className="rounded-md p-1 sm:p-2"
-                  style={{
-                    background: i === 0 ? "#ffffffa8" : color + "20",
-                    color: ["#875500", "#6047d6", "#007e70", "#c43c32"][i],
-                  }}
+                  className="rounded-lg p-2"
+                  style={{ background: color + "19", color }}
                 >
                   <Icon size={18} />
                 </span>
                 {name}
               </div>
-              <strong className="my-2 text-2xl sm:text-3xl tracking-tight break-all">
+              <strong className="my-2 text-3xl tracking-tight">
                 {pending ? (
                   <Skeleton className="h-9 w-20" />
                 ) : (
@@ -118,12 +115,12 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
               {pending ? (
                 <Skeleton className="h-[18px] w-24" />
               ) : (
-                <div className="flex flex-wrap min-h-[18px] items-center gap-1 text-xs">
+                <div className="flex h-[18px] items-center gap-1 text-xs">
                   <span
                     className={
                       totals[i] < previous[i]
-                        ? "text-rose-700"
-                        : "text-emerald-700"
+                        ? "text-rose-500"
+                        : "text-emerald-600"
                     }
                   >
                     {totals[i] < previous[i] ? (
@@ -140,7 +137,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                   <small>较上期</small>
                 </div>
               )}
-              <div className="absolute right-4 bottom-5 hidden h-11 w-[28%] xl:block">
+              <div className="absolute right-4 bottom-5 hidden h-11 w-[32%] sm:block">
                 {pending ? (
                   <Skeleton className="h-full w-full rounded-lg" />
                 ) : (
@@ -155,7 +152,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                       <Area
                         type="monotone"
                         dataKey="v"
-                        stroke={i === 0 ? "#bd7d00" : color}
+                        stroke={color}
                         strokeWidth={2}
                         fill={"url(#g" + i + ")"}
                         isAnimationActive={false}
@@ -168,7 +165,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
           );
         })}
       </div>
-      <div className="charts grid xl:grid-cols-[1.65fr_1fr]">
+      <div className="grid gap-4 xl:grid-cols-[1.85fr_1fr]">
         <Card>
           <div className="flex items-center justify-between">
             <h2>数据趋势</h2>
@@ -185,17 +182,17 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
               ))}
             </select>
           </div>
-          <div className="flex gap-5 text-xs text-gray-500">
+          <div className="my-4 flex gap-5 text-xs text-gray-500">
             <span>
-              <i style={{ background: "#ec9b00" }} />
+              <i style={{ background: "#ffcc00" }} />
               本期
             </span>
             <span>
-              <i style={{ background: "#9083da" }} />
+              <i style={{ background: "#a9b5c7" }} />
               上期
             </span>
           </div>
-          <div className="h-52 min-w-0">
+          <div className="h-52">
             {pending ? (
               <div className="grid h-full grid-rows-5 px-2" aria-hidden="true">
                 {[1, 2, 3, 4, 5].map((i) => (
@@ -210,8 +207,8 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                 <AreaChart data={data} margin={{ right: 18, top: 6 }}>
                   <defs>
                     <linearGradient id="sun" x2="0" y2="1">
-                      <stop stopColor="#ec9b00" stopOpacity=".27" />
-                      <stop offset="1" stopColor="#ec9b00" stopOpacity=".02" />
+                      <stop stopColor="#ffda23" stopOpacity=".4" />
+                      <stop offset="1" stopColor="#ffda23" stopOpacity=".02" />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
@@ -231,7 +228,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                   <Area
                     type="monotone"
                     dataKey="上期"
-                    stroke="#9083da"
+                    stroke="#a9b5c7"
                     strokeDasharray="5 5"
                     strokeWidth={2}
                     fill="none"
@@ -239,7 +236,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                   <Area
                     type="monotone"
                     dataKey="本期"
-                    stroke="#ec9b00"
+                    stroke="#fac500"
                     strokeWidth={3}
                     dot={{ fill: "white", r: 3 }}
                     fill="url(#sun)"
@@ -251,8 +248,8 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
         </Card>
         <Card>
           <h2>文章分类占比</h2>
-          <div className="flex flex-1 flex-col sm:flex-row items-center justify-evenly gap-4 py-3">
-            <div className="relative aspect-square w-44 sm:w-[50%] max-w-52">
+          <div className="flex flex-1 items-center justify-evenly gap-3 py-6">
+            <div className="relative aspect-square w-[51%] max-w-52">
               {pending ? (
                 <Skeleton className="absolute inset-[2%] rounded-full [mask-image:radial-gradient(closest-side,transparent_73%,black_74%)]" />
               ) : (
@@ -265,8 +262,8 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                       outerRadius="97%"
                       startAngle={90}
                       endAngle={-270}
-                      paddingAngle={2}
-                      cornerRadius={5}
+                      paddingAngle={1}
+                      cornerRadius={3}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -282,7 +279,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                 <small>新增文章</small>
               </div>
             </div>
-            <div className="flex flex-col w-full sm:flex-1 gap-4 max-h-52 overflow-auto [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto">
+            <div className="flex flex-col flex-1 gap-5 h-52 overflow-auto [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto">
               {pending &&
                 [1, 2, 3, 4].map((i) => (
                   <div key={i} className="flex gap-2 items-center h-5">

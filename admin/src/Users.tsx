@@ -155,7 +155,7 @@ export function UsersPage() {
       </div>
       <Card className="min-w-0 overflow-hidden !p-0">
         <form
-          className="flex flex-wrap sm:flex-nowrap items-center gap-2 px-4 pt-4 sm:px-5 sm:pt-5"
+          className="flex items-center gap-2 px-5 pt-5"
           onSubmit={(e) => {
             e.preventDefault();
             setPage(1);

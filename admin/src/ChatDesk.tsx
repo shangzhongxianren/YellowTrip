@@ -294,7 +294,7 @@ export function ChatDesk({
   const current = threads?.find((t) => t.id === selected);
   if (error) return <p role="alert">暂时无法获取会话，正在重连…</p>;
   return (
-    <div className="chat-desk flex min-h-96 border bg-white overflow-hidden">
+    <div className="flex h-[calc(100dvh-130px)] min-h-96 border rounded-2xl bg-white overflow-hidden">
       <section className="w-72 border-r flex flex-col">
         <div className="p-4 border-b">
           <div className="flex items-center justify-between mb-3">
@@ -442,7 +442,7 @@ export function Room({ thread }: { thread: S.Conversation }) {
   }, [last, q.dataUpdatedAt, id, cache, q.data]);
   return (
     <section className="flex flex-col flex-1 min-w-0">
-      <header className="flex items-center gap-3 p-4 border-b">
+      <header className="p-4 border-b">
         <strong>{thread.customer}</strong> · {thread.shop}
       </header>
       <div

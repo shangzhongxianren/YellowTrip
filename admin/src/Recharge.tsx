@@ -124,7 +124,7 @@ export function Recharge({
           </label>
           <fieldset>
             <legend className="mb-3">充值金额（人民币）</legend>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               {amounts.map((n) => (
                 <Button
                   className={
