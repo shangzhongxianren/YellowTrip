@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { useState } from "react";
 import type { AdminSnapshot } from "@yellow-trip/contract/schemas";
-const colors = ["#1745bc", "#ffcf19", "#d43523", "#181916", "#699d92"];
+const colors = ["#ffbf17", "#7363ec", "#12b59b", "#ff7866", "#5094f6"];
 const metrics = ["活跃用户人次", "内容浏览量", "新增文章", "新增评论"];
 const icons = [Users, Eye, FileText, MessageCircle];
 export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
@@ -90,7 +90,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
           />
         </label>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+      <div className="metrics grid grid-cols-2 lg:grid-cols-4">
         {metrics.map((name, i) => {
           const Icon = icons[i];
           const color = colors[i];
@@ -98,11 +98,10 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
             <Card key={name} className="relative gap-0 overflow-hidden">
               <div className="flex items-center gap-2 font-semibold text-xs sm:text-sm">
                 <span
-                  className="p-1 sm:p-2"
+                  className="rounded-md p-1 sm:p-2"
                   style={{
-                    background: color,
-                    color: i === 1 ? "#181916" : "white",
-                    borderRadius: i % 2 === 0 ? "50%" : 0,
+                    background: i === 0 ? "#ffffffa8" : color + "20",
+                    color: ["#875500", "#6047d6", "#007e70", "#c43c32"][i],
                   }}
                 >
                   <Icon size={18} />
@@ -156,7 +155,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                       <Area
                         type="monotone"
                         dataKey="v"
-                        stroke={color}
+                        stroke={i === 0 ? "#bd7d00" : color}
                         strokeWidth={2}
                         fill={"url(#g" + i + ")"}
                         isAnimationActive={false}
@@ -169,7 +168,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
           );
         })}
       </div>
-      <div className="grid gap-5 xl:grid-cols-[1.7fr_1fr]">
+      <div className="charts grid xl:grid-cols-[1.65fr_1fr]">
         <Card>
           <div className="flex items-center justify-between">
             <h2>数据趋势</h2>
@@ -188,11 +187,11 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
           </div>
           <div className="flex gap-5 text-xs text-gray-500">
             <span>
-              <i style={{ background: "#1745bc" }} />
+              <i style={{ background: "#ec9b00" }} />
               本期
             </span>
             <span>
-              <i style={{ background: "#868883" }} />
+              <i style={{ background: "#9083da" }} />
               上期
             </span>
           </div>
@@ -211,8 +210,8 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                 <AreaChart data={data} margin={{ right: 18, top: 6 }}>
                   <defs>
                     <linearGradient id="sun" x2="0" y2="1">
-                      <stop stopColor="#1745bc" stopOpacity=".18" />
-                      <stop offset="1" stopColor="#1745bc" stopOpacity=".02" />
+                      <stop stopColor="#ec9b00" stopOpacity=".27" />
+                      <stop offset="1" stopColor="#ec9b00" stopOpacity=".02" />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
@@ -232,7 +231,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                   <Area
                     type="monotone"
                     dataKey="上期"
-                    stroke="#868883"
+                    stroke="#9083da"
                     strokeDasharray="5 5"
                     strokeWidth={2}
                     fill="none"
@@ -240,7 +239,7 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                   <Area
                     type="monotone"
                     dataKey="本期"
-                    stroke="#1745bc"
+                    stroke="#ec9b00"
                     strokeWidth={3}
                     dot={{ fill: "white", r: 3 }}
                     fill="url(#sun)"
@@ -266,8 +265,8 @@ export function Dashboard({ dataSet }: { dataSet?: AdminSnapshot }) {
                       outerRadius="97%"
                       startAngle={90}
                       endAngle={-270}
-                      paddingAngle={1}
-                      cornerRadius={0}
+                      paddingAngle={2}
+                      cornerRadius={5}
                     />
                   </PieChart>
                 </ResponsiveContainer>

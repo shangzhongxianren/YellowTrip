@@ -1,23 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #ffcf19;
-  --color-primary-foreground: #181916;
-  --color-ink: #181916;
-  --color-cobalt: #1745bc;
-  --color-vermilion: #d43523;
+  --color-primary: #ffda27;
+  --color-primary-foreground: #242014;
+  --color-ink: #212637;
   --color-card: #fff;
   --color-background: #fff;
-  --color-border: #d8d8d2;
-  --color-input: #979994;
-  --color-ring: var(--color-cobalt);
-  --color-accent: #ecece6;
-  --color-muted: #f2f2ed;
-  --color-muted-foreground: #555955;
+  --color-border: #e5e7ed;
+  --color-input: #c5cad5;
+  --color-ring: #715300;
+  --color-accent: #fff5c0;
+  --color-muted: #f4f6fa;
+  --color-muted-foreground: #586073;
   --color-destructive: #b4251b;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
 }
 @layer base {
   * {
@@ -30,7 +28,13 @@
       "Microsoft YaHei",
       sans-serif;
     color: var(--color-ink);
-    background: #f5f4ee;
+    background:
+      radial-gradient(ellipse 50% 560px at 30% 0%, #ffe879aa, transparent),
+      radial-gradient(ellipse 45% 600px at 96% 6%, #ffc7a780, transparent),
+      radial-gradient(ellipse 38% 540px at 84% 660px, #d5d6ff99, transparent),
+      radial-gradient(ellipse 36% 520px at 10% 770px, #c0f3e788, transparent),
+      #f6f7fb;
+    background-repeat: no-repeat;
     font-variant-numeric: tabular-nums;
   }
   button,
@@ -39,7 +43,8 @@
   }
   h1 {
     font-size: clamp(20px, 2vw, 28px);
-    font-weight: 800;
+    font-weight: 750;
+    letter-spacing: -0.025em;
     line-height: 1.35;
   }
   h2 {
@@ -52,9 +57,9 @@
   }
   select {
     border: 1px solid var(--color-input);
-    background: white;
+    background: #ffffffdb;
     padding: 7px 10px;
-    border-radius: 3px;
+    border-radius: 10px;
     font-size: 14px;
   }
 }
@@ -62,30 +67,76 @@
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }
-[data-slot="button"][data-variant="default"] {
-  border: 1px solid var(--color-ink);
-  box-shadow: 2px 2px var(--color-ink);
+
+[data-slot="button"][data-variant="default"],
+aside button[aria-current] {
+  background: linear-gradient(
+    115deg,
+    #ffe65c,
+    var(--color-primary) 50%,
+    #ffc42f
+  );
+  box-shadow:
+    inset 0 1px #fff9,
+    0 4px 12px #d99c0026;
   font-weight: 650;
+  color: var(--color-primary-foreground);
+}
+[data-slot="button"][data-variant="default"]:hover {
+  filter: brightness(0.96);
 }
 [data-slot="button"][data-variant="default"]:active {
-  box-shadow: none;
-  translate: 1px 1px;
+  box-shadow: inset 0 2px 5px #9a640028;
 }
 @layer components {
-  [data-slot="button"][data-variant="outline"] {
-    border-color: var(--color-input);
-    box-shadow: none;
+  [data-slot="button"][data-variant="outline"],
+  [data-slot="input"] {
+    background: #ffffffc9;
+    box-shadow: 0 1px 3px #1b284408;
   }
 }
 [data-slot="dialog-content"] {
-  border: 2px solid var(--color-ink);
-  box-shadow: 5px 5px var(--color-ink);
+  background: #fffffff5;
+  border-color: white;
+  box-shadow: 0 24px 80px #18223b38;
+  border-radius: 22px;
+}
+[data-slot="dialog-overlay"] {
+  background: #19203352;
+  backdrop-filter: blur(5px);
 }
 [data-slot="card"],
 .chat-desk {
-  border-color: var(--color-ink);
-  border-radius: 4px;
-  box-shadow: 2px 2px var(--color-ink);
+  border-color: #ffffffed;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #ffffffeb, #ffffffb8);
+  box-shadow:
+    0 8px 30px #32405e0a,
+    0 2px 6px #32405e06,
+    inset 0 1px #fff;
+}
+@supports (backdrop-filter: blur(1px)) {
+  .workspace > [data-slot="card"],
+  .metrics [data-slot="card"],
+  .charts [data-slot="card"],
+  .login [data-slot="card"] {
+    backdrop-filter: blur(16px);
+  }
+}
+.metrics [data-slot="card"]:first-child {
+  background: linear-gradient(115deg, #fff6bfdf, #ffe468df);
+}
+.metrics [data-slot="card"]:first-child small {
+  color: #594717;
+}
+.metrics [data-slot="card"]:first-child .text-emerald-700 {
+  color: #006345;
+}
+.metrics [data-slot="card"]:first-child .text-rose-700 {
+  color: #a31838;
+}
+.metrics [data-slot="card"] strong {
+  font-weight: 750;
 }
 [data-slot="card"]:has(> table) {
   padding: 0;
@@ -93,13 +144,14 @@
 }
 aside {
   --rail-pad: 12px;
-  width: 212px;
+  width: clamp(192px, 16vw, 224px);
   flex: none;
   position: sticky;
   top: 0;
   height: 100dvh;
-  background: white;
-  border-right: 1px solid var(--color-ink);
+  background: #ffffffad;
+  backdrop-filter: blur(18px);
+  border-right: 1px solid #fffc;
   display: flex;
   flex-direction: column;
   padding: 0 var(--rail-pad) 12px;
@@ -113,15 +165,18 @@ aside {
   align-items: center;
   gap: 12px;
   padding: 0 24px;
-  background: white;
-  border-bottom: 1px solid var(--color-ink);
+  border-bottom: 1px solid #2228440d;
+}
+.topbar {
+  background: #ffffff61;
+  padding-inline: clamp(20px, 2.2vw, 36px);
 }
 .brand {
   font-size: 21px;
   letter-spacing: -0.7px;
   margin: 0 calc(-1 * var(--rail-pad));
   flex: none;
-  padding: 0 20px;
+  padding: 0 16px;
   white-space: nowrap;
 }
 .brand b {
@@ -136,24 +191,19 @@ aside button {
   padding: 8px 12px;
   margin: 2px 0;
   border: 1px solid transparent;
-  border-radius: 3px;
-  color: #393b39;
+  border-radius: 10px;
+  color: #434b5e;
+  transition: background-color 0.16s;
 }
-aside button:hover {
+aside button:not([aria-current]):hover {
   background: var(--color-muted);
 }
-aside button[aria-current] {
-  background: var(--color-primary);
-  font-weight: 700;
-  color: var(--color-ink);
-  border-color: currentColor;
-  box-shadow: 2px 2px currentColor;
-}
+
 aside small {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 20px 12px 8px;
+  margin: 18px 12px 6px;
   font-weight: 600;
 }
 aside small::after {
@@ -179,9 +229,15 @@ aside.compact :is(span, small, b, em) {
   padding-inline: 0;
 }
 .workspace {
-  --inset: clamp(20px, 2vw, 32px);
-  padding: var(--inset);
+  --inset: clamp(20px, 2.2vw, 36px);
+  --section-gap: clamp(16px, 1.55vw, 24px);
+  gap: var(--section-gap);
+  padding: clamp(20px, 1.8vw, 28px) var(--inset) var(--inset);
   grid-template-columns: minmax(0, 1fr);
+}
+.metrics,
+.charts {
+  gap: var(--section-gap);
 }
 .workspace > .flex:has(h1):not(.chat-desk) {
   flex-wrap: wrap;
@@ -189,6 +245,63 @@ aside.compact :is(span, small, b, em) {
 }
 .chat-desk {
   height: calc(100dvh - 64px - 2 * var(--inset));
+}
+
+body:has(.login) {
+  background:
+    radial-gradient(ellipse at 14% 40%, #ffda35 0%, transparent 52%),
+    radial-gradient(ellipse at 90% 94%, #d4ccff, transparent 50%),
+    linear-gradient(140deg, #fff2bc, #fff9e6 65%, #ffd8a6);
+}
+.login [data-slot="card"] {
+  background: #ffffffb8;
+  border-radius: 28px;
+  box-shadow:
+    0 24px 70px #4c426915,
+    inset 0 1px white;
+}
+.postcards {
+  width: min(94%, 65vh, 580px);
+  aspect-ratio: 1.23;
+  position: relative;
+}
+.postcards > div {
+  position: absolute;
+  aspect-ratio: 1;
+  padding: 9px;
+  border: 1px solid white;
+  background: #ffffff8c;
+  box-shadow: 0 20px 48px #5737202b;
+  backdrop-filter: blur(14px);
+  border-radius: 26px;
+}
+.postcards > div::before {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: 17px;
+  background: url("/travel.png") var(--photo) / 302% 302% no-repeat;
+}
+.coast {
+  --photo: 100% 0%;
+  width: 54%;
+  right: 4%;
+  top: 0;
+  rotate: 9deg;
+}
+.city {
+  --photo: 50% 50%;
+  width: 60%;
+  top: 14%;
+  left: 3%;
+  rotate: -8deg;
+}
+.cafe {
+  --photo: 0% 50%;
+  width: 36%;
+  bottom: 2%;
+  right: 11%;
+  rotate: 6deg;
 }
 .login input,
 .login button {
@@ -219,12 +332,12 @@ table {
 }
 th,
 td {
-  padding: 12px 16px;
-  border-top: 1px solid #e5e5df;
+  padding: 13px 18px;
+  border-top: 1px solid #25396010;
 }
 th {
-  background: var(--color-muted);
-  color: #434540;
+  background: #f4f6f9b3;
+  color: #555e71;
   font-size: 13px;
   font-weight: 600;
 }
@@ -235,7 +348,7 @@ td button:hover {
   text-decoration: underline;
 }
 .badge {
-  border-radius: 3px;
+  border-radius: 10px;
   padding: 4px 9px;
   font-size: 12px;
   font-weight: 600;
@@ -264,9 +377,19 @@ td button:hover {
   .topbar > div {
     gap: 6px;
   }
+  th,
+  td {
+    padding: 12px 14px;
+  }
   .workspace {
     --inset: 12px;
+    --section-gap: 12px;
+    padding-block: 16px;
     gap: 14px;
+  }
+  [data-slot="card"],
+  .chat-desk {
+    border-radius: 16px;
   }
   .chat-desk {
     flex-direction: column;
@@ -280,7 +403,8 @@ td button:hover {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-slot="button"] {
+  [data-slot="button"],
+  aside button {
     transition: none;
   }
 }
