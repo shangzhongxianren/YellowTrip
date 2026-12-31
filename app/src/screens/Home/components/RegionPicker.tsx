@@ -86,10 +86,10 @@ export function RegionPicker({
           onPress={() => choose(item.id)}
           accessibilityState={{ selected: current }}
           style={{
-            borderRadius: 16,
+            borderRadius: 24,
             backgroundColor: current ? c.honey : c.soft,
             alignItems: "center",
-            paddingVertical: 12,
+            paddingVertical: 9,
             paddingHorizontal: 4,
           }}
         >
@@ -109,7 +109,7 @@ export function RegionPicker({
           <View
             style={{
               backgroundColor: c.card,
-              paddingHorizontal: 16,
+              paddingHorizontal: 12,
               paddingTop: 8,
             }}
           >
@@ -129,7 +129,7 @@ export function RegionPicker({
                 clearButtonMode="while-editing"
                 style={{
                   flex: 1,
-                  borderRadius: 16,
+                  borderRadius: 24,
                   borderWidth: 2,
                   borderColor: yellow,
                   color: c.ink,
@@ -159,7 +159,7 @@ export function RegionPicker({
                     borderColor: inside === (i === 0) ? yellow : "transparent",
                   }}
                 >
-                  <Label bold={inside === (i === 0)} size={17}>
+                  <Label bold={inside === (i === 0)} size={16}>
                     {label}
                   </Label>
                 </Tap>
@@ -300,12 +300,12 @@ export function RegionPicker({
                             key={x.id}
                             onPress={() => choose(x.id)}
                             style={{
-                              paddingVertical: 17,
+                              paddingVertical: 13,
                               borderBottomWidth: 1,
                               borderColor: c.line,
                             }}
                           >
-                            <Label size={17}>{title(x)}</Label>
+                            <Label size={16}>{title(x)}</Label>
                           </Tap>
                         ))
                       ) : (

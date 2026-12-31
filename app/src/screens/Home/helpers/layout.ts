@@ -1,12 +1,6 @@
 import type { Card } from "@yellow-trip/contract/schemas";
 
-export const gap = 12;
-export const feedCard = {
-  radius: 24,
-  coverRadius: 18,
-  titleInset: { marginHorizontal: 11, marginTop: 12 },
-  footerHeight: 48,
-} as const;
+export const gap = 8;
 export const blockSize = 4;
 type Column = { top: number; posts: Card[] };
 type Block = { key: string; columns: Column[]; height: number };

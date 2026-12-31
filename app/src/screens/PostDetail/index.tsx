@@ -59,7 +59,7 @@ function Detail(
   const post = props.queue.current,
     id = post.id;
   const { c, width, fontScale } = useUI(),
-    header = Math.max(58, Math.ceil(40 * fontScale + 14)),
+    header = Math.max(48, Math.ceil(34 * fontScale + 10)),
     insets = useSafeAreaInsets();
   const {
     viewport,
@@ -445,16 +445,16 @@ function Detail(
                 <Portrait
                   uri={author.avatarUrl}
                   name={author.nickname}
-                  size={35}
+                  size={29}
                 />
                 <View className="flex-1 pl-1">
-                  <Label bold size={15} lines={1}>
+                  <Label bold size={13} lines={1}>
                     {author.nickname}
                   </Label>
                   {author.badge === "官方" ? (
                     <OfficialBadge compact />
                   ) : (
-                    <Label lines={1} muted size={12}>
+                    <Label lines={1} muted size={11}>
                       {[author.cityName, author.badge]
                         .filter(Boolean)
                         .join(" · ")}
@@ -484,23 +484,23 @@ function Detail(
             </View>
             {commentList}
             <View
-              className="flex-row items-center gap-2 px-3 pt-2"
+              className="flex-row items-center gap-2 px-3 pt-1"
               style={{
                 borderTopWidth: 1,
                 boxShadow: c.lift,
                 borderColor: c.line,
-                paddingBottom: insets.bottom + 9,
+                paddingBottom: insets.bottom + 5,
               }}
             >
               <Tap
                 accessibilityLabel="写评论"
                 disabled={!p?.viewer.canComment}
                 onPress={() => compose()}
-                className="flex-1 flex-row items-center rounded-2xl px-3 gap-1"
+                className="flex-1 flex-row items-center rounded-full px-3 gap-1"
                 style={{ backgroundColor: c.soft, minHeight: 44 }}
               >
                 <Icon name="edit" size={16} color={c.sub} />
-                <Label muted size={14} lines={1} style={{ flexShrink: 1 }}>
+                <Label muted size={13} lines={1} style={{ flexShrink: 1 }}>
                   {compact ? "评论" : "说点什么…"}
                 </Label>
               </Tap>

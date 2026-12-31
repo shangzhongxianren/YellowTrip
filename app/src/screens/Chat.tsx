@@ -106,8 +106,8 @@ export function Threads({ header }: { header: React.ReactElement }) {
           style={{
             flexDirection: "row",
             alignItems: "center",
-            paddingHorizontal: 19,
-            paddingVertical: 17,
+            paddingHorizontal: 16,
+            paddingVertical: 13,
             gap: 13,
           }}
         >
@@ -150,7 +150,7 @@ export function Threads({ header }: { header: React.ReactElement }) {
             <View
               style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
             >
-              <Label size={17} bold lines={1} style={{ flex: 1 }}>
+              <Label size={16} bold lines={1} style={{ flex: 1 }}>
                 {t.shop}
               </Label>
               <Label muted size={12}>
@@ -185,7 +185,7 @@ function ProductLink({ p, shop }: { p: Goods; shop: string }) {
         gap: 10,
         backgroundColor: c.card,
         padding: 10,
-        borderRadius: 24,
+        borderRadius: 19,
         boxShadow: c.shadow,
       }}
     >
@@ -384,7 +384,7 @@ function ConversationScreen({
         <Tap accessibilityLabel="返回" onPress={() => nav.goBack()}>
           <ChevronLeft color={c.ink} size={23} />
         </Tap>
-        <Label variant="heading" lines={1} style={{ flex: 1 }}>
+        <Label bold size={16} lines={1} style={{ flex: 1 }}>
           {thread?.shop ?? "在线咨询"}
         </Label>
       </View>
@@ -448,14 +448,14 @@ function ConversationScreen({
                   </View>
                 ) : (
                   <Label
-                    size={16}
+                    size={15}
                     color={l.staff ? c.ink : "#34270F"}
                     style={{
-                      borderRadius: 21,
-                      borderTopRightRadius: l.staff ? 21 : 8,
-                      borderTopLeftRadius: l.staff ? 8 : 21,
-                      paddingHorizontal: 16,
-                      paddingVertical: 12,
+                      borderRadius: 18,
+                      borderTopRightRadius: l.staff ? 18 : 7,
+                      borderTopLeftRadius: l.staff ? 7 : 18,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
                       backgroundColor: l.staff ? c.card : yellow,
                     }}
                   >
@@ -511,8 +511,8 @@ function ConversationScreen({
             minHeight: 42,
             maxHeight: 106,
             borderRadius: 21,
-            paddingHorizontal: 19,
-            paddingVertical: 12,
+            paddingHorizontal: 16,
+            paddingVertical: 10,
             fontSize: 16,
             color: c.ink,
           }}

@@ -34,15 +34,11 @@ export function Welcome({
             height={39 * scale}
           />
         </View>
-        <Label
-          muted
-          variant="quote"
-          style={{ letterSpacing: 3, marginTop: 26 }}
-        >
+        <Label muted size={16} style={{ letterSpacing: 4, marginTop: 18 }}>
           像当地人一样旅行
         </Label>
       </View>
-      <View style={{ gap: 18, marginVertical: size(38) }}>
+      <View style={{ gap: 14, marginVertical: size(32) }}>
         <Button
           size="lg"
 

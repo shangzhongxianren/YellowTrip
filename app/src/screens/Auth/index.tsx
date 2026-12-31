@@ -473,13 +473,13 @@ export default function Auth() {
             <View
               style={{
                 backgroundColor: c.card,
-                borderRadius: 32,
+                borderRadius: 26,
                 boxShadow: c.shadow,
                 padding: 20,
                 gap: 16,
               }}
             >
-              <Label variant="heading" style={{ textAlign: "center" }}>
+              <Label bold size={19} style={{ textAlign: "center" }}>
                 {dialog.title}
               </Label>
               <Label muted style={{ textAlign: "center" }}>

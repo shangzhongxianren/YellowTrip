@@ -42,8 +42,8 @@ function distance(m: number | null) {
 function Summary({ item }: { item: MapItem }) {
   const { c } = useUI();
   return (
-    <View style={{ flex: 1, gap: 6 }}>
-      <Label lines={1} variant="heading">
+    <View style={{ flex: 1, gap: 3 }}>
+      <Label lines={1} bold size={17}>
         {item.name}
       </Label>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -205,15 +205,15 @@ export function NearbyMap({
             : "开启定位";
   return (
     <View style={{ flex: 1, backgroundColor: c.page, overflow: "hidden" }}>
-      <View style={{ paddingHorizontal: 16, paddingVertical: 12, gap: 12 }}>
+      <View style={{ paddingHorizontal: 12, paddingVertical: 9, gap: 9 }}>
         <View
           style={{
             backgroundColor: c.card,
-            borderRadius: 18,
+            borderRadius: 24,
             boxShadow: c.shadow,
             flexDirection: "row",
             alignItems: "center",
-            paddingHorizontal: 18,
+            paddingHorizontal: 14,
             gap: 9,
           }}
         >
@@ -228,7 +228,7 @@ export function NearbyMap({
               search(s);
             }}
             maxLength={80}
-            style={{ flex: 1, height: 48, color: c.ink, fontSize: 16 }}
+            style={{ flex: 1, height: 44, color: c.ink, fontSize: 15 }}
             returnKeyType="search"
           />
           {query ? (
@@ -253,9 +253,9 @@ export function NearbyMap({
               }}
               style={{
                 paddingHorizontal: 15,
-                paddingVertical: 9,
+                paddingVertical: 7,
                 backgroundColor: category === cat ? yellow : c.card,
-                borderRadius: 14,
+                borderRadius: 20,
                 boxShadow: c.shadow,
               }}
             >
@@ -302,9 +302,9 @@ export function NearbyMap({
       <Animated.View
         style={{
           backgroundColor: c.card,
-          borderTopLeftRadius: 34,
+          borderTopLeftRadius: 28,
           boxShadow: c.lift,
-          borderTopRightRadius: 34,
+          borderTopRightRadius: 28,
           maxHeight: "68%",
           transform: [{ translateY: drag }],
         }}
@@ -353,7 +353,7 @@ export function NearbyMap({
                   ))}
                 </Tap>
               )}
-              <View style={{ flexDirection: "row", padding: 18, gap: 12 }}>
+              <View style={{ flexDirection: "row", padding: 14, gap: 8 }}>
                 <Tap style={{ flex: 1 }} onPress={expand}>
                   <Summary item={item} />
                 </Tap>
@@ -393,7 +393,7 @@ export function NearbyMap({
           <View
             style={{
               flexDirection: "row",
-              paddingHorizontal: 18,
+              paddingHorizontal: 14,
               paddingBottom: 12,
               gap: 8,
               alignItems: "center",
@@ -419,7 +419,7 @@ export function NearbyMap({
                 ? height * 0.48
                 : Math.min(height * 0.23, 180 * fontScale),
             }}
-            contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 10 }}
+            contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 10 }}
           >
             {shops.isPending ? (
               <Spinner />
@@ -459,7 +459,7 @@ export function NearbyMap({
                     flexDirection: "row",
                     gap: 12,
                     alignItems: "center",
-                    paddingVertical: 14,
+                    paddingVertical: 10,
                     borderBottomWidth: 1,
                     borderColor: c.line,
                   }}
@@ -468,7 +468,7 @@ export function NearbyMap({
                     style={{
                       width: 70,
                       height: 70,
-                      borderRadius: 21,
+                      borderRadius: 16,
                       overflow: "hidden",
                       alignItems: "center",
                       justifyContent: "center",

@@ -17,7 +17,7 @@ function RichPhoto({ uri }: { uri: string }) {
   const [ratio, set] = React.useState(1);
   return (
     <View
-      className="overflow-hidden rounded-[23px]"
+      className="overflow-hidden rounded-2xl"
       style={{ aspectRatio: 1 / ratio }}
     >
       <Photo uri={uri} onRatio={set} reveal />
@@ -32,11 +32,11 @@ const placeholders = [
 ];
 function BodyPlaceholder({ first }: { first: boolean }) {
   const { size, fontScale } = useUI();
-  const line = Math.round(size(30) * fontScale);
+  const line = Math.round(size(26) * fontScale);
   return (
     <View
       style={{
-        paddingHorizontal: 22,
+        paddingHorizontal: 18,
         paddingTop: first ? 18 : 8,
         paddingBottom: 8,
       }}
@@ -50,7 +50,7 @@ function BodyPlaceholder({ first }: { first: boolean }) {
       ) : (
         <Skeleton
           immediate
-          style={{ width: "100%", aspectRatio: 1, borderRadius: 23 }}
+          style={{ width: "100%", aspectRatio: 1, borderRadius: 17 }}
         />
       )}
     </View>
@@ -71,8 +71,8 @@ function RichBody({
   return (
     <View
       style={{
-        paddingHorizontal: 22,
-        paddingTop: first ? 24 : heading ? 26 : bullet ? 6 : 10,
+        paddingHorizontal: 18,
+        paddingTop: first ? 18 : heading ? 20 : bullet ? 4 : 8,
         paddingBottom: bullet ? 4 : 8,
       }}
     >
@@ -88,14 +88,14 @@ function RichBody({
               paddingVertical: 12,
               paddingHorizontal: 14,
               backgroundColor: c.honey,
-              borderRadius: 20,
+              borderRadius: 13,
             },
           ]}
         >
           {bullet && (
             <View
               style={{
-                height: size(30) * fontScale,
+                height: size(26) * fontScale,
                 width: 18,
                 justifyContent: "center",
               }}

@@ -89,21 +89,16 @@ export function EmailForm({
       busy(false);
     }
   }
-  const input = {
-    fontSize: 17,
-    color: c.ink,
-    flex: 1,
-    paddingVertical: height < 550 ? 12 : 16,
-  };
+  const input = { fontSize: 16, color: c.ink, flex: 1, paddingVertical: 13 };
   type Field = "address" | "password" | "repeat";
   const [focused, setFocused] = useState<Field>();
   const row = (field: Field) => ({
     borderWidth: 1,
     borderColor: focused === field ? c.gold : c.line,
     backgroundColor: c.card,
-    borderRadius: 20,
+    borderRadius: 17,
     boxShadow: focused === field ? c.glow : c.shadow,
-    paddingHorizontal: 18,
+    paddingHorizontal: 14,
     flexDirection: "row" as const,
     alignItems: "center" as const,
   });
@@ -157,12 +152,14 @@ export function EmailForm({
       bottomOffset={96}
       contentContainerStyle={{
         flexGrow: 1,
-        paddingTop: height < 550 ? 4 : 32,
+        paddingTop: height < 550 ? 4 : 22,
         paddingBottom: 16,
       }}
     >
-      <View style={{ gap: height < 550 ? 12 : 18 }}>
-        <Label variant="title">{titles[mode]}</Label>
+      <View style={{ gap: 14 }}>
+        <Label bold size={25}>
+          {titles[mode]}
+        </Label>
         {email ? (
           <Label muted>
             验证码将发送至 {mask({ channel: "email", address: email })}

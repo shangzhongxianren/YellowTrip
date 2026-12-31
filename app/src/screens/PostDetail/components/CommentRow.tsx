@@ -109,17 +109,17 @@ export function CommentRow({
     <View
       className="flex-row"
       style={{
-        paddingLeft: item.rootId ? 54 : 18,
-        paddingRight: 12,
+        paddingLeft: item.rootId ? 48 : 12,
+        paddingRight: 8,
         gap: 6,
-        paddingBottom: 8,
+        paddingBottom: 3,
         borderTopWidth: item.rootId ? 0 : 1,
         borderColor: c.line,
       }}
     >
       <Tap
         onPress={() => nav.push("Person", { userId: item.author.id })}
-        style={{ paddingTop: item.rootId ? 14 : 12 }}
+        style={{ paddingTop: item.rootId ? 11 : 7 }}
       >
         <Avatar uri={item.author.avatarUrl} size={item.rootId ? 22 : 30} />
       </Tap>
@@ -169,7 +169,7 @@ export function CommentRow({
             }}
           />
         </View>
-        <Label size={item.rootId ? 15 : 16} style={{ paddingRight: 4 }}>
+        <Label size={item.rootId ? 14 : 15} style={{ paddingRight: 4 }}>
           {item.replyTo && item.replyTo.commentId !== item.rootId
             ? "回复 " + item.replyTo.nickname + "："
             : ""}

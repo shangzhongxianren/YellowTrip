@@ -570,7 +570,7 @@ export function VideoArticle({
             <Tap onPress={() => nav.push("Person", { userId: author.id })}>
               <Label
                 bold
-                size={19}
+                size={17}
                 color="white"
                 style={styles.shadow}
                 lines={1}
@@ -588,7 +588,7 @@ export function VideoArticle({
               >
                 <Label
                   color="white"
-                  size={16}
+                  size={15}
                   style={styles.shadow}
                   lines={expanded ? undefined : 2}
                 >
@@ -643,7 +643,7 @@ export function VideoArticle({
                 }}
               />
               <View className="flex-row items-center px-4 gap-2">
-                <Label variant="heading" style={{ flex: 1 }}>
+                <Label bold size={16} style={{ flex: 1 }}>
                   评论 {post.commentCount}
                 </Label>
                 <Button
@@ -743,8 +743,8 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 9,
-    paddingHorizontal: 12,
+    paddingVertical: 7,
+    paddingHorizontal: 9,
     gap: 5,
     borderRadius: 14,
     backgroundColor: "#2C251ECD",
@@ -753,8 +753,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 0,
     width: "100%",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
     overflow: "hidden",
   },
 });

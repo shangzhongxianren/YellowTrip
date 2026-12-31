@@ -1,4 +1,3 @@
-import { feedCard } from "../helpers/layout";
 import { useTripNav } from "../../../navigation";
 import { guard } from "../../../auth/store";
 import React from "react";
@@ -20,12 +19,16 @@ import { coverKey, sourceViews, useOpenPost } from "../../../navigation";
 import type { Card } from "@yellow-trip/contract/schemas";
 export function CardTitle({ title }: { title: string }) {
   return (
-    <Label variant="card" lines={2} style={feedCard.titleInset}>
+    <Label
+      variant="card"
+      lines={2}
+      style={{ marginHorizontal: 9, marginTop: 6 }}
+    >
       {title}
     </Label>
   );
 }
-
+export const cardFooterHeight = 44;
 export default React.memo(PostCard);
 function PostCard({
   post: p,
@@ -92,11 +95,7 @@ function PostCard({
       ref={ref}
       collapsable={false}
       className="overflow-hidden"
-      style={{
-        backgroundColor: c.card,
-        borderRadius: feedCard.radius,
-        boxShadow: c.shadow,
-      }}
+      style={{ backgroundColor: c.card, borderRadius: 18, boxShadow: c.shadow }}
     >
       <Tap
         onPress={() => open(p, key)}
@@ -118,14 +117,14 @@ function PostCard({
             width: "100%",
             aspectRatio: 1,
             overflow: "hidden",
-            borderRadius: feedCard.coverRadius,
+            borderRadius: 14,
           }}
         >
           <Photo uri={p.cover.url} />
           {p.video && p.preview?.durationMs != null && (
             <View
               pointerEvents="none"
-              className="absolute top-2 right-2 rounded-full px-2 py-1"
+              className="absolute top-2 right-2 rounded-md px-1.5 py-0.5"
               style={{ backgroundColor: "#281E17BA" }}
             >
               <Label
@@ -154,15 +153,15 @@ function PostCard({
         <CardTitle title={p.title} />
       </Tap>
       <View
-        className="flex-row gap-1 items-center px-3"
-        style={{ minHeight: feedCard.footerHeight }}
+        className="flex-row gap-1 items-center px-2"
+        style={{ minHeight: cardFooterHeight }}
       >
         <Tap
           className="flex-row gap-1 items-center flex-1"
           onPress={() => nav.push("Person", { userId: p.author.id })}
         >
-          <Avatar size={23} uri={p.author.avatarUrl} />
-          <Label variant="meta" muted lines={1} style={{ flex: 1 }}>
+          <Avatar size={20} uri={p.author.avatarUrl} />
+          <Label size={12} muted lines={1} style={{ flex: 1 }}>
             {p.author.nickname}
           </Label>
         </Tap>

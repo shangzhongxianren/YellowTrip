@@ -31,7 +31,7 @@ export function BottomTabs({
   const count = session
     ? unreadTotal(data?.unreadCount ?? 0, threads.data?.threads)
     : 0;
-  const h = 41 + Math.ceil(19 * fontScale);
+  const h = 36 + Math.ceil(18 * fontScale);
   return (
     <View
       style={{
@@ -57,7 +57,7 @@ export function BottomTabs({
               accessibilityState={{ selected: i === active }}
               onPress={() => onChange(i)}
               className="items-center justify-center"
-              style={{ width: width / tabs.length, height: h, gap: 4 }}
+              style={{ width: width / tabs.length, height: h }}
             >
               <View>
                 {i === active && (
@@ -65,8 +65,8 @@ export function BottomTabs({
                     pointerEvents="none"
                     style={{
                       position: "absolute",
-                      left: -14,
-                      right: -14,
+                      left: -11,
+                      right: -11,
                       top: -2,
                       bottom: -2,
                       borderRadius: 16,
@@ -77,7 +77,7 @@ export function BottomTabs({
                 <View>
                   <Icon
                     name={(["home", "message", "user", "pin"] as const)[i]}
-                    size={24}
+                    size={23}
                     color={i === active ? c.ink : c.sub}
                     fill={i === active ? yellow : "none"}
                   />
@@ -98,7 +98,7 @@ export function BottomTabs({
                   </View>
                 )}
               </View>
-              <Label bold={i === active} muted={i !== active} size={13}>
+              <Label bold={i === active} muted={i !== active} size={12}>
                 {item}
               </Label>
             </Tap>

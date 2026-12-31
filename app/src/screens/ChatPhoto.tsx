@@ -80,7 +80,7 @@ function Preview({
               style={{
                 paddingVertical: 12,
                 paddingHorizontal: 24,
-                borderRadius: 16,
+                borderRadius: 24,
                 backgroundColor: yellow,
               }}
             >
@@ -201,7 +201,7 @@ export function ChatPhoto({
         style={{
           width: 156,
           height: 156,
-          borderRadius: 23,
+          borderRadius: 19,
           overflow: "hidden",
         }}
       >
@@ -215,7 +215,7 @@ export function ChatPhoto({
           uri={q.data}
           imageId={imageId}
           fallback={<Label muted>图片暂不可用</Label>}
-          style={{ width: 156, height: 156, borderRadius: 23 }}
+          style={{ width: 156, height: 156, borderRadius: 19 }}
         />
       </Tap>
       {open && (

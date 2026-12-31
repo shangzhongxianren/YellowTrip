@@ -66,7 +66,7 @@ export function Composer({
   return (
     <KeyboardStickyView offset={{ opened: insets.bottom }}>
       <View
-        className="rounded-t-[30px] px-5 pt-3 gap-3"
+        className="rounded-t-3xl px-4 pt-2 gap-2"
         style={{
           width,
           paddingBottom: insets.bottom + 10,
@@ -75,7 +75,7 @@ export function Composer({
         }}
       >
         <View className="flex-row items-center justify-between">
-          <Label variant="heading" lines={1} style={{ flex: 1 }}>
+          <Label size={16} bold lines={1} style={{ flex: 1 }}>
             {target ? "回复 " + target.author.nickname : "写评论"}
           </Label>
           <Button
@@ -96,14 +96,14 @@ export function Composer({
             placeholder="有什么想法，展开说说"
             placeholderTextColor={c.sub}
             style={{
-              fontSize: size(17),
+              fontSize: size(16),
               textAlignVertical: "top",
-              minHeight: 70,
+              minHeight: 58,
               maxHeight: 100,
-              padding: 16,
+              padding: 12,
               backgroundColor: c.soft,
               color: c.ink,
-              borderRadius: 20,
+              borderRadius: 17,
             }}
           />
           {!!photos.length && (

@@ -161,7 +161,7 @@ export function Review({
         )}
         {count > 1 && (
           <View
-            className="absolute top-3 right-3 rounded-full px-3 py-1.5"
+            className="absolute top-3 right-3 rounded-full px-3 py-1"
             style={{ backgroundColor: "#281F18B8" }}
           >
             <Label color="white" size={12}>
@@ -193,7 +193,7 @@ export function Review({
       ) : (
         <View style={{ height: 12 }} />
       )}
-      <View onLayout={videos.onBody} className="px-5 pt-3 pb-6 gap-5">
+      <View onLayout={videos.onBody} className="px-4 pt-1 pb-4 gap-3">
         {!!topics.length && (
           <View className="flex-row flex-wrap gap-2">
             {topics.map((t) => (
@@ -203,7 +203,7 @@ export function Review({
                 onPress={() =>
                   nav.push("Topic", { topic: t, regionId: p?.regionId ?? city })
                 }
-                className="rounded-full px-3 py-1.5"
+                className="rounded-full px-3 py-1"
                 style={{ backgroundColor: c.honey }}
               >
                 <Label size={13} bold color={c.gold}>
@@ -273,7 +273,7 @@ export function Review({
             )}
             {m && (
               <View
-                className="rounded-[24px] gap-4 p-4"
+                className="rounded-xl gap-3 p-3"
                 style={{ backgroundColor: c.soft }}
               >
                 <Tap
@@ -284,7 +284,7 @@ export function Review({
                   className="flex-row items-center gap-3"
                 >
                   <View
-                    className="rounded-2xl overflow-hidden"
+                    className="rounded-lg overflow-hidden"
                     style={{ width: size(62), height: size(62) }}
                   >
                     <Photo
@@ -294,7 +294,7 @@ export function Review({
                   </View>
                   <View className="flex-1 gap-1">
                     <View className="flex-row items-center gap-1">
-                      <Label lines={1} style={{ flexShrink: 1 }} bold size={17}>
+                      <Label lines={1} style={{ flexShrink: 1 }} bold size={16}>
                         {m.name}
                       </Label>
                       {m.distanceM !== null && (
@@ -366,9 +366,11 @@ export function Review({
         {!!p?.related?.length && (
           <View
             className="gap-3"
-            style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 20 }}
+            style={{ borderTopWidth: 1, borderColor: c.line, paddingTop: 14 }}
           >
-            <Label variant="heading">其他推荐</Label>
+            <Label bold size={17}>
+              其他推荐
+            </Label>
             {p.related.map((item) => (
               <Tap
                 key={item.id}
@@ -376,7 +378,7 @@ export function Review({
                 className="flex-row items-center gap-3"
               >
                 <View
-                  className="rounded-2xl overflow-hidden"
+                  className="rounded-lg overflow-hidden"
                   style={{ width: size(60), height: size(60) }}
                 >
                   <Photo uri={item.cover.url} />
@@ -400,7 +402,9 @@ export function Review({
           className="flex-row justify-between items-center px-4 py-2"
           style={{ borderTopWidth: 8, borderColor: c.page }}
         >
-          <Label variant="heading">评论 {p?.commentCount}</Label>
+          <Label bold size={18}>
+            评论 {p?.commentCount}
+          </Label>
           <Button
             label={sort === "hot" ? "按热度" : "按时间"}
             variant="text"

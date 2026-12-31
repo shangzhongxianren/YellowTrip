@@ -108,7 +108,9 @@ export function Verify({
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ paddingTop: compact ? 4 : 28 }}
     >
-      <Label variant="title">请输入验证码</Label>
+      <Label size={25} bold>
+        请输入验证码
+      </Label>
       <form.Subscribe selector={(s) => s.isSubmitting}>
         {(busy) => (
           <>
@@ -153,7 +155,7 @@ export function Verify({
                             className="flex-1 items-center justify-center"
                             style={{
                               height: 56,
-                              borderRadius: 16,
+                              borderRadius: 13,
                               backgroundColor:
                                 focus && digits.length === i ? c.honey : c.card,
                               borderBottomWidth: 2,

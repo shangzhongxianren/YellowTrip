@@ -71,19 +71,15 @@ export function ChannelTitle({
     const active = Math.max(0, 1 - Math.abs(progress.value - index));
     return {
       color: interpolateColor(active, [0, 1], [c.sub, c.ink]),
-      fontWeight: active > 0.5 ? "800" : "500",
-      transform: [{ scale: (16 + 5 * active) / 21 }],
+      fontWeight: active > 0.5 ? "700" : "400",
+      transform: [{ scale: (16 + 3 * active) / 19 }],
     };
   });
   return (
     <Animated.Text
       numberOfLines={1}
       style={[
-        {
-          fontSize: size(21),
-          lineHeight: size(30),
-          textAlign: "center",
-        },
+        { fontSize: size(19), lineHeight: size(27), textAlign: "center" },
         style,
       ]}
     >

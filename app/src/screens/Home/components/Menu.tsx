@@ -85,7 +85,7 @@ export function Menu({
   );
   const position = useSharedValue(current);
   const reduce = useReducedMotion();
-  const h = size(58) + Math.ceil(size(14) * 1.5 * fontScale);
+  const h = size(46) + Math.ceil(size(13) * 1.5 * fontScale);
   const heights = pages.map((list) => Math.ceil(list.length / 5) * h);
   const index = Math.min(current, Math.max(0, last));
   React.useEffect(() => {
@@ -132,12 +132,7 @@ export function Menu({
   return (
     <View
       testID="shortcuts"
-      style={{
-        backgroundColor: c.card,
-        paddingTop: 2,
-        paddingBottom: 6,
-        overflow: "hidden",
-      }}
+      style={{ backgroundColor: c.card, paddingTop: 6, overflow: "hidden" }}
     >
       <GestureDetector gesture={pan} touchAction="pan-y">
         <Animated.View
@@ -180,17 +175,17 @@ export function Menu({
                       accessibilityState={{ selected }}
                       onPress={() => onSelect(item)}
                       className="items-center justify-center"
-                      style={{ height: h, gap: 6 }}
+                      style={{ height: h }}
                     >
                       <View
                         style={{
                           backgroundColor: selected ? yellow : tint,
-                          borderRadius: item.iconStyle === "round" ? 99 : 18,
+                          borderRadius: item.iconStyle === "round" ? 99 : 14,
                           overflow: "hidden",
                           padding:
                             item.iconStyle && item.iconStyle !== "plain"
-                              ? 8
-                              : 7,
+                              ? 5
+                              : 2,
                         }}
                       >
                         <TileIcon
@@ -198,12 +193,12 @@ export function Menu({
                           color={selected ? onYellow : ink}
                           size={size(
                             item.iconStyle && item.iconStyle !== "plain"
-                              ? 30
-                              : 32,
+                              ? 29
+                              : 36,
                           )}
                         />
                       </View>
-                      <Label lines={1} size={13} bold={selected}>
+                      <Label lines={1} size={12} bold={selected}>
                         {item.label}
                       </Label>
                     </Tap>
