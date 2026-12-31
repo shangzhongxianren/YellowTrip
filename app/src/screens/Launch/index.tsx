@@ -18,6 +18,9 @@ export default function Launch({
   const theme = dark ? "dark" : "light";
   const scale = Math.min(width / 390, height / 844);
   const coast = Math.min(width, height * 0.57);
+  const coastHeight = (coast * 330) / 390;
+  // Match both outer stops of the Shenzhen sky and water artwork.
+  const sky = dark ? "#1B1D21" : "#FFFFFF";
   return (
     <Animated.View
       exiting={status ? FadeOut.duration(180) : undefined}
@@ -26,10 +29,15 @@ export default function Launch({
       onLayout={onLayout}
       style={[
         StyleSheet.absoluteFill,
-        { backgroundColor: c.card, alignItems: "center" },
+        { backgroundColor: sky, alignItems: "center" },
       ]}
     >
-      <Daylight sprig />
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { bottom: coastHeight }]}
+      >
+        <Daylight sprig fadeOut />
+      </View>
       <View
         accessible
         accessibilityLabel="Yellow Trip"
@@ -56,7 +64,7 @@ export default function Launch({
           position: "absolute",
           bottom: 0,
           width: coast,
-          height: (coast * 330) / 390,
+          height: coastHeight,
         }}
       >
         <SvgXml

@@ -6,7 +6,6 @@ import React, { useState } from "react";
 import {
   View,
   ScrollView,
-  Switch,
   TextInput,
   StyleSheet,
   KeyboardAvoidingView,
@@ -30,7 +29,8 @@ import {
   updateNickname,
   useAuthStore,
 } from "../auth/store";
-import { useUI, yellow } from "../hooks/useUI";
+import { TripSwitch } from "../components/TripSwitch";
+import { useUI } from "../hooks/useUI";
 import { uploadImage } from "../hooks/useCommentImages";
 import { useTrip } from "../store";
 import { useTripNav, type Routes } from "../navigation";
@@ -121,7 +121,7 @@ function Privacy({ uid }: { uid: string }) {
           name="记录最近浏览"
           hint="按账号保存在本机，最多保留 200 条。关闭后保留已有记录。"
         >
-          <Switch
+          <TripSwitch
             accessibilityLabel="记录最近浏览"
             value={!paused}
             onValueChange={(v) => pause(!v)}
@@ -428,13 +428,11 @@ function Notifications({ data, uid }: { data: Data; uid: string }) {
     <>
       <Group>
         <Row name="评论通知">
-          <Switch
+          <TripSwitch
             accessibilityLabel="评论通知"
             value={enabled}
             disabled={toggle.isPending}
             onValueChange={(v) => toggle.mutate(v)}
-            trackColor={{ true: yellow, false: c.line }}
-            thumbColor={enabled ? "#59431E" : c.sub}
           />
         </Row>
       </Group>
@@ -580,7 +578,7 @@ export function Settings({
                   <Label muted size={13}>
                     {large ? "已开启" : "未开启"}
                   </Label>
-                  <Switch
+                  <TripSwitch
                     accessibilityLabel="长辈版"
                     value={large}
                     onValueChange={setLarge}

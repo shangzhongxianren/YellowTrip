@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { View, Alert, Switch, Keyboard } from "react-native";
+import { TripSwitch } from "../components/TripSwitch";
+import { View, Alert, Keyboard } from "react-native";
 import { useCommentImages } from "../hooks/useCommentImages";
 import { MentionInput, useMentionDraft } from "../components/MentionDraft";
 import { MentionPicker } from "../components/MentionPicker";
@@ -227,12 +228,10 @@ export function WriteReview({
             <Label size={12} muted style={{ flex: 1 }}>
               隐藏头像和昵称
             </Label>
-            <Switch
+            <TripSwitch
               accessibilityLabel="匿名评价"
               value={anonymous}
               onValueChange={hide}
-              thumbColor={anonymous ? "#674900" : "#FAFAFA"}
-              trackColor={{ true: accent }}
             />
           </View>
         </View>

@@ -4,7 +4,13 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { useUI } from "../hooks/useUI";
 
 // A decorative layer only. Keep the safe area and all touch targets unchanged.
-export function Daylight({ sprig = false }: { sprig?: boolean }) {
+export function Daylight({
+  sprig = false,
+  fadeOut = false,
+}: {
+  sprig?: boolean;
+  fadeOut?: boolean;
+}) {
   const { c } = useUI();
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, "");
   return (
@@ -16,9 +22,19 @@ export function Daylight({ sprig = false }: { sprig?: boolean }) {
     >
       <Svg width="100%" height="100%">
         <Defs>
-          <LinearGradient id={id} x1="0%" y1="0%" x2="12%" y2="100%">
+          <LinearGradient
+            id={id}
+            x1="0%"
+            y1="0%"
+            x2={fadeOut ? "0%" : "12%"}
+            y2="100%"
+          >
             <Stop offset="0%" stopColor={c.honey} />
-            <Stop offset="100%" stopColor={c.card} />
+            <Stop
+              offset="100%"
+              stopColor={fadeOut ? c.honey : c.card}
+              stopOpacity={fadeOut ? 0 : 1}
+            />
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
