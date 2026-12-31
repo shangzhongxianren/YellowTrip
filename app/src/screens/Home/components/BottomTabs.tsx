@@ -12,7 +12,7 @@ import { unreadTotal } from "../../../api/inbox";
 import { api } from "../../../api/client";
 import { useUI } from "../../../hooks/useUI";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-const tabs = ["首页", "导游", "消息", "我的"] as const;
+const tabs = ["首页", "团游", "消息", "我的"] as const;
 export function BottomTabs({
   active,
   onChange,

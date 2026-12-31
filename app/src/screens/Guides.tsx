@@ -20,14 +20,14 @@ function GuideCard({ entry }: { entry: GuideEntry }) {
     <LargeCard
       id={merchant.id}
       title={post.title}
-      tag={post.topics?.[0] ?? "导游"}
+      tag={post.topics?.[0] ?? "团游"}
       cover={post.cover.url}
       rating={merchant.rating}
       onPress={() => open(post, "guide-" + post.id)}
       address={merchant.address}
       merchantLink={
         <Tap
-          accessibilityLabel={"进入导游商家 " + merchant.name}
+          accessibilityLabel={"进入团游商家 " + merchant.name}
           onPress={() => nav.push("Shop", { shopId: merchant.id })}
           className="flex-row items-center"
           style={{ gap: 5, paddingVertical: 3 }}
@@ -83,7 +83,7 @@ export function Guides({ regionId }: { regionId?: string }) {
         }}
       >
         <Label size={18} bold>
-          导游
+          团游
         </Label>
       </View>
       <View
@@ -99,15 +99,15 @@ export function Guides({ regionId }: { regionId?: string }) {
           gap: 9,
         }}
       >
-        <Tap onPress={search} accessibilityLabel="搜索导游" hitSlop={9}>
+        <Tap onPress={search} accessibilityLabel="搜索团游" hitSlop={9}>
           <Search size={19} color={c.sub} />
         </Tap>
         <TextInput
-          accessibilityLabel="搜索路线或导游商家"
+          accessibilityLabel="搜索路线或团游商家"
           value={input}
           onChangeText={type}
           onSubmitEditing={search}
-          placeholder="搜索路线或导游商家"
+          placeholder="搜索路线或团游商家"
           placeholderTextColor={c.sub}
           maxLength={80}
           returnKeyType="search"
@@ -155,7 +155,7 @@ export function Guides({ regionId }: { regionId?: string }) {
             <View style={{ alignItems: "center", padding: 32, gap: 12 }}>
               <MapPin color={c.sub} size={26} />
               <Label muted>
-                {query ? "没有匹配的导游文章" : "当前地区暂无导游文章"}
+                {query ? "没有匹配的团游文章" : "当前地区暂无团游文章"}
               </Label>
               {!!query && (
                 <Tap onPress={clear}>
