@@ -26,11 +26,7 @@ export function useCoverTransition(
   const { width, height } = useUI();
   const [viewport, measureViewport] = React.useState(height);
   const aspect = post.cover.width / post.cover.height;
-  const targetHeight = post.video
-    ? aspect < 1
-      ? viewport
-      : Math.min(viewport, width / aspect)
-    : width;
+  const targetHeight = post.video ? Math.min(viewport, width / aspect) : width;
   const top = post.video ? (viewport - targetHeight) / 2 : header;
   const reduced = useReducedMotion();
   const video = post.video;

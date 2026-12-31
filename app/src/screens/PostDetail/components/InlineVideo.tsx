@@ -4,6 +4,7 @@ import { useSharedValue } from "react-native-reanimated";
 import { FullscreenIcon } from "./FullscreenIcon";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { videoAspect } from "../hooks/videoSource";
 import { useClip } from "../hooks/useClip";
 import { VideoView } from "expo-video";
 import { useEvent } from "expo";
@@ -47,7 +48,7 @@ export function InlineVideo({
   const { videoTrack } = useEvent(player, "videoTrackChange", {
     videoTrack: player.videoTrack,
   });
-  const dimensions = videoTrack?.size;
+  const aspect = videoAspect(videoTrack?.size, ratio);
   const [paused, pause] = useState(false);
   const progress = useSharedValue(0);
   const source = useRef<View>(null);
@@ -86,10 +87,7 @@ export function InlineVideo({
       onLayout={(event) => measure(id, event)}
       style={{
         width: "100%",
-        aspectRatio:
-          dimensions?.width && dimensions.height
-            ? dimensions.width / dimensions.height
-            : ratio,
+        aspectRatio: aspect,
         maxHeight: videos.height ? Math.max(1, videos.height - 8) : undefined,
         backgroundColor: "#1C1916",
         overflow: "hidden",
@@ -101,11 +99,7 @@ export function InlineVideo({
           bufferPercent={bufferPercent}
           ad={ad}
           player={player}
-          aspect={
-            dimensions?.width && dimensions.height
-              ? dimensions.width / dimensions.height
-              : ratio
-          }
+          aspect={aspect}
           post={post}
           paused={paused}
           pause={pause}

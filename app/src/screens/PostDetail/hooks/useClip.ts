@@ -6,7 +6,25 @@ import NetInfo from "@react-native-community/netinfo";
 import { useVideoPlayer, type VideoPlayer } from "expo-video";
 import { metric } from "../../../monitoring/sentry";
 import { bufferGoal } from "./useBufferedPlayback";
-import { selectVideo } from "./videoSource";
+import { useTrip } from "../../../store";
+import { selectVideo, stablePath } from "./videoSource";
+// Some Android decoders retain the previous crop when adaptive tracks change size.
+async function fixedPlaylist(path: string, signal: AbortSignal) {
+  const request = new AbortController();
+  const cancel = () => request.abort();
+  signal.addEventListener("abort", cancel);
+  const timeout = setTimeout(cancel, 3500);
+  try {
+    const response = await fetch(apiOrigin + path, { signal: request.signal });
+    if (response.ok) return stablePath(path, await response.text());
+  } catch {
+    // Let the native player try the original master on network errors.
+  } finally {
+    clearTimeout(timeout);
+    signal.removeEventListener("abort", cancel);
+  }
+  return path;
+}
 let wifi = false;
 if (Platform.OS !== "web")
   NetInfo.addEventListener((state) => {
@@ -52,21 +70,26 @@ export function useClip(
     at: number;
     length: number;
   }>();
-  const id = JSON.stringify([url, user, attempt, launch]);
+  const stable = useTrip((s) => s.stableVideo) && hls && !launch;
+  const id = JSON.stringify([url, user, attempt, launch, stable]);
   useEffect(() => {
     if (!load || !hls || login) return;
     const controller = new AbortController();
     void api
       .playback(url, launch, controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setAccess({ ...data, id });
+      .then(async (data) => {
+        if (controller.signal.aborted) return;
+        const path = stable
+          ? await fixedPlaylist(data.path, controller.signal)
+          : data.path;
+        if (!controller.signal.aborted) setAccess({ ...data, path, id });
       })
       .catch(() => {
         if (!controller.signal.aborted)
           setAccess({ id, path: "", at: 0, length: 0 });
       });
     return () => controller.abort();
-  }, [id, url, hls, load, login, launch]);
+  }, [id, url, hls, load, login, launch, stable]);
   const ticket = access?.id === id ? access : undefined;
   const uri = hls
     ? ticket?.path

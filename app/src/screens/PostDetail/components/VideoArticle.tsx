@@ -11,6 +11,7 @@ import {
   Pressable,
 } from "react-native";
 import { finishVideoTap } from "../../../monitoring/sentry";
+import { videoAspect, videoFrame } from "../hooks/videoSource";
 import { useClip } from "../hooks/useClip";
 import { VideoView } from "expo-video";
 import { useEvent } from "expo";
@@ -180,7 +181,7 @@ export function VideoArticle({
   compose,
   children,
 }: Props) {
-  const { c, width } = useUI(),
+  const { c, width: initialWidth } = useUI(),
     { bottom, top } = useSafeAreaInsets(),
     nav = useTripNav();
   const [paused, pause] = useState(false),
@@ -190,6 +191,8 @@ export function VideoArticle({
   const authOpen = useAuthStore((s) => s.open);
   const window = useWindowDimensions();
   const progress = useSharedValue(0);
+  const [measuredWidth, measureWidth] = useState(0);
+  const width = measuredWidth || initialWidth;
   const inPlace = Math.abs(window.width - width) < 1;
   const pendingComments = React.useRef(false);
   useEffect(() => {
@@ -224,22 +227,16 @@ export function VideoArticle({
   const { videoTrack } = useEvent(player, "videoTrackChange", {
     videoTrack: player.videoTrack,
   });
-  const dims = videoTrack?.size;
-  const aspect =
-    dims?.width && dims.height
-      ? dims.width / dims.height
-      : clip.width / clip.height;
-  const fitHeight = Math.min(available, width / aspect);
-  const startScale =
-    aspect < 1
-      ? Math.max(1, available / fitHeight, width / (available * aspect))
-      : 1;
-  const endScale = Math.min(1, (available - sheetHeight - top) / fitHeight);
-  const rotate = aspect > 1 && available > width;
-  const fullScale = rotate ? Math.min(available / width, width / fitHeight) : 1;
+  const aspect = videoAspect(videoTrack?.size, clip.width / clip.height);
+  const { fitHeight, endScale, rotate, fullScale } = videoFrame(
+    width,
+    available,
+    aspect,
+    sheetHeight + top,
+  );
   const playerStyle = useAnimatedStyle(() => {
     const t = inPlace && fullscreen ? progress.value : 0;
-    const scale = startScale + (endScale - startScale) * amount.value;
+    const scale = 1 + (endScale - 1) * amount.value;
     return {
       transform: [
         { translateY: ((top - sheetHeight) * amount.value) / 2 },
@@ -302,7 +299,11 @@ export function VideoArticle({
     .filter(Boolean)
     .join("  ");
   return (
-    <View testID="video-article" style={{ flex: 1, overflow: "hidden" }}>
+    <View
+      testID="video-article"
+      onLayout={(e) => measureWidth(e.nativeEvent.layout.width)}
+      style={{ flex: 1, overflow: "hidden" }}
+    >
       <Animated.View style={[viewport, { overflow: "hidden" }]}>
         <Animated.View
           pointerEvents="none"

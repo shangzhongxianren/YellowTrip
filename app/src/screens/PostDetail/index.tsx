@@ -1,3 +1,4 @@
+import { NetworkImage } from "../../components/NetworkImage";
 import { useVisit } from "../../history";
 import { useBodyPaint } from "../../monitoring/Page";
 import { businessError } from "@yellow-trip/contract/schemas";
@@ -321,7 +322,15 @@ function Detail(
         renderToHardwareTextureAndroid
         style={[StyleSheet.absoluteFill, photo]}
       >
-        <Photo uri={post.cover.url} />
+        {isVideo ? (
+          <NetworkImage
+            uri={post.cover.url}
+            contentFit="contain"
+            style={StyleSheet.absoluteFill}
+          />
+        ) : (
+          <Photo uri={post.cover.url} />
+        )}
       </Animated.View>
       {isVideo && waitingForFrame && entered && focused && !fullscreen && (
         <BufferStatus />

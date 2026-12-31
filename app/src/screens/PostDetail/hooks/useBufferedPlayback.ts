@@ -52,9 +52,8 @@ export function useBufferedPlayback(player: VideoPlayer, active: boolean) {
         lastEnd = end;
         changedAt = Date.now();
       }
-      // AVPlayer may stop fetching while paused. Defer to its stall protection in that case.
-      if (Platform.OS === "ios" && Date.now() - changedAt >= 10000)
-        return start(false);
+      // A ready native player can stop buffering while paused before the target.
+      if (Date.now() - changedAt >= 10000) return start(false);
       waiting = true;
       setPercent(Math.floor((100 * ahead) / target));
     }

@@ -115,7 +115,45 @@ async function test() {
   assert.equal(mentionParts("@路人", [])[0].person, undefined);
   const {
     selectVideo,
+    stablePath,
+    videoAspect,
+    videoFrame,
   } = require("../dist-api/src/screens/PostDetail/hooks/videoSource");
+  const master = "/api/v1/hls/ticket/master.m3u8";
+  assert.equal(
+    stablePath(master, "#EXTM3U\r\nlow.m3u8\r\nhigh.m3u8\r\nfhd.m3u8"),
+    "/api/v1/hls/ticket/high.m3u8",
+  );
+  assert.equal(stablePath(master, "low.m3u8"), "/api/v1/hls/ticket/low.m3u8");
+  assert.equal(stablePath(master, "https://example.org/high.m3u8"), master);
+  assert.equal(videoAspect({ width: -1, height: -1 }, 9 / 16), 9 / 16);
+  assert.equal(videoAspect({ width: 0, height: 720 }, Infinity), 16 / 9);
+  assert.equal(videoAspect({ width: 1280, height: 720 }, 1), 16 / 9);
+  for (const [w, h] of [
+    [320, 568],
+    [360, 800],
+    [390, 844],
+    [480, 1024],
+    [480, 320],
+  ]) {
+    for (const a of [9 / 16, 9 / 21, 1, 16 / 9, 21 / 9]) {
+      const inset = Math.round(h * 0.62) + 40;
+      const { fitHeight, endScale, fullScale, rotate } = videoFrame(
+        w,
+        h,
+        a,
+        inset,
+      );
+      assert.ok(fitHeight <= h && fitHeight * a <= w + 1e-6);
+      assert.ok(
+        endScale > 0 &&
+          endScale <= 1 &&
+          fitHeight * endScale <= h - inset + 1e-6,
+      );
+      assert.ok(fitHeight * fullScale <= (rotate ? w : h) + 1e-6);
+      assert.ok(w * fullScale <= (rotate ? h : w) + 1e-6);
+    }
+  }
   const { windowStart, tick } = require("../dist-api/src/monitoring/frames");
   const {
     monitoringEnvironment,

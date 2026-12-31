@@ -289,7 +289,7 @@ function Feedback() {
 }
 function General() {
   const { c } = useUI();
-  const { theme, setTheme } = useTrip();
+  const { theme, setTheme, stableVideo, setStableVideo } = useTrip();
   return (
     <>
       <Label muted style={{ paddingLeft: 14 }}>
@@ -307,6 +307,17 @@ function General() {
           </Row>
         ))}
       </Group>
+      {Platform.OS === "android" && (
+        <Group>
+          <Row name="视频兼容模式" hint="画面局部放大时开启，固定清晰度播放">
+            <TripSwitch
+              accessibilityLabel="视频兼容模式"
+              value={stableVideo}
+              onValueChange={setStableVideo}
+            />
+          </Row>
+        </Group>
+      )}
     </>
   );
 }

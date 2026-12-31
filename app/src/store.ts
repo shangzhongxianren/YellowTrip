@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { create } from "zustand";
 import { createMMKV } from "react-native-mmkv";
 const preferences = createMMKV({ id: "yellow-trip.preferences" });
@@ -8,6 +9,8 @@ const city =
   preferences.getString("lastCity") ??
   "sz";
 export const useTrip = create<{
+  stableVideo: boolean;
+  setStableVideo: (value: boolean) => void;
   large: boolean;
   setLarge: (large: boolean) => void;
   theme: Theme;
@@ -20,6 +23,20 @@ export const useTrip = create<{
   setTheme: (theme: Theme) => void;
   setCity: (city: string) => void;
 }>((set, get) => ({
+  stableVideo:
+    Platform.OS === "android" &&
+    (preferences.getBoolean("stableVideo") ??
+      /emulator|sdk_gphone|generic_x86|ldplayer|leidian|virtualbox/i.test(
+        [
+          Platform.constants.Fingerprint,
+          Platform.constants.Model,
+          Platform.constants.Manufacturer,
+        ].join(" "),
+      )),
+  setStableVideo: (stableVideo) => {
+    preferences.set("stableVideo", stableVideo);
+    set({ stableVideo });
+  },
   large: preferences.getBoolean("large") ?? false,
   setLarge: (large) => {
     preferences.set("large", large);

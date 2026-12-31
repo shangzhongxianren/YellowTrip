@@ -12,7 +12,7 @@ import type { Card } from "@yellow-trip/contract/schemas";
 import { useTrip } from "../../../store";
 import { useAuthStore } from "../../../auth/store";
 import { api, regionLocale } from "../../../api/client";
-import { Photo } from "../../../components";
+import { NetworkImage } from "../../../components/NetworkImage";
 
 export function useVideoQueue(first: Card) {
   const city = useTrip((s) => s.city);
@@ -102,7 +102,7 @@ export function VideoPager({ queue, height, enabled, children }: Props) {
 }
 
 function Poster({ post, top }: { post: Card; top: number }) {
-  const { width, height, url } = post.cover;
+  const { url } = post.cover;
   return (
     <View
       pointerEvents="none"
@@ -111,15 +111,11 @@ function Poster({ post, top }: { post: Card; top: number }) {
         { top, height: Math.abs(top), justifyContent: "center" },
       ]}
     >
-      <View
-        style={
-          width < height
-            ? styles.page
-            : { width: "100%", aspectRatio: width / height }
-        }
-      >
-        <Photo uri={url} />
-      </View>
+      <NetworkImage
+        uri={url}
+        contentFit="contain"
+        style={StyleSheet.absoluteFill}
+      />
     </View>
   );
 }
