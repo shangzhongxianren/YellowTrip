@@ -35,6 +35,7 @@ function photo(t: number) {
   };
 }
 export type Block = {
+  posterUrl?: string;
   width?: number;
   height?: number;
   durationMs?: number;
@@ -86,6 +87,7 @@ export type Post = {
   googleMapsUrl: string;
   video: boolean;
   blocks: Block[];
+  publishPending?: boolean;
   published: string;
   updated: string;
   modifiedAt?: number;
@@ -97,6 +99,18 @@ export const kind = (p: Post) =>
       ? "图文 · 含视频"
       : "图文";
 export function cover(b?: Block) {
+  if (b?.type === "video")
+    return {
+      backgroundImage:
+        "url(" +
+        (b.posterUrl ??
+          (b.value === "https://media-dev.mewpupu.com/sample.mp4"
+            ? "/sample.v1.poster.jpg"
+            : b.value.replace(/\.(mp4|m3u8)$/i, ".v1.poster.jpg"))) +
+        ")",
+      backgroundPosition: "center",
+      backgroundSize: "cover",
+    };
   if (!b || b.type !== "image") return { backgroundColor: "#e2e8f0" };
   return !b.value.startsWith("https://mock.yellowtrip.example/photos/")
     ? {
@@ -109,11 +123,12 @@ export function cover(b?: Block) {
 export function Media({ block }: { block: Block }) {
   const [zoom, setZoom] = useState(false);
   if (block.type === "video" && block.value.endsWith(".m3u8"))
-    return <VideoAsset url={block.value} />;
+    return <VideoAsset url={block.value} cover={block.posterUrl} />;
   if (block.type === "video")
     return (
       <video
         controls
+        poster={block.posterUrl}
         playsInline
         preload="metadata"
         className="w-full max-h-[480px] rounded-xl bg-black"
@@ -197,7 +212,7 @@ export function Article({
               : "bg-amber-100 text-amber-800")
           }
         >
-          {live ? "已发布" : "草稿"}
+          {live ? "已发布" : p.publishPending ? "等待转码发布" : "草稿"}
         </span>
         <small className="ml-auto">文章编号　{p.id}</small>
         {p.id && <ArticleTranslations postId={p.id} writable={!!publish} />}
@@ -286,7 +301,11 @@ export function Article({
             </div>
             <p className="flex items-center gap-2 text-gray-600">
               <Clock3 size={16} />
-              {live ? "首次发布 " + p.published : "草稿仅在后台可见"}
+              {live
+                ? "首次发布 " + p.published
+                : p.publishPending
+                  ? "转码成功后自动发布"
+                  : "草稿仅在后台可见"}
             </p>
             {publish && (
               <Button variant={live ? "default" : "outline"} onClick={edit}>
@@ -296,6 +315,7 @@ export function Article({
             )}
             {publish &&
               !live &&
+              !p.publishPending &&
               (issue(p) ? (
                 <small>{issue(p)}后即可发布</small>
               ) : (

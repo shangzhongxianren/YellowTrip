@@ -35,18 +35,26 @@ const files = [];
 const tracks = {};
 let released = 0;
 let pendingBytes = 0;
-function collect(tier, finished = false) {
-  const { sizes } = tracks[tier];
+// Commit a group only when every output has closed the same segment.
+function collect(finished = false) {
+  const tiers = Object.keys(tracks);
   for (;;) {
-    const name = tier + "/" + sizes.length + ".ts";
-    // Some FFmpeg builds expose the current file before closing it.
-    if (!finished && !existsSync(tier + "/" + (sizes.length + 1) + ".ts"))
-      break;
-    if (!existsSync(name)) break;
-    const bytes = statSync(name).size;
-    sizes.push(bytes);
-    pendingBytes += bytes;
-    files.push(name);
+    const i = tracks.low.sizes.length;
+    if (
+      !tiers.every(
+        (tier) =>
+          existsSync(tier + "/" + i + ".ts") &&
+          (finished || existsSync(tier + "/" + (i + 1) + ".ts")),
+      )
+    )
+      return;
+    for (const tier of tiers) {
+      const name = tier + "/" + i + ".ts";
+      const bytes = statSync(name).size;
+      tracks[tier].sizes.push(bytes);
+      pendingBytes += bytes;
+      files.push(name);
+    }
   }
 }
 function release(count) {
@@ -71,7 +79,7 @@ async function encode(mark, streaming) {
           "-v",
           "error",
           "-show_entries",
-          "format=duration:stream=codec_type,width,height:stream_disposition=attached_pic",
+          "format=duration:stream=codec_type,width,height,duration:stream_disposition=attached_pic",
           "-of",
           "json",
           ...source,
@@ -80,13 +88,18 @@ async function encode(mark, streaming) {
       )
     ).stdout,
   );
-  const duration = Number(probe.format.duration);
-  if (!(duration > 0 && Number.isFinite(duration))) throw Error("duration");
+
   const audio = probe.streams.some((s) => s.codec_type === "audio");
   const video = probe.streams.find(
     (s) => s.codec_type === "video" && !s.disposition?.attached_pic,
   );
   if (!video?.width || !video.height) throw Error("video dimensions");
+  // Audio can outlast the video. Use the actual video timeline for aligned HLS.
+  const duration =
+    Number(video.duration) > 0
+      ? Number(video.duration)
+      : Number(probe.format.duration);
+  if (!(duration > 0 && Number.isFinite(duration))) throw Error("duration");
   const shortEdge = Math.min(video.width, video.height);
   writeFileSync("mark.txt", mark);
   const base = ["-nostdin", "-loglevel", "error", "-y", ...source];
@@ -109,14 +122,16 @@ async function encode(mark, streaming) {
   const outputs = Object.entries(profiles).filter(
     ([name, [edge]]) => name === "low" || shortEdge >= edge,
   );
+  // Map one decoded input into multiple independent HLS muxers.
+  const args = [
+    ...base,
+    ...(audio ? [] : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]),
+  ];
+  encoding = {
+    duration,
+    edges: outputs.map(([, [edge]]) => Math.min(shortEdge, edge)),
+  };
   for (const [tier, [short, crf, peak, rate]] of outputs) {
-    encoding = {
-      tier,
-      duration,
-      edge: Math.min(shortEdge, short),
-      step: Object.keys(result).length + 1,
-      total: outputs.length,
-    };
     mkdirSync(tier);
     tracks[tier] = { sizes: [], key: randomBytes(16).toString("hex") };
     const filters = [
@@ -135,96 +150,93 @@ async function encode(mark, streaming) {
           Math.max(12, Array.from(mark).length + 2) +
           "):fontcolor=white@0.85:box=1:boxcolor=black@0.4:boxborderw=4:x=w-tw-12:y=h-th-12",
       );
-    const task = run(
-      "ffmpeg",
-      [
-        ...base,
-        ...(audio ? [] : ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]),
-        "-map",
-        "0:V:0",
-        "-map",
-        audio ? "0:a:0" : "1:a:0",
-        "-map_metadata",
-        "-1",
-        "-map_chapters",
-        "-1",
-        "-t",
-        String(duration),
-        "-vf",
-        filters.join(","),
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-crf",
-        String(crf),
-        "-maxrate",
-        peak + "k",
-        "-bufsize",
-        2 * peak + "k",
-        "-pix_fmt",
-        "yuv420p",
-        "-g",
-        "90",
-        "-sc_threshold",
-        "0",
-        "-flags",
-        "+cgop",
-        "-af",
-        "apad",
-        "-c:a",
-        "aac",
-        "-b:a",
-        rate + "k",
-        "-ac",
-        "2",
-        "-ar",
-        "48000",
-        "-f",
-        "hls",
-        "-hls_flags",
-        "temp_file",
-        "-hls_time",
-        "3",
-        "-hls_playlist_type",
-        "vod",
-        "-hls_segment_filename",
-        tier + "/%d.ts",
-        tier + "/index.m3u8",
-      ],
-      {
-        ...options,
-        timeout: Math.min(
-          2147483647,
-          Math.max(600000, Math.ceil(duration * 4000)),
-        ),
-      },
+    args.push(
+      "-map",
+      "0:V:0",
+      "-map",
+      audio ? "0:a:0" : "1:a:0",
+      "-map_metadata",
+      "-1",
+      "-map_chapters",
+      "-1",
+      "-t",
+      String(duration),
+      "-vf",
+      filters.join(","),
+      "-c:v",
+      "libx264",
+      "-preset",
+      "superfast",
+      "-crf",
+      String(crf),
+      "-maxrate",
+      peak + "k",
+      "-bufsize",
+      2 * peak + "k",
+      "-pix_fmt",
+      "yuv420p",
+      "-g",
+      "90",
+      "-sc_threshold",
+      "0",
+      "-flags",
+      "+cgop",
+      "-af",
+      "apad",
+      "-c:a",
+      "aac",
+      "-b:a",
+      rate + "k",
+      "-ac",
+      "2",
+      "-ar",
+      "48000",
+      "-f",
+      "hls",
+      "-hls_flags",
+      "temp_file",
+      "-hls_time",
+      "3",
+      "-hls_playlist_type",
+      "vod",
+      "-hls_segment_filename",
+      tier + "/%d.ts",
+      tier + "/index.m3u8",
     );
-    // Reserve space for the 10 GiB source even if object storage slows down.
-    let paused = false;
-    const monitor =
-      streaming &&
-      process.platform === "linux" &&
-      setInterval(() => {
-        try {
-          collect(tier);
-          if (!paused && pendingBytes > 256 * 1024 ** 2) {
-            task.child.kill("SIGSTOP");
-            paused = true;
-          } else if (paused && pendingBytes < 128 * 1024 ** 2) {
-            task.child.kill("SIGCONT");
-            paused = false;
-          }
-        } catch {
-          task.child.kill("SIGKILL");
+  }
+  const task = run("ffmpeg", args, {
+    ...options,
+    timeout: Math.min(
+      2147483647,
+      Math.max(600000, Math.ceil(duration * outputs.length * 4000)),
+    ),
+  });
+  // Reserve space for the 10 GiB source even if object storage slows down.
+  let paused = false;
+  const monitor =
+    streaming &&
+    process.platform === "linux" &&
+    setInterval(() => {
+      try {
+        collect();
+        if (!paused && pendingBytes > 256 * 1024 ** 2) {
+          task.child.kill("SIGSTOP");
+          paused = true;
+        } else if (paused && pendingBytes < 128 * 1024 ** 2) {
+          task.child.kill("SIGCONT");
+          paused = false;
         }
-      }, 2000);
-    try {
-      await task;
-    } finally {
-      if (monitor) clearInterval(monitor);
-    }
-    collect(tier, true);
+      } catch {
+        task.child.kill("SIGKILL");
+      }
+    }, 2000);
+  try {
+    await task;
+  } finally {
+    if (monitor) clearInterval(monitor);
+  }
+  collect(true);
+  for (const [tier, [, , peak, rate]] of outputs) {
     const list = readFileSync(tier + "/index.m3u8", "utf8");
     const durations = Array.from(list.matchAll(/#EXTINF:([\d.]+),/g), (m) =>
       Number(m[1]),
@@ -341,14 +353,15 @@ createServer(async (req, res) => {
       return await pipeline(createReadStream(name), res);
     }
     if (name === "result") {
+      res.setHeader("x-layout", "interleaved");
       release(Number(req.headers["x-saved"] ?? 0));
     }
     if (state === "busy" && name === "result") {
       if (encoding) {
-        const { tier, duration, edge, step, total } = encoding;
+        const { duration, edges } = encoding;
         // VOD playlists may not appear until FFmpeg exits. Count closed segments only.
-        collect(tier);
-        const seconds = 3 * tracks[tier].sizes.length;
+        collect();
+        const seconds = 3 * tracks.low.sizes.length;
         res.setHeader(
           "x-segments",
           JSON.stringify(
@@ -360,9 +373,7 @@ createServer(async (req, res) => {
         res.setHeader(
           "x-progress",
           JSON.stringify({
-            edge,
-            step,
-            total,
+            edges,
             percent: Math.min(99, Math.floor((100 * seconds) / duration)),
           }),
         );

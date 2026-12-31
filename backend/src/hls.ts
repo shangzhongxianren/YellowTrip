@@ -84,7 +84,9 @@ export function playlist(
         '.key",IV=0x' +
         i.toString(16).padStart(32, "0"),
       "#EXTINF:" + v[track]!.durations[i].toFixed(6) + ",",
-      cdn + "/" + v.prefix + "/" + track + "/" + i + ".ts",
+      cut === -1
+        ? "preview-" + track + "-" + i + ".ts"
+        : cdn + "/" + v.prefix + "/" + track + "/" + i + ".ts",
     );
   }
   film.durations.forEach((_, i) => {
@@ -189,6 +191,26 @@ streams.get("/api/v1/hls/:ticket/:file", async (c) => {
       return manifest(
         playlist(cdn, tier, main.renditions, ad?.renditions, Number(index)),
       );
+    // Signed editor previews stay on the API origin so canvas capture also
+    // works with CDN buckets that don't allow cross-origin browser reads.
+    if (index === "-1" && adId === "none") {
+      const segment = /^preview-(low|high|fhd)-(\d+)\.ts$/.exec(file);
+      if (segment) {
+        const track = segment[1] as Tier;
+        const seq = Number(segment[2]);
+        if (!main.renditions[track]?.durations[seq]) throw forbidden();
+        const object = await c.env.MEDIA?.get(
+          main.renditions.prefix + "/" + track + "/" + seq + ".ts",
+        );
+        if (!object) throw forbidden();
+        return new Response(await object.arrayBuffer(), {
+          headers: {
+            "Content-Type": "video/mp2t",
+            "Cache-Control": "private,no-store",
+          },
+        });
+      }
+    }
     const match = /^(main|ad)-(high|low|fhd|qhd)\.key$/.exec(file);
     const track = match?.[1] === "main" ? main : ad;
     if (!match || !track) throw forbidden();

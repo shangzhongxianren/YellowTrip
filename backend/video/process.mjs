@@ -1,36 +1,63 @@
 import { Buffer } from "node:buffer";
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Retry only idempotent reads and writes. A partial source PUT must never
+// be replayed into an encoder that may have advanced its input offset.
+async function retry(fn) {
+  for (let n = 0; ; n++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (n === 2) throw error;
+      await wait(300 * 2 ** n);
+    }
+  }
+}
+
 export async function openSource(bucket, job, first = 0, stop = job.chunks) {
   const secrets = job.source_key.startsWith("[")
     ? JSON.parse(job.source_key)
     : null;
-  let index = first;
+  async function load(index) {
+    const part = await bucket.get("sealed/" + job.id + "/" + index);
+    if (!part) throw Error("Missing source");
+    const iv = new Uint8Array(12);
+    if (!secrets) iv[11] = index;
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new Uint8Array(
+        Buffer.from(secrets ? secrets[index] : job.source_key, "hex"),
+      ),
+      "AES-GCM",
+      false,
+      ["decrypt"],
+    );
+    return new Uint8Array(
+      await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv },
+        key,
+        await part.arrayBuffer(),
+      ),
+    );
+  }
+  // Two 4 MiB reads overlap network latency without buffering the whole input.
+  let next = first;
+  const queue = [];
   return new ReadableStream({
     async pull(controller) {
-      const part = await bucket.get("sealed/" + job.id + "/" + index);
-      if (!part) throw Error("Missing source");
-      const iv = new Uint8Array(12);
-      if (!secrets) iv[11] = index;
-      const key = await crypto.subtle.importKey(
-        "raw",
-        new Uint8Array(
-          Buffer.from(secrets ? secrets[index] : job.source_key, "hex"),
-        ),
-        "AES-GCM",
-        false,
-        ["decrypt"],
-      );
-      controller.enqueue(
-        new Uint8Array(
-          await crypto.subtle.decrypt(
-            { name: "AES-GCM", iv },
-            key,
-            await part.arrayBuffer(),
+      while (queue.length < 2 && next < stop) {
+        const index = next++;
+        queue.push(
+          retry(() => load(index)).then(
+            (bytes) => ({ bytes }),
+            (error) => ({ error }),
           ),
-        ),
-      );
-      if (++index === stop) controller.close();
+        );
+      }
+      const part = await queue.shift();
+      if (part.error) throw part.error;
+      controller.enqueue(part.bytes);
+      if (!queue.length && next === stop) controller.close();
     },
   });
 }
@@ -53,7 +80,8 @@ export async function transcode(bucket, job, request, checkpoint) {
     }
     // Send at most 64 MiB per container request. Persist only the part
     // number between invocations, never source keys or decrypted bytes.
-    for (let first = checkpoint?.input ?? 0; first < job.chunks;) {
+    const batchStart = checkpoint?.input ?? 0;
+    for (let first = batchStart; first < job.chunks;) {
       const stop = Math.min(first + 16, job.chunks);
       const input = await call("source", {
         method: "PUT",
@@ -65,7 +93,11 @@ export async function transcode(bucket, job, request, checkpoint) {
       });
       if (!input.ok) throw Error("Source upload");
       first = stop;
-      if (checkpoint && first < job.chunks) {
+      if (
+        checkpoint &&
+        first < job.chunks &&
+        (first - batchStart >= 64 || Date.now() >= deadline - 60000)
+      ) {
         checkpoint.input = first;
         checkpoint.progress = {
           percent: Math.floor((100 * first) / job.chunks),
@@ -100,8 +132,12 @@ export async function transcode(bucket, job, request, checkpoint) {
   do {
     if (!checkpoint) await wait(3000);
     if (Date.now() > deadline) throw Error("Encode timeout");
-    response = await call("result", {
-      headers: { "x-saved": String(checkpoint?.cursor ?? 0) },
+    response = await retry(async () => {
+      const res = await call("result", {
+        headers: { "x-saved": String(checkpoint?.cursor ?? 0) },
+      });
+      if (res.status >= 500) throw Error("Encoder unavailable");
+      return res;
     });
     if (checkpoint && response.status === 202) {
       checkpoint.progress = JSON.parse(
@@ -142,15 +178,17 @@ export async function transcode(bucket, job, request, checkpoint) {
   }
   // Bound concurrent container streams and R2 uploads.
   async function transfer(name, target) {
-    const file = await call(name);
-    const size = Number(file.headers.get("content-length"));
-    if (file.status !== 200 || !(size >= 16 && size <= 16777216))
-      throw Error("Invalid output " + name);
-    await bucket.put(target, file.body, {
-      httpMetadata: {
-        contentType: name.endsWith(".jpg") ? "image/jpeg" : "video/mp2t",
-        cacheControl: "public,max-age=31536000,immutable",
-      },
+    return retry(async () => {
+      const file = await call(name);
+      const size = Number(file.headers.get("content-length"));
+      if (file.status !== 200 || !(size >= 16 && size <= 16777216))
+        throw Error("Invalid output " + name);
+      await bucket.put(target, file.body, {
+        httpMetadata: {
+          contentType: name.endsWith(".jpg") ? "image/jpeg" : "video/mp2t",
+          cacheControl: "public,max-age=31536000,immutable",
+        },
+      });
     });
   }
   if (!(await sendSegments(pending))) {
@@ -162,6 +200,12 @@ export async function transcode(bucket, job, request, checkpoint) {
   return { ...result, prefix };
 
   async function sendSegments(pending) {
+    // Older containers send complete tiers in order. New ones finish one
+    // group across all tiers at a time, preserving an append-only cursor.
+    if (response.headers.get("x-layout") === "interleaved") {
+      const index = (name) => Number(name.slice(name.indexOf("/") + 1, -3));
+      pending.sort((a, b) => index(a) - index(b));
+    }
     let cursor = checkpoint?.cursor ?? 0;
     if (cursor > pending.length) throw Error("Missing closed segments");
     const end = checkpoint
@@ -173,7 +217,7 @@ export async function transcode(bucket, job, request, checkpoint) {
         await transfer(name, prefix + "/" + name);
       }
     }
-    await Promise.all([upload(), upload(), upload()]);
+    await Promise.all([upload(), upload(), upload(), upload()]);
     if (checkpoint) {
       checkpoint.cursor = cursor;
       checkpoint.prefix = prefix;

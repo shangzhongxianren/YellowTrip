@@ -422,64 +422,18 @@ export async function uploadMedia(
   file: File,
   poster?: Blob,
   watermark?: string,
-  progress?: (n: number) => void,
+  signal?: AbortSignal,
 ) {
-  if (file.type.startsWith("video/") && file.size > 50 * 1024 ** 2) {
-    if (file.size > maxVideoBytes) throw Error("视频最大 10 GiB");
-    return uploadMovie(file, watermark, progress, poster);
-  }
   const form = new FormData();
   form.set("file", file);
   if (watermark) form.set("watermark", watermark);
   if (poster) form.set("poster", poster, "poster.jpg");
   return parse(
     client.POST("/api/v1/admin/media", {
+      signal,
       body: { file: file.name },
       bodySerializer: () => form,
     }),
     S.Upload,
   );
-}
-async function uploadMovie(
-  file: File,
-  mark: string | undefined,
-  progress: ((n: number) => void) | undefined,
-  poster?: Blob,
-) {
-  const size = 4 * 1024 * 1024,
-    total = Math.ceil(file.size / size);
-  let id: string | undefined;
-  for (let i = 0; i < total; i++) {
-    const form = new FormData();
-    form.set("file", file.slice(i * size, (i + 1) * size), "part");
-    form.set("index", String(i));
-    form.set("total", String(total));
-    if (id) form.set("id", id);
-    if (i === total - 1 && poster) form.set("poster", poster, "poster.jpg");
-    if (mark) form.set("watermark", mark);
-    const send = () =>
-      parse(
-        client.POST("/api/v1/admin/video-part", {
-          body: { file: "part", index: String(i), total: String(total) },
-          bodySerializer: () => form,
-        }),
-        S.VideoPart,
-      );
-    let part: ReturnType<typeof S.VideoPart.parse>;
-    for (let attempt = 0; ; attempt++) {
-      try {
-        part = await send();
-        break;
-      } catch (error) {
-        if (attempt >= 2) throw error;
-        await new Promise((resolve) =>
-          setTimeout(resolve, 1000 * (attempt + 1)),
-        );
-      }
-    }
-    id = part.id;
-    progress?.(Math.floor(((i + 1) * 100) / total));
-    if (part.media) return part.media;
-  }
-  throw Error(S.businessError("MEDIA"));
 }

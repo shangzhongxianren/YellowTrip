@@ -453,10 +453,15 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     form.set("index", String(index));
     form.set("total", String(total));
     if (id) form.set("id", id);
-    if (index) form.set("poster", new Blob([cover]), "poster.jpg");
+    if (index === total - 1)
+      form.set("poster", new Blob([cover]), "poster.jpg");
     form.set(
       "file",
-      new Blob([padded.subarray(index * 4194304, (index + 1) * 4194304)]),
+      new Blob([
+        total === 4 && index > 0
+          ? Buffer.alloc(index === 3 ? 128 : 4194304, index)
+          : padded.subarray(index * 4194304, (index + 1) * 4194304),
+      ]),
       "part",
     );
     const res = await app.request(
@@ -483,12 +488,31 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     cover,
   );
   assert.deepEqual(await sendPart(1, pending.id, owner.token), finished);
+  const batch = await sendPart(0, null, owner.token, 200, 4);
+  await sendPart(2, batch.id, owner.token, 200, 4);
+  await sendPart(3, batch.id, owner.token, 400, 4);
+  const encryptedPart = objects.get("sealed/" + batch.id + "/2").bytes;
+  await Promise.all(
+    [1, 2].map((index) => sendPart(index, batch.id, owner.token, 200, 4)),
+  );
+  assert.deepEqual(
+    objects.get("sealed/" + batch.id + "/2").bytes,
+    encryptedPart,
+  );
+  const complete = await sendPart(3, batch.id, owner.token, 200, 4);
+  assert.equal(complete.media.durationMs, 24000);
+  const selectedFrame = await upload("sample.v1.poster.jpg", owner.token);
   const draft = {
     ...original,
     blocks: [
       { type: "image", value: photo.url },
       { type: "text", value: "Mixed media" },
-      { type: "video", value: video.url, durationMs: video.durationMs },
+      {
+        type: "video",
+        value: video.url,
+        durationMs: video.durationMs,
+        posterUrl: selectedFrame.url,
+      },
     ],
     id: "integration",
     publish: false,
@@ -501,7 +525,22 @@ test("email registration, Google sign-in, admin isolation and publishing", async
     "admin/articles",
     { ...draft, publish: true },
     owner.token,
-    409,
+    200,
+    "PUT",
+  );
+  const waiting = async () =>
+    (await call("admin/data", undefined, owner.token)).articles.find(
+      (p) => p.id === draft.id,
+    );
+  assert.equal((await waiting()).publishPending, true);
+  await call("posts/integration", undefined, null, 404);
+  await call("admin/articles", draft, owner.token, 200, "PUT");
+  assert.equal((await waiting()).publishPending, false);
+  await call(
+    "admin/articles",
+    { ...draft, publish: true },
+    owner.token,
+    200,
     "PUT",
   );
   const queryVideo = "admin/video?url=" + encodeURIComponent(video.url);
@@ -513,13 +552,37 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const tier = { key: "ab".repeat(16), durations: [3, 3, 3, 3, 3, 3, 3, 3] };
   try {
     await vdb`update trip.video_jobs set status='failed' where url=${video.url}`;
+    assert.equal((await waiting()).publishPending, true);
+    await call("posts/integration", undefined, null, 404);
     await call("admin/video", { url: video.url }, owner.token);
     await vdb`update trip.video_jobs set status='ready',renditions=${JSON.stringify({ low: tier, high: tier, prefix: "hls/test" })}::text::jsonb where url=${video.url}`;
   } finally {
     await vdb.end();
   }
   const playback = { url: video.url, launch: false };
-  await call("playback", playback, session.token, 403);
+  const online = await waiting();
+  assert.ok(online.publishedAt);
+  assert.equal(online.publishPending, false);
+  assert.equal(
+    (await call("posts/integration")).media[1].poster.url,
+    selectedFrame.url,
+  );
+  const editorPreview = await call(queryVideo, undefined, owner.token);
+  assert.ok(editorPreview.previewPath.endsWith("master.m3u8"));
+  const previewFile = (name) =>
+    request(
+      editorPreview.previewPath.replace("master.m3u8", name),
+      { method: "GET" },
+      env,
+    );
+  assert.match(
+    await (await previewFile("low.m3u8")).text(),
+    /preview-low-0\.ts/,
+  );
+  objects.set("hls/test/low/0.ts", { bytes: Buffer.alloc(188, 1) });
+  assert.equal((await previewFile("preview-low-0.ts")).status, 200);
+  assert.equal((await previewFile("preview-low-9.ts")).status, 403);
+  await call("playback", playback, session.token);
   await call("playback", { ...playback, launch: true }, null, 403);
   const pool = { enabled: true, seconds: 6, urls: [video.url] };
   await call("admin/midroll", pool, session.token, 403, "PUT");

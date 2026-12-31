@@ -5799,6 +5799,26 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "previewPath": {
+                      "type": "string"
+                    },
+                    "attempts": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "failure": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "enum": [
+                        "container",
+                        "source",
+                        "encode",
+                        "storage",
+                        null
+                      ]
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -5827,6 +5847,14 @@
                           "enum": [
                             "source"
                           ]
+                        },
+                        "edges": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "maxItems": 3
                         },
                         "edge": {
                           "type": "integer",
@@ -9023,6 +9051,10 @@
                             "items": {
                               "type": "object",
                               "properties": {
+                                "posterUrl": {
+                                  "type": "string",
+                                  "format": "uri"
+                                },
                                 "type": {
                                   "type": "string",
                                   "enum": [
@@ -9066,6 +9098,9 @@
                             "maximum": 1000
                           },
                           "publish": {
+                            "type": "boolean"
+                          },
+                          "publishPending": {
                             "type": "boolean"
                           },
                           "authorAvatarUrl": {
@@ -9605,6 +9640,10 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "posterUrl": {
+                          "type": "string",
+                          "format": "uri"
+                        },
                         "type": {
                           "type": "string",
                           "enum": [
@@ -13718,6 +13757,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "posterUrl": {
+                            "type": "string",
+                            "format": "uri"
+                          },
                           "type": {
                             "type": "string",
                             "enum": [

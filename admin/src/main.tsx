@@ -34,6 +34,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Article, Publisher, cover, kind, type Post } from "./Article";
+import { VideoAsset } from "./VideoSettings";
+import { UploadPanel } from "./UploadPanel";
+import { currentTask, discard } from "./videoQueue";
 import { Editor } from "./Editor";
 import { Recharge, useLedger } from "./Recharge";
 import { Wallet } from "lucide-react";
@@ -263,6 +266,8 @@ function Console({
   const snapshot = useQuery({
     queryKey: ["admin", useSession.getState().session?.userId],
     queryFn: loadAdmin,
+    refetchInterval: (q) =>
+      q.state.data?.articles.some((a) => a.publishPending) ? 8000 : false,
     enabled: !!useSession.getState().session,
     staleTime: 15000,
     retry: 1,
@@ -336,6 +341,8 @@ function Console({
         lng: post.lng ?? null,
         weight: post.weight ?? 0,
       });
+      const task = currentTask(post.id ?? "new");
+      if (task?.block) discard(task);
       await snapshot.refetch({ throwOnError: true });
       void router.navigate({ to: "/articles/$postId", params: { postId: id } });
     } catch (e) {
@@ -376,12 +383,14 @@ function Console({
         />
       );
   }
+  const stateOf = (p: Post) =>
+    p.published ? "已发布" : p.publishPending ? "待发布" : "草稿";
   const rows = posts
     .map((_, i) => i)
     .filter((i) =>
       page === 0
         ? !!posts[i].published
-        : (tab === "全部" || (tab === "已发布") === !!posts[i].published) &&
+        : (tab === "全部" || tab === stateOf(posts[i])) &&
           (
             (posts[i].topics ?? []).map((t) => "#" + t).join(" ") +
             " " +
@@ -395,6 +404,17 @@ function Console({
 
   return (
     <div className="flex min-h-screen">
+      {data && canWrite && (
+        <UploadPanel
+          open={(target) =>
+            target === "new"
+              ? navigate(2)
+              : target === "midroll" || target === "launch"
+                ? navigate(13)
+                : edit(target)
+          }
+        />
+      )}
       <aside className={collapsed ? "compact" : ""}>
         <div className="brand">
           <img width="35" src="/yellow-trip.svg" />
@@ -629,7 +649,7 @@ function Console({
                 </div>
                 {page === 1 && (
                   <div className="flex gap-2 px-5 pb-4">
-                    {["全部", "已发布", "草稿"].map((v) => (
+                    {["全部", "已发布", "待发布", "草稿"].map((v) => (
                       <Button
                         size="sm"
                         key={v}
@@ -638,11 +658,8 @@ function Console({
                       >
                         {v}{" "}
                         {
-                          posts.filter(
-                            (p) =>
-                              v === "全部" ||
-                              (v === "已发布") === !!p.published,
-                          ).length
+                          posts.filter((p) => v === "全部" || v === stateOf(p))
+                            .length
                         }
                       </Button>
                     ))}
@@ -683,11 +700,14 @@ function Console({
                                   onClick={() => setDetail(p.id!)}
                                 >
                                   <div
-                                    className="grid size-10 place-items-center rounded-md"
+                                    className="grid size-12 place-items-center rounded-md"
                                     style={cover(media)}
                                   >
                                     {media?.type === "video" && (
-                                      <Film size={16} />
+                                      <Film
+                                        size={16}
+                                        className="text-white bg-black/50 rounded-sm"
+                                      />
                                     )}
                                   </div>
                                   <span className="max-w-72 truncate text-left">
@@ -717,8 +737,23 @@ function Console({
                                       : "bg-amber-50 text-amber-700")
                                   }
                                 >
-                                  {p.published ? "已发布" : "草稿"}
+                                  {stateOf(p)}
                                 </span>
+                                {p.publishPending &&
+                                  canWrite &&
+                                  p.blocks
+                                    .filter(
+                                      (b) =>
+                                        b.type === "video" &&
+                                        b.value.endsWith(".m3u8"),
+                                    )
+                                    .map((b, i) => (
+                                      <VideoAsset
+                                        key={i}
+                                        compact
+                                        url={b.value}
+                                      />
+                                    ))}
                               </td>
                               <td>
                                 <Button

@@ -268,21 +268,38 @@ admin.put(route("/api/v1/admin/articles"), async (c) => {
       const media = p.blocks.filter(
         (b) => b.type !== "text" && !preview(b, c.env.MEDIA_CDN),
       );
+      const covers = p.blocks.flatMap((b) =>
+        b.posterUrl ? [b.posterUrl] : [],
+      );
+      if (covers.length) {
+        if (
+          p.blocks.some(
+            (b) =>
+              b.posterUrl &&
+              (b.type !== "video" ||
+                !b.posterUrl.startsWith(c.env.MEDIA_CDN + "/trip-media/") ||
+                !b.posterUrl.endsWith(".jpg")),
+          )
+        )
+          throw invalid("MEDIA_URL");
+        const uploaded =
+          await tx`select url from trip.media where url in ${tx(covers)} and duration_ms is null and shop_id is null`;
+        if (covers.some((url) => !uploaded.some((row) => row.url === url)))
+          throw invalid("MISSING_UPLOAD");
+      }
+      let pending = false;
       if (media.length) {
+        // Hold the job locks through article commit so readiness cannot race the publication request.
+        await tx`select id from trip.video_jobs where url in ${tx(media.map((b) => b.value))} order by id for share`;
         const allowed =
           await tx`select m.url,m.duration_ms,j.status from trip.media m left join trip.video_jobs j on j.url=m.url where m.url in ${tx(media.map((b) => b.value))}`;
         for (const block of media) {
           const asset = allowed.find((a) => a.url === block.value);
           if (!asset) throw invalid("MISSING_UPLOAD");
-          if (
-            block.value.endsWith(".m3u8") &&
-            asset.status !== "ready" &&
-            (p.publish ||
-              (
-                await tx`select 1 from trip.articles where id=${p.id} and published_at is not null`
-              ).length)
-          )
-            throw conflict("VIDEO_PENDING");
+          if (block.value.endsWith(".m3u8") && asset.status !== "ready") {
+            if (!asset.status) throw invalid("MISSING_UPLOAD");
+            pending = true;
+          }
           if (asset.duration_ms) block.durationMs = asset.duration_ms;
         }
       }
@@ -297,11 +314,20 @@ admin.put(route("/api/v1/admin/articles"), async (c) => {
         await tx`select shop_id from trip.campaigns where post_id=${p.id} and status='active' for update`;
       if (active.length && active[0].shop_id !== p.shopId)
         throw conflict("ACTIVE_SHOP");
-      await tx`insert into trip.articles(id,title,shop_id,region_id,author_id,place,lat,lng,maps,video,blocks,weight,published_at)
- values(${p.id},${p.title},${p.shopId},${p.regionId},${c.get("adminId")},${p.place},${p.lat},${p.lng},${p.googleMapsUrl},${p.video},${JSON.stringify(p.blocks)}::text::jsonb,${p.weight},case when ${p.publish} then now() end)
+      if (
+        pending &&
+        (active.length ||
+          (!p.publish &&
+            (
+              await tx`select 1 from trip.articles where id=${p.id} and published_at is not null`
+            ).length))
+      )
+        throw conflict("VIDEO_PENDING");
+      await tx`insert into trip.articles(id,title,shop_id,region_id,author_id,place,lat,lng,maps,video,blocks,weight,published_at,publish_pending)
+ values(${p.id},${p.title},${p.shopId},${p.regionId},${c.get("adminId")},${p.place},${p.lat},${p.lng},${p.googleMapsUrl},${p.video},${JSON.stringify(p.blocks)}::text::jsonb,${p.weight},case when ${p.publish && !pending} then now() end,${p.publish && pending})
  on conflict(id) do update set title=excluded.title,shop_id=excluded.shop_id,region_id=excluded.region_id,place=excluded.place,
  lat=excluded.lat,lng=excluded.lng,maps=excluded.maps,video=excluded.video,blocks=excluded.blocks,weight=excluded.weight,
- updated_at=now(),published_at=coalesce(trip.articles.published_at,excluded.published_at)`;
+ updated_at=now(),publish_pending=excluded.publish_pending,published_at=case when not excluded.publish_pending then coalesce(trip.articles.published_at,excluded.published_at) end`;
       const topics = [...new Set((p.topics ?? []).map((t) => t.toLowerCase()))];
       if (!S.Topics.safeParse(topics).success) throw invalid("INVALID_INPUT");
       await tx`insert into trip.placements(topics,official,post_id,channel_id,category_id,recommended,author_rating)

@@ -19,7 +19,12 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { client, parse, uploadMedia, maxVideoBytes } from "./api";
-import { readFile } from "./readFile";
+import {
+  startVideo,
+  useUploads,
+  percent as progressOf,
+  discard,
+} from "./videoQueue";
 
 type Shops = AdminSnapshot["shops"];
 function ShopSelect({
@@ -403,15 +408,17 @@ function LaunchCard({ shops }: { shops: Shops }) {
     onSuccess: (result) => {
       cache.setQueryData([path], result);
       set(undefined);
+      if (task?.block && result.ad?.mediaUrl === task.block.value)
+        discard(task);
     },
   });
   function change(patch: Partial<SplashAd>) {
     save.reset();
     set({ ...ad, ...patch });
   }
-  const [percent, setPercent] = useState(0);
+  const task = useUploads((s) => s.tasks.find((t) => t.target === "launch"));
+  const percent = task ? progressOf(task) : 0;
   const upload = useMutation({
-    onMutate: () => setPercent(0),
     mutationFn: async (file: File) => {
       const video = file.type === "video/mp4";
       if (
@@ -421,16 +428,14 @@ function LaunchCard({ shops }: { shops: Shops }) {
         throw Error("请选择 JPG、PNG、WebP 或 MP4");
       if (file.size > (video ? maxVideoBytes : 5 * 1024 ** 2))
         throw Error(video ? "视频不能超过 10 GiB" : "图片不能超过 5 MB");
-      const block = await readFile(file);
-      URL.revokeObjectURL(block.value);
-      return uploadMedia(
-        file,
-        block.poster,
-        video ? mark : undefined,
-        setPercent,
-      );
+      if (!video) return uploadMedia(file);
+      const block = await startVideo(file, mark, "launch");
+      return block
+        ? { url: block.value, durationMs: block.durationMs }
+        : undefined;
     },
     onSuccess: (media) =>
+      media &&
       change({
         mediaUrl: media.url,
         kind: media.durationMs ? "video" : "image",
@@ -472,6 +477,15 @@ function LaunchCard({ shops }: { shops: Shops }) {
               onChange={(e) => change({ enabled: e.target.checked })}
             />
           </label>
+          {task?.block && task.block.value !== ad.mediaUrl && (
+            <Button
+              onClick={() =>
+                change({ mediaUrl: task.block!.value, kind: "video" })
+              }
+            >
+              使用上次上传的视频
+            </Button>
+          )}
           <Watermark value={mark} set={watermark} />
           <label className="grid gap-2">
             广告素材

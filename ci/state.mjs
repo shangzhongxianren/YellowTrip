@@ -1,6 +1,6 @@
 import { appendFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { changedPaths, classify } from "./changes.mjs";
+import { deploymentChanges } from "./changes.mjs";
 
 const env = process.env;
 const targets = ["admin", "backend", "android", "ios"];
@@ -39,7 +39,7 @@ if (action === "plan") {
     const [last] = await github(
       "/deployments?task=" + task + "&environment=dev-" + name + "&per_page=1",
     );
-    const { deploy, native } = classify(name, changedPaths(last?.sha));
+    const { deploy, native } = deploymentChanges(name, last?.sha);
     console.log(name, last?.sha ?? "initial", { deploy, native });
     if (!deploy && !deployAll) continue;
     const previous =

@@ -92,7 +92,7 @@ export async function uploadPart(c: Ctx, admin: string) {
       if (!index)
         await tx`insert into trip.video_uploads(id,owner_id,total) values(${id},${admin},${total})`;
       const [row] =
-        await tx`select secrets from trip.video_uploads where id=${id} and owner_id=${admin} and total=${total} and expires_at>now() for update`;
+        await tx`select id from trip.video_uploads where id=${id} and owner_id=${admin} and total=${total} and expires_at>now() ${index === total - 1 ? tx`for update` : tx`for key share`}`;
       if (!row) {
         if (index === total - 1) {
           const [published] =
@@ -101,23 +101,28 @@ export async function uploadPart(c: Ctx, admin: string) {
         }
         throw invalid();
       }
-      const keys: string[] = JSON.parse(row.secrets);
-      if (keys.length === index + 1) return null;
-      if (keys.length !== index) throw invalid();
-      // Each request uses its own single-part key, including retries after rollback.
+      // Reserve this index before writing. A duplicate waits for the original
+      // transaction and can never overwrite bytes with a different key.
+      let encrypted!: ArrayBuffer;
       const { secret } = await sealSource(file, id, async (_, bytes) => {
-        await bucket.put(path(index), bytes, {
+        encrypted = bytes;
+      });
+      const inserted =
+        await tx`insert into trip.video_parts(upload_id,part_no,secret)
+        values(${id},${index},${secret}) on conflict do nothing returning part_no`;
+      if (inserted.length)
+        await bucket.put(path(index), encrypted, {
           httpMetadata: {
             contentType: "application/octet-stream",
             cacheControl: "private,no-store",
           },
         });
-      });
-      keys.push(secret);
-      if (keys.length < total) {
-        await tx`update trip.video_uploads set secrets=${JSON.stringify(keys)} where id=${id}`;
-        return null;
-      }
+      if (index !== total - 1) return null;
+      const parts =
+        await tx`select part_no,secret from trip.video_parts where upload_id=${id} order by part_no`;
+      if (parts.length !== total || parts.some((p, i) => p.part_no !== i))
+        throw invalid();
+      const keys = parts.map((p) => p.secret);
       const ms = await duration(
         partReader(index * chunk + file.size, async (i) => {
           const part = await bucket.get(path(i));

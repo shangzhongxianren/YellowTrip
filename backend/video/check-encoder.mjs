@@ -17,11 +17,18 @@ const sealed = await crypto.subtle.encrypt(
   sample,
 );
 const objects = new Map();
+let failOnce = true;
 const storage = {
   get: async () => new Response(sealed),
   head: async () => null,
-  put: async (name, body) =>
-    objects.set(name, Buffer.from(await new Response(body).arrayBuffer())),
+  put: async (name, body) => {
+    const bytes = Buffer.from(await new Response(body).arrayBuffer());
+    if (name.endsWith(".ts") && failOnce) {
+      failOnce = false;
+      throw Error("temporary storage failure");
+    }
+    objects.set(name, bytes);
+  },
 };
 const job = {
   id: crypto.randomUUID(),
@@ -65,5 +72,6 @@ for (const tier of ["low", "high"]) {
     for (let n = 0; n < ts.length; n += 188) assert.equal(ts[n], 0x47);
   });
 }
+assert.equal(failOnce, false);
 assert.equal(objects.size, 17);
 console.log("Verified 16 encrypted MPEG-TS segments and the poster");

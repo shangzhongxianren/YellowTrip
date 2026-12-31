@@ -126,12 +126,16 @@ exports.Midroll = zod_1.z.object({
     urls: zod_1.z.array(url).max(30),
 });
 exports.VideoStatus = zod_1.z.object({
+    previewPath: zod_1.z.string().optional(),
+    attempts: Count.optional(),
+    failure: zod_1.z.enum(["container", "source", "encode", "storage"]).nullish(),
     status: zod_1.z.enum(["queued", "processing", "ready", "failed"]),
     watermark: zod_1.z.string(),
     progress: zod_1.z
         .object({
         percent: zod_1.z.number().int().min(0).max(100),
         stage: zod_1.z.literal("source").optional(),
+        edges: zod_1.z.array(zod_1.z.number().int().positive()).max(3).optional(),
         edge: zod_1.z.number().int().positive().optional(),
         step: zod_1.z.number().int().positive().optional(),
         total: zod_1.z.number().int().positive().optional(),
@@ -171,11 +175,15 @@ const coverTone = zod_1.z
     .regex(/^#[0-9a-f]{6}$/i)
     .refine((color) => [1, 3, 5].every((n) => parseInt(color.slice(n, n + 2), 16) <= 91))
     .nullish();
-exports.HomeSlides = zod_1.z.array(exports.MineAd).max(10).refine(ads => new Set(ads.map(x => x.mediaUrl)).size === ads.length);
+exports.HomeSlides = zod_1.z
+    .array(exports.MineAd)
+    .max(10)
+    .refine((ads) => new Set(ads.map((x) => x.mediaUrl)).size === ads.length);
 exports.HomeBannerInput = zod_1.z.union([zod_1.z.object({ ads: exports.HomeSlides }), exports.MineAd]);
 const BannerSlide = exports.MineAd.extend({ coverTone });
 exports.MinePlacement = zod_1.z.object({
-    ad: BannerSlide.nullable(), ads: zod_1.z.array(BannerSlide).max(10).optional(),
+    ad: BannerSlide.nullable(),
+    ads: zod_1.z.array(BannerSlide).max(10).optional(),
 });
 exports.Navigation = zod_1.z.object({
     channels: zod_1.z.array(exports.Section),
@@ -262,6 +270,7 @@ exports.Merchant = zod_1.z.object({
         .nullable(),
 });
 exports.ContentBlock = zod_1.z.object({
+    posterUrl: url.optional(),
     type: zod_1.z.enum(["text", "image", "video"]),
     value: zod_1.z.string().max(12000),
     width: Count.positive().max(30000).optional(),
@@ -853,6 +862,7 @@ exports.ArticleInput = zod_1.z.object({
     publish: zod_1.z.boolean(),
 });
 exports.ArticleRow = exports.ArticleInput.extend({
+    publishPending: zod_1.z.boolean().optional(),
     authorAvatarUrl: url.nullable().optional(),
     publishedAt: zod_1.z.string().nullable(),
     updatedAt: zod_1.z.string(),
@@ -1111,7 +1121,7 @@ exports.errors = {
         "Use JPG, PNG, WebP or MP4. Maximum file size is 50 MB.",
         "请使用 JPG、PNG、WebP 或 MP4，单文件上限 50 MB",
     ],
-    VIDEO_PENDING: ["Video is not ready", "视频尚未转码完成，请先保存草稿"],
+    VIDEO_PENDING: ["Video is not ready", "请检查视频转码状态，失败后可重新转码"],
     STORAGE: ["Media upload failed. Please retry.", "媒体上传失败，请重试"],
     RATE_LIMIT: [
         "Too many requests. Try again later.",

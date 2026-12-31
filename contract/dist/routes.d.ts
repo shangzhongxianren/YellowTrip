@@ -1824,6 +1824,14 @@ export declare const routes: (({
             content: {
                 "application/json": {
                     schema: z.ZodObject<{
+                        previewPath: z.ZodOptional<z.ZodString>;
+                        attempts: z.ZodOptional<z.ZodNumber>;
+                        failure: z.ZodOptional<z.ZodNullable<z.ZodEnum<{
+                            source: "source";
+                            container: "container";
+                            encode: "encode";
+                            storage: "storage";
+                        }>>>;
                         status: z.ZodEnum<{
                             queued: "queued";
                             processing: "processing";
@@ -1834,6 +1842,7 @@ export declare const routes: (({
                         progress: z.ZodOptional<z.ZodNullable<z.ZodObject<{
                             percent: z.ZodNumber;
                             stage: z.ZodOptional<z.ZodLiteral<"source">>;
+                            edges: z.ZodOptional<z.ZodArray<z.ZodNumber>>;
                             edge: z.ZodOptional<z.ZodNumber>;
                             step: z.ZodOptional<z.ZodNumber>;
                             total: z.ZodOptional<z.ZodNumber>;
@@ -3017,6 +3026,7 @@ export declare const routes: (({
                             googleMapsUrl: z.ZodString;
                             video: z.ZodBoolean;
                             blocks: z.ZodArray<z.ZodObject<{
+                                posterUrl: z.ZodOptional<z.ZodURL>;
                                 type: z.ZodEnum<{
                                     image: "image";
                                     video: "video";
@@ -3029,6 +3039,7 @@ export declare const routes: (({
                             }, z.core.$strip>>;
                             weight: z.ZodNumber;
                             publish: z.ZodBoolean;
+                            publishPending: z.ZodOptional<z.ZodBoolean>;
                             authorAvatarUrl: z.ZodOptional<z.ZodNullable<z.ZodURL>>;
                             publishedAt: z.ZodNullable<z.ZodString>;
                             updatedAt: z.ZodString;
@@ -3244,6 +3255,7 @@ export declare const routes: (({
                         googleMapsUrl: z.ZodString;
                         video: z.ZodBoolean;
                         blocks: z.ZodArray<z.ZodObject<{
+                            posterUrl: z.ZodOptional<z.ZodURL>;
                             type: z.ZodEnum<{
                                 image: "image";
                                 video: "video";
@@ -4639,6 +4651,7 @@ export declare const routes: (({
                         }, z.core.$strip>], "kind">>;
                         body: z.ZodString;
                         blocks: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                            posterUrl: z.ZodOptional<z.ZodURL>;
                             type: z.ZodEnum<{
                                 image: "image";
                                 video: "video";

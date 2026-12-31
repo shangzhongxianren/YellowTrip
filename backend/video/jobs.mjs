@@ -76,7 +76,7 @@ export async function processNext(env, container, storage) {
       }
       await storage.put("encoding", progress);
       await storage.setAlarm(
-        Date.now() + (progress.more || !progress.started ? 1000 : 10000),
+        Date.now() + (progress.more || !progress.started ? 300 : 4000),
       );
       continuing = true;
       return;
@@ -89,13 +89,37 @@ export async function processNext(env, container, storage) {
     );
     if (saved.length) await deleteSource(env.MEDIA, job.id, job.chunks);
   } catch (error) {
+    // Persist only a safe category, never encoder output, source keys or URLs.
+    const reason = [
+      "Encoder stopped",
+      "Encoder rejected",
+      "Container startup timeout",
+      "Encoder unavailable",
+      "lease expired",
+    ].includes(error.message)
+      ? "container"
+      : ["Missing source", "Source upload"].includes(error.message)
+        ? "source"
+        : [
+              "Encode failed",
+              "Invalid rendition",
+              "Missing base rendition",
+            ].includes(error.message)
+          ? "encode"
+          : "storage";
     await db(
       (
         sql,
-      ) => sql`update trip.video_jobs set status=case when attempts>=3 then 'failed' else 'queued' end,next_attempt=now()+attempts*interval '2 minutes'
+      ) => sql`update trip.video_jobs set status=case when attempts>=3 then 'failed' else 'queued' end,renditions=jsonb_build_object('failure',${reason}::text),next_attempt=now()+attempts*interval '1 minute'
  where id=${job.id} and attempts=${job.attempts} and status='processing'`,
     );
-    console.error("Video processing failed", job.id, job.attempts, error.name);
+    console.error(
+      "Video processing failed",
+      job.id,
+      job.attempts,
+      error.name,
+      reason,
+    );
   } finally {
     if (!continuing) {
       if (container.running) await container.destroy();

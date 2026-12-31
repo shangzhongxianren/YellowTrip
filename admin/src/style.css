@@ -294,3 +294,20 @@ main.login {
 .article-table td:first-child button > div {
   flex-shrink: 0;
 }
+
+/* Keep the last row and publishing controls reachable behind the floating queue. */
+.video-tasks ~ div main {
+  padding-bottom: 6rem;
+}
+.video-tasks:has([aria-expanded="true"]) ~ div main {
+  padding-bottom: min(65vh, 24rem);
+}
+.article-table td:nth-child(5) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-inline: 8px;
+}
+.article-table td:nth-child(5) > div {
+  margin-top: 8px;
+  font-size: 12px;
+}

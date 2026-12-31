@@ -1,7 +1,15 @@
+import {
+  currentTask,
+  rememberDraft,
+  useUploads,
+  startVideo,
+  percent,
+} from "./videoQueue";
+import { CoverPicker } from "./CoverPicker";
 import { Watermark } from "./VideoSettings";
 import { useNavigationConfig } from "./NavigationPage";
 import { businessError, Topics } from "@yellow-trip/contract/schemas";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   ArrowLeft,
   ArrowUp,
@@ -21,7 +29,7 @@ import { Input } from "@/components/ui/input";
 import { RegionPicker } from "./Management";
 import { useAreas, useDirectory, mapSearch, validMap } from "./directory";
 import { readFile } from "./readFile";
-import { uploadMedia, maxVideoBytes } from "./api";
+import { uploadMedia } from "./api";
 import { Publisher, Media, issue, type Post, type Block } from "./Article";
 
 export function Editor({
@@ -40,29 +48,46 @@ export function Editor({
   const { shops } = useDirectory();
   const navigation = useNavigationConfig();
   const { label } = useAreas();
+  const slot = post?.id ?? "new";
+  const task = useUploads((s) => s.tasks.find((t) => t.target === slot));
   const [p, set] = useState<Post>(
-    post
-      ? {
-          ...post,
-          blocks: post.blocks.some((b) => b.type === "text")
-            ? post.blocks
-            : [...post.blocks, { type: "text", value: "" }],
-        }
-      : {
-          title: "",
-          shop: -1,
-          place: "",
-          regionId: "sz",
-          googleMapsUrl: "",
-          published: "",
-          updated: "",
-          video: false,
-          blocks: [{ type: "text", value: "" }],
-        },
+    () =>
+      currentTask(slot)?.draft?.post ??
+      (post
+        ? {
+            ...post,
+            blocks: post.blocks.some((b) => b.type === "text")
+              ? post.blocks
+              : [...post.blocks, { type: "text", value: "" }],
+          }
+        : {
+            title: "",
+            shop: -1,
+            place: "",
+            regionId: "sz",
+            googleMapsUrl: "",
+            published: "",
+            updated: "",
+            video: false,
+            blocks: [{ type: "text", value: "" }],
+          }),
   );
   const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState(0);
+    [saving, setBusy] = useState(false);
+  const busy = saving || !!(task && !task.block);
+  const progress = task ? percent(task) : 0;
+  useEffect(() => {
+    if (!task?.draft) return;
+    const { index, replace } = task.draft;
+    if (task.block && !task.draft.attached) {
+      const next = p.blocks.slice();
+      next.splice(index, replace ? 1 : 0, task.block);
+      const post = { ...p, blocks: next };
+      rememberDraft(task, { post, index, replace, attached: true });
+      set(post);
+    } else if (task.draft.post !== p)
+      rememberDraft(task, { ...task.draft, post: p });
+  }, [p, task]);
   const input = useRef<HTMLInputElement>(null);
   const target = useRef<{
     kind: "image" | "video";
@@ -175,23 +200,24 @@ export function Editor({
           ? businessError("IMAGE_FILE")
           : businessError("VIDEO_FILE"),
       );
-    setBusy(true);
     setFileError("");
+    if (kind === "video") {
+      try {
+        void startVideo(files[0], mark, slot, { post: p, index, replace });
+      } catch (e) {
+        setFileError((e as Error).message);
+      }
+      return;
+    }
+    setBusy(true);
     const loaded: Block[] = [];
     try {
       for (const file of files) {
-        if (kind === "video" && file.size > maxVideoBytes)
-          throw Error("文章视频最大 10 GiB");
-        if (kind !== "video" && file.size > 50 * 1024 * 1024)
+        if (file.size > 50 * 1024 * 1024)
           throw Error(businessError("TOO_LARGE"));
-        const { poster, ...block } = await readFile(file);
+        const block = await readFile(file);
         URL.revokeObjectURL(block.value);
-        const media = await uploadMedia(
-          file,
-          poster,
-          kind === "video" ? mark : undefined,
-          setProgress,
-        );
+        const media = await uploadMedia(file);
         loaded.push({
           ...block,
           value: media.url,
@@ -203,7 +229,6 @@ export function Editor({
       loaded.forEach((item) => URL.revokeObjectURL(item.value));
       setFileError((e as Error).message);
     } finally {
-      setProgress(0);
       setBusy(false);
     }
   }
@@ -276,7 +301,7 @@ export function Editor({
           />
           <fieldset className="min-w-0 grid gap-3" disabled={busy}>
             <Watermark value={mark} set={watermark} />
-            <small>上传后自动转为加密视频，可先保存草稿，完成后再发布。</small>
+            <small>上传完成即可直接发布。视频转码成功后会自动展示。</small>
             <div className="flex items-center justify-between">
               <b>
                 {p.video ? "主视频" : "文章图片"}
@@ -337,6 +362,18 @@ export function Editor({
                   }
                 >
                   <Media block={b} />
+                  {b.type === "video" && (
+                    <CoverPicker
+                      block={b}
+                      set={(posterUrl) =>
+                        change({
+                          blocks: blocks.map((item) =>
+                            item === b ? { ...item, posterUrl } : item,
+                          ),
+                        })
+                      }
+                    />
+                  )}
                   {!i && !p.video && (
                     <span className="pointer-events-none absolute top-2 left-2 rounded bg-yellow-300 px-2 py-1 text-xs font-semibold">
                       封面
@@ -398,17 +435,21 @@ export function Editor({
                     {p.video ? <Video /> : <ImagePlus />}
                   </span>
                   <b>
-                    {busy
-                      ? progress
-                        ? "上传中 " + progress + "%"
-                        : "读取中…"
-                      : over
-                        ? "松开即可添加"
-                        : count
-                          ? "继续添加图片"
-                          : p.video
-                            ? "拖入视频或点击上传"
-                            : "拖入图片或点击上传"}
+                    {task?.paused
+                      ? "已暂停 · " + progress + "%"
+                      : task?.error || task?.needFile
+                        ? "请在视频任务中继续上传"
+                        : busy
+                          ? progress
+                            ? "上传中 " + progress + "%"
+                            : "读取中…"
+                          : over
+                            ? "松开即可添加"
+                            : count
+                              ? "继续添加图片"
+                              : p.video
+                                ? "拖入视频或点击上传"
+                                : "拖入图片或点击上传"}
                   </b>
                   {!count && (
                     <small>
@@ -540,6 +581,18 @@ export function Editor({
                   ) : (
                     <div className="max-w-sm">
                       <Media block={b} />
+                      {b.type === "video" && (
+                        <CoverPicker
+                          block={b}
+                          set={(posterUrl) =>
+                            change({
+                              blocks: blocks.map((item) =>
+                                item === b ? { ...item, posterUrl } : item,
+                              ),
+                            })
+                          }
+                        />
+                      )}
                     </div>
                   )}
                   {body.length > 1 && (
@@ -837,12 +890,16 @@ export function Editor({
               onClick={() => submit(false)}
             >
               <Save />
-              保存草稿
+              {p.publishPending ? "撤回为草稿" : "保存草稿"}
             </Button>
           )}
           <Button disabled={busy} onClick={() => submit(true)}>
             <Send />
-            {p.published ? "更新文章" : "直接发布"}
+            {p.published
+              ? "更新文章"
+              : p.publishPending
+                ? "更新待发布文章"
+                : "直接发布"}
           </Button>
         </Card>
       </div>

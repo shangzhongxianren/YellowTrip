@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
-import { classify } from "./changes.mjs";
+import { classify, adminAdditionsOnly } from "./changes.mjs";
 import { chooseRelease, hasBase, needsSimulator } from "./revopush.mjs";
 
 test("only dev push deploys and matrix branches match scanner", () => {
@@ -122,4 +122,27 @@ test("missing baseline differs from authentication, network and server errors", 
   }
   await assert.rejects(lookup(() => Response.json({})));
   await assert.rejects(lookup(() => Promise.reject(Error("network"))));
+});
+
+test("standalone admin additions preserve mobile dependencies", () => {
+  const base = {
+    importers: {
+      admin: { dependencies: {} },
+      app: { dependencies: { native: { version: "1" } } },
+    },
+    packages: { "native@1": {} },
+    snapshots: { "native@1": {} },
+  };
+  const next = structuredClone(base);
+  next.importers.admin.dependencies.web = { version: "2" };
+  next.packages["web@2"] = { resolution: { integrity: "new" } };
+  next.snapshots["web@2"] = {};
+  const eligible = () =>
+    adminAdditionsOnly(JSON.stringify(base), JSON.stringify(next));
+  assert.equal(eligible(), true);
+  next.importers.app.dependencies.native.version = "2";
+  assert.equal(eligible(), false);
+  next.importers.app.dependencies.native.version = "1";
+  next.snapshots["native@1"].dependencies = { peer: "2" };
+  assert.equal(eligible(), false);
 });

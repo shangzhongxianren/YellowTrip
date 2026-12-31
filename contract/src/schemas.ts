@@ -115,12 +115,16 @@ export const Midroll = z.object({
   urls: z.array(url).max(30),
 });
 export const VideoStatus = z.object({
+  previewPath: z.string().optional(),
+  attempts: Count.optional(),
+  failure: z.enum(["container", "source", "encode", "storage"]).nullish(),
   status: z.enum(["queued", "processing", "ready", "failed"]),
   watermark: z.string(),
   progress: z
     .object({
       percent: z.number().int().min(0).max(100),
       stage: z.literal("source").optional(),
+      edges: z.array(z.number().int().positive()).max(3).optional(),
       edge: z.number().int().positive().optional(),
       step: z.number().int().positive().optional(),
       total: z.number().int().positive().optional(),
@@ -271,6 +275,7 @@ export const Merchant = z.object({
     .nullable(),
 });
 export const ContentBlock = z.object({
+  posterUrl: url.optional(),
   type: z.enum(["text", "image", "video"]),
   value: z.string().max(12000),
   width: Count.positive().max(30000).optional(),
@@ -923,6 +928,7 @@ export const ArticleInput = z.object({
   publish: z.boolean(),
 });
 export const ArticleRow = ArticleInput.extend({
+  publishPending: z.boolean().optional(),
   authorAvatarUrl: url.nullable().optional(),
   publishedAt: z.string().nullable(),
   updatedAt: z.string(),
@@ -1186,7 +1192,7 @@ export const errors = {
     "Use JPG, PNG, WebP or MP4. Maximum file size is 50 MB.",
     "请使用 JPG、PNG、WebP 或 MP4，单文件上限 50 MB",
   ],
-  VIDEO_PENDING: ["Video is not ready", "视频尚未转码完成，请先保存草稿"],
+  VIDEO_PENDING: ["Video is not ready", "请检查视频转码状态，失败后可重新转码"],
   STORAGE: ["Media upload failed. Please retry.", "媒体上传失败，请重试"],
   RATE_LIMIT: [
     "Too many requests. Try again later.",

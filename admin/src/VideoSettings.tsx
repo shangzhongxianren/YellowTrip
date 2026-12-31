@@ -4,8 +4,13 @@ import { Midroll, VideoStatus, Success } from "@yellow-trip/contract/schemas";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { client, parse, uploadMedia, maxVideoBytes } from "./api";
-import { readFile } from "./readFile";
+import { client, parse, maxVideoBytes } from "./api";
+import {
+  startVideo,
+  useUploads,
+  percent as progressOf,
+  discard,
+} from "./videoQueue";
 
 const videoPath = "/api/v1/admin/video";
 const path = "/api/v1/admin/midroll";
@@ -38,7 +43,15 @@ export function Watermark({
     </label>
   );
 }
-export function VideoAsset({ url }: { url: string }) {
+export function VideoAsset({
+  url,
+  cover,
+  compact,
+}: {
+  url: string;
+  cover?: string;
+  compact?: boolean;
+}) {
   const query = useQuery({
     queryKey: [videoPath, url],
     queryFn: () =>
@@ -55,17 +68,18 @@ export function VideoAsset({ url }: { url: string }) {
   const job = query.data;
   const [failedPoster, setFailedPoster] = useState("");
   const poster =
+    cover ??
     url.replace(/\.m3u8$/, ".v1.poster.jpg") +
-    (job?.status === "ready"
-      ? "?ready=1"
-      : job?.progress
-        ? "?generated=1"
-        : "");
+      (job?.status === "ready"
+        ? "?ready=1"
+        : job?.progress
+          ? "?generated=1"
+          : "");
   const progress = job?.status === "processing" ? job.progress : null;
   const label = (edge: number) => (edge === 1440 ? "2K" : edge + "p");
   return (
-    <div className="grid gap-2 text-sm">
-      {failedPoster === poster ? (
+    <div className="grid gap-2 text-sm min-w-0">
+      {compact ? null : failedPoster === poster ? (
         <div className="grid min-h-32 place-content-center rounded-xl bg-muted text-muted-foreground">
           {job?.status === "ready" ? (
             <Button
@@ -73,7 +87,7 @@ export function VideoAsset({ url }: { url: string }) {
               variant="outline"
               onClick={() => setFailedPoster("")}
             >
-              重新加载首帧
+              重新加载封面
             </Button>
           ) : job?.status === "failed" ? (
             "暂无首帧"
@@ -87,7 +101,7 @@ export function VideoAsset({ url }: { url: string }) {
           src={poster}
           onError={() => setFailedPoster(poster)}
           className="max-h-72 w-full object-contain rounded-xl bg-black"
-          alt="视频首帧"
+          alt="视频封面"
         />
       )}
       <div className="flex flex-wrap items-center gap-2">
@@ -98,18 +112,33 @@ export function VideoAsset({ url }: { url: string }) {
               ? "状态获取失败"
               : "查询转码进度…"}
         </b>
+        {job?.failure && (
+          <span className="text-amber-800">
+            {
+              {
+                container: "转码服务中断",
+                source: "原片读取失败",
+                encode: "编码或分档失败",
+                storage: "存储或网络异常",
+              }[job.failure]
+            }{" "}
+            · {job.status === "queued" ? "即将自动重试" : "请重试"}
+          </span>
+        )}
         {progress && (
           <span role="status">
-            {progress.edge
-              ? label(progress.edge) +
-                "（第 " +
-                progress.step +
-                " / " +
-                progress.total +
-                " 档）"
-              : progress.stage === "source"
-                ? "读取原片"
-                : "上传切片"}{" "}
+            {progress.edges
+              ? progress.edges.map(label).join(" · ")
+              : progress.edge
+                ? label(progress.edge) +
+                  "（第 " +
+                  progress.step +
+                  " / " +
+                  progress.total +
+                  " 档）"
+                : progress.stage === "source"
+                  ? "读取原片"
+                  : "上传切片"}{" "}
             {progress.percent}%
           </span>
         )}
@@ -161,22 +190,20 @@ export function VideoSettings() {
     onSuccess: (result) => {
       cache.setQueryData([path], result);
       set(undefined);
+      if (task?.block && result.urls.includes(task.block.value)) discard(task);
     },
   });
-  const [percent, setPercent] = useState(0);
+  const task = useUploads((s) => s.tasks.find((t) => t.target === "midroll"));
+  const percent = task ? progressOf(task) : 0;
   const upload = useMutation({
-    onMutate: () => setPercent(0),
     mutationFn: async (file: File) => {
       if (file.type !== "video/mp4" || file.size > maxVideoBytes)
         throw Error("请选择 10 GiB 内的 MP4");
-      const block = await readFile(file);
-      URL.revokeObjectURL(block.value);
-      if (!block.durationMs || block.durationMs > 60000)
-        throw Error("广告最长 60 秒");
-      return uploadMedia(file, block.poster, mark, setPercent);
+      return startVideo(file, mark, "midroll");
     },
     onSuccess: (media) => {
-      if (config) set({ ...config, urls: [...config.urls, media.url] });
+      if (config && media)
+        set({ ...config, urls: [...config.urls, media.value] });
     },
   });
   if (!config)
@@ -240,6 +267,17 @@ export function VideoSettings() {
             </div>
           ))}
         </div>
+        {task?.block &&
+          !config.urls.includes(task.block.value) &&
+          config.urls.length < 30 && (
+            <Button
+              onClick={() =>
+                change({ urls: [...config.urls, task.block!.value] })
+              }
+            >
+              添加上次上传的视频
+            </Button>
+          )}
         <Watermark value={mark} set={watermark} />
         <label className="grid gap-2 text-sm">
           {upload.isPending

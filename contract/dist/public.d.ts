@@ -3107,6 +3107,10 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        previewPath?: string;
+                        attempts?: number;
+                        /** @enum {string|null} */
+                        failure?: "container" | "source" | "encode" | "storage" | null;
                         /** @enum {string} */
                         status: "queued" | "processing" | "ready" | "failed";
                         watermark: string;
@@ -3114,6 +3118,7 @@ export interface operations {
                             percent: number;
                             /** @enum {string} */
                             stage?: "source";
+                            edges?: number[];
                             edge?: number;
                             step?: number;
                             total?: number;
@@ -4359,6 +4364,8 @@ export interface operations {
                             googleMapsUrl: string;
                             video: boolean;
                             blocks: {
+                                /** Format: uri */
+                                posterUrl?: string;
                                 /** @enum {string} */
                                 type: "text" | "image" | "video";
                                 value: string;
@@ -4368,6 +4375,7 @@ export interface operations {
                             }[];
                             weight: number;
                             publish: boolean;
+                            publishPending?: boolean;
                             /** Format: uri */
                             authorAvatarUrl?: string | null;
                             publishedAt: string | null;
@@ -4518,6 +4526,8 @@ export interface operations {
                     googleMapsUrl: string;
                     video: boolean;
                     blocks: {
+                        /** Format: uri */
+                        posterUrl?: string;
                         /** @enum {string} */
                         type: "text" | "image" | "video";
                         value: string;
@@ -5951,6 +5961,8 @@ export interface operations {
                         })[];
                         body: string;
                         blocks?: {
+                            /** Format: uri */
+                            posterUrl?: string;
                             /** @enum {string} */
                             type: "text" | "image" | "video";
                             value: string;
