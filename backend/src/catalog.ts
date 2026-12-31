@@ -55,6 +55,7 @@ type Options = {
   admin?: boolean;
   saved?: boolean;
   shop?: string;
+  guides?: boolean;
   person?: string;
   feedIds?: string[];
   feedCity?: string;
@@ -99,7 +100,7 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  from trip.interactions i join trip.articles p on p.id=i.post_id left join trip.shops s on s.id=p.shop_id
  where i.user_id=${q.feedIds ? null : user} and (i.viewed_at>now()-interval '30 days' or (i.liked and i.liked_at>now()-interval '30 days') or (i.saved and i.saved_at>now()-interval '30 days')) group by 1)
  select a.*,${q.admin ? sql`(select publish_pending from trip.articles where id=a.id) "publishPending",` : sql``}array_to_json(coalesce(pl.topics,'{}'::text[])) topics,ap.avatar_url,coalesce(pl.official,false) official,pl.channel_id "channelId",pl.category_id "categoryId",coalesce(pl.recommended,true) recommended,pl.author_rating::float8 "authorRating",
- ${q.detailId ? sql`case when a.id=${q.detailId} then (select round(avg(m.score),1)::float8 from trip.item_comments m join trip.profiles u on u.id=m.user_id and u.enabled where m.shop_id=a.shop_id and m.section_id='') end` : sql`null`} rating,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
+ ${q.detailId || q.guides ? sql`case when ${q.guides ? sql`true` : sql`a.id=${q.detailId!}`} then (select round(avg(m.score),1)::float8 from trip.item_comments m join trip.profiles u on u.id=m.user_id and u.enabled where m.shop_id=a.shop_id and m.section_id='') end` : sql`null`} rating,${q.locale ? sql`tr.content localized,` : sql``}a.shop_id "shopId",a.valid_likes "validLikes",
  to_char(a.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') "publishedAt",
  round(gis.st_distance(a.point,${point}))::int "distanceM",
  (coalesce(h.points,0)+5)::float8/(coalesce((select sum(points) from history),0)+10)::float8 interest,
@@ -123,13 +124,14 @@ export async function catalog(sql: postgres.Sql, q: Options) {
  ${q.regionId && q.mode !== "nearby" && q.mode !== "following" ? sql`and a.region_id in (select id from trip.regions where city_id=(select city_id from trip.regions where id=${q.regionId}))` : sql``}
  ${q.mode === "nearby" ? sql`and gis.st_dwithin(a.point,${point},20000)` : sql``}
  ${q.mode === "following" ? sql`and (f.user_id is not null or ef.user_id is not null)` : sql``}
+ ${q.guides ? sql`and a.category='导游' and a.active and a.shop_id is not null ${feedScope(sql, q.user, q.feedCity)}` : sql``}
  ${q.shop ? sql`and a.shop_id=${q.shop}` : sql``}
  ${q.person ? (q.activity === "likes" ? sql`and exists(select 1 from trip.interactions l where l.user_id=${uuidParam(q.person)} and l.post_id=a.id and l.liked)` : q.activity === "comments" ? sql`and exists(select 1 from trip.comments cm where cm.user_id=${uuidParam(q.person)} and cm.post_id=a.id)` : q.person === "editorial" ? sql`and a.author_id is null` : sql`and a.author_id=${uuidParam(q.person)}`) : sql``}
  ${q.saved ? sql`and i.saved` : sql``}
  ${q.admin ? sql`` : visibility}
  ${q.categoryId ? sql`and exists(select 1 from trip.shortcuts sc where sc.id=${q.categoryId} and sc.channel_id is null and (pl.category_id=sc.id or (pl.category_id is null and sc.category=a.category)))` : sql``}
  ${topic !== undefined ? sql`and pl.topics @> array[${topic}]::text[]` : q.q ? sql`and strpos(lower(concat_ws(' ',a.title,a.place,a.shop,array_to_string(pl.topics,' '),a.blocks::text${q.locale ? sql`,tr.content::text` : sql``})),lower(${q.q}))>0` : sql``}
- ${q.activity === "likes" ? sql`order by (select liked_at from trip.interactions l where l.post_id=a.id and l.user_id=${uuidParam(q.person!)}) desc,a.id` : q.person ? sql`order by a.published_at desc,a.id` : q.detailId ? sql`order by (a.id=${q.detailId}) desc,a.valid_likes desc,a.created_at desc,a.id limit 25` : sql`order by a.created_at,a.id`} ${q.window ? sql`limit ${q.window.limit} offset ${q.window.offset}` : sql``}`;
+ ${q.guides ? sql`order by a.published_at desc,a.id` : q.activity === "likes" ? sql`order by (select liked_at from trip.interactions l where l.post_id=a.id and l.user_id=${uuidParam(q.person!)}) desc,a.id` : q.person ? sql`order by a.published_at desc,a.id` : q.detailId ? sql`order by (a.id=${q.detailId}) desc,a.valid_likes desc,a.created_at desc,a.id limit 25` : sql`order by a.created_at,a.id`} ${q.window ? sql`limit ${q.window.limit} offset ${q.window.offset}` : sql``}`;
   if ((!q.locale && !q.feedRegions) || !rows.length) return rows;
   const visible =
     q.feedRegions ??

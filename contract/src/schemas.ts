@@ -439,6 +439,22 @@ export const FeedQuery = Paging.extend({
     !!q.lat === !!q.lng &&
     (q.mode !== "nearby" || !!q.lat),
 );
+export const GuideQuery = Paging.extend({
+  regionId: Id.optional(),
+  locale: Language.optional(),
+  q: Name.max(80).optional(),
+});
+export const GuideArticle = z.object({
+  post: PostCard,
+  merchant: Merchant.pick({
+    id: true,
+    name: true,
+    address: true,
+    rating: true,
+  }),
+});
+export type GuideEntry = z.infer<typeof GuideArticle>;
+export const GuidePage = Page(GuideArticle);
 export const SearchQuery = Paging.extend({
   locale: Language.optional(),
   lat: coord(90),

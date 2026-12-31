@@ -328,6 +328,29 @@ test("email registration, Google sign-in, admin isolation and publishing", async
   const preview = S.PostDetail.parse(await call("posts/r2-preview"));
   assert.equal(preview.preview.mediaCount, 6);
   assert.equal(preview.video, false);
+  const guidePath = "guides?regionId=sz&locale=zh-Hans&limit=1";
+  const guideFirst = S.GuidePage.parse(await call(guidePath));
+  assert.equal(guideFirst.nextCursor, "1");
+  const guideLast = S.GuidePage.parse(
+    await call(guidePath + "&cursor=" + guideFirst.nextCursor),
+  );
+  assert.equal(guideLast.nextCursor, null);
+  const entries = [...guideFirst.items, ...guideLast.items];
+  assert.deepEqual(
+    new Set(entries.map((g) => g.merchant.id)),
+    new Set(["demo-guide-coast", "demo-guide-town"]),
+  );
+  for (const { post, merchant } of entries) {
+    const article = S.PostDetail.parse(await call("posts/" + post.id));
+    assert.equal(article.merchant.id, merchant.id);
+    assert.equal(article.merchant.category, "导游");
+    assert.equal(article.title, post.title);
+  }
+  assert.equal((await call("guides?regionId=gz")).items.length, 0);
+  assert.equal(
+    (await call("guides?q=" + encodeURIComponent("南头古城"))).items.length,
+    1,
+  );
   const pins = S.MapPage.parse(
     await call("map/shops?regionId=sz&lat=22.545&lng=113.923"),
   ).items;

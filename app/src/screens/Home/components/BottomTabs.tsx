@@ -3,6 +3,7 @@ import { useThreads } from "../../Chat";
 import { Mine } from "../../Mine";
 import { useAuthStore } from "../../../auth/store";
 import React from "react";
+import { Flag } from "lucide-react-native";
 import { View } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -11,7 +12,7 @@ import { unreadTotal } from "../../../api/inbox";
 import { api } from "../../../api/client";
 import { useUI } from "../../../hooks/useUI";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-const tabs = ["首页", "地图", "消息", "我的"] as const;
+const tabs = ["首页", "导游", "消息", "我的"] as const;
 export function BottomTabs({
   active,
   onChange,
@@ -75,12 +76,20 @@ export function BottomTabs({
                   />
                 )}
                 <View>
-                  <Icon
-                    name={(["home", "message", "user", "pin"] as const)[i]}
-                    size={23}
-                    color={i === active ? c.ink : c.sub}
-                    fill={i === active ? yellow : "none"}
-                  />
+                  {i === 3 ? (
+                    <Flag
+                      size={23}
+                      color={i === active ? c.ink : c.sub}
+                      fill={i === active ? yellow : "none"}
+                    />
+                  ) : (
+                    <Icon
+                      name={(["home", "message", "user"] as const)[i]}
+                      size={23}
+                      color={i === active ? c.ink : c.sub}
+                      fill={i === active ? yellow : "none"}
+                    />
+                  )}
                 </View>
                 {i === 1 && count > 0 && (
                   <View

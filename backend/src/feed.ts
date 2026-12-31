@@ -160,6 +160,47 @@ feed.get(route("/api/v1/feed"), async (c) => {
     await withDatabase(dbUrl(c), (sql) => rankedFeed(sql, q, user)),
   );
 });
+feed.get(route("/api/v1/guides"), async (c) => {
+  const q = query(c, S.GuideQuery),
+    user = await userId(c);
+  const offset = Number(q.cursor ?? 0),
+    limit = Number(q.limit ?? 12);
+  if (
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    !Number.isSafeInteger(offset + limit)
+  )
+    throw invalid();
+  // Filter in the catalog before pagination. Localized visibility can remove rows.
+  const rows = await withDatabase(dbUrl(c), async (sql) => {
+    const city = q.regionId
+      ? (await sql`select city_id from trip.regions where id=${q.regionId}`)[0]
+          ?.city_id
+      : undefined;
+    return catalog(sql, {
+      ...q,
+      user,
+      guides: true,
+      feedCity: city,
+      window: q.locale ? undefined : { offset, limit: limit + 1 },
+    });
+  });
+  const results = q.locale ? rows.slice(offset) : rows;
+  return c.json(
+    S.GuidePage.parse({
+      items: results.slice(0, limit).map((row) => ({
+        post: card(row),
+        merchant: {
+          id: row.shopId,
+          name: row.shop,
+          address: row.address || row.place || row.region,
+          rating: row.rating,
+        },
+      })),
+      nextCursor: results.length > limit ? String(offset + limit) : null,
+    }),
+  );
+});
 feed.get(route("/api/v1/search"), async (c) => {
   const q = query(c, S.SearchQuery),
     user = await userId(c);

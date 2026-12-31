@@ -323,6 +323,21 @@ export const api = {
       }),
       S.HomeConfig,
     ),
+  guides: (
+    regionId?: string,
+    q?: string,
+    cursor?: string,
+    signal?: AbortSignal,
+  ) =>
+    parse(
+      client.GET("/api/v1/guides", {
+        params: {
+          query: { regionId, locale: regionLocale, q, cursor, limit: "12" },
+        },
+        signal,
+      }),
+      S.GuidePage,
+    ),
   feed: (query: S.Query) =>
     parse(
       client.GET("/api/v1/feed", {

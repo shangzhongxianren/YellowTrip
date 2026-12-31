@@ -179,7 +179,7 @@ function detail(p: Post): S.Detail {
       id: "m" + id,
       name: p.shop,
       image: picture(p.gallery[1]),
-      category: categories[p.cats[0]],
+      category: p.id === 2 || p.id === 4 ? "导游" : categories[p.cats[0]],
       address: cities[p.city] + "市" + p.address,
       rating: Number(p.stars),
       distanceM: item.distanceM,
@@ -569,6 +569,21 @@ export async function mockRequest(request: Request): Promise<Response> {
       return response({
         items: cities.map((name, i) => ({ id: String(i), name })),
       });
+    if (path === "guides") {
+      const q = S.GuideQuery.parse(query);
+      const items = posts
+        .filter((p) => !q.regionId || String(p.city) === q.regionId)
+        .map((p) => ({ post: card(p), merchant: detail(p).merchant! }))
+        .filter(
+          ({ post, merchant }) =>
+            merchant.category === "导游" &&
+            (!q.q ||
+              [post.title, merchant.name, merchant.address].some((v) =>
+                v.includes(q.q!),
+              )),
+        );
+      return response(page(items, query));
+    }
     if (path === "home/services")
       return response({
         items: [],

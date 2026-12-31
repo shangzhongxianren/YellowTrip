@@ -538,6 +538,12 @@ exports.routes = [
     }),
     (0, zod_openapi_1.createRoute)({
         method: "get",
+        path: "/api/v1/guides",
+        request: { query: s.GuideQuery },
+        responses: ok(s.GuidePage),
+    }),
+    (0, zod_openapi_1.createRoute)({
+        method: "get",
         path: "/api/v1/feed",
         request: { query: s.FeedQuery },
         responses: ok(s.Feed),

@@ -1,9 +1,9 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MapQuery = exports.HomeQuery = exports.Translations = exports.TranslationEdit = exports.ArticleText = exports.TranslationKey = exports.TranslatedName = exports.PlaceTranslation = exports.ArticleKey = exports.Languages = exports.LanguageKey = exports.SavedQuery = exports.Language = exports.Paging = exports.Comments = exports.Feed = exports.Page = exports.Comment = exports.MAX_REVIEW_IMAGES = exports.PostDetail = exports.ContentBlock = exports.Merchant = exports.PostCard = exports.Topics = exports.Topic = exports.Video = exports.Picture = exports.Author = exports.HomeConfig = exports.Navigation = exports.MinePlacement = exports.HomeBannerInput = exports.HomeSlides = exports.MineAd = exports.LaunchPlacement = exports.LaunchAd = exports.VideoStatus = exports.Midroll = exports.Playback = exports.PlaybackInput = exports.NavigationKey = exports.NavigationItem = exports.ServiceTabs = exports.ServiceTab = exports.ServiceIcon = exports.Shortcut = exports.Section = exports.Regions = exports.Region = exports.Id = void 0;
-exports.ShopReview = exports.AddItemComment = exports.ItemComments = exports.ItemComment = exports.ItemQuery = exports.ItemScope = exports.StoreItem = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ServicesPage = exports.ServiceShop = exports.ServicesQuery = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.AccountSettings = exports.EditProfile = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.PasswordAccount = exports.PasswordConfirmation = exports.PasswordLogin = exports.NewPassword = exports.VerifyCode = exports.Renewal = exports.LoginClient = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Interaction = exports.PushDevice = exports.Unread = exports.InboxFilter = exports.InboxGroup = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.FeedQuery = exports.MapPage = exports.MapShop = void 0;
-exports.ChatResult = exports.Chats = exports.ChatLine = exports.ChatThread = exports.ChatAction = exports.ChatQuery = exports.prependHistory = exports.syncChat = exports.watchChats = exports.channelPath = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.VideoPart = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = exports.ConnectionQuery = exports.MentionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.SavedStores = exports.SaveStore = void 0;
-exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = void 0;
+exports.ItemComment = exports.ItemQuery = exports.ItemScope = exports.StoreItem = exports.StoreKey = exports.ShopSection = exports.ProductInput = exports.ProductDetail = exports.ServicesPage = exports.ServiceShop = exports.ServicesQuery = exports.ProductSummary = exports.TranslateProduct = exports.ProductCopy = exports.AccountSettings = exports.EditProfile = exports.Identity = exports.Verification = exports.Session = exports.Registration = exports.Profile = exports.PasswordAccount = exports.PasswordConfirmation = exports.PasswordLogin = exports.NewPassword = exports.VerifyCode = exports.Renewal = exports.LoginClient = exports.Challenge = exports.Destination = exports.ApiError = exports.Messages = exports.Interaction = exports.PushDevice = exports.Unread = exports.InboxFilter = exports.InboxGroup = exports.Relation = exports.Reaction = exports.Toggle = exports.Posted = exports.NewComment = exports.Search = exports.SearchQuery = exports.GuidePage = exports.GuideArticle = exports.GuideQuery = exports.FeedQuery = exports.MapPage = exports.MapShop = void 0;
+exports.ChatThread = exports.ChatAction = exports.ChatQuery = exports.prependHistory = exports.syncChat = exports.watchChats = exports.channelPath = exports.Metric = exports.Campaign = exports.CampaignInput = exports.Receipt = exports.Credit = exports.ArticleRow = exports.ArticleInput = exports.VideoPart = exports.Upload = exports.ShopRow = exports.ShopInput = exports.ActivityPage = exports.ActivityQuery = exports.Moderation = exports.UserPage = exports.AppUser = exports.StoreBinding = exports.UserSearch = exports.PlaceKey = exports.Places = exports.Place = exports.Area = exports.City = exports.Country = exports.Coordinates = exports.DetailQuery = exports.Success = exports.GoogleExchange = exports.GoogleUrl = exports.GoogleStart = exports.StorePage = exports.Connections = exports.ConnectionQuery = exports.MentionQuery = exports.PersonPage = exports.PeopleQuery = exports.ActivityEntry = exports.StoreDesign = exports.SavedStores = exports.SaveStore = exports.ShopReview = exports.AddItemComment = exports.ItemComments = void 0;
+exports.errors = exports.EventProof = exports.AdminData = exports.StaffList = exports.StaffMember = exports.StaffInput = exports.StaffRole = exports.ChatResult = exports.Chats = exports.ChatLine = void 0;
 exports.serviceIcon = serviceIcon;
 exports.bannerPreset = bannerPreset;
 exports.imageTone = imageTone;
@@ -422,6 +422,21 @@ exports.FeedQuery = exports.Paging.extend({
 }).refine((q) => (q.mode === "channel") === !!q.channelId &&
     !!q.lat === !!q.lng &&
     (q.mode !== "nearby" || !!q.lat));
+exports.GuideQuery = exports.Paging.extend({
+    regionId: exports.Id.optional(),
+    locale: exports.Language.optional(),
+    q: Name.max(80).optional(),
+});
+exports.GuideArticle = zod_1.z.object({
+    post: exports.PostCard,
+    merchant: exports.Merchant.pick({
+        id: true,
+        name: true,
+        address: true,
+        rating: true,
+    }),
+});
+exports.GuidePage = (0, exports.Page)(exports.GuideArticle);
 exports.SearchQuery = exports.Paging.extend({
     locale: exports.Language.optional(),
     lat: coord(90),

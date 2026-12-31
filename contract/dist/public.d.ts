@@ -900,6 +900,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_guides"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/feed": {
         parameters: {
             query?: never;
@@ -5595,6 +5611,96 @@ export interface operations {
                                 targetId: string;
                             };
                         }[];
+                    };
+                };
+            };
+            /** @description JSON */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        code: string;
+                        message: string;
+                        requestId: string;
+                    };
+                };
+            };
+        };
+    };
+    get_guides: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: string;
+                regionId?: string;
+                locale?: string;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JSON */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            post: {
+                                video?: boolean;
+                                topics?: string[];
+                                preview?: {
+                                    intro: string;
+                                    mediaCount: number;
+                                    /** Format: uri */
+                                    videoUrl?: string;
+                                    durationMs?: number;
+                                };
+                                channelId?: string;
+                                id: string;
+                                title: string;
+                                cover: {
+                                    id: string;
+                                    /** @enum {string} */
+                                    kind: "image";
+                                    /** Format: uri */
+                                    url: string;
+                                    width: number;
+                                    height: number;
+                                };
+                                author: {
+                                    id: string;
+                                    nickname: string;
+                                    /** Format: uri */
+                                    avatarUrl: string | null;
+                                    cityName: string | null;
+                                    badge: string | null;
+                                };
+                                placeName: string | null;
+                                locationLabel?: string;
+                                outsideNearby?: boolean;
+                                distanceM: number | null;
+                                promoted?: boolean;
+                                impressionId?: string;
+                                likeCount: number;
+                                viewer: {
+                                    liked: boolean;
+                                };
+                            };
+                            merchant: {
+                                id: string;
+                                name: string;
+                                address: string;
+                                rating: number | null;
+                            };
+                        }[];
+                        nextCursor: string | null;
                     };
                 };
             };

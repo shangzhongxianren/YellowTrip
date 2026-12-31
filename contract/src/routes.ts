@@ -503,6 +503,12 @@ export const routes = [
   }),
   createRoute({
     method: "get",
+    path: "/api/v1/guides",
+    request: { query: s.GuideQuery },
+    responses: ok(s.GuidePage),
+  }),
+  createRoute({
+    method: "get",
     path: "/api/v1/feed",
     request: { query: s.FeedQuery },
     responses: ok(s.Feed),

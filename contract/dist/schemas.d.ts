@@ -913,6 +913,107 @@ export declare const FeedQuery: z.ZodObject<{
     lat: z.ZodOptional<z.ZodString>;
     lng: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
+export declare const GuideQuery: z.ZodObject<{
+    cursor: z.ZodOptional<z.ZodString>;
+    limit: z.ZodOptional<z.ZodString>;
+    regionId: z.ZodOptional<z.ZodString>;
+    locale: z.ZodOptional<z.ZodString>;
+    q: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export declare const GuideArticle: z.ZodObject<{
+    post: z.ZodObject<{
+        video: z.ZodOptional<z.ZodBoolean>;
+        topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        preview: z.ZodOptional<z.ZodObject<{
+            intro: z.ZodString;
+            mediaCount: z.ZodNumber;
+            videoUrl: z.ZodOptional<z.ZodURL>;
+            durationMs: z.ZodOptional<z.ZodNumber>;
+        }, z.core.$strip>>;
+        channelId: z.ZodOptional<z.ZodString>;
+        id: z.ZodString;
+        title: z.ZodString;
+        cover: z.ZodObject<{
+            id: z.ZodString;
+            kind: z.ZodLiteral<"image">;
+            url: z.ZodURL;
+            width: z.ZodNumber;
+            height: z.ZodNumber;
+        }, z.core.$strip>;
+        author: z.ZodObject<{
+            id: z.ZodString;
+            nickname: z.ZodString;
+            avatarUrl: z.ZodNullable<z.ZodURL>;
+            cityName: z.ZodNullable<z.ZodString>;
+            badge: z.ZodNullable<z.ZodString>;
+        }, z.core.$strip>;
+        placeName: z.ZodNullable<z.ZodString>;
+        locationLabel: z.ZodOptional<z.ZodString>;
+        outsideNearby: z.ZodOptional<z.ZodBoolean>;
+        distanceM: z.ZodNullable<z.ZodNumber>;
+        promoted: z.ZodOptional<z.ZodBoolean>;
+        impressionId: z.ZodOptional<z.ZodString>;
+        likeCount: z.ZodNumber;
+        viewer: z.ZodObject<{
+            liked: z.ZodBoolean;
+        }, z.core.$strip>;
+    }, z.core.$strip>;
+    merchant: z.ZodObject<{
+        id: z.ZodString;
+        name: z.ZodString;
+        address: z.ZodString;
+        rating: z.ZodNullable<z.ZodNumber>;
+    }, z.core.$strip>;
+}, z.core.$strip>;
+export type GuideEntry = z.infer<typeof GuideArticle>;
+export declare const GuidePage: z.ZodObject<{
+    items: z.ZodArray<z.ZodObject<{
+        post: z.ZodObject<{
+            video: z.ZodOptional<z.ZodBoolean>;
+            topics: z.ZodOptional<z.ZodArray<z.ZodString>>;
+            preview: z.ZodOptional<z.ZodObject<{
+                intro: z.ZodString;
+                mediaCount: z.ZodNumber;
+                videoUrl: z.ZodOptional<z.ZodURL>;
+                durationMs: z.ZodOptional<z.ZodNumber>;
+            }, z.core.$strip>>;
+            channelId: z.ZodOptional<z.ZodString>;
+            id: z.ZodString;
+            title: z.ZodString;
+            cover: z.ZodObject<{
+                id: z.ZodString;
+                kind: z.ZodLiteral<"image">;
+                url: z.ZodURL;
+                width: z.ZodNumber;
+                height: z.ZodNumber;
+            }, z.core.$strip>;
+            author: z.ZodObject<{
+                id: z.ZodString;
+                nickname: z.ZodString;
+                avatarUrl: z.ZodNullable<z.ZodURL>;
+                cityName: z.ZodNullable<z.ZodString>;
+                badge: z.ZodNullable<z.ZodString>;
+            }, z.core.$strip>;
+            placeName: z.ZodNullable<z.ZodString>;
+            locationLabel: z.ZodOptional<z.ZodString>;
+            outsideNearby: z.ZodOptional<z.ZodBoolean>;
+            distanceM: z.ZodNullable<z.ZodNumber>;
+            promoted: z.ZodOptional<z.ZodBoolean>;
+            impressionId: z.ZodOptional<z.ZodString>;
+            likeCount: z.ZodNumber;
+            viewer: z.ZodObject<{
+                liked: z.ZodBoolean;
+            }, z.core.$strip>;
+        }, z.core.$strip>;
+        merchant: z.ZodObject<{
+            id: z.ZodString;
+            name: z.ZodString;
+            address: z.ZodString;
+            rating: z.ZodNullable<z.ZodNumber>;
+        }, z.core.$strip>;
+    }, z.core.$strip>>;
+    nextCursor: z.ZodNullable<z.ZodString>;
+}, z.core.$strip>;
 export declare const SearchQuery: z.ZodObject<{
     cursor: z.ZodOptional<z.ZodString>;
     limit: z.ZodOptional<z.ZodString>;

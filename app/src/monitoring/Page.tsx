@@ -86,7 +86,7 @@ export function useBodyPaint(name: string, updated: number, enabled = true) {
 }
 const keys: Record<string, string[]> = {
   Home: ["home", "feed", "regions", "unread", "saved", "messages"],
-  Map: ["map-shops"],
+  Guides: ["guides"],
   Messages: ["messages", "unread"],
   MessageGroup: ["messages", "unread"],
   Mine: ["saved", "person"],

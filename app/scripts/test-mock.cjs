@@ -234,6 +234,16 @@ async function test() {
   assert.deepEqual(await api.launchAd(new AbortController().signal), {
     ad: null,
   });
+  const guides = await api.guides(regionId);
+  assert.equal(guides.items.length, 2);
+  for (const { post, merchant } of guides.items) {
+    const article = await api.detail(post.id);
+    assert.equal(article.merchant.category, "导游");
+    assert.equal(article.merchant.id, merchant.id);
+    assert.equal((await api.shop(merchant.id)).name, merchant.name);
+  }
+  assert.equal((await api.guides(regionId, "骑行")).items.length, 1);
+  assert.equal((await api.guides("1")).items.length, 0);
   const config = await api.config(regionId);
   assert.equal(config.shortcuts.length, 10);
   const q = { regionId, mode: "city", limit: "4" };
