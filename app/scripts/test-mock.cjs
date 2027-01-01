@@ -63,6 +63,10 @@ async function test() {
         bottoms[i] += heights.get(p.id) + gap;
       }
     });
+    assert.deepEqual(
+      block.offsets,
+      bottoms.map((y) => y - Math.max(...bottoms)),
+    );
   }
   assert.equal(gap, 12);
   assert.deepEqual(

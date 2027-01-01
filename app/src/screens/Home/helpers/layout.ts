@@ -3,7 +3,12 @@ import type { Card } from "@yellow-trip/contract/schemas";
 export const gap = 12;
 export const blockSize = 4;
 type Column = { top: number; posts: Card[] };
-type Block = { key: string; columns: Column[]; height: number };
+type Block = {
+  offsets: number[];
+  key: string;
+  columns: Column[];
+  height: number;
+};
 
 // A partial set of native measurements must never place later cards
 // with guessed heights. Only append the contiguous, measured prefix.
@@ -50,6 +55,7 @@ export function blocks(
       key: posts[i].id,
       columns,
       height: Math.max(...bottoms) - edge,
+      offsets: bottoms.map((y) => y - Math.max(...bottoms)),
     });
   }
   return result;

@@ -1,3 +1,4 @@
+import { PullFrame, usePullRefresh } from "../components/PullRefresh";
 import React, { useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { AccentIcon } from "../components/AccountUI";
@@ -65,6 +66,7 @@ export function Mine({ session, onMessages }: MineProps) {
   const activity = tab === "posts" ? posts : other;
   const person = posts.data?.pages[0];
 
+  const motion = usePullRefresh(activity, tab);
   useBodyPaint("Mine", activity.dataUpdatedAt);
   const background = c.feed;
   const rows = React.useMemo(() => {
@@ -96,124 +98,130 @@ export function Mine({ session, onMessages }: MineProps) {
   }
 
   return (
-    <LegendList
-      ref={list}
-      style={{ flex: 1, backgroundColor: background }}
-      data={rows}
-      stickyHeaderIndices={stickyTabs}
-      onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
-      onItemSizeChanged={({ index, size }) => {
-        if (index === 0) setProfileHeight(size);
-      }}
-      // Keep the tabs reachable even with empty or short activity lists.
-      contentContainerStyle={{ minHeight: height + profileHeight }}
-      maintainVisibleContentPosition={false}
-      showsVerticalScrollIndicator={false}
-      keyExtractor={(row) =>
-        typeof row === "string"
-          ? row === "profile"
-            ? row
-            : "tabs"
-          : tab + ":" + (row[0].comment?.id ?? row[0].post.id)
-      }
-      estimatedItemSize={tab === "comments" ? 146 : 252}
-      getItemType={rowType}
-      itemsAreEqual={sameRow}
-      extraData={person}
-      renderItem={({ item }) =>
-        item === "profile" ? (
-          <Overview
-            session={session}
-            onMessages={onMessages}
-            person={person}
-            select={changeTab}
-          />
-        ) : typeof item === "string" ? (
-          <View
-            className="flex-row"
-            style={{
-              paddingHorizontal: 18,
-              paddingTop: 6,
-              backgroundColor: c.card,
-              gap: fontScale > 1.3 ? 12 : 24,
-              flexWrap: "wrap",
-            }}
-          >
-            {(Object.keys(sections) as Section[]).map((key) => (
-              <Tap
-                key={key}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: key === tab }}
-                onPress={() => changeTab(key)}
-                style={{
-                  minHeight: 48,
-                  minWidth: 44,
-                  paddingTop: 8,
-                  paddingBottom: 4,
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 6,
-                }}
-              >
-                <Label
-                  size={key === tab ? 18 : 16}
-                  bold={key === tab}
-                  muted={key !== tab}
-                >
-                  {sections[key]}
-                </Label>
-                <View
+    <PullFrame motion={motion}>
+      <LegendList
+        {...motion.list}
+        ref={list}
+        style={{ flex: 1, backgroundColor: background }}
+        data={rows}
+        stickyHeaderIndices={stickyTabs}
+        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+        onItemSizeChanged={({ index, size }) => {
+          if (index === 0) setProfileHeight(size);
+        }}
+        // Keep the tabs reachable even with empty or short activity lists.
+        contentContainerStyle={{ minHeight: height + profileHeight }}
+        maintainVisibleContentPosition={false}
+        showsVerticalScrollIndicator={false}
+        keyExtractor={(row) =>
+          typeof row === "string"
+            ? row === "profile"
+              ? row
+              : "tabs"
+            : tab + ":" + (row[0].comment?.id ?? row[0].post.id)
+        }
+        estimatedItemSize={tab === "comments" ? 146 : 252}
+        getItemType={rowType}
+        itemsAreEqual={sameRow}
+        extraData={person}
+        renderItem={({ item }) =>
+          item === "profile" ? (
+            <Overview
+              session={session}
+              onMessages={onMessages}
+              person={person}
+              select={changeTab}
+            />
+          ) : typeof item === "string" ? (
+            <View
+              className="flex-row"
+              style={{
+                paddingHorizontal: 18,
+                paddingTop: 6,
+                backgroundColor: c.card,
+                gap: fontScale > 1.3 ? 12 : 24,
+                flexWrap: "wrap",
+              }}
+            >
+              {(Object.keys(sections) as Section[]).map((key) => (
+                <Tap
+                  key={key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: key === tab }}
+                  onPress={() => changeTab(key)}
                   style={{
-                    width: 24,
-                    height: 4,
-                    borderRadius: 2,
-                    backgroundColor: key === tab ? yellow : "transparent",
+                    minHeight: 48,
+                    minWidth: 44,
+                    paddingTop: 8,
+                    paddingBottom: 4,
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 6,
                   }}
-                />
-              </Tap>
-            ))}
-          </View>
-        ) : item[0].comment ? (
-          <ReviewRow item={item[0]} />
-        ) : (
-          <View style={{ flexDirection: "row", paddingHorizontal: 12 }}>
-            {item.map(({ post }) => (
-              <Tile key={post.id} post={post} location />
-            ))}
-            {item.length === 1 && <View style={{ flex: 1, margin: 6 }} />}
-          </View>
-        )
-      }
-      ListFooterComponent={
-        rows.length > 2 ? (
-          <End query={activity} />
-        ) : activity.isPending ? (
-          <Placeholder comments={tab === "comments"} />
-        ) : activity.isError ? (
-          <View className="items-center p-6">
-            <Button label="重新加载" onPress={() => void activity.refetch()} />
-          </View>
-        ) : (
-          <Empty
-            text={
-              {
-                posts: "暂无动态",
-                likes: "还没有点赞的动态",
-                comments: "还没有评论",
-              }[tab]
-            }
-          />
-        )
-      }
-      onEndReached={() => {
-        if (
-          activity.hasNextPage &&
-          !activity.isFetching &&
-          !activity.isFetchNextPageError
-        )
-          void activity.fetchNextPage();
-      }}
-    />
+                >
+                  <Label
+                    size={key === tab ? 18 : 16}
+                    bold={key === tab}
+                    muted={key !== tab}
+                  >
+                    {sections[key]}
+                  </Label>
+                  <View
+                    style={{
+                      width: 24,
+                      height: 4,
+                      borderRadius: 2,
+                      backgroundColor: key === tab ? yellow : "transparent",
+                    }}
+                  />
+                </Tap>
+              ))}
+            </View>
+          ) : item[0].comment ? (
+            <ReviewRow item={item[0]} />
+          ) : (
+            <View style={{ flexDirection: "row", paddingHorizontal: 12 }}>
+              {item.map(({ post }) => (
+                <Tile key={post.id} post={post} location />
+              ))}
+              {item.length === 1 && <View style={{ flex: 1, margin: 6 }} />}
+            </View>
+          )
+        }
+        ListFooterComponent={
+          rows.length > 2 ? (
+            <End query={activity} compact={tab === "comments"} />
+          ) : activity.isPending ? (
+            <Placeholder comments={tab === "comments"} />
+          ) : activity.isError ? (
+            <View className="items-center p-6">
+              <Button
+                label="重新加载"
+                onPress={() => void activity.refetch()}
+              />
+            </View>
+          ) : (
+            <Empty
+              text={
+                {
+                  posts: "暂无动态",
+                  likes: "还没有点赞的动态",
+                  comments: "还没有评论",
+                }[tab]
+              }
+            />
+          )
+        }
+        onEndReached={() => {
+          if (
+            activity.hasNextPage &&
+            !activity.isFetching &&
+            !activity.isFetchNextPageError
+          )
+            void activity.fetchNextPage();
+        }}
+      />
+    </PullFrame>
   );
 }
 

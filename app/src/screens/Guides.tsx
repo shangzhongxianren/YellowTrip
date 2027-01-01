@@ -1,3 +1,5 @@
+import { PullFrame, usePullRefresh } from "../components/PullRefresh";
+import { RowSkeleton } from "../components/Skeleton";
 import React, { useState } from "react";
 import { FlatList, Keyboard, ScrollView, View } from "react-native";
 import { ChevronRight, Flag, MapPin } from "lucide-react-native";
@@ -7,7 +9,7 @@ import { api, regionLocale } from "../api/client";
 import { useAuthStore } from "../auth/store";
 import { useOpenPost, useTripNav } from "../navigation";
 import { useUI } from "../hooks/useUI";
-import { Label, Tap, Spinner } from "../components";
+import { Label, Tap } from "../components";
 import { useBodyPaint } from "../monitoring/Page";
 import { Choice, DiscoverySearch, gutter } from "../components/Discovery";
 import { LargeCard } from "./LargeCard";
@@ -68,6 +70,7 @@ export function Guides({ regionId }: { regionId?: string }) {
     getNextPageParam: (p) => p.nextCursor,
     staleTime: 30000,
   });
+  const motion = usePullRefresh(feed, JSON.stringify([regionId, query]));
   useBodyPaint("Guides", feed.dataUpdatedAt);
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
   const topics = query
@@ -139,47 +142,49 @@ export function Guides({ regionId }: { regionId?: string }) {
           ))}
         </ScrollView>
       )}
-      <FlatList
-        key={query}
-        data={items}
-        keyExtractor={(item) => item.post.id}
-        renderItem={({ item }) => <GuideCard entry={item} />}
-        keyboardShouldPersistTaps="handled"
-        onEndReached={() => {
-          if (feed.hasNextPage && !feed.isFetching && !feed.isError)
-            void feed.fetchNextPage();
-        }}
-        onRefresh={() => void feed.refetch()}
-        refreshing={feed.isRefetching}
-        ListFooterComponent={
-          feed.isError ? (
-            <Tap
-              style={{ padding: 22, alignItems: "center" }}
-              onPress={() =>
-                void (feed.isFetchNextPageError
-                  ? feed.fetchNextPage()
-                  : feed.refetch())
-              }
-            >
-              <Label color={c.gold}>加载失败，点击重试</Label>
-            </Tap>
-          ) : feed.isPending || feed.isFetchingNextPage ? (
-            <Spinner />
-          ) : !items.length ? (
-            <View style={{ alignItems: "center", padding: 32, gap: 12 }}>
-              <MapPin color={c.sub} size={26} />
-              <Label muted>
-                {query ? "没有匹配的团游文章" : "当前地区暂无团游文章"}
-              </Label>
-              {!!query && (
-                <Tap onPress={clear}>
-                  <Label color={c.gold}>清空搜索</Label>
-                </Tap>
-              )}
-            </View>
-          ) : null
-        }
-      />
+      <PullFrame motion={motion}>
+        <FlatList
+          {...motion.list}
+          key={query}
+          data={items}
+          keyExtractor={(item) => item.post.id}
+          renderItem={({ item }) => <GuideCard entry={item} />}
+          keyboardShouldPersistTaps="handled"
+          onEndReached={() => {
+            if (feed.hasNextPage && !feed.isFetching && !feed.isError)
+              void feed.fetchNextPage();
+          }}
+
+          ListFooterComponent={
+            feed.isError ? (
+              <Tap
+                style={{ padding: 22, alignItems: "center" }}
+                onPress={() =>
+                  void (feed.isFetchNextPageError
+                    ? feed.fetchNextPage()
+                    : feed.refetch())
+                }
+              >
+                <Label color={c.gold}>加载失败，点击重试</Label>
+              </Tap>
+            ) : feed.isPending || feed.isFetchingNextPage ? (
+              <RowSkeleton kind="guide" rows={feed.isPending ? 3 : 1} />
+            ) : !items.length ? (
+              <View style={{ alignItems: "center", padding: 32, gap: 12 }}>
+                <MapPin color={c.sub} size={26} />
+                <Label muted>
+                  {query ? "没有匹配的团游文章" : "当前地区暂无团游文章"}
+                </Label>
+                {!!query && (
+                  <Tap onPress={clear}>
+                    <Label color={c.gold}>清空搜索</Label>
+                  </Tap>
+                )}
+              </View>
+            ) : null
+          }
+        />
+      </PullFrame>
     </View>
   );
 }

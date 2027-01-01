@@ -134,7 +134,6 @@ export function MassageCard({
   );
 }
 type Props = {
-  swipe: ReturnType<typeof horizontalPager>;
   filter: ServiceFilter;
   categories: ServiceLabel[];
   areas: { id: string; name: string }[];
@@ -146,8 +145,53 @@ type Props = {
   sorts: Record<string, string>;
   budgets: Record<string, string>;
 };
-export function MassageSearch({
+export function MassageCategories({
   swipe,
+  filter,
+  categories,
+  apply,
+}: Pick<Props, "filter" | "categories" | "apply"> & {
+  swipe: ReturnType<typeof horizontalPager>;
+}) {
+  const { c } = useUI();
+  const gesture = React.useMemo(
+    () => Gesture.Native().blocksExternalGesture(swipe),
+    [swipe],
+  );
+  return (
+    <View
+      style={{
+        backgroundColor: c.card,
+        paddingHorizontal: gutter,
+        paddingTop: 9,
+        paddingBottom: 10,
+      }}
+    >
+      <GestureDetector gesture={gesture}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ gap: 8 }}
+        >
+          {[{ source: "", title: "全部" }, ...categories].map((item) => {
+            const active = (filter.service ?? "") === item.source;
+            return (
+              <Choice
+                key={item.source}
+                title={item.title}
+                active={active}
+                select={() => apply({ service: item.source || undefined })}
+              />
+            );
+          })}
+        </ScrollView>
+      </GestureDetector>
+    </View>
+  );
+}
+
+export function MassageSearch({
   filter,
   categories,
   areas,
@@ -161,10 +205,6 @@ export function MassageSearch({
 }: Props) {
   const { c } = useUI();
   const { bottom } = useSafeAreaInsets();
-  const gesture = React.useMemo(
-    () => Gesture.Native().blocksExternalGesture(swipe),
-    [swipe],
-  );
   const [draft, edit] = useState<ServiceFilter>();
   const close = () => edit(undefined);
   const groups = [
@@ -198,7 +238,6 @@ export function MassageSearch({
         backgroundColor: c.card,
         paddingHorizontal: gutter,
         paddingTop: 12,
-        paddingBottom: 10,
         gap: 9,
       }}
     >
@@ -245,26 +284,6 @@ export function MassageSearch({
           </Label>
         </Tap>
       </View>
-      <GestureDetector gesture={gesture}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: 8 }}
-        >
-          {[{ source: "", title: "全部" }, ...categories].map((item) => {
-            const active = (filter.service ?? "") === item.source;
-            return (
-              <Choice
-                key={item.source}
-                title={item.title}
-                active={active}
-                select={() => apply({ service: item.source || undefined })}
-              />
-            );
-          })}
-        </ScrollView>
-      </GestureDetector>
       {!!selected.length && (
         <View className="flex-row flex-wrap" style={{ gap: 6 }}>
           {selected.map((g) => (

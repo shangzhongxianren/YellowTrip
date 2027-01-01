@@ -1,3 +1,5 @@
+import { PullFrame, usePullRefresh } from "../components/PullRefresh";
+import { RowSkeleton } from "../components/Skeleton";
 import React, { useState } from "react";
 import { View, FlatList, TextInput, Alert } from "react-native";
 import { PageHeader, EmptyState } from "../components/AccountUI";
@@ -14,7 +16,7 @@ import { api, regionLocale } from "../api/client";
 import { useAuthStore } from "../auth/store";
 import { type Routes, useOpenPost } from "../navigation";
 import { useOpenProduct } from "../queries/store";
-import { Tap, Photo, Label, Spinner } from "../components";
+import { Tap, Photo, Label } from "../components";
 import { useUI, yellow } from "../hooks/useUI";
 import {
   confirmClear,
@@ -125,6 +127,7 @@ export function StoreFavorites({
     if (more && (keyword || alphabetical || rows.length === 0))
       void fetchNextPage();
   }, [more, keyword, alphabetical, rows.length, fetchNextPage]);
+  const motion = usePullRefresh(q, tab, undefined, undefined, !history);
   if (!uid) return null;
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
@@ -248,170 +251,175 @@ export function StoreFavorites({
           )}
         </View>
       )}
-      <FlatList
-        style={{ backgroundColor: c.feed }}
-        key={tab}
-        data={rows}
-        keyExtractor={entryKey}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: inset.bottom + 24 }}
-        onEndReached={() => {
-          if (more) void q.fetchNextPage();
-        }}
-        renderItem={({ item: e, index }) => {
-          const size = history ? 66 : 76;
-          return (
-            <>
-              {e.time &&
-              (!index || day(e.time) !== day(rows[index - 1].time!)) ? (
-                <Label
-                  size={12}
-                  muted
-                  style={{
-                    paddingTop: 16,
-                    paddingHorizontal: 18,
-                    fontWeight: "600",
-                  }}
-                >
-                  {day(e.time)}
-                </Label>
-              ) : null}
-              <View
-                className="flex-row items-center"
-                style={{
-                  marginHorizontal: 18,
-                  marginTop: 12,
-                  paddingHorizontal: 12,
-                  backgroundColor: c.card,
-                  borderRadius: 16,
-                  gap: 6,
-                }}
-              >
-                <Tap
-                  className="flex-1 flex-row items-center"
-                  style={{ gap: 12, paddingVertical: 12 }}
-                  onPress={() =>
-                    e.kind === "content"
-                      ? openPost(e.post, entryKey(e))
-                      : e.kind === "product"
-                        ? openProduct(e.shopId, e.productId)
-                        : nav.push("Shop", {
-                            shopId: e.shopId,
-                            cover: e.cover,
-                            coverTone: e.coverTone,
-                          })
-                  }
-                >
-                  <View
-                    className="items-center justify-center"
+      <PullFrame motion={motion}>
+        <FlatList
+          {...motion.list}
+          style={{ backgroundColor: c.feed }}
+          key={tab}
+          data={rows}
+          keyExtractor={entryKey}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: inset.bottom + 24 }}
+          onEndReached={() => {
+            if (more) void q.fetchNextPage();
+          }}
+          renderItem={({ item: e, index }) => {
+            const size = history ? 66 : 76;
+            return (
+              <>
+                {e.time &&
+                (!index || day(e.time) !== day(rows[index - 1].time!)) ? (
+                  <Label
+                    size={12}
+                    muted
                     style={{
-                      width: size,
-                      height: size,
-                      borderRadius: 12,
-                      overflow: "hidden",
-                      backgroundColor: c.soft,
+                      paddingTop: 16,
+                      paddingHorizontal: 18,
+                      fontWeight: "600",
                     }}
                   >
-                    {e.cover ? (
-                      <Photo uri={e.cover} />
-                    ) : (
-                      <Label muted>{e.name.slice(0, 1)}</Label>
-                    )}
-                  </View>
-                  <View className="flex-1" style={{ gap: 5 }}>
-                    <Label size={15} bold lines={2}>
-                      {e.name}
-                    </Label>
-                    {e.rating != null && (
-                      <View
-                        className="flex-row items-center"
-                        style={{ gap: 2 }}
-                      >
-                        {[1, 2, 3, 4, 5].map((i) => (
-                          <Star
-                            key={i}
-                            size={13}
-                            color={c.gold}
-                            fill={
-                              i <= Math.round(e.rating!)
-                                ? c.gold
-                                : "transparent"
-                            }
-                          />
-                        ))}
-                        <Label size={12} color={c.gold}>
-                          {" "}
-                          {e.rating.toFixed(1)}
-                        </Label>
-                      </View>
-                    )}
-                    <Label muted size={13} lines={2}>
-                      {e.subtitle}
-                    </Label>
-                  </View>
-                </Tap>
-                {manage && (
+                    {day(e.time)}
+                  </Label>
+                ) : null}
+                <View
+                  className="flex-row items-center"
+                  style={{
+                    marginHorizontal: 18,
+                    marginTop: 12,
+                    paddingHorizontal: 12,
+                    backgroundColor: c.card,
+                    borderRadius: 16,
+                    gap: 6,
+                  }}
+                >
                   <Tap
-                    disabled={remove.isPending}
+                    className="flex-1 flex-row items-center"
+                    style={{ gap: 12, paddingVertical: 12 }}
                     onPress={() =>
-                      Alert.alert("取消收藏？", e.name, [
-                        { text: "保留" },
-                        {
-                          text: "取消收藏",
-                          style: "destructive",
-                          onPress: () => remove.mutate(e),
-                        },
-                      ])
+                      e.kind === "content"
+                        ? openPost(e.post, entryKey(e))
+                        : e.kind === "product"
+                          ? openProduct(e.shopId, e.productId)
+                          : nav.push("Shop", {
+                              shopId: e.shopId,
+                              cover: e.cover,
+                              coverTone: e.coverTone,
+                            })
                     }
                   >
-                    <Label
-                      color={c.danger}
-                      size={13}
-                      style={{ paddingVertical: 14 }}
+                    <View
+                      className="items-center justify-center"
+                      style={{
+                        width: size,
+                        height: size,
+                        borderRadius: 12,
+                        overflow: "hidden",
+                        backgroundColor: c.soft,
+                      }}
                     >
-                      取消收藏
-                    </Label>
+                      {e.cover ? (
+                        <Photo uri={e.cover} />
+                      ) : (
+                        <Label muted>{e.name.slice(0, 1)}</Label>
+                      )}
+                    </View>
+                    <View className="flex-1" style={{ gap: 5 }}>
+                      <Label size={15} bold lines={2}>
+                        {e.name}
+                      </Label>
+                      {e.rating != null && (
+                        <View
+                          className="flex-row items-center"
+                          style={{ gap: 2 }}
+                        >
+                          {[1, 2, 3, 4, 5].map((i) => (
+                            <Star
+                              key={i}
+                              size={13}
+                              color={c.gold}
+                              fill={
+                                i <= Math.round(e.rating!)
+                                  ? c.gold
+                                  : "transparent"
+                              }
+                            />
+                          ))}
+                          <Label size={12} color={c.gold}>
+                            {" "}
+                            {e.rating.toFixed(1)}
+                          </Label>
+                        </View>
+                      )}
+                      <Label muted size={13} lines={2}>
+                        {e.subtitle}
+                      </Label>
+                    </View>
                   </Tap>
-                )}
-              </View>
-            </>
-          );
-        }}
-        ListFooterComponent={
-          <View className="items-center p-6">
-            {!history && q.isError ? (
-              <Tap
-                onPress={() =>
-                  void (q.isFetchNextPageError
-                    ? q.fetchNextPage()
-                    : q.refetch())
-                }
-              >
-                <Label>加载失败，点击重试</Label>
-              </Tap>
-            ) : !history && (q.isFetching || more) ? (
-              <Spinner />
-            ) : rows.length ? (
-              <Label muted size={13}>
-                没有更多了
-              </Label>
-            ) : (
-              <EmptyState
-                icon={keyword ? Search : history ? Clock3 : Bookmark}
-                text={
-                  keyword
-                    ? "未找到匹配的收藏"
-                    : history
-                      ? paused
-                        ? "已暂停记录，可在隐私管理中开启"
-                        : "暂无浏览记录"
-                      : "暂无收藏"
-                }
-              />
-            )}
-          </View>
-        }
-      />
+                  {manage && (
+                    <Tap
+                      disabled={remove.isPending}
+                      onPress={() =>
+                        Alert.alert("取消收藏？", e.name, [
+                          { text: "保留" },
+                          {
+                            text: "取消收藏",
+                            style: "destructive",
+                            onPress: () => remove.mutate(e),
+                          },
+                        ])
+                      }
+                    >
+                      <Label
+                        color={c.danger}
+                        size={13}
+                        style={{ paddingVertical: 14 }}
+                      >
+                        取消收藏
+                      </Label>
+                    </Tap>
+                  )}
+                </View>
+              </>
+            );
+          }}
+          ListFooterComponent={
+            <View className="items-center p-6">
+              {!history && q.isError ? (
+                <Tap
+                  onPress={() =>
+                    void (q.isFetchNextPageError
+                      ? q.fetchNextPage()
+                      : q.refetch())
+                  }
+                >
+                  <Label>加载失败，点击重试</Label>
+                </Tap>
+              ) : !history && (q.isFetchingNextPage || q.isPending) ? (
+                <View style={{ width: "100%" }}>
+                  <RowSkeleton />
+                </View>
+              ) : more ? null : rows.length ? (
+                <Label muted size={13}>
+                  没有更多了
+                </Label>
+              ) : (
+                <EmptyState
+                  icon={keyword ? Search : history ? Clock3 : Bookmark}
+                  text={
+                    keyword
+                      ? "未找到匹配的收藏"
+                      : history
+                        ? paused
+                          ? "已暂停记录，可在隐私管理中开启"
+                          : "暂无浏览记录"
+                        : "暂无收藏"
+                  }
+                />
+              )}
+            </View>
+          }
+        />
+      </PullFrame>
     </View>
   );
 }

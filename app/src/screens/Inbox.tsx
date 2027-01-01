@@ -1,3 +1,5 @@
+import { PullFrame, usePullRefresh } from "../components/PullRefresh";
+import { RowSkeleton } from "../components/Skeleton";
 import { AccentIcon, EmptyState } from "../components/AccountUI";
 import React, { useState, useEffect } from "react";
 import { View, Alert, Linking } from "react-native";
@@ -151,6 +153,7 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
     group ? "MessageGroup" : "Messages",
     group ? messages.dataUpdatedAt : counts.dataUpdatedAt,
   );
+  const motion = usePullRefresh(messages, group ?? "");
   const unread = group ? counts.data?.[group] : counts.data?.unreadCount;
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
@@ -224,103 +227,109 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
           }
         />
       ) : (
-        <LegendList
-          key={group}
-          style={{ flex: 1, backgroundColor: c.feed }}
-          contentContainerStyle={{ paddingBottom: 20 }}
-          data={messages.data?.pages.flatMap((p) => p.items) ?? []}
-          estimatedItemSize={74}
-          keyExtractor={(m) => m.id}
-          onEndReached={() => {
-            if (messages.hasNextPage && !messages.isFetching)
-              void messages.fetchNextPage();
-          }}
-          ListEmptyComponent={
-            messages.isPending ? (
-              <View style={{ padding: 18, gap: 16 }}>
-                {[0, 1, 2].map((i) => (
-                  <View
-                    key={i}
-                    style={{
-                      flexDirection: "row",
-                      gap: 12,
-                      alignItems: "center",
-                    }}
-                  >
-                    <Skeleton
-                      style={{ width: 42, height: 42, borderRadius: 21 }}
-                    />
-                    <Skeleton style={{ width: "58%", height: 14 }} />
-                  </View>
-                ))}
-              </View>
-            ) : messages.isError ? (
-              <Tap onPress={() => void messages.refetch()}>
-                <Label muted>加载失败，点击重试</Label>
-              </Tap>
-            ) : (
-              <EmptyState text="暂无消息" icon={MessageSquare} />
-            )
-          }
-          renderItem={({ item }) => (
-            <Tap
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 12,
-                padding: 14,
-                borderRadius: 16,
-                backgroundColor: c.card,
-                marginHorizontal: 18,
-                marginTop: 12,
-              }}
-              onPress={async () => {
-                if (item.unread) read.mutate({ group, messageId: item.id });
-                if (!item.postId)
-                  return nav.push("Person", { userId: item.author.id });
-                try {
-                  const post = await api.detail(item.postId);
-                  if (nav.isFocused())
-                    nav.push("PostDetail", {
-                      post,
-                      openComments: group === "comments",
-                      origin: { x: 0, y: 0, width: 0, height: 0 },
-                      sourceKey: "message:" + item.id,
-                    });
-                } catch {
-                  Alert.alert("暂时无法打开文章");
-                }
-              }}
-            >
-              <Avatar size={44} uri={item.author.avatarUrl} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <Label bold size={16} lines={1} style={{ flex: 1 }}>
-                    {item.author.nickname}
-                  </Label>
-                  {item.created && (
-                    <Label muted size={12}>
-                      {messageTime(item.created)}
-                    </Label>
-                  )}
+        <PullFrame motion={motion}>
+          <LegendList
+            {...motion.list}
+            key={group}
+            style={{ flex: 1, backgroundColor: c.feed }}
+            contentContainerStyle={{ paddingBottom: 20 }}
+            data={messages.data?.pages.flatMap((p) => p.items) ?? []}
+            estimatedItemSize={74}
+            keyExtractor={(m) => m.id}
+            onEndReached={() => {
+              if (messages.hasNextPage && !messages.isFetching)
+                void messages.fetchNextPage();
+            }}
+            ListFooterComponent={
+              messages.isFetchingNextPage ? <RowSkeleton kind="person" /> : null
+            }
+            ListEmptyComponent={
+              messages.isPending ? (
+                <View style={{ padding: 18, gap: 16 }}>
+                  {[0, 1, 2].map((i) => (
+                    <View
+                      key={i}
+                      style={{
+                        flexDirection: "row",
+                        gap: 12,
+                        alignItems: "center",
+                      }}
+                    >
+                      <Skeleton
+                        style={{ width: 42, height: 42, borderRadius: 21 }}
+                      />
+                      <Skeleton style={{ width: "58%", height: 14 }} />
+                    </View>
+                  ))}
                 </View>
-                <Label muted lines={2}>
-                  {item.text}
-                </Label>
-              </View>
-              {item.unread && (
-                <View
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: "#C13450",
-                  }}
-                />
-              )}
-            </Tap>
-          )}
-        />
+              ) : messages.isError ? (
+                <Tap onPress={() => void messages.refetch()}>
+                  <Label muted>加载失败，点击重试</Label>
+                </Tap>
+              ) : (
+                <EmptyState text="暂无消息" icon={MessageSquare} />
+              )
+            }
+            renderItem={({ item }) => (
+              <Tap
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: 14,
+                  borderRadius: 16,
+                  backgroundColor: c.card,
+                  marginHorizontal: 18,
+                  marginTop: 12,
+                }}
+                onPress={async () => {
+                  if (item.unread) read.mutate({ group, messageId: item.id });
+                  if (!item.postId)
+                    return nav.push("Person", { userId: item.author.id });
+                  try {
+                    const post = await api.detail(item.postId);
+                    if (nav.isFocused())
+                      nav.push("PostDetail", {
+                        post,
+                        openComments: group === "comments",
+                        origin: { x: 0, y: 0, width: 0, height: 0 },
+                        sourceKey: "message:" + item.id,
+                      });
+                  } catch {
+                    Alert.alert("暂时无法打开文章");
+                  }
+                }}
+              >
+                <Avatar size={44} uri={item.author.avatarUrl} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <Label bold size={16} lines={1} style={{ flex: 1 }}>
+                      {item.author.nickname}
+                    </Label>
+                    {item.created && (
+                      <Label muted size={12}>
+                        {messageTime(item.created)}
+                      </Label>
+                    )}
+                  </View>
+                  <Label muted lines={2}>
+                    {item.text}
+                  </Label>
+                </View>
+                {item.unread && (
+                  <View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: "#C13450",
+                    }}
+                  />
+                )}
+              </Tap>
+            )}
+          />
+        </PullFrame>
       )}
     </View>
   );

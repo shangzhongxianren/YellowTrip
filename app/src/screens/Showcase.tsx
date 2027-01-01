@@ -1,3 +1,5 @@
+import { PullFrame, usePullRefresh } from "../components/PullRefresh";
+import { FeedSkeleton, RowSkeleton } from "../components/Skeleton";
 import { PageHeader, EmptyState } from "../components/AccountUI";
 import { ChevronRight, Users } from "lucide-react-native";
 import { useVisit } from "../history";
@@ -46,7 +48,6 @@ import {
   Button,
   Icon,
   Photo,
-  Spinner,
   yellow,
 } from "../components";
 import { Skeleton } from "../components/Skeleton";
@@ -97,8 +98,10 @@ function Wait({ error, retry }: { error: Error | null; retry: () => void }) {
   );
 }
 export function End({
+  compact = false,
   query,
 }: {
+  compact?: boolean;
   query: {
     isFetchingNextPage: boolean;
     isFetchNextPageError: boolean;
@@ -106,11 +109,15 @@ export function End({
   };
 }) {
   const { bottom } = useSafeAreaInsets();
+  if (query.isFetchingNextPage)
+    return compact ? (
+      <RowSkeleton kind="person" />
+    ) : (
+      <FeedSkeleton single={false} inset={6} />
+    );
   return (
     <View className="items-center py-4" style={{ marginBottom: bottom }}>
-      {query.isFetchingNextPage ? (
-        <Spinner />
-      ) : query.isFetchNextPageError ? (
+      {query.isFetchNextPageError ? (
         <Button label="加载更多" onPress={() => query.fetchNextPage()} />
       ) : null}
     </View>
@@ -190,25 +197,29 @@ export function Topic({ route }: StackScreenProps<Routes, "Topic">) {
     queryFn: ({ pageParam }) => api.search(regionId, "#" + topic, pageParam),
     getNextPageParam: (p) => p.nextCursor,
   });
+  const motion = usePullRefresh(q, topic);
   useBodyPaint("Topic", q.dataUpdatedAt);
   if (!q.data) return <Wait error={q.error} retry={q.refetch} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
       <PageHeader title={"#" + topic} />
-      <LegendList
-        style={{ backgroundColor: c.feed }}
-        contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 6 }}
-        numColumns={2}
-        data={q.data.pages.flatMap((p) => p.items)}
-        keyExtractor={(p) => p.id}
-        estimatedItemSize={250}
-        onEndReached={() => {
-          if (q.hasNextPage && !q.isFetching) void q.fetchNextPage();
-        }}
-        renderItem={({ item }) => <Tile post={item} />}
-        ListEmptyComponent={<Empty text="当前城市暂无相关动态" />}
-        ListFooterComponent={<End query={q} />}
-      />
+      <PullFrame motion={motion}>
+        <LegendList
+          {...motion.list}
+          style={{ backgroundColor: c.feed }}
+          contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 6 }}
+          numColumns={2}
+          data={q.data.pages.flatMap((p) => p.items)}
+          keyExtractor={(p) => p.id}
+          estimatedItemSize={250}
+          onEndReached={() => {
+            if (q.hasNextPage && !q.isFetching) void q.fetchNextPage();
+          }}
+          renderItem={({ item }) => <Tile post={item} />}
+          ListEmptyComponent={<Empty text="当前城市暂无相关动态" />}
+          ListFooterComponent={<End query={q} />}
+        />
+      </PullFrame>
     </View>
   );
 }
@@ -280,47 +291,51 @@ export function Connections({
     queryFn: ({ pageParam }) => api.connections(userId, tab, pageParam),
     getNextPageParam: (p) => p.nextCursor,
   });
+  const motion = usePullRefresh(q, tab);
   useBodyPaint("Connections", q.dataUpdatedAt);
   if (!q.data) return <Wait error={q.error} retry={q.refetch} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
       <PageHeader title={tab === "fans" ? "粉丝" : "关注"} />
-      <LegendList
-        style={{ backgroundColor: c.feed }}
-        contentContainerStyle={{ paddingTop: 4, paddingBottom: 20 }}
-        data={q.data.pages.flatMap((p) => p.items)}
-        keyExtractor={(i) => i.id}
-        estimatedItemSize={72}
-        onEndReached={() => {
-          if (q.hasNextPage && !q.isFetching) void q.fetchNextPage();
-        }}
-        renderItem={({ item }) => (
-          <Tap
-            onPress={() => navigation.push("Person", { userId: item.id })}
-            className="gap-3 flex-row items-center"
-            style={{
-              marginHorizontal: 18,
-              marginTop: 10,
-              padding: 14,
-              borderRadius: 16,
-              backgroundColor: c.card,
-            }}
-          >
-            <Avatar size={44} uri={item.avatarUrl} />
-            <Label bold style={{ flex: 1 }}>
-              {item.nickname}
-            </Label>
-            <ChevronRight size={18} color={c.sub} />
-          </Tap>
-        )}
-        ListEmptyComponent={
-          <EmptyState
-            icon={Users}
-            text={tab === "fans" ? "暂无粉丝" : "暂未关注任何人"}
-          />
-        }
-        ListFooterComponent={<End query={q} />}
-      />
+      <PullFrame motion={motion}>
+        <LegendList
+          {...motion.list}
+          style={{ backgroundColor: c.feed }}
+          contentContainerStyle={{ paddingTop: 4, paddingBottom: 20 }}
+          data={q.data.pages.flatMap((p) => p.items)}
+          keyExtractor={(i) => i.id}
+          estimatedItemSize={72}
+          onEndReached={() => {
+            if (q.hasNextPage && !q.isFetching) void q.fetchNextPage();
+          }}
+          renderItem={({ item }) => (
+            <Tap
+              onPress={() => navigation.push("Person", { userId: item.id })}
+              className="gap-3 flex-row items-center"
+              style={{
+                marginHorizontal: 18,
+                marginTop: 10,
+                padding: 14,
+                borderRadius: 16,
+                backgroundColor: c.card,
+              }}
+            >
+              <Avatar size={44} uri={item.avatarUrl} />
+              <Label bold style={{ flex: 1 }}>
+                {item.nickname}
+              </Label>
+              <ChevronRight size={18} color={c.sub} />
+            </Tap>
+          )}
+          ListEmptyComponent={
+            <EmptyState
+              icon={Users}
+              text={tab === "fans" ? "暂无粉丝" : "暂未关注任何人"}
+            />
+          }
+          ListFooterComponent={<End query={q} compact />}
+        />
+      </PullFrame>
     </View>
   );
 }

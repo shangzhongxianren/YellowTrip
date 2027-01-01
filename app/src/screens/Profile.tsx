@@ -308,7 +308,7 @@ export function Person({
         onEndReached={() => {
           if (q.hasNextPage && !q.isFetching) void q.fetchNextPage();
         }}
-        ListFooterComponent={<End query={q} />}
+        ListFooterComponent={<End query={q} compact={tab === "comments"} />}
       />
       <Animated.View
         pointerEvents="none"

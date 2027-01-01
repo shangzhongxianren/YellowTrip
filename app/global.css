@@ -7,3 +7,8 @@
 @theme {
   --color-brand: #fdd803;
 }
+
+/* LegendList web clips the shorter column where masonry blocks overlap. */
+div:has(> [data-testid="feed-block"]) {
+  contain: layout style !important;
+}

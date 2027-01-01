@@ -1,3 +1,4 @@
+import { PullFrame, usePullRefresh } from "../../components/PullRefresh";
 import { useBodyPaint, Page, Active } from "../../monitoring/Page";
 import { NearbyLocation } from "./components/NearbyLocation";
 import { FeedSkeleton } from "../../components/Skeleton";
@@ -6,10 +7,11 @@ import { ServiceList } from "../Services";
 import { homeRoot } from "../../navigation";
 import React, { useState, useRef } from "react";
 import { locate, usePosition, useForegroundLocation } from "../../location";
-import { View, Keyboard, ScrollView, Platform } from "react-native";
+import { View, Keyboard } from "react-native";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  FadeIn,
   useSharedValue,
   measure,
   useAnimatedRef,
@@ -28,7 +30,7 @@ import { useTrip } from "../../store";
 import { api, regionLocale } from "../../api/client";
 import { useConfig } from "../../../config";
 import { guard, useAuthStore } from "../../auth/store";
-import { Spinner, Label, Button, Tap, ListEnd, yellow } from "../../components";
+import { Label, Button, Tap, ListEnd, yellow } from "../../components";
 import { RegionPicker } from "./components/RegionPicker";
 import { ShopBanner, useWarmBanners } from "../../components/ShopBanner";
 import { Menu } from "./components/Menu";
@@ -617,12 +619,6 @@ function Feed({
   const { width, height, fontScale, c } = useUI(),
     city = useTrip((s) => s.city),
     config = useConfig((s) => s.config);
-  // Keep Android's native ScrollView in the touch stream even if a drag
-  // initially qualifies as a channel swipe and then turns vertical.
-  const nativeScroll = React.useMemo(
-    () => Gesture.Native().simultaneousWithExternalGesture(swipe),
-    [swipe],
-  );
   const regions = useRegions();
   const home = useQuery({
     queryKey: ["home", city, config, regionLocale],
@@ -657,6 +653,13 @@ function Feed({
     large,
     single,
   ]);
+  const motion = usePullRefresh(
+    feed,
+    layoutKey,
+    swipe,
+    onScroll,
+    !!scroll && feed.isEnabled,
+  );
   const [measured, setMeasured] = useState(() => ({
     key: layoutKey,
     heights: new Map<string, number>(),
@@ -671,6 +674,14 @@ function Feed({
     [feed.data, measured, layoutKey, single],
   );
   const measuring = missing.length > 0;
+  const newest = React.useMemo(() => {
+    const pages = feed.data?.pages;
+    return new Set(
+      pages && pages.length > 1
+        ? pages[pages.length - 1].items.map((p) => p.id)
+        : [],
+    );
+  }, [feed.data]);
   const loadMore = useFeedPagination(scroll, layoutKey, measuring, feed);
 
   const point = usePosition((s) => s.point);
@@ -702,168 +713,175 @@ function Feed({
           }}
         />
       )}
-      <LegendList
-        style={{ flex: 1, backgroundColor: c.feed }}
-        ref={scroll}
-        renderScrollComponent={
-          Platform.OS === "android"
-            ? (props) => (
-                <GestureDetector gesture={nativeScroll}>
-                  <ScrollView {...props} />
-                </GestureDetector>
-              )
-            : undefined
-        }
-        maintainVisibleContentPosition={false}
-        extraData={rows}
-        getFixedItemSize={single ? undefined : (item) => item.height}
-        overScrollMode="never"
-        bounces={false}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        testID={scroll ? "feed" : undefined}
-        key={layoutKey}
-        data={rows}
-        keyExtractor={(x) => x.key}
-        estimatedItemSize={single ? rowHeight : (rowHeight * blockSize) / 2}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={
-          <View style={{ paddingTop: searchHeight, backgroundColor: c.card }}>
-            {feed.data?.pages[0]?.items[0]?.outsideNearby && (
-              <View style={{ padding: 14, gap: 5 }}>
-                <Label muted>附近暂无内容</Label>
-                <Label bold>其他地区推荐</Label>
-              </View>
-            )}
-            {menu ? (
-              <>
-                {menu}
-                {!category && (
-                  <View style={{ marginTop: 8, marginHorizontal: gutter }}>
-                    <View ref={bannerRef} collapsable={false}>
-                      <ShopBanner slot="home" swipe={swipe} active={!!scroll} />
-                    </View>
-                    <View
-                      className="flex-row items-center justify-between"
-                      style={{ minHeight: 53 }}
-                    >
-                      <Label variant="heading">为你推荐</Label>
-                      <Tap
-                        accessibilityLabel="刷新推荐"
-                        onPress={() => void feed.refetch()}
-                        disabled={feed.isFetching}
-                        className="flex-row items-center"
-                        style={{ minHeight: 44, gap: 6 }}
-                      >
-                        <RefreshCw size={14} color={c.sub} />
-                        <Label muted size={13}>
-                          {feed.isRefetching ? "刷新中" : "刷新"}
-                        </Label>
-                      </Tap>
-                    </View>
-                  </View>
-                )}
-              </>
-            ) : query ? (
-              <Label bold style={{ padding: 12 }}>
-                “{query}” 相关结果
-              </Label>
-            ) : null}
-          </View>
-        }
-        renderItem={({ item }) => (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "flex-start",
-              gap,
-              paddingHorizontal: feedInset,
-              paddingTop: gap,
-            }}
-          >
-            {item.columns.map((column, index) => (
-              <View
-                key={index === 0 ? "left" : "right"}
-                style={{ flex: 1, gap, marginTop: column.top }}
-              >
-                {column.posts.map((post) => (
-                  <PostCard
-                    key={post.id}
-                    visible={!!scroll}
-                    post={post}
-                    single={single}
-                  />
-                ))}
-              </View>
-            ))}
-          </View>
-        )}
-        onEndReachedThreshold={0.65}
-        ListFooterComponent={
-          (feed.isPending || (measuring && !rows.length)) && !failure ? (
-            <FeedSkeleton
-              inset={feedInset}
-              single={single}
-              rows={Math.max(1, Math.ceil(height / rowHeight))}
-            />
-          ) : (
-            <View style={{ height: 72, justifyContent: "center" }}>
-              {feed.isFetching || measuring ? (
-                <View style={{ alignItems: "center" }}>
-                  <Spinner />
+      <PullFrame motion={motion} inset={searchHeight}>
+        <LegendList
+          style={{ flex: 1, backgroundColor: c.feed }}
+          ref={scroll}
+          {...motion.list}
+          maintainVisibleContentPosition={false}
+          extraData={rows}
+          getFixedItemSize={single ? undefined : (item) => item.height}
+          overScrollMode="never"
+          bounces={false}
+          testID={scroll ? "feed" : undefined}
+          key={layoutKey}
+          data={rows}
+          keyExtractor={(x) => x.key}
+          estimatedItemSize={single ? rowHeight : (rowHeight * blockSize) / 2}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <View style={{ paddingTop: searchHeight, backgroundColor: c.card }}>
+              {feed.data?.pages[0]?.items[0]?.outsideNearby && (
+                <View style={{ padding: 14, gap: 5 }}>
+                  <Label muted>附近暂无内容</Label>
+                  <Label bold>其他地区推荐</Label>
                 </View>
-              ) : feed.isFetchNextPageError ? (
-                <Button
-                  label="重试加载更多"
-                  variant="text"
-                  onPress={loadMore}
-                />
-              ) : failure ? (
-                <Button
-                  label="重新加载"
-                  variant="secondary"
-                  onPress={() => {
-                    void home.refetch();
-                    void regions.refetch();
-                    void feed.refetch();
-                  }}
-                />
-              ) : !rows.length &&
-                !query &&
-                (!["city", "following", "nearby"].includes(tab) || category) ? (
-                <View style={{ alignItems: "center" }}>
-                  <Label muted>该主题暂无内容</Label>
+              )}
+              {menu ? (
+                <>
+                  {menu}
+                  {!category && (
+                    <View style={{ marginTop: 8, marginHorizontal: gutter }}>
+                      <View ref={bannerRef} collapsable={false}>
+                        <ShopBanner
+                          slot="home"
+                          swipe={swipe}
+                          active={!!scroll}
+                        />
+                      </View>
+                      <View
+                        className="flex-row items-center justify-between"
+                        style={{ minHeight: 53 }}
+                      >
+                        <Label variant="heading">为你推荐</Label>
+                        <Tap
+                          accessibilityLabel="刷新推荐"
+                          onPress={() => void feed.refetch()}
+                          disabled={feed.isFetching}
+                          className="flex-row items-center"
+                          style={{ minHeight: 44, gap: 6 }}
+                        >
+                          <RefreshCw size={14} color={c.sub} />
+                          <Label muted size={13}>
+                            {feed.isRefetching ? "刷新中" : "刷新"}
+                          </Label>
+                        </Tap>
+                      </View>
+                    </View>
+                  )}
+                </>
+              ) : query ? (
+                <Label bold style={{ padding: 12 }}>
+                  “{query}” 相关结果
+                </Label>
+              ) : null}
+            </View>
+          }
+          renderItem={({ item }) => (
+            <View
+              testID="feed-block"
+              style={{
+                flexDirection: "row",
+                alignItems: "flex-start",
+                gap,
+                paddingHorizontal: feedInset,
+                paddingTop: gap,
+              }}
+            >
+              {item.columns.map((column, index) => (
+                <View
+                  key={index === 0 ? "left" : "right"}
+                  style={{ flex: 1, gap, marginTop: column.top }}
+                >
+                  {column.posts.map((post) => (
+                    <Animated.View
+                      key={post.id}
+                      entering={
+                        newest.has(post.id) ? FadeIn.duration(180) : undefined
+                      }
+                    >
+                      <PostCard
+                        visible={!!scroll}
+                        post={post}
+                        single={single}
+                      />
+                    </Animated.View>
+                  ))}
+                </View>
+              ))}
+            </View>
+          )}
+          onEndReachedThreshold={0.65}
+          ListFooterComponent={
+            (feed.isPending || (measuring && !rows.length)) && !failure ? (
+              <FeedSkeleton
+                inset={feedInset}
+                single={single}
+                rows={Math.max(1, Math.ceil(height / rowHeight))}
+              />
+            ) : (
+              <View style={{ minHeight: 72, justifyContent: "center" }}>
+                {feed.isFetchingNextPage || measuring ? (
+                  <FeedSkeleton
+                    single={single}
+                    inset={feedInset}
+                    offsets={rows[rows.length - 1]?.offsets}
+                    rows={single ? 1 : 2}
+                  />
+                ) : feed.isFetchNextPageError ? (
                   <Button
-                    label="查看全部推荐"
+                    label="重试加载更多"
                     variant="text"
+                    onPress={loadMore}
+                  />
+                ) : failure ? (
+                  <Button
+                    label="重新加载"
+                    variant="secondary"
                     onPress={() => {
-                      setCategory(undefined);
-                      if (tab !== "city") void switchChannel("city");
+                      void home.refetch();
+                      void regions.refetch();
+                      void feed.refetch();
                     }}
                   />
-                </View>
-              ) : !rows.length ? (
-                <ListEnd
-                  label={
-                    tab === "following"
-                      ? "关注作者后在这里查看动态"
-                      : tab === "nearby"
-                        ? "附近暂无内容"
-                        : query
-                          ? "没有匹配的内容"
-                          : "暂无公开内容"
-                  }
-                />
-              ) : feed.hasNextPage ? (
-                <Button label="加载更多" variant="text" onPress={loadMore} />
-              ) : (
-                <ListEnd />
-              )}
-            </View>
-          )
-        }
-      />
+                ) : !rows.length &&
+                  !query &&
+                  (!["city", "following", "nearby"].includes(tab) ||
+                    category) ? (
+                  <View style={{ alignItems: "center" }}>
+                    <Label muted>该主题暂无内容</Label>
+                    <Button
+                      label="查看全部推荐"
+                      variant="text"
+                      onPress={() => {
+                        setCategory(undefined);
+                        if (tab !== "city") void switchChannel("city");
+                      }}
+                    />
+                  </View>
+                ) : !rows.length ? (
+                  <ListEnd
+                    label={
+                      tab === "following"
+                        ? "关注作者后在这里查看动态"
+                        : tab === "nearby"
+                          ? "附近暂无内容"
+                          : query
+                            ? "没有匹配的内容"
+                            : "暂无公开内容"
+                    }
+                  />
+                ) : feed.hasNextPage ? (
+                  <Button label="加载更多" variant="text" onPress={loadMore} />
+                ) : (
+                  <ListEnd />
+                )}
+              </View>
+            )
+          }
+        />
+      </PullFrame>
     </>
   );
 }
