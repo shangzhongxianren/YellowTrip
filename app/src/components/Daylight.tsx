@@ -11,8 +11,9 @@ export function Daylight({
   sprig?: boolean;
   fadeOut?: boolean;
 }) {
-  const { c } = useUI();
+  const { c, dark } = useUI();
   const id = React.useId().replace(/[^a-zA-Z0-9]/g, "");
+  if (!dark) return null;
   return (
     <View
       pointerEvents="none"

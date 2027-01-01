@@ -244,26 +244,11 @@ const Overview = React.memo(function Overview({
     },
     { name: "最近浏览", Icon: Clock3, open: history },
   ];
-  const background = c.page;
   return (
     <View>
       <View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { height: 176 }]}
-      >
-        <Svg width="100%" height="100%">
-          <Defs>
-            <LinearGradient id="mineSky" x1="0%" y1="0%" x2="0%" y2="100%">
-              <Stop offset="0%" stopColor={c.honey} />
-              <Stop offset="100%" stopColor={background} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#mineSky)" />
-        </Svg>
-      </View>
-      <View
         className="flex-row items-center gap-3"
-        style={{ paddingLeft: 16, paddingRight: 6, paddingVertical: 13 }}
+        style={{ paddingLeft: 18, paddingRight: 8, paddingVertical: 13 }}
       >
         <Tap accessibilityLabel="查看个人主页" onPress={openProfile}>
           <Portrait

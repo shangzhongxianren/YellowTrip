@@ -6,7 +6,7 @@ import { ServiceList } from "../Services";
 import { homeRoot } from "../../navigation";
 import React, { useState, useRef } from "react";
 import { locate, usePosition, useForegroundLocation } from "../../location";
-import { View, TextInput, Keyboard, ScrollView, Platform } from "react-native";
+import { View, Keyboard, ScrollView, Platform } from "react-native";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -21,21 +21,14 @@ import Animated, {
   useReducedMotion,
 } from "react-native-reanimated";
 import { useQuery } from "@tanstack/react-query";
-import { Daylight } from "../../components/Daylight";
+import { DiscoverySearch, gutter } from "../../components/Discovery";
+import { MapPin, ChevronDown, RefreshCw } from "lucide-react-native";
 import { useUI } from "../../hooks/useUI";
 import { useTrip } from "../../store";
 import { api, regionLocale } from "../../api/client";
 import { useConfig } from "../../../config";
 import { guard, useAuthStore } from "../../auth/store";
-import {
-  Spinner,
-  Icon,
-  Label,
-  Button,
-  Tap,
-  ListEnd,
-  yellow,
-} from "../../components";
+import { Spinner, Label, Button, Tap, ListEnd, yellow } from "../../components";
 import { RegionPicker } from "./components/RegionPicker";
 import { ShopBanner, useWarmBanners } from "../../components/ShopBanner";
 import { Menu } from "./components/Menu";
@@ -183,7 +176,7 @@ export default function Home() {
     if (id === "nearby") void locate(true);
     select(id);
   }
-  const navHeight = Math.max(46, size(28) * fontScale + 18);
+  const navHeight = Math.max(48, size(28) * fontScale + 18);
   const bannerRef = useAnimatedRef<View>();
   const swipe = horizontalPager()
     .enabled(!choose && bottom === 0)
@@ -288,7 +281,6 @@ export default function Home() {
           style={{ display: bottom === 0 ? "flex" : "none" }}
         >
           <View style={{ backgroundColor: c.card }}>
-            <Daylight />
             <View testID="channels" style={{ height: navHeight }}>
               <LegendList
                 ref={strip}
@@ -312,16 +304,24 @@ export default function Home() {
                       onPress={() => switchChannel(item.id)}
                       android_ripple={{ color: "transparent" }}
                       accessibilityState={{ selected: active }}
-                      style={{ height: navHeight, paddingHorizontal: size(10) }}
+                      style={{ height: navHeight, paddingHorizontal: size(9) }}
                       className="flex-row items-center gap-0.5"
                     >
-                      {local && <Icon name="pin" size={16} />}
+                      {local && (
+                        <MapPin
+                          size={17}
+                          color={active ? c.ink : c.sub}
+                          strokeWidth={1.75}
+                        />
+                      )}
                       <ChannelTitle
                         index={i}
                         progress={motion.progress}
                         title={item.title}
                       />
-                      {local && <Icon name="down" size={13} />}
+                      {local && (
+                        <ChevronDown size={14} color={active ? c.ink : c.sub} />
+                      )}
                     </Tap>
                   );
                 }}
@@ -440,53 +440,37 @@ export default function Home() {
                   onLayout={bar.measure}
                 >
                   <View
-                    className="mx-3 my-1 flex-row items-center rounded-full pl-4"
                     style={{
-                      borderWidth: 2,
-                      borderColor: yellow,
-                      backgroundColor: c.card,
-                      boxShadow: c.glow,
-                      minHeight: 40,
+                      flexDirection: "row",
+                      marginHorizontal: gutter,
+                      marginTop: 12,
                     }}
                   >
-                    <TextInput
+                    <DiscoverySearch
                       accessibilityLabel="搜索内容"
                       onFocus={bar.focus}
                       onBlur={bar.blur}
                       value={input}
                       onChangeText={setInput}
-                      returnKeyType="search"
-                      onSubmitEditing={search}
-                      maxLength={80}
+                      submit={search}
                       placeholder={
                         inlineService
                           ? "搜索商家或服务项目"
                           : home.data?.searchHint
                       }
-                      placeholderTextColor={c.sub}
-                      style={{
-                        fontSize: size(14),
-                        flex: 1,
-                        minWidth: 0,
-                        color: c.ink,
-                        padding: 0,
-                      }}
+                      clear={
+                        input || query
+                          ? () => {
+                              if (inlineService) return clearServiceSearch();
+                              if (query) {
+                                select("city");
+                                setChoose(false);
+                              }
+                              setInput("");
+                            }
+                          : undefined
+                      }
                     />
-                    {!!query && (
-                      <Button
-                        label="清除"
-                        size="sm"
-                        variant="text"
-                        onPress={() => {
-                          if (inlineService) return clearServiceSearch();
-                          select("city");
-                          setChoose(false);
-                        }}
-                      />
-                    )}
-                    <View style={{ marginVertical: -4, marginRight: 1 }}>
-                      <Button label="搜索" onPress={search} />
-                    </View>
                   </View>
                 </Animated.View>
               </View>
@@ -658,7 +642,9 @@ function Feed({
     ? home.data?.shortcuts.find((x) => x.id === category)?.layout
     : home.data?.channels.find((x) => x.id === tab)?.layout;
   const single = layout === "card" || tab === "following" || fontScale > 1.35;
-  const rowHeight = single ? width + 125 : (width - 24) / 2 + 100;
+  const cardWidth = (width - 2 * gutter - gap) / 2;
+  const large = useTrip((s) => s.large);
+  const rowHeight = single ? width + 125 : cardWidth + 100;
   useBodyPaint("Home", feed.dataUpdatedAt, !!scroll);
   const layoutKey = JSON.stringify([
     city,
@@ -667,6 +653,7 @@ function Feed({
     query,
     width,
     fontScale,
+    large,
     single,
   ]);
   const [measured, setMeasured] = useState(() => ({
@@ -702,7 +689,7 @@ function Feed({
         <CardMeasures
           key={JSON.stringify([layoutKey, missing])}
           titles={missing}
-          width={(width - 3 * gap) / 2}
+          width={cardWidth}
           onReady={(values) => {
             setMeasured((old) => ({
               key: layoutKey,
@@ -715,7 +702,7 @@ function Feed({
         />
       )}
       <LegendList
-        style={{ flex: 1 }}
+        style={{ flex: 1, backgroundColor: c.feed }}
         ref={scroll}
         renderScrollComponent={
           Platform.OS === "android"
@@ -741,7 +728,7 @@ function Feed({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          <View style={{ paddingTop: searchHeight }}>
+          <View style={{ paddingTop: searchHeight, backgroundColor: c.card }}>
             {feed.data?.pages[0]?.items[0]?.outsideNearby && (
               <View style={{ padding: 14, gap: 5 }}>
                 <Label muted>附近暂无内容</Label>
@@ -752,12 +739,28 @@ function Feed({
               <>
                 {menu}
                 {!category && (
-                  <View
-                    ref={bannerRef}
-                    collapsable={false}
-                    style={{ marginTop: 8, marginHorizontal: gap }}
-                  >
-                    <ShopBanner slot="home" swipe={swipe} active={!!scroll} />
+                  <View style={{ marginTop: 8, marginHorizontal: gutter }}>
+                    <View ref={bannerRef} collapsable={false}>
+                      <ShopBanner slot="home" swipe={swipe} active={!!scroll} />
+                    </View>
+                    <View
+                      className="flex-row items-center justify-between"
+                      style={{ minHeight: 53 }}
+                    >
+                      <Label variant="heading">为你推荐</Label>
+                      <Tap
+                        accessibilityLabel="刷新推荐"
+                        onPress={() => void feed.refetch()}
+                        disabled={feed.isFetching}
+                        className="flex-row items-center"
+                        style={{ minHeight: 44, gap: 6 }}
+                      >
+                        <RefreshCw size={14} color={c.sub} />
+                        <Label muted size={13}>
+                          {feed.isRefetching ? "刷新中" : "刷新"}
+                        </Label>
+                      </Tap>
+                    </View>
                   </View>
                 )}
               </>
@@ -774,7 +777,7 @@ function Feed({
               flexDirection: "row",
               alignItems: "flex-start",
               gap,
-              paddingHorizontal: gap,
+              paddingHorizontal: gutter,
               paddingTop: gap,
             }}
           >

@@ -1,7 +1,7 @@
+import { Choice, DiscoverySearch, gutter } from "../components/Discovery";
 import React, { useState } from "react";
 import {
   View,
-  TextInput,
   Modal,
   Pressable,
   ScrollView,
@@ -15,7 +15,6 @@ import {
   ChevronRight,
   Clock3,
   MapPin,
-  Search,
   SlidersHorizontal,
   X,
 } from "lucide-react-native";
@@ -91,16 +90,43 @@ export function MassageCard({
         })
       }
       details={
-        <View className="flex-row items-center" style={{ gap: 5 }}>
-          <Clock3 size={14} color={c.body} />
-          <Label size={13} lines={1} style={{ flex: 1 }}>
-            {shop.hours || "营业时间未提供"}
-          </Label>
-          {first && (
-            <Label size={13} color={c.gold} bold>
-              {first.currency === "CNY" ? "¥" : first.currency + " "}
-              {price / 100} 起
+        <View className="flex-row items-center flex-wrap" style={{ gap: 6 }}>
+          <View
+            className="flex-row items-center"
+            style={{ gap: 4, flexGrow: 1, flexShrink: 1, maxWidth: "100%" }}
+          >
+            <MapPin size={15} color={c.sub} />
+            <Label muted size={13} lines={1} style={{ flexShrink: 1 }}>
+              {shop.address || shop.area}
             </Label>
+            <View
+              style={{
+                height: 12,
+                width: 1,
+                backgroundColor: c.line,
+                marginHorizontal: 4,
+              }}
+            />
+            <Clock3 size={14} color={c.sub} />
+            <Label muted size={13} lines={1} style={{ flexShrink: 1 }}>
+              {shop.hours || "营业时间未提供"}
+            </Label>
+          </View>
+          {first && (
+            <View
+              className="flex-row items-baseline"
+              style={{ marginLeft: "auto", gap: 2 }}
+            >
+              <Label size={13} bold>
+                {first.currency === "CNY" ? "¥" : first.currency}
+              </Label>
+              <Label size={21} bold style={{ fontVariant: ["tabular-nums"] }}>
+                {price / 100}
+              </Label>
+              <Label size={12} muted>
+                起
+              </Label>
+            </View>
           )}
         </View>
       }
@@ -133,7 +159,7 @@ export function MassageSearch({
   sorts,
   budgets,
 }: Props) {
-  const { c, size } = useUI();
+  const { c } = useUI();
   const { bottom } = useSafeAreaInsets();
   const gesture = React.useMemo(
     () => Gesture.Native().blocksExternalGesture(swipe),
@@ -170,55 +196,28 @@ export function MassageSearch({
     <View
       style={{
         backgroundColor: c.card,
-        paddingHorizontal: 16,
-        paddingTop: 6,
-        paddingBottom: 14,
-        gap: 10,
+        paddingHorizontal: gutter,
+        paddingTop: 12,
+        paddingBottom: 10,
+        gap: 9,
       }}
     >
-      <View
-        className="flex-row items-center"
-        style={{
-          backgroundColor: c.soft,
-          minHeight: 50,
-          borderRadius: 26,
-          paddingLeft: 14,
-          paddingRight: 3,
-          gap: 9,
-        }}
-      >
-        <Tap accessibilityLabel="搜索" onPress={search} hitSlop={9}>
-          <Search size={19} color={c.sub} />
-        </Tap>
-        <TextInput
+      <View className="flex-row items-center" style={{ gap: 10 }}>
+        <DiscoverySearch
           accessibilityLabel="搜索按摩商家或项目"
           value={input}
           onChangeText={type}
-          onSubmitEditing={search}
+          submit={search}
           placeholder="搜索商家或项目"
-          placeholderTextColor={c.sub}
-          returnKeyType="search"
-          maxLength={80}
-          style={{
-            minWidth: 0,
-            flex: 1,
-            fontSize: size(15),
-            color: c.ink,
-            padding: 0,
-          }}
+          clear={
+            input || filter.q
+              ? () => {
+                  type("");
+                  apply({ q: undefined });
+                }
+              : undefined
+          }
         />
-        {!!(input || filter.q) && (
-          <Tap
-            accessibilityLabel="清除搜索"
-            hitSlop={6}
-            onPress={() => {
-              type("");
-              apply({ q: undefined });
-            }}
-          >
-            <X size={18} color={c.sub} />
-          </Tap>
-        )}
         <Tap
           accessibilityLabel="筛选分类"
           onPress={() => {
@@ -226,25 +225,22 @@ export function MassageSearch({
             edit(filter);
           }}
           style={{
-            backgroundColor:
-              selected.length || filter.service ? yellow : "#171614",
+            borderWidth: 1,
+            borderColor: selected.length ? c.ink : c.line,
+            backgroundColor: selected.length ? c.ink : c.card,
             flexDirection: "row",
             alignItems: "center",
             gap: 5,
             paddingHorizontal: 14,
-            minHeight: 44,
-            borderRadius: 23,
+            minHeight: 46,
+            borderRadius: 13,
           }}
         >
           <SlidersHorizontal
-            color={selected.length || filter.service ? onYellow : "white"}
+            color={selected.length ? c.card : c.ink}
             size={17}
           />
-          <Label
-            size={13}
-            color={selected.length || filter.service ? onYellow : "white"}
-            bold
-          >
+          <Label size={13} color={selected.length ? c.card : c.ink} bold>
             筛选
           </Label>
         </Tap>
@@ -259,25 +255,12 @@ export function MassageSearch({
           {[{ source: "", title: "全部" }, ...categories].map((item) => {
             const active = (filter.service ?? "") === item.source;
             return (
-              <Tap
+              <Choice
                 key={item.source}
-                accessibilityState={{ selected: active }}
-                onPress={() => apply({ service: item.source || undefined })}
-                style={{
-                  backgroundColor: active ? yellow : c.soft,
-                  borderRadius: 20,
-                  paddingHorizontal: 14,
-                  paddingVertical: 8,
-                }}
-              >
-                <Label
-                  bold={active}
-                  color={active ? onYellow : c.body}
-                  size={13}
-                >
-                  {item.title}
-                </Label>
-              </Tap>
+                title={item.title}
+                active={active}
+                select={() => apply({ service: item.source || undefined })}
+              />
             );
           })}
         </ScrollView>

@@ -63,7 +63,7 @@ export function FeedSkeleton({
   rows?: number;
 }) {
   return (
-    <View style={{ padding: 8, gap: 8 }}>
+    <View style={{ paddingVertical: 12, paddingHorizontal: 18, gap: 12 }}>
       {Array.from({ length: rows }, (_, index) => (
         <FeedSkeletonRow key={index} single={single} />
       ))}
@@ -74,13 +74,13 @@ export function FeedSkeleton({
 function FeedSkeletonRow({ single }: { single: boolean }) {
   const { c, size, fontScale } = useUI();
   return (
-    <View style={{ flexDirection: "row", gap: 8 }}>
+    <View style={{ flexDirection: "row", gap: 12 }}>
       {Array.from({ length: single ? 1 : 2 }, (_, i) => (
         <View
           key={i}
           style={{
             flex: 1,
-            borderRadius: 18,
+            borderRadius: 14,
             backgroundColor: c.card,
             overflow: "hidden",
           }}
@@ -96,8 +96,8 @@ function FeedSkeletonRow({ single }: { single: boolean }) {
           />
           <View
             style={{
-              marginHorizontal: 9,
-              marginTop: 6,
+              marginHorizontal: 10,
+              marginTop: 9,
               height:
                 Math.ceil(size(typography.card[1]) * fontScale) *
                 (single ? 1 : 2),

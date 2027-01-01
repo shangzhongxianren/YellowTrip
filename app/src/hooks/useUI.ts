@@ -1,16 +1,17 @@
 import { useCallback } from "react";
 import { useColorScheme, useWindowDimensions } from "react-native";
 import { useTrip } from "../store";
-export const yellow = "#FDD803";
-export const onYellow = "#34270F";
+export const yellow = "#FFDA26";
+export const onYellow = "#191B20";
 const light = {
-  page: "#F8F5ED",
-  card: "#FFFDF9",
-  ink: "#302A23",
-  body: "#51483F",
-  sub: "#70665B",
-  soft: "#F3EFE6",
-  line: "#E8E1D5",
+  page: "#FFFFFF",
+  feed: "#F3F4F6",
+  card: "#FFFFFF",
+  ink: "#191B20",
+  body: "#383D46",
+  sub: "#636972",
+  soft: "#F4F5F7",
+  line: "#E9EBEE",
   gold: "#805005",
   honey: "#FFF2C2",
   sage: "#E4F0E7",
@@ -18,12 +19,13 @@ const light = {
   blush: "#FBE7DD",
   rose: "#914737",
   danger: "#B03146",
-  shadow: "0 3px 10px rgba(91, 64, 20, 0.08)",
-  lift: "0 -3px 14px rgba(91, 64, 20, 0.07)",
+  shadow: "0 3px 10px rgba(20, 26, 38, 0.05)",
+  lift: "0 -3px 14px rgba(20, 26, 38, 0.05)",
   glow: "0 3px 8px rgba(195, 139, 0, 0.19)",
 };
 const night: typeof light = {
   page: "#161512",
+  feed: "#161512",
   card: "#211F1B",
   ink: "#FFF9ED",
   body: "#EAE3D7",

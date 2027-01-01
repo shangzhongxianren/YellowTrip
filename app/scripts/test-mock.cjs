@@ -64,7 +64,7 @@ async function test() {
       }
     });
   }
-  assert.equal(gap, 8);
+  assert.equal(gap, 12);
   assert.deepEqual(
     placed.sort((a, b) => a.y - b.y).map((p) => p.id),
     cards.map((p) => p.id),
@@ -275,6 +275,13 @@ async function test() {
   const guides = await api.guides(regionId);
   assert.equal(guides.items.length, 2);
   for (const { post, merchant } of guides.items) {
+    const topic = post.topics[0];
+    assert.ok(topic);
+    const matches = await api.guides(regionId, "#" + topic);
+    assert.ok(matches.items.some((entry) => entry.post.id === post.id));
+    assert.ok(
+      matches.items.every((entry) => entry.post.topics.includes(topic)),
+    );
     const article = await api.detail(post.id);
     assert.equal(article.merchant.category, "导游");
     assert.equal(article.merchant.id, merchant.id);

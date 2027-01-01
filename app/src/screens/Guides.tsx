@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { FlatList, Keyboard, TextInput, View } from "react-native";
-import { ChevronRight, Flag, MapPin, Search, X } from "lucide-react-native";
+import { FlatList, Keyboard, ScrollView, View } from "react-native";
+import { ChevronRight, Flag, MapPin } from "lucide-react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { GuideEntry } from "@yellow-trip/contract/schemas";
 import { api, regionLocale } from "../api/client";
@@ -9,6 +9,7 @@ import { useOpenPost, useTripNav } from "../navigation";
 import { useUI } from "../hooks/useUI";
 import { Label, Tap, Spinner } from "../components";
 import { useBodyPaint } from "../monitoring/Page";
+import { Choice, DiscoverySearch, gutter } from "../components/Discovery";
 import { LargeCard } from "./LargeCard";
 
 function GuideCard({ entry }: { entry: GuideEntry }) {
@@ -30,19 +31,23 @@ function GuideCard({ entry }: { entry: GuideEntry }) {
           accessibilityLabel={"进入团游商家 " + merchant.name}
           onPress={() => nav.push("Shop", { shopId: merchant.id })}
           className="flex-row items-center"
-          style={{ gap: 5, paddingVertical: 3 }}
+          style={{ gap: 7, minHeight: 44 }}
         >
-          <Flag size={14} color={c.gold} />
-          <Label
-            size={14}
-            bold
-            color={c.gold}
-            lines={1}
-            style={{ flexShrink: 1 }}
+          <View
+            className="items-center justify-center"
+            style={{
+              width: 24,
+              height: 24,
+              backgroundColor: c.soft,
+              borderRadius: 12,
+            }}
           >
+            <Flag size={14} color={c.ink} />
+          </View>
+          <Label size={14} color={c.ink} lines={1} style={{ flexShrink: 1 }}>
             {merchant.name}
           </Label>
-          <ChevronRight size={15} color={c.gold} />
+          <ChevronRight size={15} color={c.sub} />
         </Tap>
       }
     />
@@ -50,10 +55,11 @@ function GuideCard({ entry }: { entry: GuideEntry }) {
 }
 
 export function Guides({ regionId }: { regionId?: string }) {
-  const { c, size } = useUI(),
+  const { c } = useUI(),
     uid = useAuthStore((s) => s.session?.userId);
   const [input, type] = useState(""),
     [query, setQuery] = useState("");
+  const [choices, setChoices] = useState<string[]>([]);
   const feed = useInfiniteQuery({
     queryKey: ["guides", regionId, regionLocale, query, uid],
     initialPageParam: undefined as string | undefined,
@@ -64,7 +70,13 @@ export function Guides({ regionId }: { regionId?: string }) {
   });
   useBodyPaint("Guides", feed.dataUpdatedAt);
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
+  const topics = query
+    ? choices
+    : Array.from(
+        new Set(items.flatMap(({ post }) => post.topics?.slice(0, 1) ?? [])),
+      ).filter((t) => t.length > 0 && t.length < 80);
   const search = () => {
+    setChoices(topics);
     setQuery(input.trim());
     Keyboard.dismiss();
   };
@@ -79,52 +91,54 @@ export function Guides({ regionId }: { regionId?: string }) {
         style={{
           alignItems: "center",
           justifyContent: "center",
-          minHeight: 46,
+          minHeight: 48,
         }}
       >
-        <Label size={18} bold>
+        <Label size={21} bold>
           团游
         </Label>
       </View>
       <View
-        className="flex-row items-center"
         style={{
-          marginHorizontal: 16,
-          marginTop: 6,
-          marginBottom: 14,
-          backgroundColor: c.soft,
-          minHeight: 50,
-          borderRadius: 26,
-          paddingHorizontal: 15,
-          gap: 9,
+          marginHorizontal: gutter,
+          marginTop: 12,
+          marginBottom: topics.length ? 9 : 16,
+          flexDirection: "row",
         }}
       >
-        <Tap onPress={search} accessibilityLabel="搜索团游" hitSlop={9}>
-          <Search size={19} color={c.sub} />
-        </Tap>
-        <TextInput
+        <DiscoverySearch
           accessibilityLabel="搜索路线或团游商家"
           value={input}
           onChangeText={type}
-          onSubmitEditing={search}
+          submit={search}
           placeholder="搜索路线或团游商家"
-          placeholderTextColor={c.sub}
-          maxLength={80}
-          returnKeyType="search"
-          style={{
-            flex: 1,
-            minWidth: 0,
-            padding: 0,
-            color: c.ink,
-            fontSize: size(15),
-          }}
+          clear={input || query ? clear : undefined}
         />
-        {!!(input || query) && (
-          <Tap onPress={clear} accessibilityLabel="清除搜索" hitSlop={9}>
-            <X size={18} color={c.sub} />
-          </Tap>
-        )}
       </View>
+      {!!topics.length && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0, flexShrink: 0, marginBottom: 10 }}
+          contentContainerStyle={{ paddingHorizontal: gutter, gap: 8 }}
+        >
+          <Choice title="全部" active={!query} select={clear} />
+          {topics.map((t) => (
+            <Choice
+              key={t}
+              title={t}
+              active={query === "#" + t}
+              select={() => {
+                Keyboard.dismiss();
+                type("");
+                setChoices(topics);
+                setQuery("#" + t);
+              }}
+            />
+          ))}
+        </ScrollView>
+      )}
       <FlatList
         key={query}
         data={items}

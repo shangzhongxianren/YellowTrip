@@ -1,6 +1,6 @@
 import type { Card } from "@yellow-trip/contract/schemas";
 
-export const gap = 8;
+export const gap = 12;
 export const blockSize = 4;
 type Column = { top: number; posts: Card[] };
 type Block = { key: string; columns: Column[]; height: number };

@@ -70,14 +70,17 @@ export function Favorite({
         height: 36,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: "#191512AE",
+        backgroundColor: heart ? "#FFFFFFF2" : "#191512AE",
         borderRadius: 20,
       }}
     >
       <Glyph
-        size={20}
-        color={saved ? yellow : "white"}
-        fill={saved ? yellow : "transparent"}
+        size={heart ? 19 : 20}
+        strokeWidth={1.75}
+        color={
+          heart ? (saved ? "#D73052" : "#191B20") : saved ? yellow : "white"
+        }
+        fill={saved ? (heart ? "#D73052" : yellow) : "transparent"}
       />
     </Tap>
   );

@@ -578,9 +578,14 @@ export async function mockRequest(request: Request): Promise<Response> {
           ({ post, merchant }) =>
             merchant.category === "导游" &&
             (!q.q ||
-              [post.title, merchant.name, merchant.address].some((v) =>
-                v.includes(q.q!),
-              )),
+              (q.q.startsWith("#")
+                ? post.topics?.includes(q.q.slice(1))
+                : [
+                    post.title,
+                    merchant.name,
+                    merchant.address,
+                    ...(post.topics ?? []),
+                  ].some((v) => v.includes(q.q!)))),
         );
       return response(page(items, query));
     }

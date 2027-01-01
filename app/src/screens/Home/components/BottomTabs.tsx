@@ -3,11 +3,11 @@ import { useThreads } from "../../Chat";
 import { Mine } from "../../Mine";
 import { useAuthStore } from "../../../auth/store";
 import React from "react";
-import { Flag } from "lucide-react-native";
+import { Flag, House, MessageCircleMore, UserRound } from "lucide-react-native";
 import { View } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
 import { useQuery } from "@tanstack/react-query";
-import { Icon, Label, Tap, red, yellow } from "../../../components";
+import { Label, Tap, red, yellow } from "../../../components";
 import { unreadTotal } from "../../../api/inbox";
 import { api } from "../../../api/client";
 import { useUI } from "../../../hooks/useUI";
@@ -32,12 +32,12 @@ export function BottomTabs({
   const count = session
     ? unreadTotal(data?.unreadCount ?? 0, threads.data?.threads)
     : 0;
-  const h = 36 + Math.ceil(18 * fontScale);
+  const h = 44 + Math.ceil(18 * fontScale);
   return (
     <View
       style={{
         backgroundColor: c.card,
-        boxShadow: c.lift,
+
         borderTopWidth: 1,
         borderColor: c.line,
         height: h + insets.bottom + 1,
@@ -53,44 +53,21 @@ export function BottomTabs({
         extraData={{ active, count }}
         renderItem={({ item, index }) => {
           const i = [0, 3, 1, 2][index];
+          const Glyph = [House, Flag, MessageCircleMore, UserRound][index];
           return (
             <Tap
               accessibilityState={{ selected: i === active }}
               onPress={() => onChange(i)}
               className="items-center justify-center"
-              style={{ width: width / tabs.length, height: h }}
+              style={{ width: width / tabs.length, height: h, gap: 4 }}
             >
               <View>
-                {i === active && (
-                  <View
-                    pointerEvents="none"
-                    style={{
-                      position: "absolute",
-                      left: -11,
-                      right: -11,
-                      top: -2,
-                      bottom: -2,
-                      borderRadius: 16,
-                      backgroundColor: c.honey,
-                    }}
-                  />
-                )}
-                <View>
-                  {i === 3 ? (
-                    <Flag
-                      size={23}
-                      color={i === active ? c.ink : c.sub}
-                      fill={i === active ? yellow : "none"}
-                    />
-                  ) : (
-                    <Icon
-                      name={(["home", "message", "user"] as const)[i]}
-                      size={23}
-                      color={i === active ? c.ink : c.sub}
-                      fill={i === active ? yellow : "none"}
-                    />
-                  )}
-                </View>
+                <Glyph
+                  size={23}
+                  strokeWidth={i === active ? 2 : 1.75}
+                  color={i === active ? c.ink : c.sub}
+                  fill={i === active ? yellow : "none"}
+                />
                 {i === 1 && count > 0 && (
                   <View
                     className="absolute rounded-full px-1 items-center"

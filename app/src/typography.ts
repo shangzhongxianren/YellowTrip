@@ -1,10 +1,10 @@
 // Logical units at 390 pt. The platform applies the user's font scaling once.
 // Each tuple is size, line height, weight, tracking.
 export const typography = {
-  title: [26, 34, "700", -0.55],
-  headline: [22, 30, "700", -0.35],
-  heading: [19, 27, "700", -0.25],
-  card: [15, 21, "700", -0.15],
+  title: [25, 34, "700", -0.2],
+  headline: [21, 30, "700", 0],
+  heading: [19, 27, "700", 0.15],
+  card: [15, 22, "600", 0.1],
   lead: [16, 25, "500", -0.1],
   summary: [15, 23, "500", -0.1],
   excerpt: [13, 19, "500", 0],

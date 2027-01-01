@@ -10,8 +10,22 @@ import Animated, {
   withTiming,
   useReducedMotion,
 } from "react-native-reanimated";
-import { Icon, Label, Tap, yellow, type IconName } from "../../../components";
-import { artwork } from "../../../artwork";
+import { Label, Tap, yellow } from "../../../components";
+import {
+  BedDouble,
+  Coffee,
+  Flower2,
+  Utensils,
+  MountainSnow,
+  MapPin,
+  Plane,
+  Waves,
+  Bike,
+  Moon,
+  Images,
+  Ticket,
+  Compass,
+} from "lucide-react-native";
 import { horizontalPager } from "../helpers/pager";
 import { useUI, onYellow } from "../../../hooks/useUI";
 import type { api } from "../../../api/client";
@@ -25,15 +39,23 @@ function TileIcon({
   size: number;
   color: string;
 }) {
-  const fallback = (
-    <Icon
-      color={color}
-      name={
-        "icons/" + item.iconKey in artwork ? (item.iconKey as IconName) : "pin"
-      }
-      size={size}
-    />
-  );
+  const icons: Record<string, typeof MapPin> = {
+    hotel: BedDouble,
+    cafe: Coffee,
+    massage: Flower2,
+    food: Utensils,
+    mountain: MountainSnow,
+    coast: Waves,
+    ride: Bike,
+    night: Moon,
+    gallery: Images,
+    fun: Ticket,
+    trips: Compass,
+    plane: Plane,
+  };
+  const Glyph =
+    item.label === "景点" ? MountainSnow : (icons[item.iconKey] ?? MapPin);
+  const fallback = <Glyph color={color} size={size} strokeWidth={1.75} />;
   return item.iconUrl ? (
     <NetworkImage
       uri={item.iconUrl}
@@ -57,13 +79,6 @@ export function Menu({
   parent: ReturnType<typeof horizontalPager>;
 }) {
   const { c, width, size, fontScale } = useUI();
-  const swatches = [
-    [c.honey, c.gold],
-    [c.sage, c.leaf],
-    [c.blush, c.rose],
-    [c.sage, c.leaf],
-    [c.honey, c.gold],
-  ] as const;
   const grouped = new Map<number, Items>();
   for (const item of items) {
     const page = item.page ?? 1;
@@ -132,7 +147,12 @@ export function Menu({
   return (
     <View
       testID="shortcuts"
-      style={{ backgroundColor: c.card, paddingTop: 6, overflow: "hidden" }}
+      style={{
+        backgroundColor: c.card,
+        paddingTop: 10,
+        paddingBottom: 5,
+        overflow: "hidden",
+      }}
     >
       <GestureDetector gesture={pan} touchAction="pan-y">
         <Animated.View
@@ -164,8 +184,7 @@ export function Menu({
                 estimatedItemSize={h}
                 keyExtractor={(item) => item.id}
                 extraData={`${active}:${c.card}`}
-                renderItem={({ item, index: tile }) => {
-                  const [tint, ink] = swatches[tile % swatches.length]!;
+                renderItem={({ item }) => {
                   const selected =
                     item.target.kind === "category" &&
                     item.target.targetId === active;
@@ -179,26 +198,39 @@ export function Menu({
                     >
                       <View
                         style={{
-                          backgroundColor: selected ? yellow : tint,
-                          borderRadius: item.iconStyle === "round" ? 99 : 14,
-                          overflow: "hidden",
-                          padding:
-                            item.iconStyle && item.iconStyle !== "plain"
-                              ? 5
-                              : 2,
+                          width: size(38),
+                          height: size(36),
+                          alignItems: "center",
+                          justifyContent: "center",
                         }}
                       >
-                        <TileIcon
-                          item={item}
-                          color={selected ? onYellow : ink}
-                          size={size(
-                            item.iconStyle && item.iconStyle !== "plain"
-                              ? 29
-                              : 36,
-                          )}
-                        />
+                        {!item.iconUrl && (
+                          <View
+                            style={{
+                              position: "absolute",
+                              width: selected ? size(34) : size(19),
+                              height: selected ? size(34) : size(19),
+                              right: selected ? size(2) : 0,
+                              bottom: selected ? 1 : 3,
+                              borderRadius: 20,
+                              backgroundColor: yellow,
+                            }}
+                          />
+                        )}
+                        <View style={{ zIndex: 1 }}>
+                          <TileIcon
+                            item={item}
+                            color={selected ? onYellow : c.ink}
+                            size={size(item.iconUrl ? 32 : 27)}
+                          />
+                        </View>
                       </View>
-                      <Label lines={1} size={12} bold={selected}>
+                      <Label
+                        lines={1}
+                        size={13}
+                        bold={selected}
+                        style={{ marginTop: 3 }}
+                      >
                         {item.label}
                       </Label>
                     </Tap>

@@ -62,18 +62,21 @@ export function LargeCard({
   return (
     <View
       style={{
-        marginHorizontal: 16,
-        marginBottom: 14,
-        backgroundColor: c.soft,
-        borderRadius: 15,
-        overflow: "hidden",
+        marginHorizontal: 18,
+        marginBottom: 20,
+        paddingBottom: merchantLink ? 10 : 18,
+        borderBottomWidth: 1,
+        borderColor: c.line,
+        backgroundColor: c.card,
       }}
     >
       <Tap accessibilityLabel={"查看" + title} onPress={onPress}>
         <View
           style={{
             width: "100%",
-            aspectRatio: 2.12,
+            aspectRatio: merchantLink ? 1.93 : 2.09,
+            borderRadius: 16,
+            overflow: "hidden",
             backgroundColor: c.sage,
             alignItems: "center",
             justifyContent: "center",
@@ -97,30 +100,28 @@ export function LargeCard({
               onDisplay={onDisplay}
             />
           )}
+          <View
+            style={{
+              position: "absolute",
+              left: 12,
+              bottom: 12,
+              backgroundColor: "#101318AD",
+              borderRadius: 7,
+              paddingHorizontal: 9,
+              paddingVertical: 5,
+              maxWidth: "85%",
+            }}
+          >
+            <Label size={12} lines={1} color="white">
+              {tag}
+            </Label>
+          </View>
         </View>
-        <View style={{ paddingHorizontal: 11, paddingVertical: 9, gap: 4 }}>
+        <View style={{ marginTop: 12, gap: 5 }}>
           <View className="flex-row items-center" style={{ gap: 7 }}>
-            <Label
-              bold
-              size={17}
-              lines={merchantLink ? 2 : 1}
-              style={{ flexShrink: 1 }}
-            >
+            <Label bold size={18} lines={2} style={{ flexShrink: 1 }}>
               {title}
             </Label>
-            <View
-              style={{
-                backgroundColor: c.line,
-                borderRadius: 12,
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                maxWidth: "31%",
-              }}
-            >
-              <Label size={11} lines={1} color={c.body}>
-                {tag}
-              </Label>
-            </View>
             <View
               className="flex-row items-center"
               style={{ marginLeft: "auto", gap: 3 }}
@@ -135,23 +136,10 @@ export function LargeCard({
               </Label>
             </View>
           </View>
-          {details}
-          {!merchantLink && <Address address={address} />}
+          {details ?? <Address address={address} />}
         </View>
       </Tap>
-      {merchantLink && (
-        <View
-          style={{
-            paddingHorizontal: 11,
-            marginTop: -5,
-            paddingBottom: 9,
-            gap: 3,
-          }}
-        >
-          {merchantLink}
-          <Address address={address} />
-        </View>
-      )}
+      {merchantLink}
       <ShopHeart id={id} />
     </View>
   );

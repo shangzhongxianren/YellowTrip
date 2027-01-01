@@ -189,7 +189,7 @@ function Carousel({
             {pages.map((ad, page) => (
               <View
                 key={page}
-                style={{ width }}
+                style={{ width, height: "100%" }}
                 accessibilityElementsHidden={page !== index + 1}
                 importantForAccessibility={
                   page === index + 1 ? "auto" : "no-hide-descendants"
@@ -262,7 +262,7 @@ export function ShopBanner({
         onPress={() => nav.push("StoreFavorites", { history: true })}
         style={{
           marginHorizontal: 10,
-          borderRadius: 19,
+          borderRadius: 16,
           overflow: "hidden",
           padding: 18,
           minHeight: 108,
@@ -277,7 +277,7 @@ export function ShopBanner({
       style={{
         marginHorizontal: home ? 0 : 10,
         aspectRatio: 10 / 3,
-        borderRadius: 19,
+        borderRadius: 16,
         overflow: "hidden",
         alignSelf: "stretch",
       }}

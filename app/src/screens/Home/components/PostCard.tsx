@@ -22,7 +22,7 @@ export function CardTitle({ title }: { title: string }) {
     <Label
       variant="card"
       lines={2}
-      style={{ marginHorizontal: 9, marginTop: 6 }}
+      style={{ marginHorizontal: 10, marginTop: 9 }}
     >
       {title}
     </Label>
@@ -95,7 +95,7 @@ function PostCard({
       ref={ref}
       collapsable={false}
       className="overflow-hidden"
-      style={{ backgroundColor: c.card, borderRadius: 18, boxShadow: c.shadow }}
+      style={{ backgroundColor: c.card, borderRadius: 14 }}
     >
       <Tap
         onPress={() => open(p, key)}
@@ -117,7 +117,8 @@ function PostCard({
             width: "100%",
             aspectRatio: 1,
             overflow: "hidden",
-            borderRadius: 14,
+            borderTopLeftRadius: 14,
+            borderTopRightRadius: 14,
           }}
         >
           <Photo uri={p.cover.url} />
@@ -125,10 +126,10 @@ function PostCard({
             <View
               pointerEvents="none"
               className="absolute top-2 right-2 rounded-md px-1.5 py-0.5"
-              style={{ backgroundColor: "#281E17BA" }}
+              style={{ backgroundColor: "#0E12169C" }}
             >
               <Label
-                size={11}
+                size={12}
                 color="#fff"
                 style={{ fontWeight: "600", fontVariant: ["tabular-nums"] }}
               >
@@ -138,11 +139,11 @@ function PostCard({
           )}
           {(p.placeName || p.locationLabel || p.promoted) && (
             <View
-              className="absolute bottom-2 left-2 flex-row items-center rounded-full px-2 py-1 gap-1"
-              style={{ backgroundColor: "#281E17BA", maxWidth: "92%" }}
+              className="absolute bottom-2 left-2 flex-row items-center rounded-lg px-2 py-1 gap-1"
+              style={{ backgroundColor: "#0E12169C", maxWidth: "92%" }}
             >
               <Icon name="pin" color="#fff" size={12} />
-              <Label color="#fff" lines={1} style={{ flexShrink: 1 }} size={11}>
+              <Label color="#fff" lines={1} style={{ flexShrink: 1 }} size={12}>
                 {p.promoted ? "推广 · " : ""}
                 {p.locationLabel ?? p.placeName}
                 {distance ? " · " + distance : ""}
@@ -160,7 +161,7 @@ function PostCard({
           className="flex-row gap-1 items-center flex-1"
           onPress={() => nav.push("Person", { userId: p.author.id })}
         >
-          <Avatar size={20} uri={p.author.avatarUrl} />
+          <Avatar size={21} uri={p.author.avatarUrl} />
           <Label size={12} muted lines={1} style={{ flex: 1 }}>
             {p.author.nickname}
           </Label>
