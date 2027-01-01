@@ -1,15 +1,8 @@
 import { CategorySkeleton } from "../components/Skeleton";
 import { Choice, DiscoverySearch, gutter } from "../components/Discovery";
 import React, { useState } from "react";
-import {
-  View,
-  Modal,
-  Pressable,
-  ScrollView,
-  Keyboard,
-  StyleSheet,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View, ScrollView, Keyboard } from "react-native";
+import { BottomSheet } from "../components/BottomSheet";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import type { horizontalPager } from "./Home/helpers/pager";
 import {
@@ -211,7 +204,6 @@ export function MassageSearch({
   budgets,
 }: Props) {
   const { c } = useUI();
-  const { bottom } = useSafeAreaInsets();
   const [draft, edit] = useState<ServiceFilter>();
   const close = () => edit(undefined);
   const groups = [
@@ -317,145 +309,124 @@ export function MassageSearch({
         </View>
       )}
       {draft && (
-        <Modal transparent animationType="fade" onRequestClose={close}>
-          <View
-            style={{
-              flex: 1,
-              justifyContent: "flex-end",
-              backgroundColor: "#15131366",
-            }}
-          >
-            <Pressable
-              accessibilityLabel="关闭筛选"
-              style={StyleSheet.absoluteFill}
-              onPress={close}
-            />
+        <BottomSheet
+          backdropLabel="关闭筛选"
+          onDismiss={close}
+          header={(dismiss) => (
             <View
+              className="flex-row items-center justify-between"
+              style={{ paddingVertical: 13 }}
+            >
+              <Label size={19} bold>
+                筛选
+              </Label>
+              {chooseCity && (
+                <Tap
+                  onPress={() => dismiss(chooseCity)}
+                  accessibilityLabel="选择服务城市"
+                  className="flex-row items-center"
+                  style={{ gap: 4 }}
+                >
+                  <MapPin size={15} color={c.sub} />
+                  <Label>{city}</Label>
+                  <ChevronRight size={16} color={c.sub} />
+                </Tap>
+              )}
+              <Tap
+                hitSlop={10}
+                accessibilityLabel="取消筛选"
+                onPress={() => dismiss()}
+              >
+                <X size={20} color={c.ink} />
+              </Tap>
+            </View>
+          )}
+          footer={(dismiss) => (
+            <View
+              className="flex-row"
               style={{
-                backgroundColor: c.card,
-                borderTopLeftRadius: 24,
-                borderTopRightRadius: 24,
-                maxHeight: "88%",
-                paddingHorizontal: 20,
-                paddingBottom: bottom + 14,
+                gap: 12,
+                paddingTop: 12,
+                borderTopWidth: 1,
+                borderColor: c.line,
               }}
             >
-              <View
-                className="flex-row items-center justify-between"
-                style={{ paddingVertical: 17 }}
-              >
-                <Label size={19} bold>
-                  筛选
-                </Label>
-                {chooseCity && (
-                  <Tap
-                    onPress={() => {
-                      close();
-                      chooseCity();
-                    }}
-                    accessibilityLabel="选择服务城市"
-                    className="flex-row items-center"
-                    style={{ gap: 4 }}
-                  >
-                    <MapPin size={15} color={c.sub} />
-                    <Label>{city}</Label>
-                    <ChevronRight size={16} color={c.sub} />
-                  </Tap>
-                )}
-                <Tap hitSlop={10} accessibilityLabel="取消筛选" onPress={close}>
-                  <X size={20} color={c.ink} />
-                </Tap>
-              </View>
-              <ScrollView showsVerticalScrollIndicator={false}>
-                {groups.map(({ key, name, choices }) => (
-                  <View key={key} style={{ gap: 10, marginBottom: 20 }}>
-                    <Label bold size={15}>
-                      {name}
-                    </Label>
-                    <View className="flex-row flex-wrap" style={{ gap: 8 }}>
-                      {choices.map(([value, title]) => {
-                        const active =
-                          (draft[key] ?? (key === "sort" ? "rating" : "")) ===
-                          value;
-                        return (
-                          <Tap
-                            key={value}
-                            accessibilityState={{ selected: active }}
-                            onPress={() =>
-                              edit({ ...draft, [key]: value || undefined })
-                            }
-                            style={{
-                              borderRadius: 22,
-                              paddingVertical: 10,
-                              paddingHorizontal: 15,
-                              backgroundColor: active ? c.honey : c.soft,
-                              borderColor: active ? yellow : "transparent",
-                              borderWidth: 1,
-                            }}
-                          >
-                            <Label
-                              bold={active}
-                              color={active ? c.gold : c.body}
-                            >
-                              {title}
-                            </Label>
-                          </Tap>
-                        );
-                      })}
-                    </View>
-                  </View>
-                ))}
-              </ScrollView>
-              <View
-                className="flex-row"
+              <Tap
+                onPress={() =>
+                  edit({
+                    ...draft,
+                    service: undefined,
+                    area: undefined,
+                    sort: undefined,
+                    budget: undefined,
+                  })
+                }
                 style={{
-                  gap: 12,
-                  paddingTop: 12,
-                  borderTopWidth: 1,
-                  borderColor: c.line,
+                  backgroundColor: c.soft,
+                  borderRadius: 24,
+                  flex: 1,
+                  alignItems: "center",
+                  paddingVertical: 13,
                 }}
               >
-                <Tap
-                  onPress={() =>
-                    edit({
-                      ...draft,
-                      service: undefined,
-                      area: undefined,
-                      sort: undefined,
-                      budget: undefined,
-                    })
-                  }
-                  style={{
-                    backgroundColor: c.soft,
-                    borderRadius: 24,
-                    flex: 1,
-                    alignItems: "center",
-                    paddingVertical: 13,
-                  }}
-                >
-                  <Label bold>重置</Label>
-                </Tap>
-                <Tap
-                  onPress={() => {
-                    apply({ ...draft, q: input.trim() || undefined });
-                    close();
-                  }}
-                  style={{
-                    backgroundColor: yellow,
-                    borderRadius: 24,
-                    flex: 2,
-                    alignItems: "center",
-                    paddingVertical: 13,
-                  }}
-                >
-                  <Label bold color={onYellow}>
-                    查看结果
-                  </Label>
-                </Tap>
+                <Label bold>重置</Label>
+              </Tap>
+              <Tap
+                onPress={() =>
+                  dismiss(() =>
+                    apply({ ...draft, q: input.trim() || undefined }),
+                  )
+                }
+                style={{
+                  backgroundColor: yellow,
+                  borderRadius: 24,
+                  flex: 2,
+                  alignItems: "center",
+                  paddingVertical: 13,
+                }}
+              >
+                <Label bold color={onYellow}>
+                  查看结果
+                </Label>
+              </Tap>
+            </View>
+          )}
+        >
+          {groups.map(({ key, name, choices }) => (
+            <View key={key} style={{ gap: 10, marginBottom: 20 }}>
+              <Label bold size={15}>
+                {name}
+              </Label>
+              <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+                {choices.map(([value, title]) => {
+                  const active =
+                    (draft[key] ?? (key === "sort" ? "rating" : "")) === value;
+                  return (
+                    <Tap
+                      key={value}
+                      accessibilityState={{ selected: active }}
+                      onPress={() =>
+                        edit({ ...draft, [key]: value || undefined })
+                      }
+                      style={{
+                        borderRadius: 22,
+                        paddingVertical: 10,
+                        paddingHorizontal: 15,
+                        backgroundColor: active ? c.honey : c.soft,
+                        borderColor: active ? yellow : "transparent",
+                        borderWidth: 1,
+                      }}
+                    >
+                      <Label bold={active} color={active ? c.gold : c.body}>
+                        {title}
+                      </Label>
+                    </Tap>
+                  );
+                })}
               </View>
             </View>
-          </View>
-        </Modal>
+          ))}
+        </BottomSheet>
       )}
     </View>
   );
