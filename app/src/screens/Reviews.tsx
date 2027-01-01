@@ -65,7 +65,8 @@ export function Favorite({
         position: "absolute",
         right: 12,
         top: 9,
-        zIndex: 10,
+        // Card hearts sit above the cover but below the sticky category bar.
+        zIndex: heart ? 1 : 10,
         width: 36,
         height: 36,
         alignItems: "center",
