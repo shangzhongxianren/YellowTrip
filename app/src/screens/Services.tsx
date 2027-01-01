@@ -552,6 +552,7 @@ export function ServiceList({
             if (item === "categories" && massage)
               return (
                 <MassageCategories
+                  loading={result.isPending && !facets}
                   swipe={swipe}
                   filter={filter}
                   categories={categories}

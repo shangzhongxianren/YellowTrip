@@ -1,3 +1,4 @@
+import { CategorySkeleton } from "../components/Skeleton";
 import { Choice, DiscoverySearch, gutter } from "../components/Discovery";
 import React, { useState } from "react";
 import {
@@ -146,11 +147,13 @@ type Props = {
   budgets: Record<string, string>;
 };
 export function MassageCategories({
+  loading,
   swipe,
   filter,
   categories,
   apply,
 }: Pick<Props, "filter" | "categories" | "apply"> & {
+  loading: boolean;
   swipe: ReturnType<typeof horizontalPager>;
 }) {
   const { c } = useUI();
@@ -167,26 +170,30 @@ export function MassageCategories({
         paddingBottom: 10,
       }}
     >
-      <GestureDetector gesture={gesture}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ gap: 8 }}
-        >
-          {[{ source: "", title: "全部" }, ...categories].map((item) => {
-            const active = (filter.service ?? "") === item.source;
-            return (
-              <Choice
-                key={item.source}
-                title={item.title}
-                active={active}
-                select={() => apply({ service: item.source || undefined })}
-              />
-            );
-          })}
-        </ScrollView>
-      </GestureDetector>
+      {loading ? (
+        <CategorySkeleton />
+      ) : (
+        <GestureDetector gesture={gesture}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {[{ source: "", title: "全部" }, ...categories].map((item) => {
+              const active = (filter.service ?? "") === item.source;
+              return (
+                <Choice
+                  key={item.source}
+                  title={item.title}
+                  active={active}
+                  select={() => apply({ service: item.source || undefined })}
+                />
+              );
+            })}
+          </ScrollView>
+        </GestureDetector>
+      )}
     </View>
   );
 }

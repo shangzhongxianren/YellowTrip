@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import React from "react";
+import { useTrip } from "../store";
 import { typography } from "../typography";
 import { View, type ViewStyle } from "react-native";
 import { useUI } from "../hooks/useUI";
@@ -113,6 +114,39 @@ function Shimmer({ children }: { children: React.ReactNode }) {
         </Animated.View>
       )}
     </View>
+  );
+}
+
+export function CategorySkeleton() {
+  const { size, fontScale } = useUI();
+  const large = useTrip((s) => s.large);
+  const font = size(13 * (large ? 1.2 : 1));
+  // Match the 13pt Choice label, padding and minimum touch height.
+  const height = Math.round(font * 1.42) * fontScale + 16;
+  return (
+    <Shimmer>
+      <View
+        testID="category-skeleton"
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          minHeight: 44,
+        }}
+      >
+        {[2, 4, 4, 4, 3, 4].map((length, i) => (
+          <Skeleton
+            key={i}
+            immediate
+            style={{
+              width: length * font * fontScale + 28,
+              height,
+              borderRadius: 10,
+            }}
+          />
+        ))}
+      </View>
+    </Shimmer>
   );
 }
 
