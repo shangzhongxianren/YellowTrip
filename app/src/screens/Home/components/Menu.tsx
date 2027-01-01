@@ -213,14 +213,14 @@ export function Menu({
                               right: selected ? size(2) : 0,
                               bottom: selected ? 1 : 3,
                               borderRadius: 20,
-                              backgroundColor: yellow,
+                              backgroundColor: selected ? yellow : c.iconSpot,
                             }}
                           />
                         )}
                         <View style={{ zIndex: 1 }}>
                           <TileIcon
                             item={item}
-                            color={selected ? onYellow : c.ink}
+                            color={selected && !item.iconUrl ? onYellow : c.ink}
                             size={size(item.iconUrl ? 32 : 27)}
                           />
                         </View>

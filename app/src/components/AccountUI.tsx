@@ -64,7 +64,7 @@ export function AccentIcon({ icon: Glyph }: { icon: LucideIcon }) {
           width: 19,
           height: 19,
           borderRadius: 10,
-          backgroundColor: yellow,
+          backgroundColor: c.iconSpot,
         }}
       />
       <View style={{ zIndex: 1 }}>
@@ -101,7 +101,7 @@ export function EmptyState({
           />
           <Circle cx={136} cy={18} r={3.5} fill={yellow} />
           <Circle cx={72} cy={31} r={30} fill={c.card} />
-          <Circle cx={83} cy={23} r={11} fill={yellow} />
+          <Circle cx={83} cy={23} r={11} fill={c.iconSpot} />
         </Svg>
         <View style={{ zIndex: 1 }}>
           <Glyph color={c.ink} size={32} strokeWidth={1.45} />

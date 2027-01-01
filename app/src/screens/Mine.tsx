@@ -68,7 +68,8 @@ export function Mine({ session, onMessages }: MineProps) {
 
   const motion = usePullRefresh(activity, tab);
   useBodyPaint("Mine", activity.dataUpdatedAt);
-  const background = c.feed;
+  // Sticky rows cache their render output, including the tab bar background.
+  const extraData = React.useMemo(() => ({ person, palette: c }), [person, c]);
   const rows = React.useMemo(() => {
     const result: Row[] = ["profile", tab];
     let pair: Activity[] | undefined;
@@ -102,7 +103,7 @@ export function Mine({ session, onMessages }: MineProps) {
       <LegendList
         {...motion.list}
         ref={list}
-        style={{ flex: 1, backgroundColor: background }}
+        style={{ flex: 1, backgroundColor: c.feed }}
         data={rows}
         stickyHeaderIndices={stickyTabs}
         onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
@@ -123,7 +124,7 @@ export function Mine({ session, onMessages }: MineProps) {
         estimatedItemSize={tab === "comments" ? 146 : 252}
         getItemType={rowType}
         itemsAreEqual={sameRow}
-        extraData={person}
+        extraData={extraData}
         renderItem={({ item }) =>
           item === "profile" ? (
             <Overview
@@ -162,7 +163,7 @@ export function Mine({ session, onMessages }: MineProps) {
                   <Label
                     size={key === tab ? 18 : 16}
                     bold={key === tab}
-                    muted={key !== tab}
+                    color={key === tab ? c.ink : c.sub}
                   >
                     {sections[key]}
                   </Label>

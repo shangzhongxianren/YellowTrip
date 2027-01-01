@@ -20,7 +20,7 @@ export function BottomTabs({
   active: number;
   onChange: (v: number) => void;
 }) {
-  const { c, width, fontScale } = useUI(),
+  const { c, dark, width, fontScale } = useUI(),
     insets = useSafeAreaInsets();
   const session = useAuthStore((s) => s.session);
   const { data } = useQuery({
@@ -65,8 +65,8 @@ export function BottomTabs({
                 <Glyph
                   size={23}
                   strokeWidth={i === active ? 2 : 1.75}
-                  color={i === active ? c.ink : c.sub}
-                  fill={i === active ? yellow : "none"}
+                  color={i === active ? (dark ? yellow : c.ink) : c.sub}
+                  fill={i === active ? (dark ? c.honey : yellow) : "none"}
                 />
                 {i === 1 && count > 0 && (
                   <View
