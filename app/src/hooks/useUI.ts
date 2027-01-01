@@ -5,8 +5,7 @@ export const yellow = "#FFDA26";
 export const onYellow = "#191B20";
 const light = {
   page: "#FFFFFF",
-  feed: "#F3F4F6",
-  masonry: "#FAFBFC",
+  feed: "#FAFBFC",
   card: "#FFFFFF",
   ink: "#191B20",
   body: "#383D46",
@@ -27,7 +26,6 @@ const light = {
 const night: typeof light = {
   page: "#161512",
   feed: "#161512",
-  masonry: "#161512",
   card: "#211F1B",
   ink: "#FFF9ED",
   body: "#EAE3D7",

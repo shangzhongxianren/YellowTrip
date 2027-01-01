@@ -703,7 +703,7 @@ function Feed({
         />
       )}
       <LegendList
-        style={{ flex: 1, backgroundColor: single ? c.feed : c.masonry }}
+        style={{ flex: 1, backgroundColor: c.feed }}
         ref={scroll}
         renderScrollComponent={
           Platform.OS === "android"
