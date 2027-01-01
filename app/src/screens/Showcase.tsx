@@ -1,3 +1,5 @@
+import { PageHeader, EmptyState } from "../components/AccountUI";
+import { ChevronRight, Users } from "lucide-react-native";
 import { useVisit } from "../history";
 import { useBodyPaint } from "../monitoring/Page";
 import {
@@ -137,19 +139,19 @@ export function Tile({
       accessibilityLabel={location ? (post.placeName ?? post.title) : undefined}
       onPress={() => open(post)}
       style={{
-        margin: 4,
+        margin: 6,
         flex: 1,
         overflow: "hidden",
-        borderRadius: 18,
-        backgroundColor: c.soft,
+        borderRadius: 14,
+        backgroundColor: c.card,
       }}
     >
-      <View style={{ aspectRatio: 0.86 }}>
-        <Photo uri={post.cover.url} ratio={1 / 0.86} />
+      <View style={{ aspectRatio: 1 }}>
+        <Photo uri={post.cover.url} />
         {location && post.placeName && (
           <View
-            className="absolute bottom-2 left-2 rounded-full px-2 py-1 flex-row items-center gap-1"
-            style={{ backgroundColor: "#251C16BA", maxWidth: "55%" }}
+            className="absolute bottom-2 left-2 rounded-lg px-2 py-1 flex-row items-center gap-1"
+            style={{ backgroundColor: "#0E12169C", maxWidth: "55%" }}
           >
             <Icon name="pin" size={12} color="white" />
             <Label size={11} lines={1} color="white" style={{ flexShrink: 1 }}>
@@ -158,8 +160,8 @@ export function Tile({
           </View>
         )}
         <View
-          className="absolute bottom-2 right-2 rounded-full px-2 py-1 flex-row items-center gap-1"
-          style={{ backgroundColor: "#251C16BA" }}
+          className="absolute bottom-2 right-2 rounded-lg px-2 py-1 flex-row items-center gap-1"
+          style={{ backgroundColor: "#0E12169C" }}
         >
           <Icon
             name="heart"
@@ -172,7 +174,7 @@ export function Tile({
           </Label>
         </View>
       </View>
-      <Label size={14} lines={2} bold style={{ margin: 10 }}>
+      <Label variant="card" lines={2} style={{ margin: 10 }}>
         {post.title}
       </Label>
     </Tap>
@@ -192,19 +194,10 @@ export function Topic({ route }: StackScreenProps<Routes, "Topic">) {
   if (!q.data) return <Wait error={q.error} retry={q.refetch} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
-      <Back />
-      <Label
-        style={{
-          textAlign: "center",
-          paddingVertical: 21,
-          paddingHorizontal: 62,
-        }}
-        bold
-        size={18}
-      >
-        #{topic}
-      </Label>
+      <PageHeader title={"#" + topic} />
       <LegendList
+        style={{ backgroundColor: c.feed }}
+        contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 6 }}
         numColumns={2}
         data={q.data.pages.flatMap((p) => p.items)}
         keyExtractor={(p) => p.id}
@@ -227,8 +220,14 @@ export function ReviewRow({ item }: { item: S.Activity }) {
   if (!m) return null;
   return (
     <View
-      className="mx-4 py-4 gap-2"
-      style={{ borderBottomWidth: 1, borderColor: c.line }}
+      style={{
+        backgroundColor: c.card,
+        padding: 15,
+        marginHorizontal: 18,
+        marginTop: 12,
+        borderRadius: 16,
+        gap: 12,
+      }}
     >
       <Tap
         className="flex-row items-center gap-2"
@@ -238,7 +237,7 @@ export function ReviewRow({ item }: { item: S.Activity }) {
         <Label bold style={{ flex: 1 }}>
           {m.author.nickname}
         </Label>
-        <Label muted size={11}>
+        <Label muted size={12}>
           {m.createdAt.slice(0, 10)}
         </Label>
       </Tap>
@@ -258,7 +257,7 @@ export function ReviewRow({ item }: { item: S.Activity }) {
         </View>
         <View
           className="rounded-2xl overflow-hidden"
-          style={{ width: 62, height: 62 }}
+          style={{ width: 66, height: 66 }}
         >
           <Photo uri={post.cover.url} />
         </View>
@@ -267,11 +266,7 @@ export function ReviewRow({ item }: { item: S.Activity }) {
   );
 }
 export function Empty({ text }: { text: string }) {
-  return (
-    <View className="items-center py-10">
-      <Label muted>{text}</Label>
-    </View>
-  );
+  return <EmptyState text={text} />;
 }
 export function Connections({
   route,
@@ -289,15 +284,10 @@ export function Connections({
   if (!q.data) return <Wait error={q.error} retry={q.refetch} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
-      <Back />
-      <Label
-        style={{ textAlign: "center", paddingVertical: 22 }}
-        bold
-        size={17}
-      >
-        {tab === "fans" ? "粉丝" : "关注"}
-      </Label>
+      <PageHeader title={tab === "fans" ? "粉丝" : "关注"} />
       <LegendList
+        style={{ backgroundColor: c.feed }}
+        contentContainerStyle={{ paddingTop: 4, paddingBottom: 20 }}
         data={q.data.pages.flatMap((p) => p.items)}
         keyExtractor={(i) => i.id}
         estimatedItemSize={72}
@@ -307,16 +297,28 @@ export function Connections({
         renderItem={({ item }) => (
           <Tap
             onPress={() => navigation.push("Person", { userId: item.id })}
-            className="p-4 gap-3 flex-row items-center"
+            className="gap-3 flex-row items-center"
+            style={{
+              marginHorizontal: 18,
+              marginTop: 10,
+              padding: 14,
+              borderRadius: 16,
+              backgroundColor: c.card,
+            }}
           >
-            <Avatar size={42} uri={item.avatarUrl} />
+            <Avatar size={44} uri={item.avatarUrl} />
             <Label bold style={{ flex: 1 }}>
               {item.nickname}
             </Label>
-            <Icon name="next" />
+            <ChevronRight size={18} color={c.sub} />
           </Tap>
         )}
-        ListEmptyComponent={<Empty text="暂无用户" />}
+        ListEmptyComponent={
+          <EmptyState
+            icon={Users}
+            text={tab === "fans" ? "暂无粉丝" : "暂未关注任何人"}
+          />
+        }
         ListFooterComponent={<End query={q} />}
       />
     </View>

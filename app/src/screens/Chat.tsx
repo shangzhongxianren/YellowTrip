@@ -1,3 +1,4 @@
+import { EmptyState } from "../components/AccountUI";
 import React, { useEffect, useRef, useState } from "react";
 import { View, TextInput, AppState, Keyboard, Alert } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
@@ -94,9 +95,7 @@ export function Threads({ header }: { header: React.ReactElement }) {
             <Label>会话加载失败，点击重试</Label>
           </Tap>
         ) : (
-          <Label muted style={{ textAlign: "center", padding: 30 }}>
-            暂无商家会话
-          </Label>
+          <EmptyState text="暂无商家会话" icon={Store} />
         )
       }
       renderItem={({ item: t }) => (
@@ -106,8 +105,8 @@ export function Threads({ header }: { header: React.ReactElement }) {
           style={{
             flexDirection: "row",
             alignItems: "center",
-            paddingHorizontal: 16,
-            paddingVertical: 13,
+            paddingHorizontal: 18,
+            paddingVertical: 15,
             gap: 13,
           }}
         >
@@ -120,13 +119,13 @@ export function Threads({ header }: { header: React.ReactElement }) {
                 overflow: "hidden",
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: "#FFF0BB",
+                backgroundColor: c.soft,
               }}
             >
               {t.cover ? (
                 <Photo uri={t.cover} />
               ) : (
-                <Label bold size={19} color="#906012">
+                <Label bold size={19} color={c.ink}>
                   {t.shop.slice(0, 1)}
                 </Label>
               )}
@@ -136,14 +135,14 @@ export function Threads({ header }: { header: React.ReactElement }) {
                 position: "absolute",
                 bottom: -1,
                 right: -2,
-                backgroundColor: "#457969",
+                backgroundColor: c.ink,
                 borderWidth: 1.5,
                 borderColor: c.card,
                 borderRadius: 10,
                 padding: 3,
               }}
             >
-              <Store color="white" size={10} />
+              <Store color={c.card} size={10} />
             </View>
           </View>
           <View style={{ flex: 1, gap: 4 }}>
@@ -185,7 +184,7 @@ function ProductLink({ p, shop }: { p: Goods; shop: string }) {
         gap: 10,
         backgroundColor: c.card,
         padding: 10,
-        borderRadius: 19,
+        borderRadius: 16,
         boxShadow: c.shadow,
       }}
     >
@@ -228,7 +227,7 @@ function Offer({
       style={{
         margin: 10,
         padding: 6,
-        borderRadius: 20,
+        borderRadius: 13,
         boxShadow: c.shadow,
         backgroundColor: c.card,
       }}
@@ -256,7 +255,7 @@ function Offer({
             onPress={send}
             style={{
               backgroundColor: yellow,
-              borderRadius: 20,
+              borderRadius: 13,
               paddingVertical: 9,
               paddingHorizontal: 18,
               alignSelf: "flex-end",
@@ -370,10 +369,10 @@ function ConversationScreen({
     return () => handler.remove();
   }, [focused]);
   return (
-    <Animated.View style={[{ flex: 1, backgroundColor: c.page }, keyboard]}>
+    <Animated.View style={[{ flex: 1, backgroundColor: c.feed }, keyboard]}>
       <View
         style={{
-          height: 52,
+          minHeight: 54,
           backgroundColor: c.card,
           flexDirection: "row",
           alignItems: "center",
@@ -381,7 +380,11 @@ function ConversationScreen({
           gap: 10,
         }}
       >
-        <Tap accessibilityLabel="返回" onPress={() => nav.goBack()}>
+        <Tap
+          accessibilityLabel="返回"
+          hitSlop={10}
+          onPress={() => nav.goBack()}
+        >
           <ChevronLeft color={c.ink} size={23} />
         </Tap>
         <Label bold size={16} lines={1} style={{ flex: 1 }}>
@@ -449,14 +452,14 @@ function ConversationScreen({
                 ) : (
                   <Label
                     size={15}
-                    color={l.staff ? c.ink : "#34270F"}
+                    color={l.staff ? c.ink : c.card}
                     style={{
-                      borderRadius: 18,
-                      borderTopRightRadius: l.staff ? 18 : 7,
-                      borderTopLeftRadius: l.staff ? 7 : 18,
+                      borderRadius: 16,
+                      borderTopRightRadius: l.staff ? 16 : 6,
+                      borderTopLeftRadius: l.staff ? 6 : 16,
                       paddingHorizontal: 14,
                       paddingVertical: 10,
-                      backgroundColor: l.staff ? c.card : yellow,
+                      backgroundColor: l.staff ? c.card : c.ink,
                     }}
                   >
                     {l.text}
@@ -510,7 +513,7 @@ function ConversationScreen({
             backgroundColor: c.soft,
             minHeight: 42,
             maxHeight: 106,
-            borderRadius: 21,
+            borderRadius: 13,
             paddingHorizontal: 16,
             paddingVertical: 10,
             fontSize: 16,
@@ -528,7 +531,7 @@ function ConversationScreen({
               text: draft.trim(),
             })
           }
-          style={{ padding: 11, borderRadius: 22, backgroundColor: yellow }}
+          style={{ padding: 13, borderRadius: 14, backgroundColor: yellow }}
         >
           <Send size={19} color="#17191d" />
         </Tap>

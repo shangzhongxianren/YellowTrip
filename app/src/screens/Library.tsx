@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { View, FlatList, TextInput, Alert } from "react-native";
-import { ChevronLeft, Search, Star, X } from "lucide-react-native";
+import { PageHeader, EmptyState } from "../components/AccountUI";
+import { Choice } from "../components/Discovery";
+import { Bookmark, Clock3, Search, Star, X } from "lucide-react-native";
 import {
   useInfiniteQuery,
   useMutation,
@@ -126,50 +128,54 @@ export function StoreFavorites({
   if (!uid) return null;
   return (
     <View style={{ flex: 1, backgroundColor: c.card }}>
-      <View
-        style={{ height: 52, alignItems: "center", justifyContent: "center" }}
-      >
-        <Tap
-          accessibilityLabel="返回"
-          style={{ position: "absolute", left: 4, padding: 10 }}
-          onPress={() => nav.goBack()}
-        >
-          <ChevronLeft color={c.ink} />
-        </Tap>
-        <Label bold={!history} size={17}>
-          {history ? "最近浏览" : "收藏"}
-        </Label>
-        <View
-          className="flex-row items-center"
-          style={{ position: "absolute", right: 10, gap: 14 }}
-        >
-          {history ? (
-            <Tap
-              style={{ padding: 9, borderRadius: 20, backgroundColor: c.soft }}
-              onPress={() => confirmClear(uid)}
-            >
-              <Label size={13}>清空全部</Label>
-            </Tap>
-          ) : (
-            <>
+      <PageHeader
+        title={history ? "最近浏览" : "收藏"}
+        action={
+          <>
+            {history ? (
               <Tap
-                hitSlop={6}
-                accessibilityLabel="搜索收藏"
-                onPress={() => setSearch(search === undefined ? "" : undefined)}
+                style={{ padding: 10, minHeight: 44, justifyContent: "center" }}
+                disabled={!visits.length}
+                onPress={() => confirmClear(uid)}
               >
-                {search === undefined ? (
-                  <Search size={21} color={c.ink} />
-                ) : (
-                  <X color={c.ink} />
-                )}
+                <Label size={13}>清空全部</Label>
               </Tap>
-              <Tap hitSlop={6} onPress={() => setManage(!manage)}>
-                <Label>{manage ? "完成" : "管理"}</Label>
-              </Tap>
-            </>
-          )}
-        </View>
-      </View>
+            ) : (
+              <>
+                <Tap
+                  style={{
+                    width: 44,
+                    height: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                  accessibilityLabel="搜索收藏"
+                  onPress={() =>
+                    setSearch(search === undefined ? "" : undefined)
+                  }
+                >
+                  {search === undefined ? (
+                    <Search size={21} color={c.ink} />
+                  ) : (
+                    <X color={c.ink} />
+                  )}
+                </Tap>
+                <Tap
+                  style={{
+                    minHeight: 44,
+                    minWidth: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                  onPress={() => setManage(!manage)}
+                >
+                  <Label>{manage ? "完成" : "管理"}</Label>
+                </Tap>
+              </>
+            )}
+          </>
+        }
+      />
       {search !== undefined && (
         <TextInput
           autoFocus
@@ -180,31 +186,44 @@ export function StoreFavorites({
           style={{
             backgroundColor: c.soft,
             color: c.ink,
-            borderRadius: 18,
-            marginHorizontal: 14,
+            borderRadius: 13,
+            marginHorizontal: 18,
+            marginVertical: 6,
             paddingHorizontal: 15,
-            height: 40,
+            minHeight: 46,
           }}
         />
       )}
       <View
         className="flex-row justify-center"
-        style={{ gap: history ? 26 : 38 }}
+        style={{ paddingHorizontal: 12 }}
       >
         {(["shop", "product", "content"] as const).map((k, i) => (
           <Tap
             key={k}
             accessibilityRole="tab"
             accessibilityState={{ selected: tab === k }}
-            style={{ paddingVertical: 10 }}
+            style={{
+              flex: 1,
+              minHeight: 48,
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 6,
+              paddingTop: 5,
+            }}
             onPress={() => select(k)}
           >
-            <Label size={15} bold={tab === k}>
+            <Label
+              size={tab === k ? 17 : 15}
+              muted={tab !== k}
+              bold={tab === k}
+            >
               {[history ? "商户" : "地点/商户", "商品", "内容"][i]}
             </Label>
             <View
               style={{
-                height: 3,
+                height: 4,
+                width: 24,
                 borderRadius: 2,
                 backgroundColor: tab === k ? yellow : "transparent",
               }}
@@ -215,29 +234,22 @@ export function StoreFavorites({
       {!history && (
         <View
           className="flex-row"
-          style={{ paddingHorizontal: 12, gap: 8, paddingBottom: 6 }}
+          style={{ paddingHorizontal: 18, gap: 8, paddingVertical: 6 }}
         >
           {[tab === "content" ? "默认排序" : "收藏时间", "名称排序"].map(
             (t, i) => (
-              <Tap
+              <Choice
                 key={t}
-                onPress={() => sort(!!i)}
-                style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 5,
-                  borderRadius: 16,
-                  backgroundColor: alphabetical === !!i ? c.honey : c.soft,
-                }}
-              >
-                <Label size={12} color={alphabetical === !!i ? c.gold : c.sub}>
-                  {t}
-                </Label>
-              </Tap>
+                title={t}
+                active={alphabetical === !!i}
+                select={() => sort(!!i)}
+              />
             ),
           )}
         </View>
       )}
       <FlatList
+        style={{ backgroundColor: c.feed }}
         key={tab}
         data={rows}
         keyExtractor={entryKey}
@@ -247,7 +259,7 @@ export function StoreFavorites({
           if (more) void q.fetchNextPage();
         }}
         renderItem={({ item: e, index }) => {
-          const size = history ? 60 : 76;
+          const size = history ? 66 : 76;
           return (
             <>
               {e.time &&
@@ -256,9 +268,9 @@ export function StoreFavorites({
                   size={12}
                   muted
                   style={{
-                    backgroundColor: c.soft,
-                    paddingVertical: 5,
-                    paddingHorizontal: 13,
+                    paddingTop: 16,
+                    paddingHorizontal: 18,
+                    fontWeight: "600",
                   }}
                 >
                   {day(e.time)}
@@ -267,14 +279,17 @@ export function StoreFavorites({
               <View
                 className="flex-row items-center"
                 style={{
-                  paddingHorizontal: 10,
-                  borderBottomWidth: 0.5,
-                  borderColor: c.line,
+                  marginHorizontal: 18,
+                  marginTop: 12,
+                  paddingHorizontal: 12,
+                  backgroundColor: c.card,
+                  borderRadius: 16,
+                  gap: 6,
                 }}
               >
                 <Tap
                   className="flex-1 flex-row items-center"
-                  style={{ gap: 10, paddingVertical: 11 }}
+                  style={{ gap: 12, paddingVertical: 12 }}
                   onPress={() =>
                     e.kind === "content"
                       ? openPost(e.post, entryKey(e))
@@ -292,7 +307,7 @@ export function StoreFavorites({
                     style={{
                       width: size,
                       height: size,
-                      borderRadius: history ? 10 : 14,
+                      borderRadius: 12,
                       overflow: "hidden",
                       backgroundColor: c.soft,
                     }}
@@ -330,7 +345,7 @@ export function StoreFavorites({
                         </Label>
                       </View>
                     )}
-                    <Label muted size={12} lines={2}>
+                    <Label muted size={13} lines={2}>
                       {e.subtitle}
                     </Label>
                   </View>
@@ -349,7 +364,11 @@ export function StoreFavorites({
                       ])
                     }
                   >
-                    <Label color={c.gold} size={13}>
+                    <Label
+                      color={c.danger}
+                      size={13}
+                      style={{ paddingVertical: 14 }}
+                    >
                       取消收藏
                     </Label>
                   </Tap>
@@ -372,18 +391,23 @@ export function StoreFavorites({
               </Tap>
             ) : !history && (q.isFetching || more) ? (
               <Spinner />
-            ) : (
+            ) : rows.length ? (
               <Label muted size={13}>
-                {rows.length
-                  ? "没有更多了～"
-                  : keyword
+                没有更多了
+              </Label>
+            ) : (
+              <EmptyState
+                icon={keyword ? Search : history ? Clock3 : Bookmark}
+                text={
+                  keyword
                     ? "未找到匹配的收藏"
                     : history
                       ? paused
                         ? "已暂停记录，可在隐私管理中开启"
                         : "暂无浏览记录"
-                      : "暂无收藏"}
-              </Label>
+                      : "暂无收藏"
+                }
+              />
             )}
           </View>
         }

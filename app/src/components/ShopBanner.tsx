@@ -232,16 +232,14 @@ function Carousel({
 }
 export function ShopBanner({
   slot,
-  children,
   swipe,
   active = true,
 }: {
   slot: Slot;
-  children?: React.ReactNode;
+
   swipe?: Pager;
   active?: boolean;
 }) {
-  const nav = useTripNav();
   const home = slot === "home";
   const { data, isPending, dataUpdatedAt } = useBanners(slot);
   const [errors, setErrors] = useState<{ stamp: number; urls: string[] }>({
@@ -255,27 +253,11 @@ export function ShopBanner({
       stamp: dataUpdatedAt,
       urls: [...(s.stamp === dataUpdatedAt ? s.urls : []), url],
     }));
-  if (!isPending && !ads.length)
-    return home ? null : (
-      <Tap
-        accessibilityLabel="查看足迹"
-        onPress={() => nav.push("StoreFavorites", { history: true })}
-        style={{
-          marginHorizontal: 10,
-          borderRadius: 16,
-          overflow: "hidden",
-          padding: 18,
-          minHeight: 108,
-          justifyContent: "center",
-        }}
-      >
-        {children}
-      </Tap>
-    );
+  if (!isPending && !ads.length) return null;
   return (
     <View
       style={{
-        marginHorizontal: home ? 0 : 10,
+        marginHorizontal: home ? 0 : 18,
         aspectRatio: 10 / 3,
         borderRadius: 16,
         overflow: "hidden",

@@ -1,3 +1,4 @@
+import { AccentIcon, EmptyState } from "../components/AccountUI";
 import React, { useState, useEffect } from "react";
 import { View, Alert, Linking } from "react-native";
 import { requestNotificationAccess, useNotificationAccess } from "../usePush";
@@ -34,22 +35,16 @@ const groups = [
     key: "likes",
     name: "收到的赞",
     Icon: ThumbsUp,
-    color: "#A16A0C",
-    bg: "#FFF0BB",
   },
   {
     key: "comments",
     name: "评论和 @",
     Icon: MessageSquare,
-    color: "#BD5762",
-    bg: "#FBE4E1",
   },
   {
     key: "fans",
     name: "新增粉丝",
     Icon: UserPlus,
-    color: "#437963",
-    bg: "#DFF0E6",
   },
 ] as const;
 
@@ -70,16 +65,16 @@ function EnableNotifications() {
       Alert.alert("无法开启通知", "请在系统设置中允许本应用发送通知。"),
   });
   if (dismiss || granted !== false) return null;
-  const action = c.leaf;
+  const action = c.ink;
   return (
     <View
       style={{
-        backgroundColor: c.honey,
-        minHeight: 40,
+        backgroundColor: c.soft,
+        minHeight: 46,
         flexDirection: "row",
-        borderRadius: 17,
+        borderRadius: 13,
         alignItems: "center",
-        marginHorizontal: 12,
+        marginHorizontal: 18,
         marginTop: 6,
         paddingLeft: 12,
       }}
@@ -96,7 +91,7 @@ function EnableNotifications() {
           gap: 4,
         }}
       >
-        <Label color={c.gold} size={13} style={{ flexShrink: 1 }}>
+        <Label color={c.sub} size={13} style={{ flexShrink: 1 }}>
           开启系统通知，不错过评论和私信
         </Label>
         <View className="flex-row items-center">
@@ -111,7 +106,7 @@ function EnableNotifications() {
         onPress={() => setDismiss(true)}
         style={{ padding: 12 }}
       >
-        <X color={c.gold} size={16} />
+        <X color={c.sub} size={16} />
       </Tap>
     </View>
   );
@@ -161,7 +156,7 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
     <View style={{ flex: 1, backgroundColor: c.card }}>
       <View
         style={{
-          height: 52,
+          height: 54,
           alignItems: "center",
           justifyContent: "center",
           flexDirection: "row",
@@ -197,10 +192,12 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
                 style={{
                   flexDirection: "row",
                   paddingVertical: 20,
-                  paddingHorizontal: 10,
+                  paddingHorizontal: 12,
+                  borderBottomWidth: 1,
+                  borderColor: c.line,
                 }}
               >
-                {groups.map(({ key, name, Icon, color, bg }) => (
+                {groups.map(({ key, name, Icon }) => (
                   <Tap
                     key={key}
                     onPress={() => nav.navigate("MessageGroup", { group: key })}
@@ -210,25 +207,16 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
                       style={{
                         alignItems: "center",
                         justifyContent: "center",
-                        width: 46,
-                        height: 46,
-                        borderRadius: 23,
-                        backgroundColor: bg,
                       }}
                     >
-                      <Icon
-                        size={24}
-                        strokeWidth={1.6}
-                        color={color}
-                        fill={color}
-                      />
+                      <AccentIcon icon={Icon} />
                       <View
                         style={{ position: "absolute", right: -9, top: -3 }}
                       >
                         <Badge count={counts.data?.[key] ?? 0} />
                       </View>
                     </View>
-                    <Label bold>{name}</Label>
+                    <Label size={13}>{name}</Label>
                   </Tap>
                 ))}
               </View>
@@ -238,7 +226,8 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
       ) : (
         <LegendList
           key={group}
-          style={{ flex: 1 }}
+          style={{ flex: 1, backgroundColor: c.feed }}
+          contentContainerStyle={{ paddingBottom: 20 }}
           data={messages.data?.pages.flatMap((p) => p.items) ?? []}
           estimatedItemSize={74}
           keyExtractor={(m) => m.id}
@@ -270,9 +259,7 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
                 <Label muted>加载失败，点击重试</Label>
               </Tap>
             ) : (
-              <Label muted style={{ textAlign: "center", padding: 36 }}>
-                暂无消息
-              </Label>
+              <EmptyState text="暂无消息" icon={MessageSquare} />
             )
           }
           renderItem={({ item }) => (
@@ -281,7 +268,11 @@ export function Inbox({ uid, group }: { uid: string; group?: InboxCategory }) {
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 12,
-                padding: 16,
+                padding: 14,
+                borderRadius: 16,
+                backgroundColor: c.card,
+                marginHorizontal: 18,
+                marginTop: 12,
               }}
               onPress={async () => {
                 if (item.unread) read.mutate({ group, messageId: item.id });

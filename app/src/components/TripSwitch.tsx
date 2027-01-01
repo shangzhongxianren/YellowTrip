@@ -45,12 +45,10 @@ export function TripSwitch(props: Props) {
         style={[
           styles.track,
           {
-            backgroundColor: value ? yellow : dark ? "#655F54" : "#D6CFC2",
+            backgroundColor: value ? yellow : dark ? "#655F54" : "#C1C6CF",
             boxShadow: focused
               ? `0 0 0 2px ${c.card}, 0 0 0 4px ${c.gold}`
-              : value
-                ? c.glow
-                : undefined,
+              : undefined,
             opacity: disabled ? 0.6 : 1,
           },
         ]}

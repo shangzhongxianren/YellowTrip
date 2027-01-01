@@ -1,14 +1,13 @@
 import React, { useState } from "react";
 import { View, StyleSheet } from "react-native";
-import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
+import { AccentIcon } from "../components/AccountUI";
 import {
   Settings,
   CircleUserRound,
   MessagesSquare,
   Star,
-  Clock3,
+  PencilLine,
   Footprints,
-  ChevronRight,
 } from "lucide-react-native";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { ShopBanner } from "../components/ShopBanner";
@@ -20,7 +19,7 @@ import type {
 } from "@yellow-trip/contract/schemas";
 import { guard, useAuthStore } from "../auth/store";
 import { useTripNav } from "../navigation";
-import { useUI, yellow, onYellow } from "../hooks/useUI";
+import { useUI, yellow } from "../hooks/useUI";
 
 import { useBodyPaint } from "../monitoring/Page";
 import { Label, Tap, Portrait, Button } from "../components";
@@ -67,7 +66,7 @@ export function Mine({ session, onMessages }: MineProps) {
   const person = posts.data?.pages[0];
 
   useBodyPaint("Mine", activity.dataUpdatedAt);
-  const background = c.page;
+  const background = c.feed;
   const rows = React.useMemo(() => {
     const result: Row[] = ["profile", tab];
     let pair: Activity[] | undefined;
@@ -127,16 +126,16 @@ export function Mine({ session, onMessages }: MineProps) {
             session={session}
             onMessages={onMessages}
             person={person}
-            select={select}
+            select={changeTab}
           />
         ) : typeof item === "string" ? (
           <View
             className="flex-row"
             style={{
-              paddingHorizontal: 12,
-              paddingTop: 12,
-              backgroundColor: background,
-              gap: fontScale > 1.3 ? 12 : 22,
+              paddingHorizontal: 18,
+              paddingTop: 6,
+              backgroundColor: c.card,
+              gap: fontScale > 1.3 ? 12 : 24,
               flexWrap: "wrap",
             }}
           >
@@ -146,15 +145,27 @@ export function Mine({ session, onMessages }: MineProps) {
                 accessibilityRole="tab"
                 accessibilityState={{ selected: key === tab }}
                 onPress={() => changeTab(key)}
-                style={{ paddingVertical: 9, alignItems: "center", gap: 5 }}
+                style={{
+                  minHeight: 48,
+                  minWidth: 44,
+                  paddingTop: 8,
+                  paddingBottom: 4,
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 6,
+                }}
               >
-                <Label size={15} bold={key === tab} muted={key !== tab}>
+                <Label
+                  size={key === tab ? 18 : 16}
+                  bold={key === tab}
+                  muted={key !== tab}
+                >
                   {sections[key]}
                 </Label>
                 <View
                   style={{
-                    width: 21,
-                    height: 3,
+                    width: 24,
+                    height: 4,
                     borderRadius: 2,
                     backgroundColor: key === tab ? yellow : "transparent",
                   }}
@@ -165,11 +176,11 @@ export function Mine({ session, onMessages }: MineProps) {
         ) : item[0].comment ? (
           <ReviewRow item={item[0]} />
         ) : (
-          <View style={{ flexDirection: "row", paddingHorizontal: 2 }}>
+          <View style={{ flexDirection: "row", paddingHorizontal: 12 }}>
             {item.map(({ post }) => (
               <Tile key={post.id} post={post} location />
             ))}
-            {item.length === 1 && <View style={{ flex: 1, margin: 4 }} />}
+            {item.length === 1 && <View style={{ flex: 1, margin: 6 }} />}
           </View>
         )
       }
@@ -242,185 +253,122 @@ const Overview = React.memo(function Overview({
         if (await guard()) onMessages();
       },
     },
-    { name: "最近浏览", Icon: Clock3, open: history },
+    { name: "足迹", Icon: Footprints, open: history },
   ];
   return (
-    <View>
+    <View style={{ backgroundColor: c.card, paddingTop: 12 }}>
       <View
-        className="flex-row items-center gap-3"
-        style={{ paddingLeft: 18, paddingRight: 8, paddingVertical: 13 }}
+        className="flex-row items-center"
+        style={{ paddingHorizontal: 18, gap: 14 }}
       >
         <Tap accessibilityLabel="查看个人主页" onPress={openProfile}>
           <Portrait
             uri={person?.author.avatarUrl ?? null}
             name={session.nickname}
-            size={44}
+            size={64}
           />
         </Tap>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Tap className="flex-row items-center gap-1" onPress={openProfile}>
-            <Label size={17} bold lines={1} style={{ flexShrink: 1 }}>
-              {session.nickname}
+        <View style={{ flex: 1 }}>
+          <Tap onPress={openProfile} hitSlop={4}>
+            <Label variant="headline" lines={1}>
+              {person?.author.nickname ?? session.nickname}
             </Label>
-            <ChevronRight size={15} color={c.sub} />
           </Tap>
-          <View className="flex-row flex-wrap" style={{ columnGap: 12 }}>
-            {(["fans", "following", "likes"] as const).map((key, i) => {
-              const value = (
-                <Label size={12}>
-                  {["粉丝", "关注", "获赞"][i]} {person?.[key] ?? "—"}
-                </Label>
-              );
-              return key === "likes" ? (
-                <View key={key}>{value}</View>
-              ) : (
-                <Tap
-                  hitSlop={4}
-                  key={key}
-                  onPress={() =>
-                    nav.push("Connections", { userId: uid, tab: key })
-                  }
-                >
-                  {value}
-                </Tap>
-              );
-            })}
-          </View>
+          <Tap
+            accessibilityLabel="编辑资料"
+            onPress={() => nav.push("Settings", { section: "profile" })}
+            className="flex-row items-center"
+            hitSlop={5}
+            style={{ gap: 5, minHeight: 33, alignSelf: "flex-start" }}
+          >
+            <PencilLine size={14} color={c.sub} />
+            <Label size={13} muted>
+              编辑资料
+            </Label>
+          </Tap>
         </View>
         <Tap
           accessibilityLabel="设置"
           onPress={() => nav.push("Settings")}
-          style={{ padding: 11, alignSelf: "flex-start" }}
-        >
-          <Settings color={c.ink} size={21} strokeWidth={1.8} />
-        </Tap>
-      </View>
-      <ShopBanner slot="mine">
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <Svg width="100%" height="100%">
-            <Defs>
-              <LinearGradient id="travel" x1="0%" y1="0%" x2="100%" y2="100%">
-                <Stop offset="0%" stopColor={c.sage} />
-                <Stop offset="100%" stopColor={c.honey} />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#travel)" />
-          </Svg>
-        </View>
-        <View
+          className="items-center justify-center"
           style={{
-            position: "absolute",
-            right: 56,
-            bottom: -28,
-            transform: [{ rotate: "30deg" }],
+            height: 44,
+            width: 44,
+            borderRadius: 15,
+            backgroundColor: c.soft,
           }}
         >
-          <Footprints size={126} color="#5A93612A" strokeWidth={1.4} />
-        </View>
-        <View className="flex-row items-center gap-2">
-          <View className="flex-1 gap-1">
-            <Label bold size={23} color={c.leaf}>
-              我的旅行足迹
-            </Label>
-            <Label size={13} lines={1} color={c.leaf}>
-              {visits.length
-                ? "上次浏览 · " + visits[0].name
-                : "回顾最近看过的商户、商品和内容"}
-            </Label>
-          </View>
-          <View
-            style={{
-              backgroundColor: yellow,
-              borderRadius: 20,
-              paddingHorizontal: 12,
-              paddingVertical: 7,
-            }}
-          >
-            <Label color={onYellow} size={13} bold>
-              查看足迹
-            </Label>
-          </View>
-        </View>
-      </ShopBanner>
+          <Settings size={22} color={c.ink} strokeWidth={1.75} />
+        </Tap>
+      </View>
+      <View
+        className="flex-row"
+        style={{ marginHorizontal: 12, paddingVertical: 18 }}
+      >
+        {(["fans", "following", "likes", "comments"] as const).map((key, i) => {
+          const content = (
+            <>
+              <Label
+                bold
+                size={19}
+                lines={1}
+                style={{ fontVariant: ["tabular-nums"] }}
+              >
+                {person?.[key] ?? "—"}
+              </Label>
+              <Label size={13} muted>
+                {["粉丝", "关注", "获赞", "评论"][i]}
+              </Label>
+            </>
+          );
+          const style = { flex: 1, alignItems: "center" as const, gap: 3 };
+          return key === "likes" ? (
+            <View key={key} style={style}>
+              {content}
+            </View>
+          ) : (
+            <Tap
+              key={key}
+              accessibilityLabel={["粉丝", "关注", "获赞", "评论中心"][i]}
+              style={style}
+              onPress={() =>
+                key === "comments"
+                  ? select("comments")
+                  : nav.push("Connections", { userId: uid, tab: key })
+              }
+            >
+              {content}
+            </Tap>
+          );
+        })}
+      </View>
       <View
         className="flex-row"
         style={{
-          marginHorizontal: 10,
-          marginVertical: 8,
-          backgroundColor: c.card,
-          borderRadius: 18,
-          boxShadow: c.shadow,
-          paddingVertical: 13,
+          marginHorizontal: 12,
+          paddingTop: 12,
+          paddingBottom: 18,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderColor: c.line,
         }}
       >
-        {[
-          {
-            name: "浏览足迹",
-            value: visits.length,
-            detail: "本机记录",
-            open: history,
-          },
-          {
-            name: "评论中心",
-            value: person?.comments ?? "—",
-            detail: "累计评论",
-            open: () => select("comments"),
-          },
-        ].map(({ name, value, detail, open }, i) => (
+        {shortcuts.map(({ name, Icon, open }) => (
           <Tap
             key={name}
             onPress={open}
-            style={{
-              flex: 1,
-              gap: 5,
-              paddingHorizontal: 15,
-              borderLeftWidth: i ? StyleSheet.hairlineWidth : 0,
-              borderColor: c.line,
-            }}
+            accessibilityLabel={name === "足迹" ? "最近浏览" : name}
+            className="items-center"
+            style={{ flex: 1, gap: 5 }}
           >
-            <View className="flex-row items-center gap-1">
-              <Label bold>{name}</Label>
-              <ChevronRight size={14} color={c.sub} />
-            </View>
-            <View className="flex-row items-center gap-2">
-              <Label bold size={17}>
-                {value}
-              </Label>
-              <Label muted size={12}>
-                {detail}
-              </Label>
-            </View>
-          </Tap>
-        ))}
-      </View>
-      <View
-        className="flex-row items-center"
-        style={{
-          marginHorizontal: 10,
-          borderRadius: 18,
-          boxShadow: c.shadow,
-          backgroundColor: c.card,
-          paddingVertical: 4,
-        }}
-      >
-        {shortcuts.map(({ Icon, name, open }, index) => (
-          <Tap
-            key={name}
-            className="items-center gap-2"
-            style={{ flex: 1, paddingVertical: 13 }}
-            onPress={open}
-          >
-            <Icon
-              size={26}
-              color={[c.gold, c.leaf, c.rose][index % 3]}
-              strokeWidth={1.65}
-            />
-            <Label size={13} style={{ textAlign: "center" }}>
+            <AccentIcon icon={Icon} />
+            <Label size={13}>
               {name}
+              {name === "足迹" && visits.length ? " · " + visits.length : ""}
             </Label>
           </Tap>
         ))}
       </View>
+      <ShopBanner slot="mine" />
     </View>
   );
 });

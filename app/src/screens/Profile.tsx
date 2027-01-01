@@ -33,7 +33,9 @@ import {
   yellow,
 } from "../components";
 import { Skeleton } from "../components/Skeleton";
-import { Back, Tile, ReviewRow, Empty, End } from "./Showcase";
+import { ChevronLeft } from "lucide-react-native";
+import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
+import { Tile, ReviewRow, Empty, End } from "./Showcase";
 
 const tabs = ["posts", "likes", "comments"] as const;
 type Tab = (typeof tabs)[number];
@@ -52,7 +54,7 @@ export function Placeholder({ comments }: { comments: boolean }) {
   return (
     <Animated.View
       testID="activity-loading"
-      style={[{ paddingHorizontal: comments ? 16 : 8 }, pulse]}
+      style={[{ paddingHorizontal: comments ? 18 : 12 }, pulse]}
     >
       {comments
         ? [0, 1, 2, 3, 4].map((i) => (
@@ -102,9 +104,9 @@ export function Placeholder({ comments }: { comments: boolean }) {
                 <View
                   key={i}
                   style={{
-                    margin: 4,
+                    margin: 6,
                     flex: 1,
-                    borderRadius: 18,
+                    borderRadius: 14,
                     overflow: "hidden",
                     backgroundColor: c.soft,
                   }}
@@ -112,7 +114,7 @@ export function Placeholder({ comments }: { comments: boolean }) {
                   <Skeleton
                     immediate
                     style={{
-                      aspectRatio: 0.86,
+                      aspectRatio: 1,
                       width: "100%",
                       borderRadius: 0,
                     }}
@@ -186,10 +188,10 @@ export function Person({
     Math.min(1, Math.max(0, scroll.value / range)),
   );
   const cover = useAnimatedStyle(() => ({
-    height: expanded + 18 - range * collapse.value,
+    height: expanded - range * collapse.value,
   }));
   const shade = useAnimatedStyle(() => ({
-    opacity: 0.53 + 0.29 * collapse.value,
+    opacity: collapse.value,
   }));
   const portrait = useAnimatedStyle(() => ({
     transform: [
@@ -199,7 +201,7 @@ export function Person({
     ],
   }));
   const title = useAnimatedStyle(() => ({
-    width: width - 112 - 74 * collapse.value,
+    width: width - 112 - 92 * collapse.value,
     transform: [
       { translateX: -7 * collapse.value },
       { translateY: -61 * collapse.value },
@@ -223,8 +225,6 @@ export function Person({
   }));
   const strip = useAnimatedStyle(() => ({
     transform: [{ translateY: -range * collapse.value }],
-    borderTopLeftRadius: 20 * (1 - collapse.value),
-    borderTopRightRadius: 20 * (1 - collapse.value),
   }));
   const active = useSharedValue(0);
   const indicator = useAnimatedStyle(() => ({
@@ -254,7 +254,7 @@ export function Person({
   const [height, measure] = useState(0);
   return (
     <View
-      style={{ flex: 1, backgroundColor: c.card }}
+      style={{ flex: 1, backgroundColor: c.feed }}
       onLayout={(e) => measure(e.nativeEvent.layout.height)}
     >
       <AnimatedLegendList
@@ -277,11 +277,11 @@ export function Person({
           item[0].comment ? (
             <ReviewRow item={item[0]} />
           ) : (
-            <View style={{ flexDirection: "row", paddingHorizontal: 8 }}>
+            <View style={{ flexDirection: "row", paddingHorizontal: 12 }}>
               {item.map((x) => (
                 <Tile post={x.post} key={x.post.id} />
               ))}
-              {item.length === 1 && <View style={{ flex: 1, margin: 4 }} />}
+              {item.length === 1 && <View style={{ flex: 1, margin: 6 }} />}
             </View>
           )
         }
@@ -318,21 +318,39 @@ export function Person({
             top: 0,
             width: "100%",
             overflow: "hidden",
-            backgroundColor: d ? "#39322D" : "#B7B19F",
+            backgroundColor: c.card,
           },
           cover,
         ]}
       >
-        <View style={{ width, height: expanded + 18 }}>
-          {d?.cover && <Photo uri={d.cover} ratio={(expanded + 18) / width} />}
-        </View>
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: "#201A13" },
-            shade,
-          ]}
-        />
+        {d?.cover && (
+          <View style={{ width, height: expanded }}>
+            <Photo uri={d.cover} ratio={expanded / width} />
+            <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
+              <Defs>
+                <LinearGradient
+                  id="profileSky"
+                  x1="0%"
+                  y1="75%"
+                  x2="100%"
+                  y2="0%"
+                >
+                  <Stop offset="0%" stopColor={c.card} />
+                  <Stop offset="55%" stopColor={c.card} stopOpacity={0.97} />
+                  <Stop offset="100%" stopColor={c.card} stopOpacity={0.34} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#profileSky)" />
+            </Svg>
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                { backgroundColor: c.card },
+                shade,
+              ]}
+            />
+          </View>
+        )}
       </Animated.View>
       <Animated.View
         pointerEvents="none"
@@ -346,7 +364,7 @@ export function Person({
             height: 66,
             borderRadius: 33,
             padding: 2,
-            backgroundColor: "#FFF5D9ED",
+            backgroundColor: c.card,
           },
           portrait,
         ]}
@@ -376,7 +394,7 @@ export function Person({
         {a ? (
           <Label
             size={21}
-            color="white"
+            color={c.ink}
             bold
             lines={1}
             style={{ maxWidth: width - 124 }}
@@ -406,7 +424,7 @@ export function Person({
         ) : a.badge === "官方" ? (
           <OfficialBadge />
         ) : (
-          <Label color="#FFF0CB" size={12}>
+          <Label muted size={13}>
             {[a.badge, a.cityName].filter(Boolean).join(" · ")}
           </Label>
         )}
@@ -426,10 +444,10 @@ export function Person({
         {(["fans", "following", "likes"] as const).map((k, i) => {
           const val = d ? (
             <>
-              <Label bold size={17} color="white">
+              <Label bold size={17} color={c.ink}>
                 {d[k]}
               </Label>
-              <Label size={11} color="#FFFAF1">
+              <Label size={13} muted>
                 {["粉丝", "关注", "获赞"][i]}
               </Label>
             </>
@@ -457,7 +475,27 @@ export function Person({
           );
         })}
       </Animated.View>
-      {uid !== userId && (
+      {uid === userId ? (
+        <Animated.View
+          style={[
+            { position: "absolute", right: 18, top: expanded - 64 },
+            action,
+          ]}
+        >
+          <Tap
+            className="items-center justify-center"
+            style={{
+              minHeight: 44,
+              paddingHorizontal: 14,
+              backgroundColor: c.soft,
+              borderRadius: 13,
+            }}
+            onPress={() => navigation.push("Settings", { section: "profile" })}
+          >
+            <Label bold>编辑资料</Label>
+          </Tap>
+        </Animated.View>
+      ) : (
         <Animated.View
           testID="profile-follow"
           style={[
@@ -478,7 +516,7 @@ export function Person({
           ) : (
             <Skeleton
               immediate
-              style={{ width: 78, height: 31, borderRadius: 18, marginTop: 6 }}
+              style={{ width: 78, height: 31, borderRadius: 14, marginTop: 6 }}
             />
           )}
         </Animated.View>
@@ -509,7 +547,11 @@ export function Person({
             onPress={() => select(t)}
           >
             {d ? (
-              <Label size={15} bold={tab === t} muted={tab !== t}>
+              <Label
+                size={tab === t ? 18 : 16}
+                bold={tab === t}
+                muted={tab !== t}
+              >
                 {["动态", "点赞", "评论 " + d.comments][i]}
               </Label>
             ) : (
@@ -524,7 +566,7 @@ export function Person({
               bottom: 2,
               left: width / 6 - 12,
               width: 24,
-              height: 3,
+              height: 4,
               borderRadius: 2,
               backgroundColor: yellow,
             },
@@ -532,7 +574,13 @@ export function Person({
           ]}
         />
       </Animated.View>
-      <Back />
+      <Tap
+        accessibilityLabel="返回"
+        onPress={() => navigation.goBack()}
+        style={{ position: "absolute", top: 4, left: 6, padding: 11 }}
+      >
+        <ChevronLeft size={24} color={c.ink} />
+      </Tap>
     </View>
   );
 }

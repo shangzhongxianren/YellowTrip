@@ -14,7 +14,36 @@ import {
   Linking,
   Share,
 } from "react-native";
-import { ChevronLeft, ChevronRight, Check } from "lucide-react-native";
+import { PageHeader } from "../components/AccountUI";
+import {
+  ChevronRight,
+  Check,
+  UserRound,
+  Bell,
+  SlidersHorizontal,
+  KeyRound,
+  ShieldCheck,
+  LockKeyhole,
+  HardDrive,
+  Wifi,
+  FileText,
+  Share2,
+  MessageSquareText,
+  Type,
+  Sun,
+  Moon,
+  Smartphone,
+  Video,
+  Images,
+  History,
+  Trash2,
+  Shield,
+  Clock3,
+  Fingerprint,
+  LogOut,
+  Image as Picture,
+  type LucideIcon,
+} from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { StackScreenProps } from "@react-navigation/stack";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -50,15 +79,27 @@ const titles = {
   services: "第三方信息数据共享",
   feedback: "意见反馈",
 };
+const symbols: Record<keyof typeof titles, LucideIcon> = {
+  profile: UserRound,
+  notifications: Bell,
+  general: SlidersHorizontal,
+  password: KeyRound,
+  account: ShieldCheck,
+  privacy: LockKeyhole,
+  storage: HardDrive,
+  network: Wifi,
+  info: FileText,
+  services: Share2,
+  feedback: MessageSquareText,
+};
 function Group({ children }: { children: React.ReactNode }) {
   const { c } = useUI();
   return (
     <View
       style={{
         backgroundColor: c.card,
-        borderRadius: 19,
-        boxShadow: c.shadow,
-        paddingHorizontal: 15,
+        borderRadius: 16,
+        paddingHorizontal: 16,
       }}
     >
       {children}
@@ -70,8 +111,10 @@ function Row({
   onPress,
   children,
   hint,
+  icon: Glyph,
   divider = false,
 }: {
+  icon?: LucideIcon;
   name: string;
   onPress?: () => void;
   children?: React.ReactNode;
@@ -82,19 +125,22 @@ function Row({
   const line = (
     <View
       style={{
-        minHeight: 49,
-        paddingVertical: 10,
+        minHeight: 56,
+        paddingVertical: 14,
         flexDirection: "row",
         alignItems: "center",
-        gap: 8,
+        gap: 12,
         borderTopWidth: divider ? StyleSheet.hairlineWidth : 0,
         borderColor: c.line,
       }}
     >
-      <View style={{ flex: 1, gap: 3 }}>
-        <Label size={15}>{name}</Label>
+      {Glyph && <Glyph size={20} color={c.ink} strokeWidth={1.75} />}
+      <View style={{ flex: 1, gap: 4 }}>
+        <Label size={15} style={{ fontWeight: "500" }}>
+          {name}
+        </Label>
         {hint && (
-          <Label size={12} muted>
+          <Label size={13} muted style={{ lineHeight: 20 }}>
             {hint}
           </Label>
         )}
@@ -118,6 +164,7 @@ function Privacy({ uid }: { uid: string }) {
     <>
       <Group>
         <Row
+          icon={History}
           name="记录最近浏览"
           hint="按账号保存在本机，最多保留 200 条。关闭后保留已有记录。"
         >
@@ -129,6 +176,7 @@ function Privacy({ uid }: { uid: string }) {
         </Row>
         <Row
           divider
+          icon={Trash2}
           name="清空最近浏览"
           hint={visits.length + " 条记录"}
           onPress={() => confirmClear(uid)}
@@ -137,6 +185,7 @@ function Privacy({ uid }: { uid: string }) {
       {Platform.OS !== "web" && (
         <Group>
           <Row
+            icon={Shield}
             name="系统权限管理"
             hint="管理定位、通知和相册等权限"
             onPress={() =>
@@ -178,19 +227,23 @@ function Storage() {
     <>
       <Group>
         <Row
+          icon={Images}
           name="清理图片缓存"
           onPress={clean.isPending ? undefined : () => clean.mutate(false)}
         />
         {bytes !== null && (
           <Row
             divider
+            icon={Video}
             name="清理视频缓存"
             hint={(bytes / 1048576).toFixed(1) + " MB"}
             onPress={clean.isPending ? undefined : () => clean.mutate(true)}
           />
         )}
       </Group>
-      <Label muted>清理后将按需重新下载，不影响收藏和浏览记录。</Label>
+      <Label size={13} muted>
+        清理后将按需重新下载，不影响收藏和浏览记录。
+      </Label>
       {clean.isPending && <Spinner />}
     </>
   );
@@ -259,6 +312,7 @@ function Feedback() {
     <>
       <Group>
         <TextInput
+          accessibilityLabel="意见反馈"
           multiline
           maxLength={500}
           placeholder="请描述遇到的问题或建议"
@@ -273,8 +327,17 @@ function Feedback() {
             paddingVertical: 15,
           }}
         />
+        <Label
+          size={12}
+          muted
+          style={{ textAlign: "right", paddingBottom: 12 }}
+        >
+          {value.length} / 500
+        </Label>
       </Group>
-      <Label muted>通过系统分享选择接收人，请勿填写密码或验证码。</Label>
+      <Label size={13} muted>
+        通过系统分享选择接收人，请勿填写密码或验证码。
+      </Label>
       <Button
         label="分享反馈"
         disabled={!value.trim()}
@@ -292,24 +355,29 @@ function General() {
   const { theme, setTheme, stableVideo, setStableVideo } = useTrip();
   return (
     <>
-      <Label muted style={{ paddingLeft: 14 }}>
+      <Label muted size={13} style={{ paddingLeft: 4 }}>
         外观
       </Label>
       <Group>
         {(["system", "light", "dark"] as const).map((mode, i) => (
           <Row
+            icon={[Smartphone, Sun, Moon][i]}
             key={mode}
             name={["跟随系统", "浅色", "深色"][i]}
             divider={i > 0}
             onPress={() => setTheme(mode)}
           >
-            <Check color={theme === mode ? c.gold : "transparent"} size={20} />
+            <Check color={theme === mode ? c.ink : "transparent"} size={20} />
           </Row>
         ))}
       </Group>
       {Platform.OS === "android" && (
         <Group>
-          <Row name="视频兼容模式" hint="画面局部放大时开启，固定清晰度播放">
+          <Row
+            icon={Video}
+            name="视频兼容模式"
+            hint="画面局部放大时开启，固定清晰度播放"
+          >
             <TripSwitch
               accessibilityLabel="视频兼容模式"
               value={stableVideo}
@@ -376,7 +444,7 @@ function ProfileEditor({ data, uid }: { data: Data; uid: string }) {
     <>
       <Group>
         <Row name="头像" onPress={save.isPending ? undefined : pick}>
-          <Portrait uri={photo?.uri ?? data.avatarUrl} name={name} size={56} />
+          <Portrait uri={photo?.uri ?? data.avatarUrl} name={name} size={64} />
           <ChevronRight color={c.sub} size={17} />
         </Row>
         <View
@@ -408,7 +476,7 @@ function ProfileEditor({ data, uid }: { data: Data; uid: string }) {
           />
         </View>
       </Group>
-      <Label muted size={12} style={{ paddingHorizontal: 14 }}>
+      <Label muted size={12} style={{ paddingHorizontal: 4 }}>
         点击头像从相册选择图片，昵称最多 20 个字符。
       </Label>
       {save.error && <Label color={c.danger}>{save.error.message}</Label>}
@@ -438,7 +506,7 @@ function Notifications({ data, uid }: { data: Data; uid: string }) {
   return (
     <>
       <Group>
-        <Row name="评论通知">
+        <Row icon={Bell} name="评论通知">
           <TripSwitch
             accessibilityLabel="评论通知"
             value={enabled}
@@ -447,7 +515,7 @@ function Notifications({ data, uid }: { data: Data; uid: string }) {
           />
         </Row>
       </Group>
-      <Label muted size={13} style={{ paddingHorizontal: 14 }}>
+      <Label muted size={13} style={{ paddingHorizontal: 4 }}>
         关闭后，不再接收新评论、回复和评论中 @ 你的提醒。已有消息不受影响。
       </Label>
       {toggle.error && <Label color={c.danger}>{toggle.error.message}</Label>}
@@ -490,7 +558,12 @@ export function Settings({
   const uid = session?.userId;
   const { large, setLarge } = useTrip();
   const link = (key: keyof typeof titles, divider = false) => (
-    <Row name={titles[key]} divider={divider} onPress={() => void open(key)} />
+    <Row
+      icon={symbols[key]}
+      name={titles[key]}
+      divider={divider}
+      onPress={() => void open(key)}
+    />
   );
   const exit = () =>
     Alert.alert("确认退出登录？", "下次使用账号功能时需要重新登录。", [
@@ -523,23 +596,12 @@ export function Settings({
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={{ flex: 1, backgroundColor: c.page }}
+      style={{ flex: 1, backgroundColor: c.feed }}
     >
-      <View
-        style={{ height: 48, justifyContent: "center", alignItems: "center" }}
-      >
-        <Tap
-          accessibilityLabel="返回"
-          disabled={changing}
-          onPress={() => navigation.goBack()}
-          style={{ position: "absolute", left: 4, padding: 12 }}
-        >
-          <ChevronLeft size={24} color={c.ink} />
-        </Tap>
-        <Label size={18} bold>
-          {section ? titles[section] : "设置"}
-        </Label>
-      </View>
+      <PageHeader
+        disabled={changing}
+        title={section ? titles[section] : "设置"}
+      />
       {section === "password" && session && !session.googleLogin ? (
         <View style={{ flex: 1, paddingHorizontal: 20 }}>
           {account.data?.email ? (
@@ -567,10 +629,10 @@ export function Settings({
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
-            paddingHorizontal: 13,
-            paddingTop: 6,
+            paddingHorizontal: 18,
+            paddingTop: 16,
             paddingBottom: insets.bottom + 24,
-            gap: 10,
+            gap: 14,
           }}
         >
           {!section ? (
@@ -585,7 +647,7 @@ export function Settings({
                 {link("general", true)}
               </Group>
               <Group>
-                <Row name="长辈版" hint="放大主要文字，看得更清楚">
+                <Row icon={Type} name="长辈版" hint="放大主要文字，看得更清楚">
                   <Label muted size={13}>
                     {large ? "已开启" : "未开启"}
                   </Label>
@@ -624,9 +686,15 @@ export function Settings({
             <General />
           ) : section === "account" && session ? (
             <Group>
-              <Row name="当前账号" hint={session.nickname} />
-              <Row name="用户 ID" divider hint={session.userId} />
+              <Row icon={UserRound} name="当前账号" hint={session.nickname} />
               <Row
+                icon={Fingerprint}
+                name="用户 ID"
+                divider
+                hint={session.userId}
+              />
+              <Row
+                icon={Clock3}
                 name="本次登录有效期至"
                 divider
                 hint={new Date(session.expiresAt).toLocaleString()}
@@ -641,7 +709,7 @@ export function Settings({
                 ) : account.data?.email ? (
                   link("password", true)
                 ) : null)}
-              <Row name="退出当前账号" divider onPress={exit} />
+              <Row icon={LogOut} name="退出当前账号" divider onPress={exit} />
             </Group>
           ) : section === "privacy" && uid ? (
             <Privacy uid={uid} />
@@ -669,6 +737,7 @@ export function Settings({
               />
               <Row
                 divider
+                icon={Picture}
                 name="图片"
                 hint="选择的照片用于头像、评论和消息等功能。"
               />
