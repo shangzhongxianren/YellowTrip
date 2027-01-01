@@ -24,7 +24,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useQuery } from "@tanstack/react-query";
 import { DiscoverySearch, gutter } from "../../components/Discovery";
-import { MapPin, ChevronDown, RefreshCw } from "lucide-react-native";
+import { MapPin, ChevronDown } from "lucide-react-native";
 import { useUI } from "../../hooks/useUI";
 import { useTrip } from "../../store";
 import { api, regionLocale } from "../../api/client";
@@ -749,24 +749,6 @@ function Feed({
                           swipe={swipe}
                           active={!!scroll}
                         />
-                      </View>
-                      <View
-                        className="flex-row items-center justify-between"
-                        style={{ minHeight: 53 }}
-                      >
-                        <Label variant="heading">为你推荐</Label>
-                        <Tap
-                          accessibilityLabel="刷新推荐"
-                          onPress={() => void feed.refetch()}
-                          disabled={feed.isFetching}
-                          className="flex-row items-center"
-                          style={{ minHeight: 44, gap: 6 }}
-                        >
-                          <RefreshCw size={14} color={c.sub} />
-                          <Label muted size={13}>
-                            {feed.isRefetching ? "刷新中" : "刷新"}
-                          </Label>
-                        </Tap>
                       </View>
                     </View>
                   )}
