@@ -48,6 +48,7 @@ import {
   Button,
   Icon,
   Photo,
+  heartColor,
   yellow,
 } from "../components";
 import { Skeleton } from "../components/Skeleton";
@@ -174,7 +175,7 @@ export function Tile({
             name="heart"
             size={13}
             color={post.viewer.liked ? "none" : "white"}
-            fill={post.viewer.liked ? "#F0444B" : "none"}
+            fill={post.viewer.liked ? heartColor : "none"}
           />
           <Label size={12} color="white">
             {post.likeCount}

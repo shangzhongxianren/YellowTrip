@@ -22,7 +22,7 @@ import { useTripNav } from "../navigation";
 import { guard, useAuthStore } from "../auth/store";
 import { reviewOptions } from "../queries/store";
 import { api } from "../api/client";
-import { Tap, Label, Avatar, yellow } from "../components";
+import { Tap, Label, Avatar, yellow, heartColor } from "../components";
 import { Skeleton } from "../components/Skeleton";
 const accent = "#E9AB00";
 export function useReviews(target: S.ReviewTarget) {
@@ -78,9 +78,9 @@ export function Favorite({
         size={heart ? 19 : 20}
         strokeWidth={1.75}
         color={
-          heart ? (saved ? "#D73052" : "#191B20") : saved ? yellow : "white"
+          heart ? (saved ? heartColor : "#191B20") : saved ? yellow : "white"
         }
-        fill={saved ? (heart ? "#D73052" : yellow) : "transparent"}
+        fill={saved ? (heart ? heartColor : yellow) : "transparent"}
       />
     </Tap>
   );

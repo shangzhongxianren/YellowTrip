@@ -20,6 +20,7 @@ import { useUI, yellow, onYellow } from "../hooks/useUI";
 
 export { yellow };
 export const red = "#C13450";
+export const heartColor = "#FF5267";
 export function Label({
   children,
   size = 14,
@@ -185,7 +186,7 @@ export function IconButton({
   caption?: string;
 } & Common) {
   const { c, size: adapt } = useUI();
-  const accent = icon === "heart" ? red : yellow;
+  const accent = icon === "heart" ? heartColor : yellow;
   return (
     <Tap
       accessibilityLabel={accessibilityLabel}
