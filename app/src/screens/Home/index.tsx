@@ -642,7 +642,8 @@ function Feed({
     ? home.data?.shortcuts.find((x) => x.id === category)?.layout
     : home.data?.channels.find((x) => x.id === tab)?.layout;
   const single = layout === "card" || tab === "following" || fontScale > 1.35;
-  const cardWidth = (width - 2 * gutter - gap) / 2;
+  const feedInset = single ? gutter : 8;
+  const cardWidth = (width - 2 * feedInset - gap) / 2;
   const large = useTrip((s) => s.large);
   const rowHeight = single ? width + 125 : cardWidth + 100;
   useBodyPaint("Home", feed.dataUpdatedAt, !!scroll);
@@ -702,7 +703,7 @@ function Feed({
         />
       )}
       <LegendList
-        style={{ flex: 1, backgroundColor: c.feed }}
+        style={{ flex: 1, backgroundColor: single ? c.feed : c.masonry }}
         ref={scroll}
         renderScrollComponent={
           Platform.OS === "android"
@@ -777,7 +778,7 @@ function Feed({
               flexDirection: "row",
               alignItems: "flex-start",
               gap,
-              paddingHorizontal: gutter,
+              paddingHorizontal: feedInset,
               paddingTop: gap,
             }}
           >
@@ -802,6 +803,7 @@ function Feed({
         ListFooterComponent={
           (feed.isPending || (measuring && !rows.length)) && !failure ? (
             <FeedSkeleton
+              inset={feedInset}
               single={single}
               rows={Math.max(1, Math.ceil(height / rowHeight))}
             />

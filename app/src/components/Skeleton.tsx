@@ -57,13 +57,15 @@ export function CommentSkeleton({ reply = false }: { reply?: boolean }) {
 
 export function FeedSkeleton({
   single,
+  inset = 18,
   rows = 1,
 }: {
   single: boolean;
+  inset?: number;
   rows?: number;
 }) {
   return (
-    <View style={{ paddingVertical: 12, paddingHorizontal: 18, gap: 12 }}>
+    <View style={{ paddingVertical: 12, paddingHorizontal: inset, gap: 12 }}>
       {Array.from({ length: rows }, (_, index) => (
         <FeedSkeletonRow key={index} single={single} />
       ))}
