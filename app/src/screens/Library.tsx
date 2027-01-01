@@ -1,7 +1,8 @@
+import { TextInput } from "../components/TextInput";
 import { PullFrame, usePullRefresh } from "../components/PullRefresh";
 import { RowSkeleton } from "../components/Skeleton";
 import React, { useState } from "react";
-import { View, FlatList, TextInput, Alert } from "react-native";
+import { View, FlatList, Alert } from "react-native";
 import { PageHeader, EmptyState } from "../components/AccountUI";
 import { Choice } from "../components/Discovery";
 import { Bookmark, Clock3, Search, Star, X } from "lucide-react-native";

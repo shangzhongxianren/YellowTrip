@@ -1,3 +1,4 @@
+import { TextInput } from "../../components/TextInput";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Animated,
@@ -6,7 +7,6 @@ import {
   Linking,
   PanResponder,
   ScrollView,
-  TextInput,
   View,
   Alert,
 } from "react-native";

@@ -1,6 +1,7 @@
+import { TextInput } from "../../../components/TextInput";
 import { businessError } from "@yellow-trip/contract/schemas";
 import React, { useState, useRef } from "react";
-import { View, TextInput, type TextInputProps, Keyboard } from "react-native";
+import { View, type TextInputProps, Keyboard } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useForm } from "@tanstack/react-form";
 import Animated, { FadeInDown, FadeOut } from "react-native-reanimated";

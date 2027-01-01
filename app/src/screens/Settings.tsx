@@ -1,3 +1,4 @@
+import { TextInput } from "../components/TextInput";
 import { Image } from "expo-image";
 import { getCurrentVideoCacheSize, clearVideoCacheAsync } from "expo-video";
 import NetInfo from "@react-native-community/netinfo";
@@ -6,7 +7,6 @@ import React, { useState } from "react";
 import {
   View,
   ScrollView,
-  TextInput,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
@@ -442,19 +442,22 @@ function ProfileEditor({ data, uid }: { data: Data; uid: string }) {
   });
   return (
     <>
+      <Tap
+        accessibilityLabel="更换头像"
+        accessibilityHint="从相册选择一张图片"
+        disabled={save.isPending}
+        onPress={pick}
+        style={{ alignSelf: "center", marginVertical: 10, borderRadius: 44 }}
+      >
+        <Portrait uri={photo?.uri ?? data.avatarUrl} name={name} size={88} />
+      </Tap>
       <Group>
-        <Row name="头像" onPress={save.isPending ? undefined : pick}>
-          <Portrait uri={photo?.uri ?? data.avatarUrl} name={name} size={64} />
-          <ChevronRight color={c.sub} size={17} />
-        </Row>
         <View
           style={{
             flexDirection: "row",
             alignItems: "center",
             minHeight: 56,
             gap: 16,
-            borderTopWidth: StyleSheet.hairlineWidth,
-            borderColor: c.line,
           }}
         >
           <Label size={16}>昵称</Label>

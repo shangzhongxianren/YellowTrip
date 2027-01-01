@@ -1,14 +1,8 @@
+import { TextInput } from "../components/TextInput";
 import { PullFrame, usePullRefresh } from "../components/PullRefresh";
 import { RowSkeleton } from "../components/Skeleton";
 import React, { useState } from "react";
-import {
-  View,
-  Pressable,
-  TextInput,
-  FlatList,
-  ScrollView,
-  Keyboard,
-} from "react-native";
+import { View, Pressable, FlatList, ScrollView, Keyboard } from "react-native";
 import { useQuery, useInfiniteQuery } from "@tanstack/react-query";
 import {
   ChevronRight,

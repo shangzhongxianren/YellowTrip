@@ -1,7 +1,8 @@
+import { TextInput } from "../../../components/TextInput";
 import React, { useState } from "react";
 import * as flags from "country-flag-icons/string/3x2";
 import { SvgXml } from "react-native-svg";
-import { TextInput, View } from "react-native";
+import { View } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
 import {
   getCountries,

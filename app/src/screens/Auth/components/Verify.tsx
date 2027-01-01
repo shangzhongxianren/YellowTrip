@@ -1,6 +1,7 @@
+import { TextInput } from "../../../components/TextInput";
 import { businessError } from "@yellow-trip/contract/schemas";
 import React, { useEffect, useRef, useState } from "react";
-import { View, TextInput, AppState } from "react-native";
+import { View, AppState } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useForm } from "@tanstack/react-form";
 import { api } from "../../../api/client";
@@ -174,7 +175,7 @@ export function Verify({
                                 style={{
                                   width: 2,
                                   height: 24,
-                                  backgroundColor: c.ink,
+                                  backgroundColor: yellow,
                                   position: "absolute",
                                 }}
                               />

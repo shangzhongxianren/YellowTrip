@@ -1,6 +1,6 @@
+import { TextInput } from "./TextInput";
 import React, { useRef, useState } from "react";
 import {
-  TextInput,
   Text,
   Platform,
   View,
@@ -147,14 +147,12 @@ export function MentionInput({
       ref={draft.input}
       onChangeText={draft.edit}
       onSelectionChange={(e) => draft.select(e.nativeEvent.selection)}
-      selectionColor={mentionBlue}
       style={[
         style,
         highlighted &&
           ({
             color: "transparent",
             backgroundColor: "transparent",
-            caretColor: c.ink,
           } as TextInputProps["style"]),
       ]}
       {...(web ? { value: draft.text } : { children: <Text>{spans}</Text> })}

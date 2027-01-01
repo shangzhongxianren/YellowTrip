@@ -1,5 +1,6 @@
+import { TextInput } from "../../../components/TextInput";
 import React, { useState } from "react";
-import { Keyboard, TextInput, View } from "react-native";
+import { Keyboard, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Eye, EyeOff } from "lucide-react-native";
 import {

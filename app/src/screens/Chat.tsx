@@ -1,6 +1,7 @@
+import { TextInput } from "../components/TextInput";
 import { EmptyState } from "../components/AccountUI";
 import React, { useEffect, useRef, useState } from "react";
-import { View, TextInput, AppState, Keyboard, Alert } from "react-native";
+import { View, AppState, Keyboard, Alert } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { ChatPhoto, PickPhoto } from "./ChatPhoto";

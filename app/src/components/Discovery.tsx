@@ -1,5 +1,6 @@
+import { TextInput } from "./TextInput";
 import React from "react";
-import { View, TextInput, type TextInputProps } from "react-native";
+import { View, type TextInputProps } from "react-native";
 import { Search, X } from "lucide-react-native";
 import { Label, Tap } from "./index";
 import { useUI } from "../hooks/useUI";

@@ -1,6 +1,7 @@
+import { TextInput } from "../../../components/TextInput";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import React, { useState, useRef } from "react";
-import { View, Modal, TextInput, ScrollView, Keyboard } from "react-native";
+import { View, Modal, ScrollView, Keyboard } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { Regions } from "@yellow-trip/contract/schemas";
 import { Label, Tap, Icon, yellow } from "../../../components";
